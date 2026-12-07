@@ -118,4 +118,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 16.2 Agent byudjeti: `subagents/<id>/app.json` `timeout_seconds` + `agent_timeout_override`; painter/designer 900s.
 - [x] 16.3 Scout: haqiqiy Playwright skrinshot, soxta PIL karta dalildan olib tashlandi; `assert` -> FAIL.
 - [x] 16.4 Swarm: kontraktda aniq VERDICT JSON namunasi; designer bosqichi PASS bo'ldi.
-- [ ] 16.5 CI natijasini kuzatish (commit pushdan keyin).
+- [x] 16.5 CI yashil: 1e69e0d boyicha 4/4 job success (backend, backend-windows, frontend, voice).
