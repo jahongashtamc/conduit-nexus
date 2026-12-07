@@ -102,3 +102,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 14.3 Tema: `layout.tsx` da pre-paint skript `conduit-theme` ni o'qib `dark` klassini o'rnatadi; body matni `var(--text-primary)`.
 - [x] 14.4 A11y: ikonka tugmalarga `aria-label` (titlebar 3, approvals, resources, settings); GalleryTab matni tuzatildi; Window7Profile Escape + focus + `role=dialog`.
 - [x] 14.5 `tsc` 0, build OK, CSS tokenlari joyida, UI 200; brauzer skrinshoti olinmadi (restartlar) — ochiq qayd etildi.
+- [x] 14.6 Hydration #418 yorug' rejimda: pre-paint skript olib tashlandi, tema endi `cookies()` dan serverda (`<html data-theme>`); `page.tsx` state mountdan keyin moslanadi, `toggleTheme` cookie yozadi. Playwright probe: dark/light `phaseErrors` bo'sh; `tsc` 0, lint 0, build OK.

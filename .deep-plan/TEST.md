@@ -437,4 +437,28 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
   - yo'q: `p-1.5.5`, `py-0.2`, `border-white/8`
 - Manba tekshiruvi (`frontend/src/**/*.tsx`): noto'g'ri klasslar 18+14+1 -> **0**; `aria-label` 23 ta; `layout.tsx` da `conduit-theme` pre-paint skripti bor.
 - UI 200: `GET http://127.0.0.1:3000/` -> 200; backend `/api/health` -> 200.
-- Tekshirilmagan (ochiq): brauzer skrinshoti va `scrollWidth/clientWidth` o'lchovi olinmadi — in-app browser chaqiruvi 4 marta server restart sabab uzildi. Ko'rinish build + CSS + HTTP dalil bilan tasdiqlandi, vizual tasdiq emas.
+- Tekshirilmagan (ochiq): brauzer skrinshoti va `scrollWidth/clientWidth` o'lchovi olinmadi — in-app browser chaqiruvi 4 marta server restart sabab uzildi. Ko'rinish build + CSS + HTTP dalil bilan tasdiqlandi, vizual tasdiq emas. **2026-12-07 da yopildi** — quyidagi "Tema hydration" bo'limi (`backend/ui_check.js`): ikkala temada `overflow = 0`, skrinshotlar `workspaces/ui_check/dark.png` va `light.png`.
+
+### Tema hydration (2026-12-07, 34-bo'lim)
+- `node backend/ui_probe.js` (Playwright, detached; natija `%TEMP%\opencode\ui_probe.json`):
+  - dark faza: `data-theme="dark"`, cookie `null`, body `rgb(13, 17, 23)`, `phaseErrors.dark = []`
+  - light faza (cookie `conduit-theme=light`): `data-theme="light"`, body `rgb(238, 241, 246)`, `phaseErrors.light = []`
+  - toggle bosilganda: `data-theme` light -> dark, cookie `light` -> dark
+- `curl -s -H "Cookie: conduit-theme=light" http://127.0.0.1:3000/` -> HTML'da `data-theme="light"`; cookie'siz -> `data-theme="dark"`.
+- Oldingi holat (dalil): `phaseErrors.light` da `Minified React error #418 ... args[]=HTML` bor edi — pre-paint skript sabab.
+- `npx tsc --noEmit` exit 0; `npm run lint` "No ESLint warnings or errors"; `npm run build` "Compiled successfully".
+
+### Vizual/geometriya (2026-12-07, `backend/ui_check.js`, Playwright 1440x900)
+| O'lchov | dark | light |
+|---|---|---|
+| `data-theme` | dark | light |
+| `color-scheme` | dark | light |
+| gorizontal overflow (px) | 0 | 0 |
+| body fon | `rgb(13, 17, 23)` | `rgb(238, 241, 246)` |
+| body matn | `rgb(226, 232, 240)` | `rgb(15, 23, 42)` |
+| `--surface-0` | `#0d1117` | `#eef1f6` |
+| `--accent-primary` | `#4f8ef7` | `#2563eb` |
+| `--focus-ring` | `rgba(79,142,247,0.55)` | `rgba(37,99,235,0.45)` |
+| `consoleErrors` | `[]` | `[]` |
+
+Skrinshotlar: `workspaces/ui_check/dark.png`, `workspaces/ui_check/light.png`.

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import './globals.css';
 
 // Shriftlar ATAYLAB `next/font/google` orqali olinmaydi.
@@ -28,13 +29,24 @@ export const metadata: Metadata = {
   description: 'AI subagentlar va ilovalar boshqaruv ekotizimi',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Tema serverda cookie'dan o'qiladi: birinchi HTML va client hydration
+  // bir xil `data-theme` bilan keladi, shuning uchun React #418 bo'lmaydi
+  // va ekran ham qorayib-yorishmaydi (pre-paint skript kerak emas).
+  const savedTheme = (await cookies()).get('conduit-theme')?.value;
+  const theme = savedTheme === 'light' ? 'light' : 'dark';
+
   return (
-    <html lang="uz" className="dark w-screen h-screen m-0 p-0 overflow-hidden">
+    <html
+      lang="uz"
+      className="dark w-screen h-screen m-0 p-0 overflow-hidden"
+      data-theme={theme}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -49,16 +61,10 @@ export default function RootLayout({
           }}
         />
         {/*
-          Tema tanlovi birinchi bo'yashdan OLDIN qo'llanadi: aks holda
-          localStorage'dagi "light" tanlovi bilan `dark` sinfi keyin
-          o'zgarib, ekran bir zum qorayib-yorishadi (hydration mismatch).
-          Kalit page.tsx bilan bir xil: `conduit-theme`.
+          Tema tanlovi serverdan `data-theme` bilan keladi (yuqorida), shuning
+          uchun birinchi bo'yashdan oldin skript kerak emas. Kalit page.tsx
+          bilan bir xil: `conduit-theme`.
         */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('conduit-theme');var r=document.documentElement;if(t==='light'){r.classList.remove('dark')}else{r.classList.add('dark')}}catch(e){}})()`,
-          }}
-        />
       </head>
       <body className="w-screen h-screen m-0 p-0 overflow-hidden text-[var(--text-primary)] flex flex-col font-sans">
         {children}

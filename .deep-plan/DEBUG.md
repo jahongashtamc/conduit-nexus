@@ -852,7 +852,7 @@ Tekshiruv: manbada 0 moslik; build CSS'da `py-0.2`/`p-1.5.5`/`border-white/8` yo
 Alomat: yorug' mavzuni tanlagan foydalanuvchi har yangilashda avval qorong'i ekran ko'rib, keyin yorug'ga sakrardi.
 Ildiz sabab: `layout.tsx` da `<html className="dark ...">` qattiq yozilgan, `page.tsx` esa mavzuni faqat React mount bo'lgach localStorage'dan o'qirdi (hydration mismatch).
 Dalil: `layout.tsx` html klassi va `page.tsx` `conduit-theme` kaliti.
-Tuzatish: `<head>` ichida pre-paint inline skript `localStorage.getItem('conduit-theme')` ni o'qib `dark` klassini birinchi bo'yashdan oldin o'rnatadi; standart — qorong'i.
+Tuzatish: `<head>` ichida pre-paint inline skript `localStorage.getItem('conduit-theme')` ni o'qib `dark` klassini birinchi bo'yashdan oldin o'rnatadi; standart — qorong'i. (Bu yechim keyinchalik 34-bo'limda cookie-based SSR bilan almashtirildi: skript React #418 bergan edi.)
 Tekshiruv: `layout.tsx` da skript bor; build OK; yorug' rejimda miltillash yo'q (kod darajasida), brauzer skrinshoti olinmadi.
 
 ## 33. 2026-12-07 - Ikonka tugmalar va modal klaviatura uchun ochiq emas edi
@@ -863,3 +863,14 @@ Ildiz sabab: `aria-label` yo'q edi; modalda klaviatura handleri va fokus tutqich
 Dalil: `DesktopTitlebar.tsx`, `ApprovalsModal.tsx`, `ResourceModal.tsx`, `Window7Profile.tsx` tugmalari.
 Tuzatish: 9 ta tugmaga o'zbekcha `aria-label`; Window7Profile modaliga Escape handleri, `tabIndex={-1}`, `role="dialog"`, `aria-modal`, ochilganda fokus; GalleryTab dagi buzuq `\u2018` matni tuzatildi.
 Tekshiruv: `aria-label` 23 ta; `tsc` 0; build OK.
+
+## 34. 2026-12-07 - Yorug' rejimda React #418 (hydration) xatosi
+
+### 34.1 Pre-paint skript `<html>` atributini hydration'dan oldin o'zgartirardi
+Alomat: yorug' tema tanlangan holatda har yangilashda konsolda `Minified React error #418` (`args[]=HTML`) chiqardi; qorong'i rejimda xato yo'q edi.
+Ildiz sabab: 32-bo'limda qo'shilgan inline skript `document.documentElement.dataset.theme` ni React hydration'idan oldin yozardi. Server HTML'da bu atribut yo'q edi, client esa uni "light" qilib qo'yardi — React `<html>` atributlarini mos kelmagan deb hisobladi. Bundan tashqari `page.tsx` `isDark` ni `localStorage` dan initializer'da o'qiganligi uchun server (dark) va client (light) daraxti ham farq qilardi.
+Dalil: `backend/ui_probe.js` natijasi: `phaseErrors.dark = []`, `phaseErrors.light = ["pageerror: Minified React error #418 ... args[]=HTML"]`; `curl -H "Cookie: conduit-theme=light"` javobida `data-theme="dark"`.
+Tuzatish:
+- `layout.tsx` endi `async`; `cookies()` dan `conduit-theme` o'qiladi va `<html data-theme={theme}>` server tomonda chiziladi (pre-paint skript butunlay olib tashlandi). Shu sabab `/` dinamik (ƒ) bo'ldi.
+- `page.tsx`: `isDark` initializer `true` (SSR bilan bir xil); mountdan keyingi effect DOM atributiga moslanadi, eski `localStorage` tanlovi cookie yo'q bo'lsa bir marta ko'chiriladi. `toggleTheme` endi `document.cookie` ga ham yozadi (1 yil, `samesite=lax`).
+Tekshiruv: `backend/ui_probe.js` (Playwright): dark va light fazalarida `phaseErrors` ikkalasi ham bo'sh; toggle bosilganda `data-theme` light->dark va cookie `light`->`dark`; `curl` bilan light cookie `data-theme="light"` qaytardi; `tsc` 0, `npm run lint` "No ESLint warnings or errors", `npm run build` OK.

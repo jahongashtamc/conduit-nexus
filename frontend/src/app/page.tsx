@@ -99,10 +99,7 @@ interface LogEntry {
 
 export default function Home() {
   const [lang, setLang] = useState<Language>('uz');
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== 'undefined' && localStorage.getItem('conduit-theme') === 'light') return false;
-    return true;
-  });
+  const [isDark, setIsDark] = useState(true);
   const [wsStatus, setWsStatus] = useState<'connected' | 'connecting' | 'disconnected'>('connecting');
   const [subagents, setSubagents] = useState<Subagent[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -559,22 +556,36 @@ export default function Home() {
     }
   };
 
-  const toggleTheme = () => {
-    setIsDark(!isDark);
-    if (!isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('conduit-theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('conduit-theme', 'light');
-    }
+  const persistTheme = (dark: boolean) => {
+    const value = dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = value;
+    localStorage.setItem('conduit-theme', value);
+    // Cookie — server keyingi HTML'ni shu tema bilan chizishi uchun.
+    document.cookie = `conduit-theme=${value}; path=/; max-age=31536000; samesite=lax`;
   };
 
-  // Saqlangan tema tanlovini qayta tiklash
+  const toggleTheme = () => {
+    setIsDark(!isDark);
+    persistTheme(!isDark);
+  };
+
+  // Server `data-theme`ni cookie'dan chizadi; client state hydration'dan
+  // keyin shu atributga moslanadi (SSR va birinchi client render bir xil
+  // bo'lishi uchun state'ni initializer'da o'qib bo'lmaydi).
   useEffect(() => {
-    if (!isDark) document.documentElement.classList.remove('dark');
-    else document.documentElement.classList.add('dark');
-  }, [isDark]);
+    const dom = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const hasCookie = /(?:^|;\s*)conduit-theme=/.test(document.cookie);
+    const legacy = localStorage.getItem('conduit-theme');
+    // Cookie bo'lmasa — eski versiyadan qolgan localStorage tanlovi ko'chiriladi.
+    const target = !hasCookie && (legacy === 'light' || legacy === 'dark') ? legacy : dom;
+    if (target !== dom) persistTheme(target === 'dark');
+    if (isDark !== (target === 'dark')) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsDark(target === 'dark');
+    }
+    // Faqat mount'da: keyingi o'zgarishlar toggleTheme orqali ketadi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Agentlar katalogi / kompozitor orqali vazifa yuborish
   const openComposer = (agent?: string) => {
