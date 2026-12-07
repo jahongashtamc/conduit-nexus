@@ -464,12 +464,12 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
 Skrinshotlar: `workspaces/ui_check/dark.png`, `workspaces/ui_check/light.png`.
 
 ### CI cross-platform (2026-12-07, 35-bo'lim)
-Oldingi yiqilish (run 47836481573, commit 320827f): ackend 17 failed / 518 passed / 23 skipped; ackend-windows 	est_agent_universality.py 4 failed.
+Oldingi yiqilish (run 47836481573, commit 320827f): `backend` 17 failed / 518 passed / 23 skipped; `backend-windows` `test_agent_universality.py` 4 failed.
 | Tekshiruv | Buyruq | Natija |
 |---|---|---|
-| To'liq backend to'plami | python -m pytest -q -p no:cacheprovider | **566 passed, 0 failed** (248.97 s) |
-| Maqsadli 5 fayl | pytest tests/test_security_gate.py tests/test_agent_video_chain.py tests/test_evidence_gate.py tests/test_agent_rubric.py tests/test_task_isolation.py | 89 passed (21.55 s) |
-| safe_join traversal | ..\..\config\tokens, ..\\..\\config\\tokens, ../x, .., C:/Windows/win.ini | hammasi ValueError |
-| Artefakt regex | /tmp/x/s1.mp4, C:\Users\x\s1.mp4, /data/a b/clip-2.mp4 | 3/3 match |
-| Shovqinli PNG | 1280x720 andbytes | 2 768 786 B (> 10 000 B chegara) |
-CI qayta yugurish (yangi commit) natijasi shu bo'limga qo'shiladi.
+| To'liq backend to'plami | `python -m pytest -q -p no:cacheprovider` | **566 passed, 0 failed** (248.97 s) |
+| Maqsadli 5 fayl | `pytest tests/test_security_gate.py tests/test_agent_video_chain.py tests/test_evidence_gate.py tests/test_agent_rubric.py tests/test_task_isolation.py` | 89 passed (21.55 s) |
+| `safe_join` traversal | `..\..\config\tokens`, `..\\..\\config\\tokens`, `../x`, `..`, `C:/Windows/win.ini` | hammasi `ValueError` |
+| Artefakt regex | `/tmp/x/s1.mp4`, `C:\Users\x\s1.mp4`, `/data/a b/clip-2.mp4` | 3/3 match |
+| Shovqinli PNG | 1280x720 `randbytes` | 2 768 786 B (> 10 000 B chegara) |
+CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backend, backend-windows, frontend, voice.
