@@ -31,6 +31,19 @@ UNIVERSAL_AGENT_CONTRACT = """## Umumiy kontrakt (barcha subagentlar uchun majbu
    `draft`, `blocks`, `report`. Faqat diskda mavjud, shu vazifada yaratilgan
    fayllarni sanang. Matn shakli (`VERDICT: PASS ...`) bunday agentlarda qabul
    qilinmaydi; bajarilmagan ish uchun `VERDICT: FAIL <sabab>` yozing.
+
+## Studio API (conduit) — studiya bilan ishlash
+- `CONDUIT_API` env studiya manzilini beradi (odatda `http://127.0.0.1:8000`).
+- `conduit` CLI allaqachon PATH'da. Asosiy buyruqlar:
+  `conduit list --json`, `conduit tools --json`, `conduit budget --json`,
+  `conduit run <subagent> "<vazifa>"`, `conduit wait <task_id>`,
+  `conduit status <task_id> --json`, `conduit result <task_id> --json`.
+- Token `conduit` o'zi `config/api_token` faylidan o'qiydi. Tokenni **hech
+  qachon** chop etma, echo qilma, promptga yoki faylga yozma.
+- Boshqa agentni chaqirish kerak bo'lsa, faqat `conduit run` orqali chaqir;
+  uning natijasini `conduit status/result --json` bilan tekshir.
+- Studiya chaqiruvi dalil bo'lsa, `task_id` va `conduit status --json`
+  parchasini (yoki API 200 javobini) ko'rsat; og'zaki "ulandim" yetarli emas.
 """
 
 

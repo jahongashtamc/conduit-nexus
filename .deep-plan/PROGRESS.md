@@ -60,19 +60,26 @@ Yakunlandi: 2026-12-03. `gate.py verify` OK (faqat PROGRESS ogohlantirishi bor e
 ## 9.6 Hujjatlar: 161 -> 110 (2026-12-06)
 - [x] subagents/<id>/inner/{planner,doer,checker}.md (51 fayl) -> inner.md (17 fayl), matn aynan saqlandi (17/17 solishtirildi)
 - [x] cli_runner.load_inner_guides yangi inner.md ni o'qiydi, eski inner/ zaxira sifatida qoldi
-- [x] subagent_scanner, subagent_creator, 	ool_integrator yangi formatga o'tdi
+- [x] subagent_scanner, subagent_creator, \`tool_integrator yangi formatga o'tdi
 - [x] Runtime generatsiya .agents/agents/conduit_*.md (17) o'chirildi + .gitignore ga qo'shildi
 - [x] Testlar: universality/sentinel/model_error/native_subagents = 42 passed (21.24s)
 - [x] Qolgan 110 .md: subagents 34, research 19 (vazifa dalillari), .opencode 11, docs 11, .deep-plan 9, root 8, boshqa 18
 - Izoh: <=100 maqsadga faqat dalil fayllarini o'chirish bilan erishilardi — o'chirilmadi.
 
 ## 10. P0: ruxsat chegarasi, xavfsiz yo'l va halol dalil (2026-12-07)
-- [x] 10.1 ackend/security.py: safe_join, host_allowed, origin_allowed, token (config/api_token, env ustuvor), erify_token, ws_auth_timeout; main._origin_is_allowed alias saqlandi.
+- [x] 10.1 \`backend/security.py: safe_join, host_allowed, origin_allowed, token (config/api_token, env ustuvor), \`verify_token, ws_auth_timeout; main._origin_is_allowed alias saqlandi.
 - [x] 10.2 pure-ASGI SecurityMiddleware (HTTP+WS), GET /api/ws-ticket; uchta WS auth-first; frontend Route Handler proksi + wsTicket.ts, /ws rewrite olib tashlandi, dev/start -H 127.0.0.1.
 - [x] 10.3 
 ode -e -> temp skript + argv; cli_runner shell fallback -> exec; token bolalar env'ida yo'q; agent id regex.
 - [x] 10.4 safe_join: memory, research, mcp_server, subagent_creator, run_isolated_script (makedirs'dan oldin), artifacts; o'lik dublikat GET /api/memory olib tashlandi.
-- [x] 10.5 Halol dalil: scout eport_card (skrinshot emas), inspector xulosasi checks/ailed dan, kernel plan_score/e1_score o'lchangan.
-- [x] 10.6 	ests/test_security_gate.py (23 test) + conftest token shim; 	est_agent_universality yangi shartnomaga moslandi.
+- [x] 10.5 Halol dalil: scout 
+eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan_score/e1_score o'lchangan.
+- [x] 10.6 \`tests/test_security_gate.py (23 test) + conftest token shim; \`test_agent_universality yangi shartnomaga moslandi.
 - [x] To'liq pytest: **519 passed, 0 failed** (221.56s, 2026-12-07).
 - [x] 10.7 build + tsc OK; backend/frontend restart; E2E 12/12; gate.py scan; TEST.md yangilandi; verify + commit qoldi.
+## 11. Generatsiya, evolyutsiya va agent ulanishi (2026-12-07)
+- [x] 11.1 `backend/project_scaffolder.py`: 17 fayllik real minimal loyiha (Next + FastAPI + schema.sql + smoke test + README), manifest halol (`written_unverified`, `runtime_verified=false`), `scaffold_status=pending`, `update_mvp_blueprint_status`; 3 API endpoint (project/file/archive) + UI yuklab olish.
+- [x] 11.2 Evolyutsiya halqasi: dalilga asoslangan saboq (PASS/FAIL), idempotentlik, konflikt-xavfsiz approve -> skill, `build_skills_block` prompt in'ektsiyasi (maks 4), yolg'on skill "PASS" olib tashlandi, `/api/skills/from-task` PASS+dalil talab qiladi.
+- [x] 11.3 Agent ulanishi: `build_agent_env` (CONDUIT_API, PATH `<root>/bin`, token scrub), `## Studio API` kontrakti, superagent role, `_mirror_to_backend` token bilan, `conduit.py` token fayli.
+- [x] 11.4 Testlar: 3 yangi fayl (25 test), 2 tavtologik test almashtirildi; to'liq to'plam **544 passed, 0 failed** (210.53s).
+- [x] 11.5 `tsc`/`build` OK; backend + frontend restart; HTTP E2E 15/15; CLI E2E 17 agent; hujjatlar yangilandi; `scan`/`verify` + commit/push.

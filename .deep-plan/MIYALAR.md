@@ -73,3 +73,34 @@ Har miya rejani alohida oldi, boshqa miyalarning javobi ko'rsatilmagan.
 - **Rad etildi:** `/api/session/token` + `Sec-Fetch-Site: same-origin` talabi (brauzer same-origin GET'da Origin yubormaydi; Node/CLI yubormaydi) - o'rniga proksi tokeni + WS ticket. `test_no_fake_pass` da "manbada PASS yo'q" grep testi (docstring/konkatenatsiya yashiradi) - o'rniga xatti-harakat/spy. `..%2F` traversal testi (router 404 sababli soxta). Middleware'ni `BaseHTTPMiddleware` bilan qilish (WS'ni qoplamaydi).
 - **Ataylab yopildi:** LAN (`192.168.*`, `10.*`, `172.*`) terminal kirishi - P0 doirasida faqat loopback; `CONDUIT_ALLOWED_HOSTS` bilan qaytarish mumkin. Bu odat o'zgarishi, README'da yoziladi.
 - **Ochiq savol (foydalanuvchiga):** (1) LAN/pywebview orqali kirish kerakmi? (2) 10.7 da backend/frontendni qayta ishga tushirishga ruxsat bormi? (3) `config/api_token` faylini `Documents` (OneDrive) ichida saqlash ma'qulmi yoki `%LOCALAPPDATA%\Conduit`?
+
+## Multi-miya: generatsiya/evolyutsiya/ulanish (2026-12-07)
+
+### 1. Arxitektor
+- Scaffold generatorni alohida modulga ajratish (project_scaffolder.py) — kernel faqat chaqiradi. Fayl shablonlari bitta joyda, testlanadi.
+- Skills bloki \`build_agent_prompt ichida (bitta nuqta), \`agent_contract esa API kontraktini beradi — 17 role.md tahrirlanmaydi.
+
+### 2. Skeptik
+- "Generatsiya yaxshilandi" da'vosi faqat fayl borligi bilan bo'lmaydi: sintaksis tekshiruvi ham yetarli emas, lekin halol chegarada (
+untime_verified=false).
+- conduit PATH orqali chaqirilsa ham, agent token faylini o'qiy oladi — bu sandbox emas; README'da ochiq yozilishi shart.
+
+### 3. Xavfsizlik
+- Token env/argv/promptga tushmasin; proc_env.pop("CONDUIT_API_TOKEN"); conduit.py fayldan o'qiydi.
+- Scaffold yo'llari safe_join; loyiha nomi regex; GET .../project/file faqat safe_join ichida.
+- _mirror_to_backend token qo'shilsa, u faqat lokal 127.0.0.1 ga ketadi.
+
+### 4. Tester
+- Har da'vo uchun salbiy test: traversal, tokensiz 401, enabled=0 skill chiqmasligi, FAIL -> skill yo'q.
+- E2E: agent conduit status natijasi evidence faylida; scaffold fayllari manifestda.
+
+### 5. Foydalanuvchi / UX
+- Blueprint oynasida fayl soni + "Yuklab olish"; "ishga tushirilmagan" yorlig'i — yolg'on "tayyor" yo'q.
+- Evolution'da saboq mazmuni (dalil + xato) ko'rinadi; "Test" tugmasi yolg'on PASS qaytarmaydi.
+
+### Qaror
+- **Kiritildi:** project_scaffolder, scaffold status halolligi, saboq->skill->prompt halqasi, agent env/PATH/contract, tokensiz mirror tuzatish, salbiy testlar.
+- **Rad etildi:** scaffold paytida 
+pm install/pip install (sekin, tarmoqqa bog'liq), MCP to'liq ulash (hozir faqat scout/inspector — yolg'on bo'ladi), conduit ni allowlist tool ro'yxatiga qo'shish (testlar va semantika buziladi).
+- **Ataylab o'zgartirildi:** agent CONDUIT_API_TOKEN env olmaydi (avval meros bo'lib o'tardi); LAN emas, loopback.
+- **Ochiq savol:** read-only agent tokeni kerakmi? Hozir bitta token kill-all huquqini beradi — kelgusi tsikl.

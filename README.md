@@ -193,3 +193,16 @@ conduit/
 - `Host` va `Origin` oq ro'yxat bilan tekshiriladi: `CONDUIT_ALLOWED_HOSTS`, `CONDUIT_ALLOWED_ORIGINS` (vergul bilan), WS auth kutish vaqti `CONDUIT_WS_AUTH_TIMEOUT` (soniya, standart 1.5).
 - Terminal endi faqat loopback'dan ochiladi — LAN (`192.168.*`, `10.*`, `172.*`) yopildi; kerak bo'lsa `CONDUIT_ALLOWED_HOSTS` ga qo'shing.
 - Halol chegara: token CSRF/DNS-rebind himoyasi, agent sandbox emas. Agentlar sizning foydalanuvchi huquqlaringizda ishlaydi, shuning uchun ishonchsiz prompt/rol bermang.
+
+## 🏗️ Generatsiya, evolyutsiya va agent ulanishi
+
+**MVP scaffold (DEEPX rejimi).** `scaffold_mvp` endi faqat spets JSON yozmaydi: `backend/project_scaffolder.py` haqiqiy minimal loyiha fayllarini yaratadi (Next + FastAPI + `schema.sql` + smoke test + README). Halollik qoidalari:
+
+- Manifest `SCAFFOLD_MANIFEST.json` da `status: written_unverified`, `runtime_verified: false`, `install_run: false` — qaramliklar o'rnatilmagan va ilova ishga tushirilmagan.
+- Bo'sh SQLite'da `schema.sql`, `py_compile`, `json.loads` haqiqatan bajariladi; TypeScript/Next build tekshirilmagan (`tsc_verified: false`).
+- Spetslar `template_baseline` deb belgilanadi — promptga moslashtirilgan deb da'vo qilinmaydi.
+- UI'da fayllar soni, sintaksis holati va «Loyihani yuklab olish (.zip)» ko'rinadi.
+
+**Evolyutsiya.** Saboq (`lessons`) vazifa natijasidan yoziladi: PASS bo'lsa ham faqat dalilda takrorlanadigan buyruq zanjiri bo'lsa skill taklif qilinadi; FAIL/BLOCKED uchun diagnostik saboq. Tasdiqlash (`POST /api/lessons/{id}/approve`) skill yaratmasa 409 qaytaradi — «approved» yolg'on holati yo'q. Faol skilllar `build_agent_prompt` orqali agent promptiga kiradi (agent + kalit so'z bo'yicha, maksimum 4). `/api/skills/{id}/test` agent ishga tushirmaydi; faqat prompt in'ektsiyasini tekshiradi.
+
+**Agent ↔ studiya.** Chaqirilgan CLI agent `CONDUIT_API` oladi, `PATH`da `<loyiha>\bin` bo'ladi (`conduit` ishlaydi). `CONDUIT_API_TOKEN` ataylab berilmaydi — `conduit` tokenni `config/api_token` dan o'qiydi va hech qachon chop etmaydi. `conduit run/wait/status/result --json` orqali agent boshqa agentni chaqira oladi; dalil sifatida `task_id` va status JSON ko'rsatiladi.

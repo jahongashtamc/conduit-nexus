@@ -39,11 +39,17 @@ def test_all_final_pass_writers_use_evidence_gate():
     backend = pathlib.Path(__file__).resolve().parents[1]
     writers = (
         "engine/cli_runner.py", "engine/brain.py", "engine/kernel.py",
-        "scout_executor.py", "inspector_executor.py", "main.py",
+        "scout_executor.py", "inspector_executor.py",
     )
     for rel in writers:
         source = (backend / rel).read_text(encoding="utf-8")
         assert "evidence_gate.finalize_task" in source, f"{rel}: yakuniy PASS darvozadan o'tmaydi"
+
+    # main.py endi PASS yozmaydi (eski soxta skill-test yo'li olib tashlandi):
+    # status faqat o'qiladi/taqqoslanadi, `update_task_status(... "PASS")` yo'q.
+    main_src = (backend / "main.py").read_text(encoding="utf-8")
+    assert not re.search(r'update_task_status\([^)]*["\']PASS["\']', main_src), \
+        "main.py to'g'ridan-to'g'ri PASS yozmasligi kerak (faqat dalil darvozasi)"
 
 
 def test_sculptor_contract_is_universal():

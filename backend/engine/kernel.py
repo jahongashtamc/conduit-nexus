@@ -14,6 +14,7 @@ Quyidagilarni o'z ichiga oladi:
 """
 
 import os
+import re
 import sys
 import json
 import logging
@@ -105,10 +106,20 @@ class ConduitKernel:
             "status": "running"
         })
 
-        # Xotira va darslar qidiruvi
+        # Xotira va darslar qidiruvi (saboqlar promptga alohida kirmaydi —
+        # faqat tasdiqlangan skills build_agent_prompt orqali qo'shiladi).
         all_mem = memory_manager.get_all_memory()
         lessons = database.get_lessons()
-        matching_lessons = [l for l in lessons if any(w in prompt.lower() for w in l.get("title", "").lower().split())]
+        prompt_lower = prompt.lower()
+        matching_lessons = [
+            lesson
+            for lesson in lessons
+            if any(
+                word in f"{lesson.get('title', '')} {lesson.get('summary', '')}".lower()
+                for word in prompt_lower.split()
+                if len(word) > 3
+            )
+        ]
 
         ws_dir = workspace_manager.get_agent_workspace(target_agent)
         existing_files = os.listdir(ws_dir) if os.path.exists(ws_dir) else []
@@ -685,9 +696,16 @@ class ConduitKernel:
 
         # Learned lessons from this project are always a valid local source.
         try:
-            lessons = database.get_all_lessons()
+            lessons = database.get_lessons()
             terms = [w for w in query.lower().split() if len(w) > 3]
-            hits = [l for l in lessons if any(t in str(l.get("lesson", "")).lower() for t in terms)]
+            hits = []
+            for lesson in lessons:
+                haystack = " ".join(
+                    str(lesson.get(key) or "")
+                    for key in ("title", "summary")
+                ).lower()
+                if any(term in haystack for term in terms):
+                    hits.append(lesson)
             if hits:
                 citations.append(
                     database.record_deepsearch_citation(
@@ -695,7 +713,7 @@ class ConduitKernel:
                         query=query,
                         source_title="Tizim saboqlari",
                         source_uri="sqlite:///conduit.db#lessons",
-                        summary=f"{len(hits)} ta oldingi saboq mos keldi: {str(hits[0].get('lesson', ''))[:150]}",
+                        summary=f"{len(hits)} ta oldingi saboq mos keldi: {str(hits[0].get('title') or hits[0].get('summary') or '')[:150]}",
                         relevance_score=0.9,
                     )
                 )
@@ -825,6 +843,8 @@ class ConduitKernel:
     ) -> Dict[str, Any]:
         """Murakkab loyihani noldan to'liq MVP darajasiga ko'tarish spetsifikatsiyasi."""
         name = project_name or f"mvp_{task_id[:8]}"
+        if not re.match(r"^[a-z0-9][a-z0-9_-]{0,63}$", name):
+            raise ValueError(f"Noto'g'ri loyiha nomi: {name!r}")
         
         frontend_spec = {
             "framework": "Next.js 15 / React 19 + Tailwind CSS",
@@ -867,19 +887,35 @@ class ConduitKernel:
             security_spec=security_spec
         )
 
-        # Workspaceda haqiqiy MVP loyiha papkasini yaratish
+        # Workspaceda haqiqiy MVP loyiha papkasini yaratish (faqat safe_join ichida)
+        import security
+        import project_scaffolder
+
         super_ws = workspace_manager.get_agent_workspace("superagent")
-        project_dir = os.path.join(super_ws, name)
+        project_dir = security.safe_join(super_ws, name)
         os.makedirs(project_dir, exist_ok=True)
-        
-        spec_path = os.path.join(project_dir, "MVP_BLUEPRINT.json")
+
+        spec_path = security.safe_join(project_dir, "MVP_BLUEPRINT.json")
         with open(spec_path, "w", encoding="utf-8") as f:
             json.dump(blueprint, f, indent=2, ensure_ascii=False)
+
+        # Spetslar shablon (template_baseline) ekani ochiq yoziladi — promptga
+        # moslashtirilgan deb da'vo qilinmaydi. Haqiqiy qiymat: yozilgan fayllar.
+        blueprint["spec_source"] = "template_baseline"
+        blueprint["source_prompt"] = prompt[:2000]
+
+        manifest = project_scaffolder.write_minimal_project(project_dir, name, blueprint)
+        blueprint["project_dir"] = os.path.relpath(project_dir, workspace_manager.WORKSPACES_ROOT)
+        blueprint["scaffold_manifest"] = manifest
+        database.update_mvp_blueprint_status(task_id, manifest["status"])
 
         await self.broadcast({
             "type": "mvp_scaffolded",
             "task_id": task_id,
             "project_name": name,
+            "project_dir": blueprint["project_dir"],
+            "scaffold_status": manifest["status"],
+            "file_count": manifest["file_count"],
             "blueprint": blueprint
         })
         return blueprint
@@ -1156,13 +1192,17 @@ class ConduitKernel:
         
         sentinel_state = "SERTIFIKATLANGAN" if sentinel_audit.get("audit_passed") else "SERTIFIKATLANMAGAN"
         source_errors = list(getattr(self, "search_errors", []) or [])
+        manifest = dict(blueprint.get("scaffold_manifest") or {})
+        scaffold_state = manifest.get("status", "noma'lum")
+        syntax_state = "tekshirildi" if (manifest.get("syntax_checked") or {}).get("syntax_ok") else "tekshirilmadi"
         evidence_text = (
-            f"DEEPX MVP YAKUNLANDI (Vaqt: {total_dur}s). "
+            f"DEEPX quvuri yakunlandi (Vaqt: {total_dur}s). "
             f"DeepSearch: {len(citations)} ta manba"
             + (f", {len(source_errors)} ta manba xatosi" if source_errors else "")
             + ". "
             f"Fikrlash chuqurligi: {len(thoughts)} bosqich. "
-            f"Loyiha: {blueprint['project_name']} (4 ta modul). "
+            f"Loyiha: {blueprint['project_name']} — {manifest.get('file_count', 0)} fayl yozildi, "
+            f"holat: {scaffold_state}, sintaksis {syntax_state}, runtime tekshirilmagan. "
             f"Sentinel Xavfsizlik Balli: {sentinel_audit.get('security_score')}/100 ({sentinel_state})."
         )
 

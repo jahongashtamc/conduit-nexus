@@ -656,6 +656,48 @@ def resolve_engine(cfg: dict, engine_key: str = None) -> tuple:
     )
 
 
+def build_agent_env(
+    subagent: str,
+    task_id: str,
+    ws_dir: str,
+    engine_meta: Dict[str, Any],
+    project_root: Optional[str] = None,
+) -> Dict[str, str]:
+    """Chaqirilgan CLI agent uchun env yig'adi (testlanadigan sof funksiya).
+
+    Qoidalar:
+    - `CONDUIT_API` beriladi (agent `conduit` CLI orqali studiyaga ulanadi);
+    - PATH boshiga `<root>/bin` va Python papkasi qo'shiladi;
+    - `CONDUIT_API_TOKEN` bolaga BERILMAYDI (token fayldan o'qiladi).
+    """
+    root = project_root or os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..")
+    )
+    extra_env: Dict[str, Any] = dict(engine_meta.get("env") or {})
+    extra_env.update({
+        "CONDUIT_AGENT": subagent,
+        "CONDUIT_TASK_ID": task_id,
+        "CONDUIT_TASK_STARTED_AT": str(time.time()),
+        "CONDUIT_PROJECT_ROOT": root,
+        "CONDUIT_API": os.environ.get("CONDUIT_API") or "http://127.0.0.1:8000",
+        "CONDUIT_VOICE_OUTPUT_DIR": ws_dir,
+    })
+    if engine_meta.get("isolated_home"):
+        extra_env.update(agent_env.isolated_home(True))
+
+    proc_env = os.environ.copy()
+    proc_env.update({str(k): str(v) for k, v in extra_env.items()})
+
+    path_parts = [os.path.join(root, "bin")]
+    if PYTHON_EXE:
+        path_parts.append(os.path.dirname(PYTHON_EXE))
+    existing_path = proc_env.get("PATH", "")
+    proc_env["PATH"] = os.pathsep.join([p for p in path_parts + [existing_path] if p])
+
+    proc_env.pop("CONDUIT_API_TOKEN", None)
+    return proc_env
+
+
 async def run_cli_subprocess(
     task_id: str,
     subagent: str,
@@ -801,30 +843,7 @@ async def run_cli_subprocess(
             })
 
         try:
-            # Agent'ga xos env + MCP'siz izolyatsiyalangan HOME (agar sozlangan bo'lsa).
-            proc_env = None
-            extra_env = dict(engine_meta.get("env") or {})
-            # tools.py ichida role.md allowlist'ni qo'llash va dalil yangiligini
-            # tekshirish uchun chaqiruv kontekstini uzatamiz (global sozlamaga tegmaydi).
-            extra_env.update({
-                "CONDUIT_AGENT": subagent,
-                "CONDUIT_TASK_ID": task_id,
-                "CONDUIT_TASK_STARTED_AT": str(time.time()),
-                # Loyiha ildizi: agent o'z workspace'ida turibdi, lekin sentinel
-                # kabi toollar butun loyihani tekshirishi kerak bo'ladi.
-                "CONDUIT_PROJECT_ROOT": os.path.abspath(
-                    os.path.join(os.path.dirname(__file__), "..", "..")
-                ),
-                # Ovoz plagini standart `voice/output/` o'rniga agent
-                # workspace'iga yozadi: aks holda WAV dalili workspace
-                # tashqarisida qolib, gate uni topa olmaydi.
-                "CONDUIT_VOICE_OUTPUT_DIR": ws_dir,
-            })
-            if engine_meta.get("isolated_home"):
-                extra_env.update(agent_env.isolated_home(True))
-            if extra_env:
-                proc_env = os.environ.copy()
-                proc_env.update({str(k): str(v) for k, v in extra_env.items()})
+            proc_env = build_agent_env(subagent, task_id, ws_dir, engine_meta)
             if use_exec and argv:
                 proc = await asyncio.create_subprocess_exec(
                     *argv,
@@ -1196,9 +1215,51 @@ def load_inner_guides(subagent: str) -> str:
     return "## Ichki bosqich ko'rsatmalari (inner/*.md)\n" + "\n\n".join(parts) + "\n\n"
 
 
+def build_skills_block(subagent: str, task_goal: str, limit: int = 4) -> str:
+    """Enabled skills ichidan shu agent va vazifaga moslarini prompt blokiga aylantiradi.
+
+    Muvofiqlik: skill `enabled`, `target_subagents` ichida `*` yoki subagent,
+    `trigger_keywords` bo'sh bo'lsa ham mos, aks holda kamida bitta kalit so'z
+    vazifa matnida bo'lishi shart. Hech narsa mos kelmasa bo'sh satr.
+    """
+    try:
+        skills = database.get_skills()
+    except Exception as exc:  # noqa: BLE001 - skills o'qilmasa vazifa to'xtamasin
+        LOGGER.warning("Skills o'qilmadi: %s: %s", type(exc).__name__, exc)
+        return ""
+
+    goal = (task_goal or "").lower()
+    matched = []
+    for skill in skills:
+        if not skill.get("enabled"):
+            continue
+        targets = skill.get("target_subagents") or ["*"]
+        if "*" not in targets and subagent not in targets:
+            continue
+        keywords = [str(k).lower() for k in (skill.get("trigger_keywords") or []) if k]
+        if keywords and not any(word in goal for word in keywords):
+            continue
+        matched.append(skill)
+        if len(matched) >= limit:
+            break
+
+    if not matched:
+        return ""
+
+    lines = ["## O'rganilgan ko'nikmalar (skills)"]
+    for skill in matched:
+        lines.append(f"### {skill.get('name')}")
+        if skill.get("description"):
+            lines.append(str(skill["description"]))
+        if skill.get("prompt_template"):
+            lines.append(str(skill["prompt_template"]))
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
 def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
                        style_context: str = "", allowed: Optional[list] = None) -> str:
-    """Subagent promptini yig'adi (rol + inner qadamlar + umumiy kontrakt).
+    """Subagent promptini yig'adi (rol + inner qadamlar + skills + umumiy kontrakt).
 
     Alohida funksiya — chunki testlar prompt tarkibini (kontrakt, ruxsat
     etilgan toollar, VERDICT formati) to'g'ridan-to'g'ri tekshira oladi.
@@ -1208,6 +1269,7 @@ def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
         f"Sen '{subagent}' subagentining haqiqiy ijrochisisan. Vazifani O'ZING bajaring.\n\n",
         f"## Roling (role.md)\n{role_text}\n\n",
         load_inner_guides(subagent),
+        build_skills_block(subagent, task_goal),
         build_agent_contract(),
         f"## Vazifa\n{task_goal}\n\n",
     ]

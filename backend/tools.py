@@ -280,13 +280,37 @@ def _mirror_to_live_browser(url: str, wait: bool = True) -> None:
 
 def _mirror_to_backend(url: str) -> None:
     """When tools.py runs as its own process, the backend owns the watched
-    browser, so tell it over HTTP instead of opening a second one."""
+    browser, so tell it over HTTP instead of opening a second one.
+
+    Token: env yoki `config/api_token` (backend/security.py yaratadi). Tokensiz
+    POST 401 bo'lib jimgina yutilardi — endi sarlavha yuboriladi.
+    """
     try:
         import httpx
 
+        base = (os.environ.get("CONDUIT_API") or "http://127.0.0.1:8000").rstrip("/")
+        headers = {}
+        token = (os.environ.get("CONDUIT_API_TOKEN") or "").strip()
+        if not token:
+            project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            for candidate in (
+                os.path.join(project_root, "config", "api_token"),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "api_token"),
+            ):
+                try:
+                    with open(candidate, "r", encoding="utf-8") as handle:
+                        token = handle.read().strip()
+                except OSError:
+                    continue
+                if token:
+                    break
+        if token:
+            headers["X-Conduit-Token"] = token
+
         httpx.post(
-            "http://127.0.0.1:8000/api/browser/navigate",
+            f"{base}/api/browser/navigate",
             json={"url": url},
+            headers=headers,
             timeout=35.0,
         )
     except Exception as exc:

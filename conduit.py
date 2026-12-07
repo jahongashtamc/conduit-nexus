@@ -35,14 +35,19 @@ def _emit(args, data: dict, human: str = ""):
         print(human)
 
 def _api_token() -> str:
-    """Token: env yoki loyihadagi `config/api_token` (security.py yaratadi)."""
+    """Token: env, `CONDUIT_API_TOKEN_FILE` yoki loyihadagi `config/api_token`."""
     env_token = os.environ.get("CONDUIT_API_TOKEN", "").strip()
     if env_token:
         return env_token
-    for candidate in (
+    explicit = os.environ.get("CONDUIT_API_TOKEN_FILE", "").strip()
+    candidates = [explicit] if explicit else []
+    candidates.extend((
         os.path.join(ROOT_DIR, "config", "api_token"),
         os.path.join(ROOT_DIR, "..", "config", "api_token"),
-    ):
+    ))
+    for candidate in candidates:
+        if not candidate:
+            continue
         try:
             with open(candidate, "r", encoding="utf-8") as handle:
                 token = handle.read().strip()

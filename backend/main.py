@@ -1,5 +1,7 @@
 import os
 import sys
+import io
+import zipfile
 import logging
 import shutil
 import uuid
@@ -491,6 +493,99 @@ def get_task_deepx_blueprint_endpoint(task_id: str):
     blueprint = database.get_mvp_blueprint(task_id)
     return {"task_id": task_id, "blueprint": blueprint}
 
+
+def _scaffold_project_dir(task_id: str) -> tuple[Dict[str, Any], str]:
+    blueprint = database.get_mvp_blueprint(task_id)
+    if not blueprint:
+        raise HTTPException(status_code=404, detail="Bu vazifa uchun MVP blueprint yo'q")
+    name = blueprint.get("project_name") or ""
+    try:
+        project_dir = security.safe_join(workspace_manager.get_agent_workspace("superagent"), name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Loyiha yo'li xavfsiz emas: {exc}") from exc
+    return blueprint, project_dir
+
+
+def _iter_scaffold_files(project_dir: str):
+    """Scaffold fayllarini yuritadi (kesh/manifest hisobga olinmaydi)."""
+    for root, dirs, names in os.walk(project_dir):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        for fname in names:
+            if (
+                fname.endswith(".pyc")
+                or fname == "SCAFFOLD_MANIFEST.json"
+                or fname == "MVP_BLUEPRINT.json"
+            ):
+                continue
+            full = os.path.join(root, fname)
+            rel = os.path.relpath(full, project_dir).replace("\\", "/")
+            yield full, rel
+
+
+@app.get("/api/tasks/{task_id}/project")
+def get_task_project_endpoint(task_id: str):
+    blueprint, project_dir = _scaffold_project_dir(task_id)
+    manifest: Optional[Dict[str, Any]] = None
+    manifest_path = os.path.join(project_dir, "SCAFFOLD_MANIFEST.json")
+    if os.path.isfile(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as handle:
+                manifest = json.load(handle)
+        except (OSError, json.JSONDecodeError) as exc:
+            manifest = {"status": "unreadable", "error": str(exc)}
+
+    files: List[Dict[str, Any]] = []
+    if os.path.isdir(project_dir):
+        for full, rel in _iter_scaffold_files(project_dir):
+            try:
+                size = os.path.getsize(full)
+            except OSError:
+                size = 0
+            files.append({"path": rel, "bytes": size})
+            if len(files) >= 500:
+                break
+
+    return {
+        "task_id": task_id,
+        "project_name": blueprint.get("project_name"),
+        "project_dir": os.path.relpath(project_dir, workspace_manager.WORKSPACES_ROOT).replace("\\", "/"),
+        "scaffold_status": blueprint.get("scaffold_status"),
+        "manifest": manifest,
+        "files": sorted(files, key=lambda item: item["path"]),
+        "file_count": len(files),
+        "runtime_verified": bool((manifest or {}).get("runtime_verified")),
+    }
+
+
+@app.get("/api/tasks/{task_id}/project/file")
+def get_task_project_file_endpoint(task_id: str, path: str):
+    _blueprint, project_dir = _scaffold_project_dir(task_id)
+    try:
+        target = security.safe_join(project_dir, *[part for part in path.replace("\\", "/").split("/") if part])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Noto'g'ri yo'l: {exc}") from exc
+    if not os.path.isfile(target):
+        raise HTTPException(status_code=404, detail="Fayl topilmadi")
+    return FileResponse(target, filename=os.path.basename(target))
+
+
+@app.get("/api/tasks/{task_id}/project/archive")
+def get_task_project_archive_endpoint(task_id: str):
+    _blueprint, project_dir = _scaffold_project_dir(task_id)
+    if not os.path.isdir(project_dir):
+        raise HTTPException(status_code=404, detail="Loyiha papkasi topilmadi")
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for full, rel in _iter_scaffold_files(project_dir):
+            archive.write(full, rel)
+    payload = buffer.getvalue()
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{task_id}-project.zip"'},
+    )
+
+
 @app.post("/api/sentinel/audit")
 async def trigger_sentinel_audit_endpoint(task_id: str, prompt: Optional[str] = "Ad-hoc security stress-test"):
     # `ConduitKernel` modul boshida import qilinmagan — bu endpoint shu sababdan
@@ -768,27 +863,27 @@ def delete_skill_endpoint(skill_id: str):
 
 @app.post("/api/skills/{skill_id}/test")
 async def test_skill_endpoint(skill_id: str, req: SkillTestRequest):
+    """Skill promptga haqiqatan qo'shilishini tekshiradi.
+
+    Halollik: agent ishga tushirilmaydi va "PASS" deb da'vo qilinmaydi —
+    faqat `build_skills_block` natijasida skill nomi bor-yo'qligi qaytariladi.
+    """
     skill = database.get_skill(skill_id)
     if not skill:
         raise HTTPException(status_code=404, detail="Skill topilmadi")
     targets = skill.get("target_subagents", ["*"])
     target = targets[0] if targets and targets[0] != "*" else "scout"
-    gate = evidence_gate.finalize_task(
-        f"skilltest_{uuid.uuid4().hex[:12]}", "PASS",
-        {
-            "evidence": f"Skill '{skill['name']}' instruksiyasi '{target}' agentiga yuborildi.",
-            "captured_at": time.time(),
-        },
-        req.test_prompt, workspace_manager.get_workspace_path(target),
-    )
+    block = cli_runner.build_skills_block(target, req.test_prompt)
+    applied = bool(skill.get("enabled")) and (skill["name"] in block)
     return {
-        "success": gate["status"] == "PASS",
+        "success": applied,
         "skill_id": skill_id,
         "skill_name": skill["name"],
         "tested_with_agent": target,
-        "prompt_evaluated": f"[{skill['name']}] Ko'rsatma: {skill['prompt_template']} | Kiruvchi: {req.test_prompt}",
-        "status": gate["status"],
-        "result_preview": gate["evidence"]
+        "prompt_evaluated": req.test_prompt,
+        "status": "applied_to_prompt" if applied else "not_applied",
+        "prompt_block_preview": block[:400],
+        "note": "Agent ishga tushirilmadi — faqat prompt in'ektsiyasi tekshirildi.",
     }
 
 @app.post("/api/skills/from-task/{task_id}")
@@ -796,6 +891,10 @@ def create_skill_from_task_endpoint(task_id: str):
     task = database.get_task(task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Vazifa topilmadi")
+    if task.get("status") != "PASS":
+        raise HTTPException(status_code=400, detail="Faqat PASS vazifadan skill yaratish mumkin")
+    if not (task.get("evidence") or "").strip():
+        raise HTTPException(status_code=400, detail="Vazifada dalil yo'q — skill yaratilmaydi")
     agent = task.get("target_agent", "scout")
     title = task.get("title", "Yangi skill")
     prompt = task.get("prompt", "")
@@ -1016,10 +1115,20 @@ def get_lessons_endpoint():
 
 @app.post("/api/lessons/{lesson_id}/approve")
 def approve_lesson_endpoint(lesson_id: str):
-    updated = database.approve_lesson(lesson_id)
-    if updated is None:
+    result = database.approve_lesson(lesson_id)
+    if result is None:
         raise HTTPException(status_code=404, detail="Saboq topilmadi")
-    return {"success": True, "lesson_id": lesson_id, "status": "approved"}
+    if result.get("error"):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Saboq tasdiqlanmadi — skill yaratilmadi: {result['error']}",
+        )
+    return {
+        "success": True,
+        "lesson_id": lesson_id,
+        "status": "approved",
+        "skill": result.get("skill"),
+    }
 
 @app.post("/api/lessons/{lesson_id}/dismiss")
 def dismiss_lesson_endpoint(lesson_id: str):
@@ -1223,20 +1332,9 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
                 )
                 database.record_resource_usage(task_id, target_agent, prompt_toks, comp_toks, dur)
 
-                if t_data and t_data.get("status") == "PASS":
-                    prop_skill = {
-                        "name": f"{target_agent.capitalize()} - {prompt[:25]}",
-                        "description": f"{prompt} vazifasini muvaffaqiyatli bajarish uslubi",
-                        "prompt_template": prompt,
-                        "target_subagents": [target_agent],
-                        "trigger_keywords": [w.lower() for w in prompt.split() if len(w) > 3][:4]
-                    }
-                    lesson = database.create_lesson(
-                        task_id=task_id,
-                        title=f"{prompt[:35]} tajribasi",
-                        summary=f"Vazifa {round(dur, 1)}s da PASS bo'ldi. Agent: {target_agent}.",
-                        proposed_skill=prop_skill
-                    )
+                # Dalilga asoslangan saboq (PASS/FAIL/BLOCKED) — EEPX/DeepX barcha rejimlarda.
+                lesson = _record_task_lesson(task_id, target_agent, prompt, dur, t_data)
+                if lesson:
                     await manager.broadcast({
                         "type": "lesson_suggested",
                         "lesson": lesson
@@ -1245,6 +1343,13 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
         err_msg = f"Ijroda xatolik: {str(e)}"
         database.add_log(task_id, target_agent, "ERROR", err_msg)
         database.update_task_step(task_id, "completed", "FAIL", evidence=err_msg)
+        failed_row = database.get_task(task_id)
+        try:
+            lesson = _record_task_lesson(task_id, target_agent, prompt, 0.0, failed_row)
+            if lesson:
+                await manager.broadcast({"type": "lesson_suggested", "lesson": lesson})
+        except Exception as lesson_exc:  # noqa: BLE001 - saboq yozilmasa asosiy xato yashirilmaydi
+            LOGGER.warning("Saboq yozilmadi: %s: %s", type(lesson_exc).__name__, lesson_exc)
         await manager.broadcast({
             "type": "task_error",
             "task_id": task_id,
@@ -1253,6 +1358,75 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
     finally:
         if task_id in running_tasks:
             del running_tasks[task_id]
+
+_LOOP_MARKERS = ("python tools.py", "conduit ", "npm ", "pytest", "uvicorn", "python -m ")
+
+
+def _record_task_lesson(
+    task_id: str,
+    agent: str,
+    prompt: str,
+    duration: float,
+    task_row: Optional[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    """Vazifa natijasidan dalilga asoslangan saboq yozadi (PASS/FAIL/BLOCKED).
+
+    Halollik qoidalari:
+    - PASS bo'lsa ham, dalilda takrorlanadigan buyruq zanjiri bo'lmasa skill taklif qilinmaydi.
+    - FAIL/BLOCKED uchun faqat diagnostik saboq (proposed_skill = {}).
+    - Bir vazifa uchun ikkinchi marta yozilmaydi (idempotent).
+    """
+    if not task_row:
+        return None
+    status = str(task_row.get("status") or "").upper()
+    if status not in ("PASS", "FAIL", "BLOCKED"):
+        return None
+    if database.lesson_exists_for_task(task_id):
+        return None
+
+    evidence = str(task_row.get("evidence") or "").strip()
+    logs = database.get_logs(task_id) or []
+    problems = [
+        f"{row.get('level')}: {row.get('message')}"
+        for row in logs
+        if str(row.get("level") or "").upper() in ("ERROR", "WARNING")
+    ]
+    steps = [
+        line.strip()
+        for line in evidence.splitlines()
+        if any(marker in line.lower() for marker in _LOOP_MARKERS)
+    ]
+
+    proposed: Dict[str, Any] = {}
+    if status == "PASS" and steps:
+        proposed = {
+            "name": f"{agent.capitalize()} - {prompt[:25]}",
+            "description": f"Dalilda takrorlangan ish zanjiri ({len(steps)} qadam).",
+            "prompt_template": "\n".join(steps[:6]),
+            "target_subagents": [agent],
+            "trigger_keywords": [w.lower() for w in prompt.split() if len(w) > 3][:4],
+        }
+
+    summary_parts = [f"Holat: {status}. Vaqt: {round(duration, 1)}s. Agent: {agent}."]
+    if problems:
+        summary_parts.append("Birinchi muammo: " + problems[0][:300])
+    if evidence:
+        summary_parts.append("Dalil: " + evidence[:300])
+    if not evidence:
+        summary_parts.append("Dalil yo'q — saboq faqat holatga asoslangan.")
+
+    title = (
+        f"{prompt[:35]} tajribasi"
+        if status == "PASS"
+        else f"Xato saboqi: {prompt[:30]}"
+    )
+    return database.create_lesson(
+        task_id=task_id,
+        title=title,
+        summary=" ".join(summary_parts),
+        proposed_skill=proposed,
+    )
+
 
 @app.post("/api/tasks")
 async def create_new_task(request: TaskCreateRequest):

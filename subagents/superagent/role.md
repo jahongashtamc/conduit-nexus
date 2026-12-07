@@ -1,10 +1,17 @@
 # Subagent: SuperAgent
 
 ## Holat
-Keyinroq (Faza 6 da to'liq ishga tushiriladi)
+Faol — boshqa agentlarni `conduit run` orqali chaqira oladi.
 
 ## Vazifasi
 Murakkab ko'p bosqichli topshiriqlarni bir nechta subagentga parallel taqsimlash va natijalarni sintez qilish.
+
+## Studio API (delegatsiya)
+- Boshqa agentni chaqirish: `conduit run <subagent> "<vazifa>"` -> `task_id`.
+- Natijani kutish: `conduit wait <task_id>`; holat: `conduit status <task_id> --json`.
+- Mavjud agentlar: `conduit list --json`. Toollar: `conduit tools --json`.
+- Token `conduit` o'zi `config/api_token` dan o'qiydi — hech qachon chop etilmaydi.
+- Har delegatsiya dalilda `task_id` va `status` parchasi bilan tasdiqlanadi.
 
 ## Ruxsat etilgan toollar
 - `web_search`

@@ -884,35 +884,64 @@ def create_lesson(task_id: str, title: str, summary: str, proposed_skill: Dict[s
     conn.close()
     return _parse_lesson_row(row)
 
+def lesson_exists_for_task(task_id: str) -> bool:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT 1 FROM lessons WHERE task_id = ? LIMIT 1", (task_id,))
+    exists = cursor.fetchone() is not None
+    conn.close()
+    return exists
+
 def approve_lesson(lesson_id: str) -> Optional[Dict[str, Any]]:
+    """Saboqni tasdiqlaydi va ko'nikma yaratadi.
+
+    Halollik qoidasi: skill yaratilmasa saboq `approved` deb belgilanmaydi.
+    Qaytaradi: {"lesson": ..., "skill": ...} yoki saboq topilmasa None.
+    """
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM lessons WHERE id = ?", (lesson_id,))
     row = cursor.fetchone()
+    conn.close()
     if not row:
-        conn.close()
         return None
+
     lesson = _parse_lesson_row(row)
+    prop = lesson.get("proposed_skill") or {}
+    skill: Optional[Dict[str, Any]] = None
+
+    if prop and prop.get("name"):
+        existing = next((s for s in get_skills() if s.get("name") == prop["name"]), None)
+        if existing:
+            skill = existing
+        else:
+            try:
+                skill = create_skill(
+                    name=prop.get("name"),
+                    description=prop.get("description", lesson.get("summary")),
+                    prompt_template=prop.get("prompt_template", ""),
+                    target_subagents=prop.get("target_subagents", ["*"]),
+                    trigger_keywords=prop.get("trigger_keywords", []),
+                    source_task_id=lesson.get("task_id"),
+                )
+            except Exception as exc:
+                logging.getLogger(__name__).error(
+                    "Saboqdan skill yaratilmadi: %s: %s", type(exc).__name__, exc
+                )
+                return {"lesson": lesson, "skill": None, "error": str(exc)}
+
+    conn = get_connection()
+    cursor = conn.cursor()
     cursor.execute("UPDATE lessons SET status = 'approved' WHERE id = ?", (lesson_id,))
     conn.commit()
+    cursor.execute("SELECT * FROM lessons WHERE id = ?", (lesson_id,))
+    updated_row = cursor.fetchone()
     conn.close()
 
-    # Automatically create skill if proposed
-    prop = lesson.get("proposed_skill", {})
-    if prop and prop.get("name"):
-        try:
-            create_skill(
-                name=prop.get("name"),
-                description=prop.get("description", lesson.get("summary")),
-                prompt_template=prop.get("prompt_template", ""),
-                target_subagents=prop.get("target_subagents", ["*"]),
-                trigger_keywords=prop.get("trigger_keywords", []),
-                source_task_id=lesson.get("task_id")
-            )
-        except Exception as exc:
-            logging.getLogger(__name__).error("Saboqdan skill yaratilmadi: %s: %s", type(exc).__name__, exc)
-
-    return get_lessons()
+    return {
+        "lesson": _parse_lesson_row(updated_row) if updated_row else lesson,
+        "skill": skill,
+    }
 
 def dismiss_lesson(lesson_id: str) -> bool:
     conn = get_connection()
@@ -1359,7 +1388,7 @@ def save_mvp_blueprint(
     cursor = conn.cursor()
     cursor.execute("""
     INSERT INTO mvp_blueprints (id, task_id, project_name, frontend_spec_json, backend_spec_json, database_spec_json, security_spec_json, scaffold_status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'ready', ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
     """, (
         bp_id,
         task_id,
@@ -1380,9 +1409,27 @@ def save_mvp_blueprint(
         "backend_spec": backend_spec,
         "database_spec": database_spec,
         "security_spec": security_spec,
-        "scaffold_status": "ready",
+        "scaffold_status": "pending",
         "created_at": now
     }
+
+def update_mvp_blueprint_status(task_id: str, status: str) -> bool:
+    """Scaffold natijasini halol holat bilan yangilaydi (ready emas)."""
+    if status not in ("pending", "written_unverified", "failed"):
+        raise ValueError(f"Noto'g'ri scaffold holati: {status!r}")
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+    UPDATE mvp_blueprints
+    SET scaffold_status = ?
+    WHERE id = (
+        SELECT id FROM mvp_blueprints WHERE task_id = ? ORDER BY created_at DESC LIMIT 1
+    )
+    """, (status, task_id))
+    changed = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return changed
 
 def update_mvp_blueprint_security(task_id: str, security_spec: Dict[str, Any]) -> bool:
     """MVP blueprint security_spec'ni REAL Sentinel audit natijasi bilan yangilaydi."""

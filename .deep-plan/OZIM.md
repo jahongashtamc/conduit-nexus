@@ -48,3 +48,22 @@ yetishmaydi: besh mustaqil tanqid natijasi -> qanday olaman: parallel subagentla
 - yetishmaydi: brauzerda WS auth oqimini avtomatik tekshirish -> qanday olaman: `TestClient` + qo'lda E2E -> holat: rejalashtirildi (10.6)
 - yetishmaydi: ishlab turgan servislarni qayta ishga tushirish huquqi -> qanday olaman: foydalanuvchidan so'rash -> holat: ochiq
 - yetishmaydi: `Sec-Fetch-Site` eski brauzerlarda yo'qligi bo'yicha aniq versiya chegarasi -> qanday olaman: Origin asosiy qatlam qilib qoldirish, qo'shimcha qatlamni faqat header bor bo'lsa qo'llash -> holat: hal qilindi (dizayn)
+
+## 11. O'zim — generatsiya/evolyutsiya/agent ulanishi (2026-12-07)
+
+**Bilaman (kod bilan tasdiqlangan):**
+- scaffold_mvp faqat MVP_BLUEPRINT.json yozadi, spetslar hardcoded; scaffold_status='ready' yolg'on.
+- Saboqlar PASS da yaratiladi, lekin mazmuni vazifa matni; \`build_agent_prompt skills/lessons ni o'qimaydi; /api/skills/{id}/test hardcoded PASS.
+- Chaqirilgan agentga CONDUIT_API/conduit PATH/token berilmaydi; promptda conduit faqat --help uchun; \`tools.py _mirror_to_backend tokensiz 401.
+
+**Bilmayman / tekshirilmagan:**
+- \`bin/conduit.bat barcha muhitlarda (\`venv yo'q bo'lsa) to'g'ri ishlashi — faqat shu mashinada python borligi tasdiqlangan.
+- Real \`agy/claude agent bilan conduit status E2E — hali o'lchanmagan (P0 da faqat API darajasida sinalgan).
+- Scaffold fayllarining 
+pm install/pip install siz ishlashi — ataylab tekshirilmaydi, 
+untime_verified=false deb yoziladi.
+
+**Qo'rquvlarim:**
+- Scaffold "haqiqiy" deb e'lon qilinishi, lekin ichidagi kod hech qachon ishga tushirilmagani (shuning uchun manifestda ochiq yoziladi).
+- Skill in'ektsiyasi promptni shishirib, agentni chalg'itishi — 3-5 skill chegarasi.
+- Token env orqali bolaga tasodifan o'tib ketishi — scrub + salbiy test.

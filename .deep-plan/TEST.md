@@ -376,7 +376,7 @@ Har bir demo dalili `workspaces/<agent>/evidence/<task_id>/` ichida render/model
 ## 10-bosqich: P0 xavfsizlik chegarasi (2026-12-07)
 
 - python -m pytest -q --timeout=180 -p no:cacheprovider (backend) -> **519 passed, 0 failed, 4 warnings in 221.56s**
-- 	ests/test_security_gate.py -> 23 passed (safe_join rad etishlari, Host/Origin, 401/200, WS 1008, traversal %5C, artefakt)
+- \`tests/test_security_gate.py -> 23 passed (safe_join rad etishlari, Host/Origin, 401/200, WS 1008, traversal %5C, artefakt)
 - 
 px tsc --noEmit (frontend) -> exit 0
 - 
@@ -384,6 +384,22 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
 - E2E (real backend :8000 + Next :3000, 2026-12-07 05:08) -> **12/12 PASS**:
   - /api/health tokensiz 200; /api/apps tokensiz 401, token bilan 200, noto'g'ri token 401
   - begona Host 400; Next proksi orqali /api/apps 200 (token brauzerga chiqmaydi)
-  - /ws/live authsiz 1008; auth -> uth_ok -> init
-  - /ws/terminal: begona Origin upgrade'dan oldin 403; auth -> uth_ok; echo conduit-e2e-ok chiqishda ko'rindi
+  - /ws/live authsiz 1008; auth -> \`auth_ok -> init
+  - /ws/terminal: begona Origin upgrade'dan oldin 403; auth -> \`auth_ok; echo conduit-e2e-ok chiqishda ko'rindi
 - gate.py scan -> SKANER.md yangilandi; yangi maxfiy qiymat yoki TODO topilmadi.
+## 11-bosqich: generatsiya, evolyutsiya va agent ulanishi (2026-12-07)
+
+- `python -m pytest backend/tests -q -p no:cacheprovider` -> **544 passed, 0 failed, 4 warnings in 210.53s**
+- Yangi testlar: `tests/test_project_scaffolder.py` (8), `tests/test_evolution_loop.py` (10), `tests/test_agent_studio_link.py` (7) -> 25/25.
+- Yangilangan testlar: `tests/test_bosqich2.py` (skill test endi `applied_to_prompt`/`not_applied`, kalit so'z bilan), `tests/test_agent_universality.py` (main.py PASS yozmasligi regex bilan).
+- `npx tsc --noEmit` (frontend) -> exit 0
+- `npm run build` (frontend) -> OK: `/` 118 kB (221 kB first load), `ƒ /api/[...path]`
+- Jonli scaffold (haqiqiy baza): `scaffold_mvp` -> `workspaces/superagent/e2e_demo_app`, 17 fayl, `syntax_ok=true`, `runtime_verified=false`, papkada `__pycache__` yo'q.
+- HTTP E2E (`%TEMP%\opencode\conduit_scaffold_http_e2e.py`, real backend :8000 + Next :3000) -> **15/15 PASS**:
+  - health tokensiz 200; `/api/tasks/<id>/project` tokensiz 401, token bilan 200, `file_count=17`
+  - manifest `written_unverified`, `syntax_ok=true`, `runtime_verified=false`
+  - `/project/file?path=backend/main.py` -> 200, 1046 bayt, FastAPI kodi
+  - traversal `../../config/api_token` -> 400; `/project/archive` -> 200, ZIP 4785 bayt
+  - Next proksi orqali `/api/tasks/<id>/project` -> 200, `file_count=17`
+- CLI E2E (`build_agent_env` bilan, token env'dan olib tashlangan): `cmd /c conduit list --json` -> exit 0, 17 agent, token chiqishda yo'q, 401 yo'q.
+- Tekshirilmagan (ochiq aytiladi): real LLM agent (agy/claude) bilan to'liq vazifa yugurtirilmadi; scaffold `npm install`/`pip install` qilinmadi va ishga tushirilmadi (`runtime_verified=false`).

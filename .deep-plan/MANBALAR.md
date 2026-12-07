@@ -39,3 +39,15 @@ Qidiruv usuli: `webfetch` rasmiy hujjatlarga (5 ta mustaqil domen). `websearch` 
 - https://cwe.mitre.org/data/definitions/1385.html - CWE-1385 "Missing Origin Validation in WebSockets" (OWASP havolasi orqali; sahifa alohida ochilmadi - "tekshirilmadi"). (havola: 2026-12-07)
 - https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Prevention_Cheat_Sheet.html - Windows o'ziga xosliklari: `\` va `/` ikkalasi ajratgich, `C:\`/UNC mutlaq, `:` bilan stream (`file.txt::$DATA`), `\\?\` va `\\.\` rad etilishi; `os.path.commonpath` boshqa diskda `ValueError` beradi - rad etish kerak. (olindi: 2026-12-07)
 - https://fastapi.tiangolo.com/advanced/websockets/ - WS'da `WebSocketException` va yopish kodi orqali ruxsatni rad etish namunasi. (olindi: 2026-12-07)
+
+## 8. Generatsiya/evolyutsiya/agent ulanishi manbalari (2026-12-07)
+
+- Next.js Route Handlers (proxy, streaming Response, untime = "nodejs", dynamic = "force-dynamic"): https://nextjs.org/docs/app/building-your-application/routing/route-handlers — 2026-12-07 da ochilgan; dinamik params: Promise<...> imzosi Next 15 uchun avvalgi tsiklда 
+px tsc bilan tasdiqlangan.
+- Python sqlite3.Connection.executescript (schema.sql ni xotirada bajarish): https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript
+- FastAPI FileResponse (fayl qaytarish): https://fastapi.tiangolo.com/advanced/custom-response/#fileresponse
+- Python zipfile (arxivni xotirada yig'ish): https://docs.python.org/3/library/zipfile.html
+- Node child_process/argv orqali argument uzatish (shellsiz): https://nodejs.org/api/child_process.html#child_processspawncommand-args-options
+- Claude Code CLI -p va --allowedTools (mavjud config/engine.json bilan mos): https://docs.anthropic.com/en/docs/claude-code/cli-reference
+- Tekshirilmagan: Next 
+ext start ning WebSocket upgrade'ni proksilamasligi — amalda E2E bilan tasdiqlangan (P0 tsikli), hujjat manbasi yo'q.

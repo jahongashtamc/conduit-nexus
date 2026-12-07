@@ -86,6 +86,19 @@ interface MvpBlueprint {
   [key: string]: unknown;
 }
 
+interface ScaffoldProject {
+  project_name?: string;
+  scaffold_status?: string;
+  file_count: number;
+  runtime_verified: boolean;
+  manifest?: {
+    status?: string;
+    file_count?: number;
+    runtime_verified?: boolean;
+    syntax_checked?: { syntax_ok?: boolean; errors?: string[] };
+  } | null;
+}
+
 interface KernelTelemetry {
   active_mode?: string;
   [key: string]: unknown;
@@ -190,6 +203,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
   const [deepxThoughts, setDeepxThoughts] = useState<DeepxThought[]>([]);
   const [deepsearchCitations, setDeepsearchCitations] = useState<DeepsearchCitation[]>([]);
   const [mvpBlueprint, setMvpBlueprint] = useState<MvpBlueprint | null>(null);
+  const [scaffoldProject, setScaffoldProject] = useState<ScaffoldProject | null>(null);
   const [activeKernelMode, setActiveKernelMode] = useState<string>('standard');
 
   useEffect(() => {
@@ -248,6 +262,13 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
             if (d.blueprint) setMvpBlueprint(d.blueprint);
           })
           .catch((e) => console.warn("Nexus: so'rov xatosi", e));
+
+        fetch(`/api/tasks/${taskId}/project`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d) setScaffoldProject(d as ScaffoldProject);
+          })
+          .catch((e) => console.warn("Nexus: loyiha ro'yxati olinmadi", e));
       }
     }
   }, [activeTab, taskId]);
@@ -991,6 +1012,31 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                     <div>Backend: <span className="text-slate-200">{mvpBlueprint.backend_spec?.framework}</span></div>
                     <div>Xavfsizlik: <span className="text-emerald-400 font-semibold">{mvpBlueprint.security_spec?.redteam_status}</span></div>
                   </div>
+                  {scaffoldProject && (
+                    <div className="pt-1.5 mt-1 border-t border-white/5 text-slate-400 space-y-0.5">
+                      <div>Yozilgan fayllar: <span className="text-slate-200">{scaffoldProject.file_count}</span></div>
+                      <div>Holat: <span className="text-slate-200">{scaffoldProject.scaffold_status}</span></div>
+                      <div>
+                        Sintaksis:{' '}
+                        <span className={scaffoldProject.manifest?.syntax_checked?.syntax_ok ? 'text-emerald-300' : 'text-amber-300'}>
+                          {scaffoldProject.manifest?.syntax_checked?.syntax_ok ? 'OK' : 'tekshirilmagan'}
+                        </span>
+                      </div>
+                      <div>
+                        Runtime:{' '}
+                        <span className="text-amber-300">
+                          {scaffoldProject.runtime_verified ? "tekshirilgan" : "tekshirilmagan"}
+                        </span>
+                      </div>
+                      <a
+                        href={`/api/tasks/${taskId}/project/archive`}
+                        download
+                        className="inline-block mt-1 text-emerald-300 hover:text-emerald-200 hover:underline"
+                      >
+                        Loyihani yuklab olish (.zip)
+                      </a>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="p-3 rounded-lg bg-slate-950 border border-white/5 text-[11px] text-slate-500 text-center font-mono">

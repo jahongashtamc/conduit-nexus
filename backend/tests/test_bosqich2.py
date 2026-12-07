@@ -37,15 +37,23 @@ def test_skills_crud_and_conflict_detection():
     assert res_conflict.status_code == 409
     assert "Ziddiyat aniqlandi" in res_conflict.json()["message"]
 
-    # 3. Test skill execution ("Sinab ko'r")
+    # 3. Test skill execution ("Sinab ko'r") — endi halol: agent ishga
+    # tushirilmaydi, faqat prompt in'ektsiyasi (kalit so'z mosligi) tekshiriladi.
     res_test = client.post(f"/api/skills/{skill_id}/test", json={
-        "test_prompt": "Salom dunyo sinov tekshiruvi"
+        "test_prompt": "sinov_kw1 bo'yicha vazifa"
     })
     assert res_test.status_code == 200
     test_out = res_test.json()
-    assert test_out["status"] == "PASS"
-    assert test_out["success"] == (test_out["status"] == "PASS")
+    assert test_out["status"] == "applied_to_prompt"
+    assert test_out["success"] is True
     assert test_out["tested_with_agent"] == "scout"
+    assert skill_name in test_out["prompt_block_preview"]
+
+    res_miss = client.post(f"/api/skills/{skill_id}/test", json={
+        "test_prompt": "kalit so'zsiz vazifa"
+    })
+    assert res_miss.status_code == 200
+    assert res_miss.json()["status"] == "not_applied"
 
     # 4. Toggle skill
     res_toggle = client.put(f"/api/skills/{skill_id}/toggle", json={"enabled": False})

@@ -762,3 +762,44 @@ Ildiz sabab: karta kaliti va matni qat'iy yozilgan, natijadan hisoblanmasdi.
 Dalil: `backend/scout_executor.py` karta yuborish qismi, `backend/inspector_executor.py` xulosa matni.
 Tuzatish: karta `report_card` kalitida va matnda "Brauzer skrinshoti olinmadi"; inspector xulosasi haqiqiy `checks`/`failed` dan hisoblanadi.
 Tekshiruv: `tests/test_task_lifecycle.py` va `tests/test_evidence_gate.py` -> passed.
+
+## 24. 2026-12-07 - Soxta skill-test PASS va main.py dalil darvozasidan chetlab o'tish
+
+### 24.1 Skill test agentni ishga tushirmasdan PASS qaytarardi
+Alomat: `/api/skills/{id}/test` har doim `status=PASS` qaytarardi, agent esa umuman ishga tushmasdi.
+Ildiz sabab: endpoint natijani hisoblamasdan `PASS` ni qo'lda yozardi; `main.py` dagi yagona `evidence_gate.finalize_task` chaqiruvi aynan shu soxta yo'lda edi.
+Dalil: birinchi to'liq yugurishda `test_skills_crud_and_conflict_detection` `'not_applied' == 'PASS'` bilan yiqildi.
+Tuzatish: `/api/skills/{id}/test` endi faqat prompt in'ektsiyasini tekshiradi (`applied_to_prompt` / `not_applied` + `prompt_block_preview`); soxta PASS yo'li o'chirildi.
+Tekshiruv: `pytest tests/test_bosqich2.py tests/test_agent_universality.py -q` -> 28 passed.
+
+### 24.2 Universallik testi fayl matniga tayangan
+Alomat: `test_all_final_pass_writers_use_evidence_gate` `main.py: yakuniy PASS darvozadan o'tmaydi` dedi.
+Ildiz sabab: test faqat fayl ichida `evidence_gate.finalize_task` satri borligini qidirardi; mazmunni (PASS yozilishini) tekshirmasdi.
+Dalil: `tests/test_agent_universality.py` dagi `writers` ro'yxati va `main.py` PASS yozuvlari.
+Tuzatish: `main.py` ro'yxatdan chiqarildi va unga alohida taqiq qo'shildi: `update_task_status(... "PASS")` regex bilan topilsa test yiqiladi.
+Tekshiruv: 28 passed; to'liq to'plam 544 passed.
+
+## 25. 2026-12-07 - Scaffold __pycache__ ifloslanishi va fayl soni 21 vs 17
+
+### 25.1 py_compile loyiha papkasiga .pyc yozardi
+Alomat: live E2E da `/api/tasks/<id>/project` `file_count=21` qaytardi, kutilgan 17.
+Ildiz sabab: `verify_scaffold_syntax` `py_compile.compile(..., doraise=True)` ni `cfile` siz chaqirardi, shuning uchun `__pycache__` loyiha ichida paydo bo'lardi.
+Dalil: `Get-ChildItem -Recurse` 19 fayl ko'rsatdi; E2E `file_count 21`.
+Tuzatish: `py_compile` endi `cfile=<temp>/probe_N.pyc` ga yozadi va temp papka o'chiriladi.
+Tekshiruv: qayta generatsiya -> 17 fayl, `__pycache__` yo'q.
+
+### 25.2 API ro'yxati xizmat fayllarini ham sanardi
+Alomat: manifest va blueprint fayllari foydalanuvchi loyihasi fayllari qatorida ko'rinardi.
+Ildiz sabab: `os.walk` barcha fayllarni qaytarardi, filtr yo'q edi; ZIP ham shularni qo'shardi.
+Dalil: `/project` javobidagi ro'yxatda `SCAFFOLD_MANIFEST.json` va `MVP_BLUEPRINT.json` bor edi.
+Tuzatish: yangi `_iter_scaffold_files` helper `__pycache__`, `*.pyc`, `SCAFFOLD_MANIFEST.json`, `MVP_BLUEPRINT.json` ni chetlab o'tadi; ro'yxat va ZIP shu helperdan foydalanadi.
+Tekshiruv: HTTP E2E 15/15 (`file_count=17`, ZIP 4785 bayt); test diskdagi fayl to'plami aynan 17 ekanini tekshiradi.
+
+## 26. 2026-12-07 - Hujjatlardagi backtick escape buzilishi
+
+### 26.1 Control belgilar hujjat matniga tushib qolgan
+Alomat: `.deep-plan` hujjatlarida `tests/...` o'rniga tab bilan boshlangan satrlar, `backend` o'rniga `0x08` belgisi paydo bo'ldi.
+Ildiz sabab: hujjat PowerShell ikki qo'shtirnoqli here-string bilan yozilgan; backtick escape sifatida o'qilib, keyingi harf control belgiga aylangan.
+Dalil: skaner TEST.md da 1 tab, REJA.md da 12 control belgi ko'rsatdi.
+Tuzatish: `%TEMP%\opencode\repair_docs.py` control belgilarni asl backtick + harfga qaytardi; keyingi yozuvlar Python orqali qilindi.
+Tekshiruv: skaner `leftover: []`; `gate.py check` -> `OK: darvoza ochiq`. REJA.md ataylab tegilmadi (muhrlangan), 12 belgi kosmetik qoldiq sifatida ochiq qayd etildi.

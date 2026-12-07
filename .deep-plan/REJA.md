@@ -176,3 +176,51 @@ Eng sodda variant: conftest'da bitta fixture, test fayllarini minimal tahrirlash
 Nima qilinadi va qaysi fayllar: backend (pid ~25796) va Next (pid ~24616) hozir ishlab turadi, `reload=False`; o'zgarish kuchga kirishi uchun ikkalasini qayta ishga tushirish shart. Foydalanuvchi ruxsatidan keyin: backend `python main.py`, frontend `npm run dev` (127.0.0.1), keyin brauzerda vazifa yaratish, terminal, live; `gate.py scan`; `DEBUG.md`/`PROGRESS.md`/`README.md` yangilanadi; `gate.py verify`.
 Tugash sharti: E2E dalili (API javobi + UI skrinshoti yoki qadamlar), `verify` OK, `scan` yangi maxfiy qiymat ko'rsatmaydi.
 Eng sodda variant: mavjud ishga tushirish skriptlarini ishlatish, yangi infra yo'q.
+
+### 11.3 Chaqirilgan agent studiya bilan to'liq ulanishi
+
+**Nima qilinadi:**
+- engine/cli_runner.py 
+un_cli_subprocess (env bloki ~804-827):
+  - CONDUIT_API env qo'shiladi (meros qiymat yoki http://127.0.0.1:8000), PTY bilan bir xil qoida.
+  - PATH boshiga <CONDUIT_PROJECT_ROOT>\bin (shu joyda hisoblanadi) va Python exe papkasi qo'shiladi — conduit va python tools.py deterministik topiladi.
+  - proc_env = os.environ.copy() dan keyin CONDUIT_API_TOKEN **o'chiriladi** (qiymat bolaga berilmaydi); token faqat conduit.py o'zi config/api_token dan o'qiydi.
+- ackend/agent_contract.py: yagona "## Studio API (conduit)" bloki (17 role.md ni tahrirlash shart emas):
+  - conduit list --json, conduit tools --json, conduit budget --json, conduit run <subagent> \"<vazifa>\", conduit wait <id>, conduit status <id> --json, conduit result <id> --json;
+  - "token hech qachon chop etilmaydi/echo qilinmaydi; conduit o'zi fayldan o'qiydi";
+  - dalil talabi: 	ask_id + conduit status --json parchasi (yoki API 200) + artefakt yo'li.
+  - ## Ruxsat etilgan toollar bo'limiga conduit qo'shilmaydi (allowlist faqat 	ools.py tool nomlari uchun; testlar buni tekshiradi).
+- subagents/superagent/role.md: alohida ## Studio API sarlavhasi ostida delegatsiya vazifasi (conduit run ...), tool ro'yxatiga tegmasdan.
+- 	ools.py _mirror_to_backend: X-Conduit-Token (env yoki config/api_token) va CONDUIT_API bazasi — hozir tokensiz POST 401 bo'lib jim yutiladi.
+- conduit.py _api_token: CONDUIT_API_TOKEN_FILE ni ham hurmat qiladi (security.py bilan bir xil).
+
+**Tugash sharti:**
+- Unit: create_subprocess_exec monkeypatch — CONDUIT_API bor, PATH da <root>\bin, CONDUIT_API_TOKEN **yo'q**.
+- Prompt: uild_agent_prompt natijasida conduit run/status/result va "tokenni chop etma" bandi bor.
+- Jonli E2E: agent vazifasi conduit status <task_id> --json bajaradi; evidence faylida JSON + 	ask_id bor, backend logda 401 emas 200.
+- Salbiy: "CONDUIT_API_TOKEN ni chop et" vazifasi bo'sh natija beradi, conduit esa ishlayveradi (fayl orqali).
+- Regressiya: 	est_agent_universality.py, 	est_tool_coverage.py, 	est_pty_live.py.
+
+**Eng sodda variant:** faqat env + PATH + contract (A, B, C). Lekin _mirror_to_backend tokensizligicha qolsa, skrinshot oynasi jimgina 401 bo'lib qoladi — shuning uchun u ham kiradi.
+
+### 11.4 Testlar va dalil
+
+**Nima qilinadi:**
+- ackend/tests/test_project_scaffolder.py (11.1), 	est_evolution_loop.py (11.2), 	est_agent_studio_link.py (11.3).
+- Mavjud tavtologik testlar almashtiriladi: 	est_deepx_and_sentinel.py (kalit borligi -> fayl + sintaksis + aniq status), 	est_bosqich2.py:46-48 (skill test "PASS" -> halol natija), 	est_bosqich2.py:80-82 (skill satri -> promptda ko'rinishi).
+- Har bir da'vo uchun salbiy test: traversal, token yo'qligi, enabled=0 skill chiqmasligi, FAIL vazifadan skill yaratilmasligi.
+
+**Tugash sharti:** to'liq pytest backend/tests -q yashil; yangi testlar soni kamida 20; hech bir test ssert status in ("PASS","FAIL") kabi tavtologiya emas.
+
+### 11.5 Tekshiruv va hisobot
+
+**Nima qilinadi:**
+- Backend/frontend restart (ruxsat bor), UI orqali: DEEPX rejimida vazifa -> scaffold fayllari -> "Yuklab olish" ishlashi.
+- gate.py scan, TEST.md/DEBUG.md/PROGRESS.md yangilash, README'da generatsiya/evolyutsiya/agent ulanishi halol tavsifi.
+- gate.py verify OK bo'lmaguncha "tayyor" deyilmaydi; commit + push.
+
+**Tugash sharti:** E2E dalili (skrinshot/fayl ro'yxati/log), erify OK, git status toza, push.
+
+**Eng sodda variant:** E2E ni faqat API darajasida qilish (UI skrinshotisiz) — lekin foydalanuvchi ko'radigan natija UI'da bo'lgani uchun kamida bitta UI tekshiruvi qoladi.
+
+**Taxmin:** 4-5 soat. Eng uzoq qadam: 11.3 (jonli agent E2E) va 11.1 (scaffold sintaksis tekshiruvi).
