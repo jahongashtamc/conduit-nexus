@@ -402,4 +402,6 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
   - traversal `../../config/api_token` -> 400; `/project/archive` -> 200, ZIP 4785 bayt
   - Next proksi orqali `/api/tasks/<id>/project` -> 200, `file_count=17`
 - CLI E2E (`build_agent_env` bilan, token env'dan olib tashlangan): `cmd /c conduit list --json` -> exit 0, 17 agent, token chiqishda yo'q, 401 yo'q.
-- Tekshirilmagan (ochiq aytiladi): real LLM agent (agy/claude) bilan to'liq vazifa yugurtirilmadi; scaffold `npm install`/`pip install` qilinmadi va ishga tushirilmadi (`runtime_verified=false`).
+- Jonli LLM agent E2E (2026-12-07): `task_44b58a9f` (sentinel, opencode engine) -> **PASS 117.67s**. Agent workspace ichida `conduit list --json` (18 subagent) va `conduit budget --json` (is_blocked=false) bajardi, `security_scan.json` yozdi, VERDICT manifest topshirdi. Dalil darvozasi mustaqil tekshirdi: `workspaces/sentinel/evidence/task_44b58a9f/` (report.json 3331 B + security_scan.json 329 B, sha256 32c60a1c...). Token hech qayerda chop etilmadi (grep bilan tekshirildi).
+- Salbiy urinishlar (agent/prompt mosligi, mahsulot xatosi emas): `task_4734e68b` (designer) 600s da BLOCKED - vizual PNG talab qilinadi; `task_9a3cf13d` (superagent) FAIL 615s - swarm vazifani designer+inspector ga bo'ldi; `task_04feb59b` (sentinel) NEEDS_INSPECTION - `.md` yozilgan, gate `security_scan.json` talab qiladi.
+- Tekshirilmagan: scaffold `npm install`/`pip install` qilinmadi va ishga tushirilmadi (`runtime_verified=false`).

@@ -83,3 +83,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 11.3 Agent ulanishi: `build_agent_env` (CONDUIT_API, PATH `<root>/bin`, token scrub), `## Studio API` kontrakti, superagent role, `_mirror_to_backend` token bilan, `conduit.py` token fayli.
 - [x] 11.4 Testlar: 3 yangi fayl (25 test), 2 tavtologik test almashtirildi; to'liq to'plam **544 passed, 0 failed** (210.53s).
 - [x] 11.5 `tsc`/`build` OK; backend + frontend restart; HTTP E2E 15/15; CLI E2E 17 agent; hujjatlar yangilandi; `scan`/`verify` + commit/push.
+- [x] Jonli LLM agent E2E: task_44b58a9f PASS (117.67s), conduit list/budget ichkaridan bajarildi, dalil mustaqil tekshirildi, token sizib chiqmadi.
