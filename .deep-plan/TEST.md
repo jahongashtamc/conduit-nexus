@@ -473,3 +473,14 @@ Oldingi yiqilish (run 47836481573, commit 320827f): `backend` 17 failed / 518 pa
 | Artefakt regex | `/tmp/x/s1.mp4`, `C:\Users\x\s1.mp4`, `/data/a b/clip-2.mp4` | 3/3 match |
 | Shovqinli PNG | 1280x720 `randbytes` | 2 768 786 B (> 10 000 B chegara) |
 CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backend, backend-windows, frontend, voice.
+
+
+### Subagent sifati (2026-12-08, 36-bo'lim)
+
+| Tekshiruv | Buyruq / dalil | Natija |
+|---|---|---|
+| Byudjet va kontrakt unit testlari | `pytest tests/test_agent_timeout_budget.py tests/test_verdict_manifest.py` | 16 passed, 1.80s |
+| Painter benchmark (big-pickle) | `task_ebdb9f1c` | PASS, 430.58s, 1280x720, markaz sariq |
+| Scout haqiqiy skrinshot | `task_2f994eb1` (example.com) | PASS, 99.99s, render 1280x801 / 37 033 B |
+| Swarm 2 bosqich | `task_822b2593` (Figma login) | PASS, designer + inspector PASS, render 1280x720 |
+| Toliq backend toplami | pytest -q | 569 passed, 215.52s |

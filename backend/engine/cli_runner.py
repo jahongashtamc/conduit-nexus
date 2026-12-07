@@ -100,7 +100,12 @@ def build_deliverable_contract(subagent: str) -> str:
         "## Deliverable contract (qat'iy)\n"
         f"- Topshiriladigan fayl: {spec['file']} ({spec['note']}).\n"
         f"- VERDICT manifestda kind: \"{spec['kind']}\" bo'lishi shart.\n"
-        "- Boshqa nom/tur bilan dalil darvozasi PASS bermaydi.\n\n"
+        "- Boshqa nom/tur bilan dalil darvozasi PASS bermaydi.\n"
+        "- Javobning OXIRGI qatorida aynan shu shaklda yoz:\n"
+        f"- PASS: VERDICT: {{\"status\": \"PASS\", \"deliverables\": "
+        f"[{{\"path\": \"{spec['file']}\", \"kind\": \"{spec['kind']}\"}}]}}\n"
+        "- FAIL: VERDICT: {\"status\": \"FAIL\", \"reason\": \"<sabab>\"}\n"
+        "- PASS uchun deliverables bo'sh bo'lmasin; JSON qo'shtirnoqlari to'g'ri bo'lsin.\n\n"
     )
 
 CONFIG_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "config", "engine.json"))
@@ -686,6 +691,25 @@ def goal_check_passed(goal_check: Dict[str, Any]) -> bool:
     return goal_check.get("verdict") == "PASS"
 
 
+def agent_timeout_override(subagent: str) -> int:
+    """`subagents/<id>/app.json` dagi `timeout_seconds` (0 = global qiymat).
+
+    Nega kerak: painter/designer kabi agentlar 600s ichida tugamaydi
+    (o'lchangan: painter PASS 430s, designer 600s da uzilgan). Global
+    engine limitini hamma uchun oshirish o'rniga faqat shu agentga byudjet
+    beriladi. Fayl yo'q yoki buzuq bo'lsa, global qiymat ishlatiladi.
+    """
+    path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "subagents", subagent, "app.json")
+    )
+    try:
+        with open(path, encoding="utf-8") as fh:
+            value = int(json.load(fh).get("timeout_seconds") or 0)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return 0
+    return value if value > 0 else 0
+
+
 def total_timeout_seconds(engine_meta: dict, cfg: dict) -> int:
     """Engine/agent konfiguratsiyasidagi umumiy vaqt limiti (0 = cheksiz).
 
@@ -957,7 +981,9 @@ async def run_cli_subprocess(
             # Umumiy vaqt limiti konfiguratsiyada bor (`timeout_seconds`), lekin
             # ilgari hech qaerda o'qilmasdi: 600-900s sozlangan vazifa 120s'da
             # o'chirilardi. Endi urinishning umumiy byudjeti shu yerdan olinadi.
-            total_timeout = total_timeout_seconds(engine_meta, cfg)
+            total_timeout = agent_timeout_override(subagent) or total_timeout_seconds(
+                engine_meta, cfg
+            )
             attempt_started = time.monotonic()
 
             def remaining_budget() -> Optional[float]:

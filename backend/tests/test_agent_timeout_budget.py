@@ -1,0 +1,31 @@
+"""Agent byudjeti va VERDICT shartnomasi regressiya testlari (2026-12-08).
+
+Ildiz sabab: painter/designer 600s global limitda uzilardi, swarm bosqichi esa
+agentdan aniq VERDICT JSON shaklini so'ramagani uchun "manifest yo'q" bilan
+rad etilardi. Shu ikki xatti-harakat qaytmasligi kerak.
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from engine import cli_runner
+
+
+def test_painter_and_designer_have_own_budget():
+    assert cli_runner.agent_timeout_override("painter") == 900
+    assert cli_runner.agent_timeout_override("designer") == 900
+
+
+def test_unknown_agent_falls_back_to_global_budget():
+    assert cli_runner.agent_timeout_override("scout") == 0
+    assert cli_runner.agent_timeout_override("yoq_agent") == 0
+
+
+def test_contract_shows_exact_verdict_json():
+    contract = cli_runner.build_deliverable_contract("designer")
+    assert 'VERDICT: {"status": "PASS", "deliverables"' in contract
+    assert '"kind": "render"' in contract
+    assert 'VERDICT: {"status": "FAIL"' in contract

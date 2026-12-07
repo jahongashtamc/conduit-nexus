@@ -895,3 +895,24 @@ Tuzatish:
 - `backend/security.py`: `..` tekshiruvi `\` -> `/` normallashtirilgandan keyin bajariladi (Windows uslubidagi traversal Linux serverda ham bloklanadi).
 - `test_evidence_gate.py`, `test_agent_rubric.py`, `test_task_isolation.py`: `_png` endi deterministik shovqin (`random.Random(seed).randbytes`) bilan yoziladi - siqilmaydi, hajmi barqaror.
 Tekshiruv: maqsadli 5 fayl -> `89 passed in 21.55s`; to'liq to'plam -> **566 passed, 0 failed** (248.97s, 2026-12-07). CI `run 47848207529` (commit `45c218a`): **4/4 job success** (backend, backend-windows, frontend, voice) - avvalgi run'dagi 17 yiqilish qolmadi.
+
+## 36. 2026-12-08 - Painter/designer 600s limitida uzilardi
+Alomat: 40 oxirgi vazifadan 5 painter va 1 designer BLOCKED/FAIL bo'ldi, xabar "Umumiy vaqt limiti tugadi: 600s".
+Ildiz sabab: cli_runner faqat config/engine.json dagi global timeout_seconds=600 ni o'qirdi, agent o'z byudjetini e'lon qila olmasdi; painterning muvaffaqiyatli ishi 430s, designer 600s dan oshdi.
+Dalil: task_ebdb9f1c PASS 430.58s (1280x720, markaz 253,224,71); task_fc85212a BLOCKED 600.5s; test_agent_timeout_budget.py 16 passed.
+Tuzatish: subagents/<id>/app.json ga timeout_seconds (painter, designer = 900) va cli_runner.agent_timeout_override(subagent) qo'shildi; run_cli_subprocess endi override yoki global qiymatni ishlatadi.
+Tekshiruv: pytest tests/test_agent_timeout_budget.py tests/test_verdict_manifest.py -> 16 passed, 1.80s.
+
+## 37. 2026-12-08 - Scout soxta skrinshot berardi va assert bilan yiqilardi
+Alomat: Playwright sahifani ochganda ham dalil PIL bilan chizilgan "hisobot kartasi" edi; hisobot fayli yo'q bo'lsa assert butun vazifani yiqitardi.
+Ildiz sabab: scout_executor.py:349 generate_browser_screenshot (PIL) ni haqiqiy skrinshot o'rnida ishlatardi, :263 da assert os.path.exists ishlatilgan.
+Dalil: task_2f994eb1 (example.com) PASS 99.99s, workspaces/scout/evidence/task_2f994eb1/render.png 1280x801, 37033 B, 274 rang; PIL karta 1200x750 bo'lardi.
+Tuzatish: haqiqiy browser.take_screenshot_if_needed + _publish_static_screenshot; xato bo'lsa doer FAIL; assert o'rniga aniq FAIL va log.
+Tekshiruv: task_2f994eb1 natijasi va render.png o'lchamlari yuqorida; qo'shimcha unit test yo'q (Playwright talab qiladi).
+
+## 38. 2026-12-08 - Swarm haqiqiy artefaktni "VERDICT JSON yo'q" deb rad etardi
+Alomat: [SWARM Bosqich 1] Rad etildi: VERDICT JSON manifesti yo'q; self-healing 615-837s dan keyin FAIL, holbuki designer artefakti diskda bor edi.
+Ildiz sabab: build_deliverable_contract faqat fayl nomi va kindni aytardi, aniq JSON shaklini ko'rsatmasdi; verdict.parse(require_manifest=True) PASS uchun manifest talab qiladi.
+Dalil: task_822b2593 (Figma login) PASS, SWARM 2 bosqich (designer, inspector) PASS; designer render.png 1280x720, hisobot 1036 B.
+Tuzatish: kontraktga aynan ko'chiriladigan PASS/FAIL VERDICT JSON namunalari qo'shildi (engine/cli_runner.py).
+Tekshiruv: test_agent_timeout_budget.py::test_contract_shows_exact_verdict_json va task_822b2593 natijasi.

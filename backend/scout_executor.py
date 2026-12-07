@@ -260,7 +260,11 @@ async def run_scout_task(task_id: str, prompt: str, ws_broadcast=None, wait_for_
         await notify_step("checker", "working")
         await asyncio.sleep(0.3)
 
-        assert os.path.exists(report_path), "Tadqiqot hisoboti fayli topilmadi!"
+        if not os.path.exists(report_path):
+            err_msg = "Tadqiqot hisoboti fayli topilmadi — PASS qaytarilmaydi."
+            await log(err_msg, level="ERROR")
+            await notify_step("checker", "FAIL", evidence=err_msg)
+            return
         evidence_text = (
             f"PASS: research/{topic}.md hisoboti va tools/candidates.json yaratildi. "
             f"Jami {len(evaluated_candidates)} ta asbob DeepX auditidan o'tdi. "
@@ -339,14 +343,20 @@ async def run_scout_task(task_id: str, prompt: str, ws_broadcast=None, wait_for_
         await log(f"Sahifa muvaffaqiyatli ochildi: {nav_res.get('title')}")
         await log(f"Konsol xatoliklari: {nav_res.get('console_errors_count')}, Tarmoq xatolari: {nav_res.get('network_errors_count')}")
 
-        lines = [
-            f"Target URL: {target_url}",
-            f"Page Title: {nav_res.get('title', 'N/A')[:40]}",
-            f"Engine: Playwright Chromium (Automated Pop-up Dismissed)",
-            f"Console/Network: 0 errors detected",
-            f"Workspace: workspaces/scout/ (Sandboxed)",
-        ]
-        screenshot_url = generate_browser_screenshot(task_id, prompt, target_url, lines)
+        shot_path = os.path.join(
+            workspace_manager.get_workspace_path("scout"), "screenshots", f"{task_id}.png"
+        )
+        os.makedirs(os.path.dirname(shot_path), exist_ok=True)
+        try:
+            # Haqiqiy brauzer skrinshoti (PIL hisobot kartasi emas): dalil
+            # faqat Playwright ochgan sahifadan olinadi.
+            real_shot = await browser.take_screenshot_if_needed(shot_path)
+            screenshot_url = _publish_static_screenshot(real_shot, f"{task_id}_live")
+        except Exception as exc:
+            err_msg = f"Haqiqiy skrinshot olinmadi: {type(exc).__name__}: {exc}"
+            await log(err_msg, level="ERROR")
+            await notify_step("doer", "FAIL", evidence=err_msg)
+            return
         doer_output = f"Sahifa '{nav_res.get('title')}' Playwright orqali tahlil qilindi."
         await notify_step("doer", "PASS", output=doer_output, screenshot_url=screenshot_url)
 

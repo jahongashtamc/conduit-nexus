@@ -8,5 +8,6 @@
   "target_app": "Photoshop",
   "status": "active",
   "icon": "Brush",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "timeout_seconds": 900
 }

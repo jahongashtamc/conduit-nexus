@@ -110,3 +110,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 15.3 `security.py safe_join`: `\` -> `/` normallashtirish; `..\..\config\tokens` kabi Windows-uslub traversal endi Linux'da ham `ValueError`.
 - [x] 15.4 Test rasmlari: `_png` deterministik shovqin bilan (3 fayl) - Linux/Pillow siqishi gate chegarasidan pastga tushirmaydi.
 - [x] 15.5 Tekshiruv: maqsadli 89 passed; to'liq to'plam 566 passed, 0 failed (248.97s); `gate.py scan` + `verify`; commit `45c218a` push; CI run 47848207529 4/4 yashil.
+
+
+## 16. Subagent sifati: ketma-ket tuzatishlar (2026-12-08)
+
+- [x] 16.1 Model: tokenrouter -> `opencode/big-pickle` (429/model topilmadi BLOCKED lar yo'qoldi), commit 405e6c1.
+- [x] 16.2 Agent byudjeti: `subagents/<id>/app.json` `timeout_seconds` + `agent_timeout_override`; painter/designer 900s.
+- [x] 16.3 Scout: haqiqiy Playwright skrinshot, soxta PIL karta dalildan olib tashlandi; `assert` -> FAIL.
+- [x] 16.4 Swarm: kontraktda aniq VERDICT JSON namunasi; designer bosqichi PASS bo'ldi.
+- [ ] 16.5 CI natijasini kuzatish (commit pushdan keyin).
