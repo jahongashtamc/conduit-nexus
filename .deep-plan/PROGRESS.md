@@ -90,3 +90,9 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 12.3 `build_deliverable_contract`: agentga fayl nomi + kind + minimal hajm + VERDICT namunasi prompt orqali beriladi (sentinel -> security_scan.json kind report).
 - [x] 12.4 20 yangi test; to'liq to'plam **564 passed, 0 failed** (216.75s); jonli E2E `task_bc1bb445` sentinel PASS 140.27s, token sizib chiqmadi.
 - [x] `gate.py scan` + `verify`; commit + push.
+## 13. Superagent: vizual bo'lmagan vazifa bevosita (2026-12-07)
+- [x] 13.1 `agent_contract.py`: `VISUAL_GOAL_WORDS` va `goal_is_visual()` yagona manba; `cli_runner` shundan import qiladi (ImportError fallback bilan).
+- [x] 13.2 `engine/kernel.py` `_decompose_mission_into_stages`: vizual so'zlar endi bitta manbadan.
+- [x] 13.3 `main.py` superagent tarmog'i: vizual vazifa -> swarm; vizual bo'lmagan -> `cli_runner.run_agent_loop` (report.md dalili).
+- [x] 13.4 Testlar: 22 passed (yangi 2 ta yagona manba va `goal_is_visual` uchun); to'liq to'plam yashil.
+- [x] 13.5 Jonli E2E: `task_d567c660` PASS 74.75s, 657 B `report.md`, tokensiz; `scan`/`verify`, commit/push.

@@ -244,3 +244,20 @@ Jonli E2E (task_4734e68b, task_9a3cf13d, task_04feb59b) uchta aniq kamchilikni k
 - Eng sodda variant: faqat sentinel istisnosini yozish — lekin qolgan agentlarda xato takrorlanadi.
 
 **12.4 Testlar va E2E.** Unit: `_visual_evidence_mismatch`, routing, deliverable satri. Jonli: agent tanlanmagan "conduit list --json + report" vazifasi -> sentinel, PASS yoki aniq BLOCKED (timeout emas). `gate.py verify`, commit.
+## 13. Superagent: vizual bo'lmagan vazifada swarm emas, bevosita hisobot (2026-12-07)
+
+**Muammo:** `main.py:1297-1300` superagent vazifasini HAR DOIM `run_super_agent_swarm` ga yuboradi. Swarm vazifani designer + inspector (ikkalasi ham vizual dalil talab qiladi) ga bo'ladi; API/audit/hisobot vazifasi hech qachon PASS bo'lmaydi (`task_9a3cf13d` FAIL 615.46s).
+
+**Nima qilinadi:**
+- `cli_runner` da ommaviy `goal_is_visual(text)` (mavjud `VISUAL_GOAL_WORDS` asosida) — bitta manba.
+- `main.py` superagent shoxobchasi: vizual so'zlar bo'lsa swarm (avvalgidek); aks holda `run_agent_loop(subagent="superagent")` bevosita — agent o'zi `report.md` yozadi va dalil darvozasidan o'tadi.
+- Superagent deliverable kontrakti allaqachon `report.md` (12.3), rubric `report.min_chars=200`.
+
+**Tugash sharti:**
+- Unit: `goal_is_visual` ("skrinshot chiz" -> True, "conduit list --json hisobot" -> False).
+- Jonli: agent tanlanmagan superagent vazifasi ("conduit list/budget + report.md") -> bevosita ijro, PASS yoki aniq BLOCKED; swarm bosqichlari (`swarm_stages`) bo'sh; hisobot fayli dalilda.
+- Regressiya: vizual vazifa hamon swarm orqali; to'liq pytest yashil.
+
+**Eng sodda variant:** superagentni butunlay bevosita rejimga o'tkazish — lekin vizual/murakkab missiyalar uchun swarm qiymatli, shuning uchun shartli ajratish.
+
+**Taxmin:** 1-1.5 soat. Eng uzoq: jonli E2E (LLM javobi).

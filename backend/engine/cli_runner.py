@@ -24,10 +24,24 @@ import agent_rubric
 import verdict
 
 try:  # Umumiy agent kontrakti (universallik + halollik) — bitta manbadan.
-    from agent_contract import build_agent_contract
-except ImportError:  # modul bo'lmasa prompt kontraktsiz yig'iladi (agent ishlayveradi)
+    from agent_contract import (
+        VISUAL_GOAL_WORDS as _VISUAL_GOAL_WORDS,
+        build_agent_contract,
+        goal_is_visual as _goal_is_visual,
+    )
+except ImportError:  # modul yo'q bo'lsa prompt kontraktsiz yig'iladi
+    _VISUAL_GOAL_WORDS = (
+        "skrinshot", "screenshot", "rasm", "surat", "png", "jpg", "render",
+        "dizayn", "figma", "maket", "sayt", "veb", "brauzer", "browser",
+        "sahifa", "diagram", "infografika",
+    )
+
     def build_agent_contract() -> str:  # type: ignore[misc]
         return ""
+
+    def _goal_is_visual(task_goal: str) -> bool:  # type: ignore[misc]
+        text = (task_goal or "").lower()
+        return any(word in text for word in _VISUAL_GOAL_WORDS)
 
 LOGGER = logging.getLogger("nexus.cli_runner")
 
@@ -36,12 +50,18 @@ MAX_ARTIFACT_ATTEMPTS = 3
 
 # Vizual dalil talab qiladigan agentlar (evidence_gate.need_visual bilan bir xil).
 VISUAL_EVIDENCE_AGENTS = frozenset({"scout", "inst_figma", "designer", "inspector", "inst_web"})
-# Vazifa vizual ekanini bildiruvchi so'zlar.
-VISUAL_GOAL_WORDS = (
-    "skrinshot", "screenshot", "rasm", "surat", "png", "jpg", "render",
-    "dizayn", "figma", "maket", "sayt", "veb", "brauzer", "browser",
-    "sahifa", "diagram", "infografika",
-)
+# Vazifa vizual ekanini bildiruvchi so'zlar (bitta manba: agent_contract).
+VISUAL_GOAL_WORDS = _VISUAL_GOAL_WORDS
+
+
+def goal_is_visual(task_goal: str) -> bool:
+    """Vazifa vizual artefakt (PNG/render/skrinshot) talab qiladimi.
+
+    Swarm faqat shunday vazifalarda mantiqiy: vizual bo'lmagan API/audit
+    vazifasini designer/inspector ga bo'lish dalilni hech qachon yopmaydi.
+    """
+    return _goal_is_visual(task_goal)
+
 
 # Har bir agent qaysi faylni va qaysi kind'ni topshirishi (evidence_gate + rubric.json).
 DELIVERABLE_CONTRACT: Dict[str, Dict[str, str]] = {

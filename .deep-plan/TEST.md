@@ -417,3 +417,14 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
   - Dalil: `workspaces/sentinel/tasks/task_bc1bb445/security_scan.json` (agents_count=17, budget_is_blocked=false, checks), `evidence/task_bc1bb445/` -> `.start`, `report.json` (claim=PASS, goal_check.success=true), nusxa `security_scan.json`
   - Token barcha fayllarda qidirildi -> topilmadi
 - Oldingi salbiy natijalar (ochiq qayd): `task_33c84239` 41.92s da BLOCKED (model 429 kvotasi, kod xatosi emas); designer `task_4734e68b` 600s (vizual dalil mos emasligi - shu tsiklda tuzatildi); superagent `task_9a3cf13d` FAIL (vizual agentlarga bo'linish - tuzatildi)
+## 13-bosqich: superagent vizual bo'lmagan vazifada bevosita ishlaydi (2026-12-07)
+
+- `python -m pytest backend/tests -q -p no:cacheprovider` -> **566 passed, 0 failed** (214.43s)
+- `tests/test_routing_evidence_mismatch.py` -> 22 passed (2 yangi: `test_goal_is_visual_shared_helper`, `test_visual_words_have_single_source`)
+- Jonli E2E: `conduit run superagent` (vazifa: `conduit list --json` + `conduit budget --json` + `report.md` + VERDICT manifest) -> **PASS 74.75s**
+  - bosqichlar: doer (0.1s) -> completed (65.3s); swarm bo'linmadi, 600s timeout yo'q
+  - `workspaces/superagent/tasks/task_d567c660/report.md` (657 B): 17 agent, `is_blocked=false`, buyruqlar ro'yxati
+  - `workspaces/superagent/evidence/task_d567c660/`: `.start` (108 B), `report.json` (2927 B), `report.md` (657 B)
+  - token tekshiruvi: vazifa va dalil fayllarida token yo'q
+- Salbiy nazorat (oldingi tsikl): vizual bo'lmagan superagent vazifasi swarm orqali designer+inspector ga bo'linib, 615.46s da FAIL bo'lgan edi.
+- Tekshirilmagan: vizual superagent vazifasi (swarm yo'li) shu tsiklda qayta yugurtirilmadi.

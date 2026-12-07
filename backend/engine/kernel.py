@@ -486,10 +486,8 @@ class ConduitKernel:
         g_lower = goal.lower()
         stages: List[Dict[str, str]] = []
 
-        visual_goal = any(w in g_lower for w in [
-            "skrinshot", "screenshot", "rasm", "surat", "render", "dizayn",
-            "figma", "maket", "sayt", "veb", "brauzer", "browser", "sahifa",
-        ])
+        # Yagona manba: agent_contract.VISUAL_GOAL_WORDS (cli_runner orqali).
+        visual_goal = cli_runner.goal_is_visual(goal)
         api_audit_goal = any(w in g_lower for w in [
             "conduit", "studio", "budget", "api", "json", "hisobot", "report",
             "audit", "health", "monitoring", "tekshir", "sinov",

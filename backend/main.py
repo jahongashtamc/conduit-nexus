@@ -1295,9 +1295,25 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
                     kernel = ConduitKernel(ws_broadcast=manager.broadcast)
                     await kernel.run_eepx_pipeline(task_id=task_id, target_agent=target_agent, prompt=prompt)
                 elif current_mode == "super_agent" or target_agent in ["super_agent", "superagent", "swarm", "commander"]:
-                    from engine.kernel import ConduitKernel
-                    kernel = ConduitKernel(ws_broadcast=manager.broadcast)
-                    await kernel.run_super_agent_swarm(mission_id=task_id, goal=prompt)
+                    if cli_runner.goal_is_visual(prompt):
+                        from engine.kernel import ConduitKernel
+                        kernel = ConduitKernel(ws_broadcast=manager.broadcast)
+                        await kernel.run_super_agent_swarm(mission_id=task_id, goal=prompt)
+                    else:
+                        # Vizual bo'lmagan hisobot/audit vazifasi: swarm uni
+                        # designer+inspector ga bo'lib, dalilni yopa olmaydi.
+                        # Superagent o'zi bajaradi (report.md + VERDICT).
+                        database.add_log(
+                            task_id, "superagent", "INFO",
+                            "Vizual bo'lmagan vazifa: swarm o'rniga bevosita ijro (report.md dalili).",
+                        )
+                        loop_result = await cli_runner.run_agent_loop(
+                            task_id=task_id,
+                            subagent="superagent",
+                            task_goal=prompt,
+                            engine_key=(t_rec or {}).get("engine"),
+                            ws_broadcast=manager.broadcast
+                        ) or {}
                 elif target_agent in ["brain", "manager"]:
                     from engine import brain
                     await brain.run_heartbeat_loop(

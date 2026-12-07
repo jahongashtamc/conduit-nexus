@@ -10,6 +10,7 @@ BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BACKEND not in sys.path:
     sys.path.insert(0, BACKEND)
 
+import agent_contract  # noqa: E402
 import manager_router  # noqa: E402
 from engine import cli_runner  # noqa: E402
 from engine.kernel import ConduitKernel  # noqa: E402
@@ -102,3 +103,14 @@ def test_decompose_plain_goal_does_not_use_visual_agents():
     agents = [stage["agent"] for stage in stages]
     assert "inspector" not in agents
     assert "scout" not in agents
+
+
+def test_goal_is_visual_shared_helper():
+    assert cli_runner.goal_is_visual("skrinshot chiz") is True
+    assert cli_runner.goal_is_visual("conduit list --json hisobot yoz") is False
+    assert agent_contract.goal_is_visual("png render") is True
+
+
+def test_visual_words_have_single_source():
+    # Swarm marshrutlashi va dalil mosligi bir xil ro'yxatdan foydalanishi shart.
+    assert cli_runner.VISUAL_GOAL_WORDS is agent_contract.VISUAL_GOAL_WORDS

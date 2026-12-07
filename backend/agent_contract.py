@@ -9,6 +9,21 @@ Bu modul bitta manba: `run_real_agent_loop` uni har bir agent promptiga
 qo'shadi, test esa uning promptga haqiqatan kirganini tekshiradi.
 """
 
+# Vizual artefakt (PNG/render/skrinshot) talab qiladigan vazifa belgilari.
+# Bitta manba: swarm marshrutlashi ham, dalil mosligi tekshiruvi ham shundan
+# foydalanadi (ilgari ikki joyda ikki xil ro'yxat bor edi va ajralib ketgan).
+VISUAL_GOAL_WORDS = (
+    "skrinshot", "screenshot", "rasm", "surat", "png", "jpg", "render",
+    "dizayn", "figma", "maket", "sayt", "veb", "brauzer", "browser",
+    "sahifa", "diagram", "infografika",
+)
+
+
+def goal_is_visual(task_goal: str) -> bool:
+    """Vazifa vizual dalil talab qiladimi (swarm va dalil mosligi uchun)."""
+    text = (task_goal or "").lower()
+    return any(word in text for word in VISUAL_GOAL_WORDS)
+
 UNIVERSAL_AGENT_CONTRACT = """## Umumiy kontrakt (barcha subagentlar uchun majburiy)
 1. **Universallik**: mavzu, til, format va o'lcham faqat joriy vazifa matnidan
    olinadi. Bitta turdagi obyektga yopishib qolma — foydalanuvchi nima so'rasa

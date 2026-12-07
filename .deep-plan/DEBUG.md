@@ -829,3 +829,11 @@ Ildiz sabab: agent promptida ham, `agent_contract` da ham har bir subagent uchun
 Dalil: `evidence_gate` sentinel uchun `dest_name="security_scan.json"`; rubrikalar `limits` bilan.
 Tuzatish: `DELIVERABLE_CONTRACT` jadvali va `build_deliverable_contract` prompt bloki (fayl nomi, kind, minimal hajm, VERDICT namunasi).
 Tekshiruv: prompt testlari (sentinel `security_scan.json` + `kind: report`, designer PNG `kind: render`); jonli `task_bc1bb445` PASS.
+## 30. 2026-12-07 - Vizual bo'lmagan superagent vazifasi vizual swarmga majburan bo'linardi
+
+### 30.1 Har qanday superagent vazifasi swarm orqali ketardi
+Alomat: `task_9a3cf13d` (superagent, "conduit list --json + hisobot") 615.46s da FAIL bo'ldi; bosqichlar designer va inspector edi.
+Ildiz sabab: `main.py` superagent tarmog'i vazifa mazmunini tekshirmasdan doim `run_super_agent_swarm` chaqirardi; swarm esa vizual agentlarni tanlab, ular PNG dalil topa olmay yiqilardi.
+Dalil: vazifa loglarida "designer ... VERDICT JSON manifesti yo'q" va 600s limit; `workspaces/superagent` da hisobot umuman yaratilmagan.
+Tuzatish: `agent_contract.goal_is_visual()` yagona manba; `main.py` vizual bo'lmagan vazifada `cli_runner.run_agent_loop(subagent="superagent")` ni chaqiradi (report.md dalili), swarm faqat vizual vazifada qoladi.
+Tekshiruv: `task_d567c660` -> PASS 74.75s; `report.md` 657 B (17 agent, `is_blocked=false`), `report.json` claim PASS; `tests/test_routing_evidence_mismatch.py` 22 passed.
