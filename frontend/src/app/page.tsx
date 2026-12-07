@@ -6,6 +6,7 @@ import { DesktopStatusBar } from '@/components/DesktopStatusBar';
 import { ApprovalItem } from '@/components/ApprovalModal';
 import { CommandPalette } from '@/components/CommandPalette';
 import { BrainHeartTab } from '@/components/BrainHeartTab';
+import { backendWsUrl, getWsTicket } from '@/lib/wsTicket';
 import { MemoryTab } from '@/components/MemoryTab';
 import { GalleryTab } from '@/components/GalleryTab';
 import { AppsTab } from '@/components/AppsTab';
@@ -273,20 +274,34 @@ export default function Home() {
   useEffect(() => {
     let ws: WebSocket | null = null;
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
 
-    const connectWs = () => {
+    const connectWs = async () => {
+      if (disposed) return;
       setWsStatus('connecting');
-      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${wsProtocol}//${window.location.host}/ws/live`;
-      ws = new WebSocket(wsUrl);
+      let ticket: string;
+      try {
+        ticket = await getWsTicket();
+      } catch (err) {
+        console.warn('Nexus: WS chiptasi olinmadi', err);
+        setWsStatus('disconnected');
+        if (!disposed) reconnectTimeout = setTimeout(connectWs, 3000);
+        return;
+      }
+      if (disposed) return;
+      ws = new WebSocket(backendWsUrl('/ws/live'));
 
       ws.onopen = () => {
-        setWsStatus('connected');
+        ws?.send(JSON.stringify({ type: 'auth', token: ticket }));
       };
 
       ws.onmessage = (event) => {
         try {
           const msg = JSON.parse(event.data);
+          if (msg.type === 'auth_ok') {
+            setWsStatus('connected');
+            return;
+          }
           if (msg.type === 'init') {
             if (msg.subagents) setSubagents(msg.subagents);
             if (msg.pending_approvals) setApprovals(msg.pending_approvals);
@@ -412,7 +427,7 @@ export default function Home() {
 
       ws.onclose = () => {
         setWsStatus('disconnected');
-        reconnectTimeout = setTimeout(connectWs, 3000);
+        if (!disposed) reconnectTimeout = setTimeout(connectWs, 3000);
       };
 
       ws.onerror = () => {
@@ -424,6 +439,7 @@ export default function Home() {
     connectWs();
 
     return () => {
+      disposed = true;
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
       ws?.close();
     };

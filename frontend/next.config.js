@@ -12,16 +12,9 @@ const nextConfig = {
   async rewrites() {
     return [
       {
-        source: '/api/:path*',
-        destination: 'http://127.0.0.1:8000/api/:path*',
-      },
-      {
+        // /api endi Route Handler proksisi orqali (token serverda qo'shiladi).
         source: '/static/:path*',
         destination: 'http://127.0.0.1:8000/static/:path*',
-      },
-      {
-        source: '/ws/:path*',
-        destination: 'http://127.0.0.1:8000/ws/:path*',
       },
     ];
   },

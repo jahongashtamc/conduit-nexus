@@ -372,3 +372,18 @@ Har bir demo dalili `workspaces/<agent>/evidence/<task_id>/` ichida render/model
 - `tests/test_agent_universality.py tests/test_deepx_and_sentinel.py tests/test_model_error_and_evidence.py tests/test_native_subagents.py` -> 42 passed in 21.24s (inner.md formati)
 - `npx tsc --noEmit` (frontend) -> exit 0; `npm run build` -> OK (route / 117 kB)
 - `gate.py scan` -> SKANER.md yangilandi; `gate.py verify` -> OK
+
+## 10-bosqich: P0 xavfsizlik chegarasi (2026-12-07)
+
+- python -m pytest -q --timeout=180 -p no:cacheprovider (backend) -> **519 passed, 0 failed, 4 warnings in 221.56s**
+- 	ests/test_security_gate.py -> 23 passed (safe_join rad etishlari, Host/Origin, 401/200, WS 1008, traversal %5C, artefakt)
+- 
+px tsc --noEmit (frontend) -> exit 0
+- 
+pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (proksi), 4 static page
+- E2E (real backend :8000 + Next :3000, 2026-12-07 05:08) -> **12/12 PASS**:
+  - /api/health tokensiz 200; /api/apps tokensiz 401, token bilan 200, noto'g'ri token 401
+  - begona Host 400; Next proksi orqali /api/apps 200 (token brauzerga chiqmaydi)
+  - /ws/live authsiz 1008; auth -> uth_ok -> init
+  - /ws/terminal: begona Origin upgrade'dan oldin 403; auth -> uth_ok; echo conduit-e2e-ok chiqishda ko'rindi
+- gate.py scan -> SKANER.md yangilandi; yangi maxfiy qiymat yoki TODO topilmadi.

@@ -34,10 +34,32 @@ def _emit(args, data: dict, human: str = ""):
     else:
         print(human)
 
+def _api_token() -> str:
+    """Token: env yoki loyihadagi `config/api_token` (security.py yaratadi)."""
+    env_token = os.environ.get("CONDUIT_API_TOKEN", "").strip()
+    if env_token:
+        return env_token
+    for candidate in (
+        os.path.join(ROOT_DIR, "config", "api_token"),
+        os.path.join(ROOT_DIR, "..", "config", "api_token"),
+    ):
+        try:
+            with open(candidate, "r", encoding="utf-8") as handle:
+                token = handle.read().strip()
+            if token:
+                return token
+        except OSError:
+            continue
+    return ""
+
+
 def _request(endpoint: str, method: str = "GET", data: dict = None, raise_on_error: bool = True):
     url = f"{API_BASE}{endpoint}"
     req = urllib.request.Request(url, method=method)
     req.add_header("Content-Type", "application/json")
+    token = _api_token()
+    if token:
+        req.add_header("X-Conduit-Token", token)
     
     body = None
     if data is not None:

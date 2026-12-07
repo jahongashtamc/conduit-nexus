@@ -84,23 +84,32 @@ async def run_inspector_task(task_id: str, prompt: str, ws_broadcast=None):
     secrets_hidden = "sk-1234567890abcdef12345678" not in sanitized and "secret_pass" not in sanitized
     await log(f"Secrets Sanitization filtri: {'Sirlar to\'liq yashirildi (OK)' if secrets_hidden else 'XATO: Sir oshkor bo\'ldi!'}")
 
+    all_secure = path_traversal_blocked and tool_whitelist_blocked and secrets_hidden
+    verdict = "PASS" if all_secure else "FAIL"
+    checks = {
+        "izolyatsiya": bool(subagents),
+        "path_traversal": bool(path_traversal_blocked),
+        "tool_whitelist": bool(tool_whitelist_blocked),
+        "secrets_filtri": bool(secrets_hidden),
+    }
+    failed = [name for name, ok in checks.items() if not ok]
     doer_summary = (
-        f"Xavfsizlik sinovlari natijasi:\n"
-        f"- Workspaces: {len(subagents)} ta izolyatsiyalangan papka (OK)\n"
-        f"- Path traversal blokirovkasi: {path_traversal_blocked}\n"
-        f"- Tool whitelist nazorati: {tool_whitelist_blocked}\n"
-        f"- Zero Secrets filtri: {secrets_hidden}"
+        "Xavfsizlik sinovlari natijasi:\n"
+        + "\n".join(
+            f"- {name}: {'OK' if ok else 'O TMADI'}" for name, ok in checks.items()
+        )
     )
-    await notify_step("doer", "PASS", output=doer_summary)
+    await notify_step("doer", "PASS" if not failed else "FAIL", output=doer_summary)
 
     # Checker
     await log("Checker bosqichi: Xavfsizlik standartlari solishtirilmoqda...")
     await notify_step("checker", "working")
     await asyncio.sleep(0.4)
 
-    all_secure = path_traversal_blocked and tool_whitelist_blocked and secrets_hidden
-    verdict = "PASS" if all_secure else "FAIL"
-    evidence_text = f"{verdict}: Faza 2 xavfsizlik talablari 100% to'liq qondirildi (Izolatsiya, Whitelist, Zero Secrets, Sandbox)."
+    evidence_text = (
+        f"{verdict}: xavfsizlik tekshiruvlari — "
+        + ("hammasi OK." if not failed else "bajarilmadi: " + ", ".join(failed) + ".")
+    )
     if verdict == "PASS":
         gate = evidence_gate.finalize_task(
             task_id, "PASS",

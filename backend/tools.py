@@ -196,6 +196,40 @@ def run_node_eval(script_code: str, args: list = None) -> dict:
     except Exception as e:
         return {"success": False, "error": str(e)}
 
+
+def run_node_script(script_code: str, args: list | None = None, timeout: int = 30) -> dict:
+    """Node skriptini vaqtinchalik FAYL sifatida ishga tushiradi (argv bilan).
+
+    Nega `-e` emas: avval URL va yo'l kod matniga f-string bilan qo'shilardi,
+    ya'ni `'` yoki `;` bo'lgan qiymat JS in'yeksiyasiga aylanardi. Endi
+    qiymatlar faqat `process.argv` orqali uzatiladi, kod matni esa
+    o'zgarmas.
+    """
+    tmp_dir = tempfile.mkdtemp(prefix="conduit-node-")
+    try:
+        script_path = os.path.join(tmp_dir, "script.js")
+        with open(script_path, "w", encoding="utf-8") as handle:
+            handle.write(script_code)
+        cmd = ["node", script_path] + [str(item) for item in (args or [])]
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+        if res.returncode == 0:
+            try:
+                return json.loads(res.stdout.strip())
+            except json.JSONDecodeError:
+                return {"success": True, "raw_output": res.stdout.strip()}
+        return {"success": False, "error": res.stderr.strip() or res.stdout.strip()}
+    except Exception as exc:  # noqa: BLE001 - chaqiruvchi success=False ni ko'radi
+        return {"success": False, "error": str(exc)}
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
 def get_static_screenshots_dir() -> str:
     """Asosiy backend'ning static/screenshots papkasini topadi.
 
@@ -284,7 +318,6 @@ def tool_screenshot(url: str, output_path: str = None) -> dict:
     want_dir = os.path.dirname(os.path.abspath(output_path)) if output_path else None
     if want_dir:
         os.makedirs(want_dir, exist_ok=True)
-    out_dir_arg = f"'{want_dir.replace(chr(92), '/')}'" if want_dir else "null"
     # Open the target in the watched browser first, so the operator can see the
     # robot working instead of only the final still.
     if os.environ.get("CONDUIT_IN_BACKEND") == "1":
@@ -326,25 +359,32 @@ def tool_screenshot(url: str, output_path: str = None) -> dict:
     except Exception as exc:
         LOGGER.debug("Playwright screenshot ishlamadi, Node fallback ishlatiladi: %s: %s", type(exc).__name__, exc)
 
-    node_script = f"""
-    const {{ screenshot }} = require('{PLUGIN_LIB.replace(chr(92), '/')}/visualCapture.js');
-    screenshot('{url}', {out_dir_arg})
-        .then(res => console.log(JSON.stringify({{
+    node_script = """
+    const { screenshot } = require(process.argv[2]);
+    const url = process.argv[3];
+    const outDir = process.argv[4] === "null" ? null : process.argv[4];
+    screenshot(url, outDir)
+        .then(res => console.log(JSON.stringify({
             success: true,
             tool: "screenshot",
-            url: '{url}',
+            url: url,
             screenshot_path: res.path,
             bytes: res.bytes,
             mime_type: res.mime_type
-        }})))
-        .catch(err => console.log(JSON.stringify({{
+        })))
+        .catch(err => console.log(JSON.stringify({
             success: false,
             tool: "screenshot",
-            url: '{url}',
+            url: url,
             error: err.message || String(err)
-        }})));
+        })));
     """
-    res = run_node_eval(node_script)
+    visual_capture = PLUGIN_LIB.replace(chr(92), '/') + "/visualCapture.js"
+    res = run_node_script(node_script, [
+        visual_capture,
+        url,
+        want_dir.replace(chr(92), '/') if want_dir else "null",
+    ])
     # Node yordamchisi papkaga `screenshot_<ts>.png` yozadi; chaqiruvchi
     # aniq fayl yo'lini so'ragan bo'lsa, natijani o'sha yerga ko'chiramiz.
     if res.get("success") and res.get("screenshot_path") and output_path:
@@ -412,26 +452,30 @@ def tool_interact_web(url: str) -> dict:
     except Exception as exc:
         LOGGER.debug("Playwright inspect ishlamadi, Node fallback ishlatiladi: %s: %s", type(exc).__name__, exc)
 
-    node_script = f"""
-    const {{ probeRuntimeHealth }} = require('{PLUGIN_LIB.replace(chr(92), '/')}/browserDiagnostics.js');
-    probeRuntimeHealth('{url}')
-        .then(res => console.log(JSON.stringify({{
+    node_script = """
+    const { probeRuntimeHealth } = require(process.argv[2]);
+    const url = process.argv[3];
+    probeRuntimeHealth(url)
+        .then(res => console.log(JSON.stringify({
             success: true,
             tool: "interact_web",
-            url: '{url}',
+            url: url,
             console_errors: res.console_errors || [],
             console_warnings: res.console_warnings || [],
             network_failures: res.network_failures || [],
             is_clean: res.is_clean
-        }})))
-        .catch(err => console.log(JSON.stringify({{
+        })))
+        .catch(err => console.log(JSON.stringify({
             success: false,
             tool: "interact_web",
-            url: '{url}',
+            url: url,
             error: err.message || String(err)
-        }})));
+        })));
     """
-    return run_node_eval(node_script)
+    return run_node_script(
+        node_script,
+        [PLUGIN_LIB.replace(chr(92), '/') + "/browserDiagnostics.js", url],
+    )
 
 # run_process tomonidan boshlangan jarayonlarning HAQIQIY chiqishi.
 # Avval Popen handle'lari tashlab yuborilardi va get_logs doimiy

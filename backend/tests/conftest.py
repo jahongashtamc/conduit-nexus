@@ -26,6 +26,68 @@ _RUNTIME_ROOT = pathlib.Path(tempfile.mkdtemp(prefix="conduit_tests_"))
 os.environ.setdefault("CONDUIT_DB_PATH", str(_RUNTIME_ROOT / "conduit.db"))
 os.environ.setdefault("CONDUIT_RESEARCH_ROOT", str(_RUNTIME_ROOT / "research_root"))
 
+# API token testlarda qat'iy belgilanadi: `security.load_token()` env'ni
+# birinchi o'qiydi, shuning uchun `main` import qilinishidan oldin qo'yilishi
+# shart. Live backend subprocess ham shu env'ni meros oladi.
+TEST_API_TOKEN = "conduit-test-token-0123456789"
+os.environ["CONDUIT_API_TOKEN"] = TEST_API_TOKEN
+os.environ.setdefault("CONDUIT_TESTING", "1")
+
+
+def _install_auth_shims() -> None:
+    """Test mijozlariga tokenni avtomatik qo'shadi.
+
+    Ishlab chiqarish protokoli o'zgarmaydi: HTTP'da `X-Conduit-Token`
+    sarlavhasi, WS'da birinchi `{"type": "auth"}` xabari. 17 ta test fayli
+    `TestClient(app)` ni modul darajasida yaratadi; ularni birma-bir
+    o'zgartirish o'rniga shim qo'llanadi. Auth'ni tekshiradigan testlar
+    `authenticate=False` yoki bo'sh sarlavha bilan shimni chetlab o'tadi.
+    """
+    from fastapi.testclient import TestClient as FastAPITestClient
+    from starlette.testclient import TestClient as StarletteTestClient
+
+    if getattr(FastAPITestClient, "_conduit_auth_shim", False):
+        # Modul ikki nom bilan import qilinsa (tests.conftest + conftest),
+        # shim ikkinchi marta o'ralib, cheksiz rekursiya bergan edi.
+        return
+
+    original_init = StarletteTestClient.__init__
+
+    def init_with_token(self, *args, **kwargs):
+        headers = dict(kwargs.pop("headers", {}) or {})
+        headers.setdefault("X-Conduit-Token", TEST_API_TOKEN)
+        original_init(self, *args, headers=headers, **kwargs)
+
+    StarletteTestClient.__init__ = init_with_token
+
+    original_ws_connect = FastAPITestClient.websocket_connect
+
+    class AuthedWebSocket:
+        def __init__(self, context) -> None:
+            self._context = context
+
+        def __enter__(self):
+            ws = self._context.__enter__()
+            ws.send_json({"type": "auth", "token": TEST_API_TOKEN})
+            ack = ws.receive_json()
+            if ack.get("type") != "auth_ok":
+                raise AssertionError(f"WS auth_ok kutilgan edi, olindi: {ack!r}")
+            return ws
+
+        def __exit__(self, *exc_info):
+            return self._context.__exit__(*exc_info)
+
+    def ws_connect(self, *args, **kwargs):
+        authenticate = kwargs.pop("authenticate", True)
+        context = original_ws_connect(self, *args, **kwargs)
+        return AuthedWebSocket(context) if authenticate else context
+
+    FastAPITestClient.websocket_connect = ws_connect
+    FastAPITestClient._conduit_auth_shim = True
+
+
+_install_auth_shims()
+
 
 @pytest.fixture
 def anyio_backend() -> str:

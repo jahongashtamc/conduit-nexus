@@ -60,7 +60,7 @@ def test_screenshot_reports_failure_when_file_is_missing(monkeypatch):
     fake_path = os.path.join(os.path.dirname(__file__), "bu_fayl_yoq.png")
     monkeypatch.setattr(
         tools,
-        "run_node_eval",
+        "run_node_script",
         lambda *_a, **_k: {
             "success": True,
             "tool": "screenshot",

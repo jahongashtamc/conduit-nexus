@@ -33,3 +33,18 @@ Foydalanuvchi doirani tasdiqladi; keyin to'liq REJA ko'rsatilib, alohida "ha" ol
 yetishmaydi: agent tool natijalari logda saqlanmaydi -> qanday olaman: verifikator haqiqiy fayllarni o'qib, natijani DB ga yozadi -> holat: rejalashtirildi, hali kod yozilmadi
 yetishmaydi: testlar ishchi papkaga yozadi -> qanday olaman: tmp_path va monkeypatch bilan izolyatsiya qilaman -> holat: rejalashtirildi, hali kod yozilmadi
 yetishmaydi: besh mustaqil tanqid natijasi -> qanday olaman: parallel subagentlarga alohida roller beraman -> holat: boshlandi, natijalar kutilmoqda
+
+## 9. Bu bosqich (10) uchun o'z-o'zini baholash (2026-12-07)
+
+1. **Nima yetishmaydi?** Jonli brauzer bilan WS/terminal E2E ni avtomatlashtirish uchun tayyor skript yo'q; hozir qo'lda tekshiruv + `testclient` bor. Yechim: `backend/tests/test_security_gate.py` da `TestClient` bilan chegaralarni tekshirish, brauzer qismini qo'lda bir marta yurish va natijani TEST.md ga yozish.
+2. **Mutaxassislik uchun nima kerak?** FastAPI middleware + WS handshake semantikasi (rasmiy hujjat o'qildi), `Sec-Fetch-Site` header xatti-harakati (Chrome/Firefox, `same-origin`/`cross-site`), Next.js App Router proksi. Yetishmayotgani: `Sec-Fetch-Site` ning eski brauzerlarda yo'qligi - shuning uchun Origin tekshiruvi asosiy, `Sec-Fetch-Site` qo'shimcha qatlam.
+3. **Unumdorlikni qanday oshiraman?** Har qadamdan keyin faqat tegishli test faylini yuritish (`pytest -k security`), oxirida to'liq to'plam. Parallel: backend testlari va `tsc` bir vaqtda.
+4. **Nimani avtomatlashtiraman?** Token generatsiyasi va `.gitignore` yozuvini startupda; testlarda `CONDUIT_API_TOKEN=test-token` env bilan izolyatsiya; WS auth kutish vaqtini testda qisqartirish (env `CONDUIT_WS_AUTH_TIMEOUT`).
+5. **Jonsiz natijadan qanday qochaman?** UI o'zgarmaydi (proksi orqali), shuning uchun vizual regressiya kutilmaydi; baribir terminal va vazifa yaratish qo'lda tekshiriladi. Xato holatida UI 401/403 ni tushunarli ko'rsatishi shart - `apiFetch` xatosini toast/log bilan ko'rsatish.
+6. **To'liq va sifatli yetkazish?** Har qadam: kod + test + PROGRESS yozuvi; oxirida to'liq pytest, tsc, build, E2E, `gate.py scan` va `verify`.
+7. **Qayerda ruxsat shart?** (a) `config/api_token` yangi fayl yaratish - lokal, ruxsat talab qilmaydi; (b) ishlab turgan backend/frontend jarayonlarini qayta ishga tushirish - ular men ishga tushirmaganman, shuning uchun avval foydalanuvchidan so'rayman; (c) `.env` ga tegish - yo'q, env faqat hujjatlashtiriladi.
+
+## 10. Kamchiliklar (bu bosqich)
+- yetishmaydi: brauzerda WS auth oqimini avtomatik tekshirish -> qanday olaman: `TestClient` + qo'lda E2E -> holat: rejalashtirildi (10.6)
+- yetishmaydi: ishlab turgan servislarni qayta ishga tushirish huquqi -> qanday olaman: foydalanuvchidan so'rash -> holat: ochiq
+- yetishmaydi: `Sec-Fetch-Site` eski brauzerlarda yo'qligi bo'yicha aniq versiya chegarasi -> qanday olaman: Origin asosiy qatlam qilib qoldirish, qo'shimcha qatlamni faqat header bor bo'lsa qo'llash -> holat: hal qilindi (dizayn)

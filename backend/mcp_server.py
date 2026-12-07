@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import database
 import subagent_scanner
 import security_guard
+import security
 import scout_executor
 import inspector_executor
 from providers.base import MCPAgentProvider
@@ -45,7 +46,18 @@ def get_subagent_role(name: str) -> Dict[str, Any]:
     Ko'rsatilgan subagentning role.md instruksiyasi va ruxsat berilgan toollarini qaytaradi.
     """
     clean_name = name.strip().lower()
-    role_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "subagents", clean_name, "role.md"))
+    try:
+        role_path = security.safe_join(
+            os.path.join(os.path.dirname(__file__), "..", "subagents"),
+            clean_name,
+            "role.md",
+        )
+    except ValueError:
+        return {
+            "error": f"Subagent '{clean_name}' topilmadi.",
+            "subagent": clean_name,
+            "allowed_tools": []
+        }
     
     if not os.path.exists(role_path):
         return {

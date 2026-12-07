@@ -11,6 +11,7 @@ import os
 from typing import Any, Dict, List
 
 import workspace_manager
+import security
 
 ARTIFACT_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm", ".json", ".md", ".py"}
 MEDIA_MIME = {
@@ -59,11 +60,17 @@ def list_artifacts(limit: int = 200) -> List[Dict[str, Any]]:
 
 
 def safe_artifact_path(rel_path: str) -> str:
-    """workspaces/ ichidagi faylning to'liq yo'lini xavfsiz qaytaradi."""
+    """workspaces/ ichidagi faylning to'liq yo'lini xavfsiz qaytaradi.
+
+    `abspath` yetarli emas edi: simvolik havola/junction orqali workspace
+    tashqarisiga chiqish mumkin. Endi `security.safe_join` (realpath +
+    commonpath) ishlatiladi.
+    """
     root = os.path.abspath(workspace_manager.WORKSPACES_ROOT)
-    full = os.path.abspath(os.path.join(root, rel_path))
-    if not full.startswith(root + os.sep) and full != root:
-        raise ValueError("Workspace tashqarisidagi yo'l rad etildi")
+    try:
+        full = security.safe_join(root, rel_path)
+    except ValueError as exc:
+        raise ValueError("Workspace tashqarisidagi yo'l rad etildi") from exc
     if not os.path.isfile(full):
         raise FileNotFoundError("Fayl topilmadi")
     return full

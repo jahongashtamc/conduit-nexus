@@ -22,6 +22,7 @@ import manager_router
 import workspace_manager
 import security_guard
 import clone_manager
+import security
 
 LOGGER = logging.getLogger("nexus.main")
 
@@ -67,6 +68,11 @@ class ConnectionManager:
     async def connect(self, websocket: WebSocket):
         await websocket.accept()
         self.active_connections.append(websocket)
+
+    def register(self, websocket: WebSocket) -> None:
+        """Auth'dan o'tgan WS'ni ro'yxatga oladi (accept allaqachon qilingan)."""
+        if websocket not in self.active_connections:
+            self.active_connections.append(websocket)
 
     def disconnect(self, websocket: WebSocket):
         if websocket in self.active_connections:
@@ -137,34 +143,22 @@ app = FastAPI(title="Conduit AI Dashboard API", version="1.0.0", lifespan=lifesp
 
 
 def _allowed_origins() -> List[str]:
-    """CORS uchun aniq ro'yxat (avval `["*"]` edi — har qanday sayt API'ga
-    murojaat qila olardi). Loyiha lokal ishlaydi: UI 3000-portda, API 8000-da.
-    Kerak bo'lsa `CONDUIT_ALLOWED_ORIGINS` env bilan kengaytiriladi
-    (vergul bilan ajratilgan).
+    """Eski nom — `security.allowed_origins` ga yo'naltirilgan.
+
+    Testlar (`test_ws_origin_security`) shu nomni chaqiradi; qoida bitta
+    joyda turishi uchun tanani ko'chirmaymiz.
     """
-    default = [
-        "http://127.0.0.1:3000", "http://localhost:3000",
-        "http://127.0.0.1:8000", "http://localhost:8000",
-    ]
-    extra = os.environ.get("CONDUIT_ALLOWED_ORIGINS", "").strip()
-    if not extra:
-        return default
-    return default + [item.strip() for item in extra.split(",") if item.strip()]
+    return security.allowed_origins()
 
 
 def _origin_is_allowed(origin: Optional[str]) -> bool:
-    """WebSocket uchun Origin tekshiruvi (CSWSH himoyasi).
+    """WebSocket uchun Origin tekshiruvi (CSWSH himoyasi) — `security` ga delegatsiya."""
+    return security.origin_allowed(origin)
 
-    Brauzer WS ulanishida doim `Origin` yuboradi. Begona sayt
-    `ws://127.0.0.1:8000/ws/terminal` ga ulanib lokal PTY'ni egallashi mumkin
-    edi, chunki avval faqat client IP tekshirilardi. Origin yo'q bo'lsa
-    (CLI, pywebview, test mijoz) — ruxsat: bu brauzer emas.
-    """
-    if not origin:
-        return True
-    allowed = {item.rstrip("/") for item in _allowed_origins()}
-    return origin.rstrip("/") in allowed
 
+# Xavfsizlik chegarasi CORS'dan OLDIN qo'shiladi: shunda CORS eng tashqi
+# qatlam bo'lib qoladi va 401/403 javoblarida ham CORS sarlavhalari bo'ladi.
+app.add_middleware(security.SecurityMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -204,6 +198,16 @@ class ApprovalDecisionRequest(BaseModel):
 @app.get("/health")
 def get_health():
     return {"status": "ok", "service": "Conduit API", "version": "1.0.0"}
+
+@app.get("/api/ws-ticket")
+def get_ws_ticket():
+    """WS birinchi xabarida ishlatiladigan token.
+
+    Bu endpoint o'zi tokenni talab qiladi (middleware), shuning uchun faqat
+    allaqachon autentifikatsiya qilingan UI/CLI oladi. WS'da tokenni URL
+    query'ga qo'ymaymiz: u loglarga tushadi.
+    """
+    return {"token": security.load_token()}
 
 @app.get("/api/screenshot/latest")
 def get_latest_screenshot():
@@ -581,19 +585,22 @@ def delete_memory_endpoint(memory_id: int):
 class MemoryUpdateRequest(BaseModel):
     content: str
 
-@app.get("/api/memory")
-def get_all_memory_endpoint():
-    import memory_manager
-    return memory_manager.get_all_memory()
-
 @app.get("/api/memory/{name}")
 def get_memory_block_endpoint(name: str):
     import memory_manager
+    try:
+        memory_manager.get_block_path(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     return {"name": name, "content": memory_manager.read_memory_block(name)}
 
 @app.post("/api/memory/{name}")
 def update_memory_block_endpoint(name: str, req: MemoryUpdateRequest):
     import memory_manager
+    try:
+        memory_manager.get_block_path(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     ok = memory_manager.write_memory_block(name, req.content)
     if not ok:
         raise HTTPException(status_code=500, detail="Xotira blokini saqlab bo'lmadi")
@@ -1505,7 +1512,10 @@ async def list_research_reports():
 async def get_research_report(topic: str):
     workspace_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     clean_t = topic.lower().replace(" ", "_").replace(".md", "")
-    fp = os.path.join(workspace_root, "research", f"{clean_t}.md")
+    try:
+        fp = security.safe_join(os.path.join(workspace_root, "research"), f"{clean_t}.md")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     if not os.path.exists(fp):
         raise HTTPException(status_code=404, detail=f"Tadqiqot hisoboti '{topic}' topilmadi.")
     with open(fp, "r", encoding="utf-8") as f:
@@ -1634,7 +1644,8 @@ async def websocket_task_stream(websocket: WebSocket, task_id: str):
     2) har bir task_id'li broadcast xabari (heart_transition, brain_event, log...)
     3) preview_frame — vazifa RUNNING bo'lsa har ~1.5s da kadr
     """
-    await websocket.accept()
+    if not await security.ws_accept_and_auth(websocket):
+        return
     task = database.get_task(task_id)
     if not task:
         await websocket.send_json({"type": "error", "message": f"Vazifa topilmadi: {task_id}"})
@@ -1708,7 +1719,9 @@ async def websocket_task_stream(websocket: WebSocket, task_id: str):
 
 @app.websocket("/ws/live")
 async def websocket_live_endpoint(websocket: WebSocket):
-    await manager.connect(websocket)
+    if not await security.ws_accept_and_auth(websocket):
+        return
+    manager.register(websocket)
     try:
         await websocket.send_json({
             "type": "init",
@@ -1734,25 +1747,8 @@ async def websocket_terminal_endpoint(websocket: WebSocket):
     Session survives WebSocket disconnects, replays scrollback on reconnect,
     and supports automatic reconnection + heartbeat ping/pong.
     """
-    client_host = websocket.client.host if websocket.client else "unknown"
-    allowed_hosts = ("127.0.0.1", "localhost", "::1", "testclient")
-    is_local = (
-        client_host in allowed_hosts or
-        client_host.startswith("127.") or
-        client_host.startswith("192.168.") or
-        client_host.startswith("10.") or
-        client_host.startswith("172.")
-    )
-    if not is_local:
-        await websocket.close(code=1008, reason="Terminal access restricted to localhost (127.0.0.1)")
+    if not await security.ws_accept_and_auth(websocket):
         return
-
-    origin = websocket.headers.get("origin")
-    if not _origin_is_allowed(origin):
-        LOGGER.warning("WS /ws/terminal begona Origin rad etildi: %r", origin)
-        await websocket.close(code=1008, reason="Origin not allowed")
-        return
-
     import terminal_session
     session = terminal_session.TerminalSession.get_instance()
     await session.connect_client(websocket)

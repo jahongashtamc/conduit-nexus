@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { Terminal as TerminalIcon, Play, Trash2, CornerDownLeft, Power, Sparkles } from 'lucide-react';
+import { backendWsUrl, getWsTicket, messageType } from '@/lib/wsTicket';
 
 interface Window1TerminalProps {
   lang: 'uz' | 'en';
@@ -160,31 +161,52 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
         }
       });
 
-      const connectSocket = () => {
+      const connectSocket = async () => {
         if (isDisposed) return;
         setTermStatus('connecting');
 
-        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${wsProtocol}//${window.location.host}/ws/terminal`;
-        const ws = new WebSocket(wsUrl);
+        let ticket: string;
+        try {
+          ticket = await getWsTicket();
+        } catch (err) {
+          console.warn('Terminal: WS chiptasi olinmadi', err);
+          setTermStatus('disconnected');
+          if (!isDisposed) {
+            setRetrySeconds(backoffSec);
+            reconnectTimeout = setTimeout(connectSocket, backoffSec * 1000);
+            backoffSec = Math.min(backoffSec * 2, 8);
+          }
+          return;
+        }
+        if (isDisposed) return;
+
+        const ws = new WebSocket(backendWsUrl('/ws/terminal'));
         wsRef.current = ws;
+        let authed = false;
 
         ws.onopen = () => {
-          setTermStatus('connected');
-          backoffSec = 1;
-          setRetrySeconds(1);
-
-          // Start ping heartbeat
-          if (pingInterval) clearInterval(pingInterval);
-          pingInterval = setInterval(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send('ping');
-            }
-          }, 10000);
-          setTimeout(() => { if (!isDisposed) maybeLaunchAgent(); }, 700);
+          // Protokol: birinchi xabar — auth. `auth_ok` kelmaguncha
+          // terminal "connected" hisoblanmaydi.
+          ws.send(JSON.stringify({ type: 'auth', token: ticket }));
         };
 
         ws.onmessage = (e) => {
+          if (!authed) {
+            if (messageType(String(e.data)) === 'auth_ok') {
+              authed = true;
+              setTermStatus('connected');
+              backoffSec = 1;
+              setRetrySeconds(1);
+              if (pingInterval) clearInterval(pingInterval);
+              pingInterval = setInterval(() => {
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send('ping');
+                }
+              }, 10000);
+              setTimeout(() => { if (!isDisposed) maybeLaunchAgent(); }, 700);
+            }
+            return;
+          }
           if (e.data === 'pong' || e.data === '{"type":"pong"}') {
             return;
           }

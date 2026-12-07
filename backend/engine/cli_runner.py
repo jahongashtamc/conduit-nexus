@@ -836,8 +836,18 @@ async def run_cli_subprocess(
                     limit=4 * 1024 * 1024  # stream-json katta NDJSON qatorlari (64KB default yetmaydi)
                 )
             else:
-                proc = await asyncio.create_subprocess_shell(
-                    cmd_str,
+                # `shlex.split` + `create_subprocess_exec`: avval bu yerda
+                # `create_subprocess_shell` bor edi va agent matnidagi `&`,
+                # `|`, `>` buyruq bo'lib bajarilardi (buyruq in'yeksiyasi).
+                # Endi matn faqat argumentlarga bo'linadi, shell yo'q.
+                fallback_argv = [
+                    item[1:-1] if len(item) >= 2 and item[0] == item[-1] == '"' else item
+                    for item in shlex.split(cmd_str, posix=False)
+                ]
+                if not fallback_argv:
+                    raise ValueError("CLI buyrug'i bo'sh — ishga tushirib bo'lmaydi")
+                proc = await asyncio.create_subprocess_exec(
+                    *fallback_argv,
                     cwd=ws_dir,
                     env=proc_env,
                     stdin=asyncio.subprocess.DEVNULL,  # CLI stdin kutib qotmasligi uchun

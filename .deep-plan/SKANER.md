@@ -5,14 +5,14 @@ Avtomatik faktlar `gate.py scan` dan olinadi; pastdagi xulosalar kodni o'qib yoz
 <!-- AUTO:START -->
 ## Avtomatik faktlar
 
-- Fayllar (skaner qilingan): 11049
-- Tillar (fayl soni / qator): .ts 7287/2111624, .py 296/62622, .java 56/13953, .c 41/1375, .html 33/16669, .tsx 24/8873
+- Fayllar (skaner qilingan): 11098
+- Tillar (fayl soni / qator): .ts 7289/2111805, .py 302/63807, .java 56/13953, .c 41/1375, .html 33/16669, .tsx 24/8911
 - Manifest va sozlama fayllari: .gitignore, README.md, backend\package.json, backend\requirements.txt, backend\tests\manual\README.md, clones\rea\.gitignore, clones\rea\README.md, clones\rea\assets\README.md, clones\rea\docs\README.md, clones\rea\licenses\README.md, clones\rea\native\windows\README.md, clones\rea\package.json, clones\rea\scripts\verify-tools\skills\package.json, clones\rea\scripts\verify\advertised-schemas\requirements.txt, clones\rea\tests\conformance\README.md, clones\rea\tests\conformance\ghidra\README.md, clones\rea\tests\conformance\psp\Makefile, clones\rea\tests\conformance\readiness\electron\package.json, clones\rea\tests\conformance\readiness\javascript-cli\package.json, clones\rea\tests\fixtures\abiword\README.md, clones\rea\tests\fixtures\android\jni-bindings\README.md, clones\rea\tests\fixtures\android\r8-mapping\README.md, clones\rea\tests\fixtures\devicetree-reservations\README.md, clones\rea\tests\fixtures\elf-extended-symbols\README.md, clones\rea\tests\fixtures\elf-gnu-unique\README.md, clones\rea\tests\fixtures\elf-rel-addends\README.md, clones\rea\tests\fixtures\fit-producer\README.md, clones\rea\tests\fixtures\freecad\README.md, clones\rea\tests\fixtures\golden\README.md, clones\rea\tests\fixtures\graphql\README.md, clones\rea\tests\fixtures\inkscape\README.md, clones\rea\tests\fixtures\javascript-endpoint-capture\README.md, clones\rea\tests\fixtures\libreoffice-runs\README.md, clones\rea\tests\fixtures\libreoffice\README.md, clones\rea\tests\fixtures\lz4-distance\README.md, clones\rea\tests\fixtures\native-macos\archive-xml-encoding\README.md, clones\rea\tests\fixtures\native-macos\dyld-inventory\README.md, clones\rea\tests\fixtures\native-macos\lipo-same-cpu\README.md, clones\rea\tests\fixtures\native-macos\load-command-text-values\README.md, clones\rea\tests\fixtures\nativeaot-producer\README.md, clones\rea\tests\fixtures\openapi\README.md, clones\rea\tests\fixtures\pcap\README.md, clones\rea\tests\fixtures\pe-icon-producer\README.md, clones\rea\tests\fixtures\playwright-trace\README.md, clones\rea\tests\fixtures\protobuf-scalars\README.md, clones\rea\tests\fixtures\riscv-initializers\README.md, clones\rea\tests\fixtures\safetensors-producer\README.md, clones\rea\tests\fixtures\wasm\README.md, clones\rea\tests\support\analysis-efficiency\README.md, clones\rea\third_party\README.md, clones\rea\third_party\evmole\README.md, clones\rea\third_party\pwndbg\README.md, clones\rea\third_party\pwntools\README.md, clones\rea\third_party\wabt\README.md, clones\rea\third_party\web-network-captures\README.md, clones\rea\tsconfig.json, clones\rea\website\README.md, clones\rea\website\locales\README.md, clones\rea\website\public\examples\notes-electron\package.json, clones\rea\website\requirements.txt, frontend\package.json, frontend\tsconfig.json, voice\.gitignore
 - Kirish nuqtalari (taxminiy): backend\main.py, backend\static\sites\zafar-osh-markazi\index.html, backend\static\sites\zafar-osh-markazi\assets\app.js, clones\rea\src\resources\index.ts, clones\rea\tests\conformance\readiness\electron\main.js, clones\rea\tests\conformance\readiness\javascript-cli\index.js
 - Eng katta fayllar: clones\rea\src\ghidra\GhidraProvider.behavior.test.ts (7642), clones\rea\bridge\ghidra\ReaGhidraBridge.java (6825), clones\rea\src\artifacts\ReleaseExposureReader.test.ts (6033), clones\rea\tests\boundary\providers\GdbSessionManagerCoverage.test.ts (4224), clones\rea\src\application\javascript\JavaScriptArtifactPathResolution.test.ts (3869)
-- Test fayllari: 4776
+- Test fayllari: 4778
 - CI (.github/workflows): bor
-- Git: oxirgi commit: f868224 feat: site builder, adapter contracts and montage pipeline updates; o'zgartirilgan fayllar: 132
+- Git: oxirgi commit: cddd467 feat: vazifa izolyatsiyasi, rubrika va halol dalil zanjiri; o'zgartirilgan fayllar: 35
 - TODO/FIXME/HACK/XXX belgilari: 0
 - MAXFIY QIYMAT GUMONI: 341 ta (qiymat ko'rsatilmaydi):
   - API kalit (sk-...): backend\inspector_executor.py:82
@@ -28,9 +28,9 @@ Avtomatik faktlar `gate.py scan` dan olinadi; pastdagi xulosalar kodni o'qib yoz
 - Xavfli naqshlar (qo'lda tekshirish kerak):
   - eval/exec: 633 ta, masalan backend\live_browser.py:82, backend\live_browser.py:85, backend\live_browser_session.py:107
   - SQL satrni birlashtirish: 70 ta, masalan backend\pipeline.py:283, backend\pipeline.py:320, backend\tests\test_bosqich2.py:56
-  - jim except (xatoni yutadi): 62 ta, masalan conduit.py:57, conduit.py:372, conduit.py:624
-  - shell=True / os.system: 11 ta, masalan .opencode\skills\webapp-testing\scripts\with_server.py:68, .opencode\skills\webapp-testing\scripts\with_server.py:71, backend\app_adapter.py:868
-  - innerHTML / dangerouslySetInnerHTML: 6 ta, masalan frontend\src\app\layout.tsx:47, frontend\src\components\Window1Terminal.tsx:130, workspaces\inspector\evidence\frontend_page_2026-12-05c.html:1
+  - jim except (xatoni yutadi): 62 ta, masalan conduit.py:79, conduit.py:394, conduit.py:646
+  - shell=True / os.system: 11 ta, masalan .opencode\skills\webapp-testing\scripts\with_server.py:68, .opencode\skills\webapp-testing\scripts\with_server.py:71, backend\app_adapter.py:878
+  - innerHTML / dangerouslySetInnerHTML: 6 ta, masalan frontend\src\app\layout.tsx:47, frontend\src\components\Window1Terminal.tsx:131, workspaces\inspector\evidence\frontend_page_2026-12-05c.html:1
   - verify=False (SSL o'chirilgan): 1 ta, masalan backend\tests\test_security_scan.py:22
 <!-- AUTO:END -->
 

@@ -108,3 +108,71 @@ Eng sodda variant: mavjud audit natijasidan foiz hisoblash.
 Nima qilinadi va qaysi fayllar: loyihaning o'z `.md` soni (hozir 158; `node_modules`/`clones`/`workspaces` hisobga olinmaydi) mexanik tekshiruv bilan 100 dan oshmaydi; `research/` 19 fayli `docs/research/` ga ko'chiriladi (o'chirilmaydi); `.agents/agents/conduit_*.md` generator (`backend/native_subagents.py`) chiqishi ekani hujjatlashtiriladi va qo'lda nusxalar olib tashlanadi; README/ROADMAP/DECISIONS haqiqiy raqamlarga (17 agent, Python 3.14, Next 15.5.29, 432 test) sinxronlanadi; `.deep-plan/` va `.tasdiq` tegilmaydi.
 Tugash sharti: `python backend/scripts/check_docs.py` o'z md sonini 100 dan kam ko'rsatadi va exit 0; ichki nisbiy havolalar uzilmagan; hech qanday dalil/tasdiq fayli o'chirilmagan.
 Eng sodda variant: ko'chirish + generator hujjati; mazmunni qayta yozmaslik.
+
+## 10. P0: ruxsat chegarasi, xavfsiz yo'l va halol dalil (2026-12-07)
+
+### DEEPX (tahlil, kod emas)
+
+Faktlar (HEAD `cddd467`, 2026-12-07 da qayta tekshirildi; 2026-12-06 auditining bir qismi eskirgan):
+- `/ws/terminal` da Origin tekshiruvi **bor** (`_origin_is_allowed`, main.py:139-165); auditdagi "Origin yo'q" topilmasi `terminal` uchun eskirgan. `/ws/task` va `/ws/live` da esa Origin umuman tekshirilmaydi.
+- Auth: `HTTPBearer|APIKeyHeader|OAuth2|Depends(` bo'yicha **0** moslik. `/api/adapter/blender` (main.py:377) authsiz ixtiyoriy Python'ni Blender'da bajaradi.
+- `tools.py:529` `subprocess.Popen(..., shell=True)`; `engine/cli_runner.py:839` `create_subprocess_shell` fallback; `tools.py:331` URL `node -e` ichiga qochirilmasdan qo'yiladi. `tool_run_process` da `cwd`/`timeout`/`kill` yo'q.
+- `memory_manager.get_block_path` (21-23) faqat `lower()` va `.md` olib tashlaydi -> traversal; `main.py:1504` research, `mcp_server.py:48`, `subagent_creator.py:23`, `app_adapter.run_isolated_script` (makedirs validatsiyadan oldin), `artifacts.safe_artifact_path` (faqat `abspath`) ham chegarasiz.
+- Takroriy route **`GET /api/memory`** (main.py:559 va 584); 584 yetib bo'lmaydi. `GET/POST /api/memory/{name}` (589/594) - juftlik, dublikat emas (birinchi qoralamadagi fakt xato edi).
+- `scout_executor` brauzer o'rniga PIL "hisobot kartasi" chizadi va uni `screenshot` kaliti bilan evidence'ga beradi (scout_executor.py:254-268); `inspector_executor.py:103` FAIL bo'lsa ham "100% to'liq qondirildi" yozadi.
+- Frontend: App Router `frontend/src/app` (rejadagi `frontend/app` xato), 76 `fetch` chaqiruvi, `next.config.js` `/api` va `/ws` rewrite'lari. `next start` WS upgrade'ni proksilamaydi.
+
+Farazlar (rad etuvchi dalil bilan):
+1. **"Topilmalar eskirgan"** - qisman tasdiqlandi (Origin/terminal, sentinel ball, sintetik PASS yozish). Xulosa: har band qayta tekshirildi, yuqoridagi faktlar amaldagi kod.
+2. **"Muammo faqat auth"** - **rad etildi**: traversal, shell ineksiyasi va soxta dalil auth qo'shilganda ham ishlaydi.
+3. **"`shell=True` ni olib tashlash yetarli"** - **rad etildi**: `tool_run_process` tabiatan buyruq ijro etadi. Himoya - ruxsat chegarasi + `cwd=workspace` + timeout + kill; argument ro'yxati faqat tashqi CLI (`node`, `blender`) chaqiruvlarida.
+4. **"Token agentni izolyatsiya qiladi"** - **rad etildi (Xavfsizlik miyasi)**: agentlar bir xil foydalanuvchi huquqida ishlaydi. Token - **CSRF/DNS-rebind chegarasi**, sandbox emas; buni README'da halol yozamiz.
+5. **"Brauzerga token kerak"** - soddalashtirildi: Next proksi tokenni server tomonda qo'shadi, shuning uchun 76 `fetch` o'zgarmaydi; faqat WS uchun `/api/ws-ticket` orqali bir marta olinadi.
+
+Tanlangan yechim: bitta `backend/security.py` + bitta pure-ASGI `SecurityMiddleware` (HTTP va WS ikkalasini qoplaydi, CORS'dan ichkarida) + `frontend/src/app/api/[...path]/route.ts` proksi. Ishonch: o'rta-yuqori.
+
+### 10.1 `security.py`: yagona chegara
+Nima qilinadi va qaysi fayllar: yangi `backend/security.py`:
+- `safe_join(base, *parts)` - `os.path.realpath` + `os.path.commonpath`, boshqa disk `ValueError`, `:` va `\\?\`/`\\.\` rad; qaytgan yo'l bilan ochiladi.
+- `host_allowed(host_header)` - qavsni hisobga olgan parse; `127.0.0.1|localhost|::1|testserver|testclient` istalgan portda; `CONDUIT_ALLOWED_HOSTS` qo'shimchasi.
+- `origin_allowed(origin)` - default `http://127.0.0.1:3000|localhost:3000|127.0.0.1:8000|localhost:8000`, env bilan kengaytiriladi; `main._allowed_origins`/`_origin_is_allowed` shu yerga ko'chadi, `main` da alias qoladi (mavjud test buzilmasin).
+- `load_token()` - import paytida emas, birinchi so'rovda; env `CONDUIT_API_TOKEN` ustuvor, aks holda `config/api_token` (yo'q bo'lsa `secrets.token_hex(32)` yoziladi, `.gitignore`ga qo'shiladi); `verify_token` bo'sh qiymatda **False** (fail-closed), `secrets.compare_digest`.
+- `WS_AUTH_TIMEOUT` env (default 1.5 s).
+Tugash sharti: `safe_join("memory", "../x")` va `safe_join("memory", "C:\\x")` -> `ValueError`; `verify_token("")` -> False; `host_allowed("[::1]:8000")`, `host_allowed("testserver")` -> True, `evil.test` -> False; `pytest backend/tests/test_security.py test_ws_origin_security.py` yashil.
+Eng sodda variant: faqat `realpath`+`commonpath`, qo'shimcha kutubxonasiz.
+
+### 10.2 HTTP+WS ruxsat chegarasi
+Nima qilinadi va qaysi fayllar: `backend/security.py` da pure-ASGI `SecurityMiddleware` (BaseHTTPMiddleware emas - u WS'ni qoplamaydi):
+- Barcha scope (http+websocket) uchun `Host` tekshiruvi; `evil.test` -> 400 / WS 1008.
+- HTTP: `OPTIONS` va `/static/*`, `/api/health` chegaradan ozod; qolgan `/api/*` `X-Conduit-Token` talab qiladi; holat o'zgartiruvchi so'rovda `Origin` bor bo'lsa allowlist'da bo'lishi shart; `Sec-Fetch-Site: cross-site` -> 403.
+- `main.py` da middleware **CORS'dan oldin** qo'shiladi (CORS tashqi qatlam bo'lib 401/400 da ham sarlavha beradi). `/ws/task` va `/ws/live`: `accept()` -> auth xabari (timeout) -> keyin `snapshot`/`init`; `/ws/terminal` mavjud Origin tekshiruvi saqlanadi.
+- Frontend: `frontend/src/app/api/[...path]/route.ts` - token sarlavhasini qo'shadi, `Origin`ni o'zgartirmasdan uzatadi, javobni stream qiladi (`Range`/206, `content-encoding`/`content-length` olib tashlanadi, hop-by-hop sarlavhalar filtrlanadi); `next.config.js` dan faqat `/api` rewrite olib tashlanadi (`/ws`, `/static` qoladi); `package.json` `dev`/`start` `-H 127.0.0.1` (proksi tashqi tarmoqqa ochilmasin).
+- WS token: `GET /api/ws-ticket` (proksi orqali, tokenli) tokenni qaytaradi; `page.tsx` (`/ws/live`) va `Window1Terminal.tsx` (`/ws/terminal`) birinchi xabar sifatida yuboradi, chiqish kadrlari ACK'gacha buferda; `1008` sababi UI'da ko'rsatiladi, backoff faqat auth muvaffaqiyatidan keyin reset.
+- `conduit.py:_request` tokenni env/fayldan o'qib `X-Conduit-Token` qo'shadi (CLI 401 bo'lmasin).
+Tugash sharti: tokensiz `POST /api/tasks` -> 401 (CORS sarlavhasi bilan); `Origin: http://evil.test` -> 403; `Host: evil.test` -> 400; WS tokensiz 1.5 s ichida 1008, token bilan `snapshot` keladi; brauzerda vazifa yaratish + terminal + live ishlaydi; `conduit list` ishlaydi.
+Eng sodda variant: proksi + bitta middleware; frontend komponentlariga tegmaslik (faqat 2 WS joyi).
+
+### 10.3 Xavfli ijro nuqtalari
+Nima qilinadi va qaysi fayllar: `/api/adapter/blender` va `run_isolated_script` 10.2 tokeni bilan yopiladi; `agent_id`/`subagent` `^[A-Za-z0-9_-]{1,64}$` + `safe_join`, `makedirs` validatsiyadan **keyin**; `tools.py:331/415-433` `node -e` o'rniga vaqtinchalik `.js` fayl + argument ro'yxati (`json.dumps`), `cli_runner.py:839` shell fallback -> `create_subprocess_exec`; `tool_run_process` `cwd=workspace`, `timeout`, timeoutda `kill` + registry tozalash. `CONDUIT_API_TOKEN` bolalar env'idan olib tashlanadi.
+Tugash sharti: ineksiya URL'i bilan skript yozilsa ham `require('child_process')` bajarilmaydi (test); `run_isolated_script("../../x")` `ValueError`; `tool_run_process("echo hi")` ishlaydi; timeoutdan keyin jarayon o'lik (test).
+Eng sodda variant: URL'ni JSON bilan `.js` faylga; shell faqat `tool_run_process` da.
+
+### 10.4 Yo'l chegarasi
+Nima qilinadi va qaysi fayllar: `memory_manager` (`BLOCKS` allowlist + `safe_join`), `main.py` research, `mcp_server.get_subagent_role`, `subagent_creator`, `app_adapter.run_isolated_script`, `artifacts.safe_artifact_path` -> `safe_join`; takroriy yetib bo'lmaydigan `GET /api/memory` (584) olib tashlanadi, 559/563/567/574/589/594 semantikasi saqlanadi.
+Tugash sharti: `%5C` bilan `GET /api/research/..%5C..%5Cconfig%5Ctokens` -> 400/404 **va fayl o'qilmagan**; `POST /api/memory/..%5Csecret` -> yozilmagan (`os.listdir(memory)` o'zgarmagan); `artifacts` symlink orqali tashqariga chiqmaydi; mavjud testlar yashil.
+Eng sodda variant: bitta `safe_join`, chaqiruv joylarida almashtirish; `%2F` ni dalil qilib olmaslik (router 404 beradi).
+
+### 10.5 Soxta dalilni yo'q qilish
+Nima qilinadi va qaysi fayllar: `scout_executor` "hisobot kartasi"ni `screenshot` kaliti bilan bermaydi (`report_card`), evidence matni PASS da'vo qilmaydi va "skrinshot olinmadi" deb halol yozadi; `inspector_executor` evidence matni `verdict`dan hisoblanadi ("100% qondirildi" hardcode olib tashlanadi); `kernel` dagi `plan_score`/`e1_score` hardcoded qiymatlari tekshiriladi - real o'lchov yoki maydon olib tashlanadi; `test_no_fake_pass.py` ga xatti-harakat testlari (spy: PASS yozilmasligi).
+Tugash sharti: brauzer yo'q scout -> gate `FAIL` va `report_card` skrinshot deb hisoblanmaydi; inspector doer FAIL berganda gate PASS yozmaydi (spy bilan); `pytest test_no_fake_pass.py test_evidence_gate.py` yashil.
+Eng sodda variant: sintetik yo'lni olib tashlash + gate hukmiga tayanish.
+
+### 10.6 Tekshiruv
+Nima qilinadi va qaysi fayllar: yangi `backend/tests/test_security_gate.py`; `conftest.py` import'dan oldin `CONDUIT_API_TOKEN` va `CONDUIT_TESTING=1`; mavjud `TestClient(app)` chaqiruvlari `base_url="http://127.0.0.1:8000"` + token sarlavhasi (yoki conftest'dagi umumiy `client` fixture); `test_ws_origin_security` `main._origin_is_allowed` aliasi orqali ishlashda davom etadi; 9 ta WS testi auth-first tartibiga yangilanadi; meta-test: tokensiz `TestClient` 401 olishini tekshiradi (soxta yashilni ushlaydi).
+Tugash sharti: to'liq `pytest` yashil (yangi pozitiv testlar bilan), `npx tsc --noEmit` exit 0, `npm run build` OK, `TEST.md` haqiqiy chiqish bilan.
+Eng sodda variant: conftest'da bitta fixture, test fayllarini minimal tahrirlash.
+
+### 10.7 Qayta ishga tushirish va E2E (ruxsat shart)
+Nima qilinadi va qaysi fayllar: backend (pid ~25796) va Next (pid ~24616) hozir ishlab turadi, `reload=False`; o'zgarish kuchga kirishi uchun ikkalasini qayta ishga tushirish shart. Foydalanuvchi ruxsatidan keyin: backend `python main.py`, frontend `npm run dev` (127.0.0.1), keyin brauzerda vazifa yaratish, terminal, live; `gate.py scan`; `DEBUG.md`/`PROGRESS.md`/`README.md` yangilanadi; `gate.py verify`.
+Tugash sharti: E2E dalili (API javobi + UI skrinshoti yoki qadamlar), `verify` OK, `scan` yangi maxfiy qiymat ko'rsatmaydi.
+Eng sodda variant: mavjud ishga tushirish skriptlarini ishlatish, yangi infra yo'q.

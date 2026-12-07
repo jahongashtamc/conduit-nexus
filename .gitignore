@@ -74,3 +74,6 @@ test_vertical_*.jpg
 # Katta baza va zaxira nusxalar (commit qilinmaydi)
 *.db.bak
 .deep-plan/*.bak
+
+# API token (security.py o'zi yaratadi)
+config/api_token

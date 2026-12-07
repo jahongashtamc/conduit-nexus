@@ -1,10 +1,14 @@
 import os
 import json
 import logging
+import re
+
+import security
 
 LOGGER = logging.getLogger("nexus.subagent_creator")
 
 SUBAGENTS_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "subagents"))
+AGENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 def create_dynamic_subagent(
     agent_id: str,
@@ -20,7 +24,14 @@ def create_dynamic_subagent(
     - workspaces/<nom>/
     """
     clean_id = agent_id.strip().lower()
-    target_dir = os.path.join(SUBAGENTS_ROOT, clean_id)
+    if not AGENT_ID_RE.match(clean_id):
+        LOGGER.warning("Subagent id rad etildi: %r", agent_id)
+        return False
+    try:
+        target_dir = security.safe_join(SUBAGENTS_ROOT, clean_id)
+    except ValueError as exc:
+        LOGGER.warning("Subagent yo'li rad etildi (%s): %s", clean_id, exc)
+        return False
     os.makedirs(target_dir, exist_ok=True)
     
     # 1. app.json

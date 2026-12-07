@@ -290,20 +290,30 @@ def test_figma_local_fallback_without_token(tmp_path, monkeypatch):
 
 
 def test_frontend_ws_uses_same_origin_proxy():
-    """Terminal va live WS LAN/HTTPS'da ham ishlashi kerak.
+    """Browser WS va API uchun bitta aniq chegara bo'lishi kerak.
 
-    Avval `ws://<hostname>:8000` hardcoded edi: localhost'da ishlardi, LAN IP
-    yoki HTTPS orqali ochilganda ulanmasdi. Endi Next.js `/ws` ni backendga
-    proxy qiladi va frontend same-origin manzilni ishlatadi.
+    2026-12-07 dagi P0 tuzatishidan keyin Next `/ws` ni proksilamaydi (u WS
+    upgrade'ini uzatmaydi, tekshirilgan): brauzer backendga to'g'ridan-to'g'ri
+    `127.0.0.1:8000` orqali ulanadi va birinchi xabar sifatida token yuboradi.
+    `/api/*` esa Next Route Handler proksisi orqali o'tadi (token brauzerga
+    chiqmaydi).
     """
     root = pathlib.Path(__file__).resolve().parents[2]
     next_config = (root / "frontend" / "next.config.js").read_text(encoding="utf-8")
-    assert "/ws/:path*" in next_config
-    assert "127.0.0.1:8000/ws/:path*" in next_config
+    assert "/ws/:path*" not in next_config, "WS rewrite olib tashlanishi kerak"
+    assert "/api/:path*" not in next_config, "API rewrite o'rniga Route Handler bor"
+    assert "127.0.0.1:8000/static/:path*" in next_config
+
+    proxy = root / "frontend" / "src" / "app" / "api" / "[...path]" / "route.ts"
+    assert proxy.is_file(), "API proksi Route Handler yo'q"
 
     terminal = (root / "frontend" / "src" / "components" / "Window1Terminal.tsx").read_text(encoding="utf-8")
     live = (root / "frontend" / "src" / "app" / "page.tsx").read_text(encoding="utf-8")
-    assert "window.location.host}/ws/terminal" in terminal
-    assert "window.location.host}/ws/live" in live
-    assert ":8000/ws/" not in terminal
-    assert ":8000/ws/" not in live
+    ticket = (root / "frontend" / "src" / "lib" / "wsTicket.ts").read_text(encoding="utf-8")
+    for source in (terminal, live):
+        assert "getWsTicket" in source and "backendWsUrl" in source
+        assert "window.location.host}/ws/" not in source
+    assert "auth" in terminal, "terminal birinchi xabarda auth yuborishi kerak"
+    assert "token" in ticket.lower()
+    package = (root / "frontend" / "package.json").read_text(encoding="utf-8")
+    assert package.count("-H 127.0.0.1") >= 2, "dev/start faqat loopback'ga bog'lanishi kerak"

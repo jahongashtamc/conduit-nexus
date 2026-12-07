@@ -24,6 +24,8 @@ import subprocess
 import urllib.request
 import urllib.error
 import urllib.parse
+
+import security
 from typing import Dict, Any, List, Optional
 from PIL import Image, ImageDraw, ImageStat
 
@@ -856,12 +858,20 @@ def run_isolated_script(
     avtonom skript yaratadi va ishga tushiradi.
     """
     clean_agent = subagent.strip().lower()
-    ws_dir = os.path.join(WORKSPACES_ROOT, clean_agent)
+    if not re.match(r"^[a-z0-9][a-z0-9_-]{0,63}$", clean_agent):
+        return {"success": False, "error": f"Noto'g'ri subagent id: {subagent!r}"}
+    try:
+        ws_dir = security.safe_join(WORKSPACES_ROOT, clean_agent)
+    except ValueError as exc:
+        return {"success": False, "error": f"Workspace yo'li rad etildi: {exc}"}
     os.makedirs(ws_dir, exist_ok=True)
 
     # Sanitize script name to avoid path traversal
     base_name = os.path.basename(script_name)
-    script_path = os.path.join(ws_dir, base_name)
+    try:
+        script_path = security.safe_join(ws_dir, base_name)
+    except ValueError as exc:
+        return {"success": False, "error": f"Skript nomi rad etildi: {exc}"}
 
     # Security check on code content
     code_lower = code.lower()

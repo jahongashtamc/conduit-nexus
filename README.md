@@ -184,3 +184,12 @@ conduit/
     │   └── lib/
     └── package.json
 ```
+
+## 🔐 Xavfsizlik chegarasi (lokal API)
+
+- Backend faqat `127.0.0.1:8000` da tinglaydi. Barcha `/api/*` (dan `GET /api/health` mustasno) `X-Conduit-Token` talab qiladi; WebSocket'lar ulangandan keyin birinchi xabar sifatida `{"type":"auth","token":"..."}` yuboradi (aks holda `1008` bilan yopiladi).
+- Token birinchi ishga tushishda `config/api_token` faylida yaratiladi (`.gitignore`da). Boshqa joy: `CONDUIT_API_TOKEN` env yoki `CONDUIT_API_TOKEN_FILE`.
+- Brauzer token olmasligi uchun frontend `/api/*` so'rovlarini Next Route Handler orqali proksilaydi; `/ws/*` to'g'ridan-to'g'ri backendga ulanadi.
+- `Host` va `Origin` oq ro'yxat bilan tekshiriladi: `CONDUIT_ALLOWED_HOSTS`, `CONDUIT_ALLOWED_ORIGINS` (vergul bilan), WS auth kutish vaqti `CONDUIT_WS_AUTH_TIMEOUT` (soniya, standart 1.5).
+- Terminal endi faqat loopback'dan ochiladi — LAN (`192.168.*`, `10.*`, `172.*`) yopildi; kerak bo'lsa `CONDUIT_ALLOWED_HOSTS` ga qo'shing.
+- Halol chegara: token CSRF/DNS-rebind himoyasi, agent sandbox emas. Agentlar sizning foydalanuvchi huquqlaringizda ishlaydi, shuning uchun ishonchsiz prompt/rol bermang.

@@ -121,7 +121,11 @@ class ConduitKernel:
             "target_agent_capabilities": [target_agent, "workspace_isolated", "zero_secrets"]
         }
         # Ball — o'lchangan fakt: qidiruv manbalari haqiqatan o'qildi (yoki yo'q).
-        e1_score = 1.0 if (all_mem is not None and existing_files is not None) else 0.0
+        e1_score = round(
+            0.5 * (1.0 if all_mem else 0.0)
+            + 0.5 * (1.0 if existing_files else 0.0),
+            2,
+        )
         database.record_eepx_trace(task_id, "E1_EXPLORATION", e1_score, exploration_data)
         database.add_log(task_id, "Kernel", "INFO", f"[EEPX-E1] Qidiruv tugallandi. Xotira bloklari: {len(all_mem)}, Fayllar: {len(existing_files)}")
         await self.broadcast({
@@ -189,7 +193,15 @@ class ConduitKernel:
             {"node": 3, "title": "Artefakt va dalil generatsiyasi", "agent": target_agent, "action": "artifact", "status": "pending"},
             {"node": 4, "title": "Ikki tomonlama mustaqil audit (Dual-Verify)", "agent": "inspector", "action": "verify", "status": "pending"}
         ]
-        plan_score = 1.0 if len(dag_plan) >= 3 else 0.0
+        # Reja sifati — tugunlarning to'liqligi (agent+action bor) va DAG hajmi.
+        complete_nodes = sum(
+            1 for node in dag_plan if node.get("agent") and node.get("action")
+        )
+        plan_score = round(
+            0.5 * (complete_nodes / len(dag_plan))
+            + 0.5 * (1.0 if len(dag_plan) >= 3 else 0.0),
+            2,
+        )
         database.record_eepx_trace(task_id, "P_PLANNING", plan_score, {"dag": dag_plan, "branches": 2})
         database.add_log(task_id, "Kernel", "INFO", f"[EEPX-P] Reja daraxti 4 ta tugun bilan tasdiqlandi.")
         await self.broadcast({

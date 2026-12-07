@@ -499,7 +499,14 @@ class TerminalSession:
                 self.active_websockets.discard(ws)
 
     async def connect_client(self, websocket: WebSocket) -> None:
-        await websocket.accept()
+        # Auth middleware allaqachon accept qilgan bo'lsa, ikkinchi accept
+        # RuntimeError beradi. Shuning uchun holatni tekshiramiz.
+        from starlette.websockets import WebSocketState
+        # Testlardagi soxta (dummy) mijozlarda `client_state` bo'lmasligi mumkin;
+        # ular allaqachon "ulangan" hisoblanadi va accept talab qilmaydi.
+        state = getattr(websocket, "client_state", WebSocketState.CONNECTED)
+        if state != WebSocketState.CONNECTED:
+            await websocket.accept()
         self.active_websockets.add(websocket)
         # Qayta ulanishda bo'laklarni asl holicha qayta chiqaramiz: orasiga
         # \r\n qo'shish agy TUI'sining \x1b[3A bilan qayta chizishini buzadi.

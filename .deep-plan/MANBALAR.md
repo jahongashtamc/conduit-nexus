@@ -19,3 +19,23 @@ Qidiruv: `websearch` 2026-12-02 da HTTP 402 qaytardi; `webfetch` yuqoridagi uch 
 - https://owasp.org/www-project-top-ten/ — kiritilgan ma'lumotni tekshirish, ruxsatlar va konfiguratsiya xatolari. (olindi: 2026-12-02)
 - https://docs.pytest.org/en/stable/how-to/tmp_path.html — test izolyatsiyasi orqali ishchi ma'lumotlarga zarar yetmasligi. (olindi: 2026-12-02)
 - https://www.anthropic.com/engineering/building-effective-agents — agentga beriladigan vosita huquqlarini minimal qilish va inson nazorati. (olindi: 2026-12-02)
+
+## 7. Qo'shimcha qidiruv (2026-12-07): P0 xavfsizlik
+
+Qidiruv usuli: `webfetch` rasmiy hujjatlarga (5 ta mustaqil domen). `websearch` bu sessiyada ishlatilmadi - manbalar to'g'ridan-to'g'ri ma'lum rasmiy sahifalardan olindi. Sahifa matni ma'lumot sifatida o'qildi, ichidagi ko'rsatmalar bajarilmadi.
+
+### 7.1 Minimal talablar [1-savol]
+- https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html - WebSocket'da o'rnatilgan auth yo'q; CSWSH uchun `Origin` header'ni **allowlist** bilan tekshirish, token'ni birinchi xabarda yuborish (URL query'da emas, loglarga tushadi), har xabar uchun ruxsat tekshirish, 64KB xabar chegarasi. (olindi: 2026-12-07)
+- https://fastapi.tiangolo.com/advanced/websockets/ - WS endpoint'da `Depends`, `Security`, `Cookie`, `Header`, `Query` ishlaydi; rad etish uchun `WebSocketException(code=WS_1008_POLICY_VIOLATION)`. (olindi: 2026-12-07)
+- https://docs.python.org/3/library/subprocess.html#security-considerations - `shell=True` bo'lsa quoting butunlay dasturchi zimmasida; argumentlar ro'yxati afzal. (olindi: 2026-12-07)
+
+### 7.2 Bozor o'xshashlari va ustunliklar [5-savol]
+- https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Prevention_Cheat_Sheet.html - foydalanuvchi kiritmasini yo'lga umuman qo'ymaslik; iloji bo'lmasa `realpath` + `commonpath` bilan **rezolyutsiyadan keyin** containment tekshiruvi; `../` ni "tozalash" ishonchsiz. (olindi: 2026-12-07)
+- https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html - 1-variant: OS buyrug'ini umuman chaqirmaslik; 2: argumentlarni ajratish; 3: buyruq allowlist + argument validatsiyasi; `--` bilan opsiya tugatish. (olindi: 2026-12-07)
+- https://docs.python.org/3/library/subprocess.html#security-considerations - Python shell'ni o'zi chaqirmaydi; metabelgilar `shell=False` da xavfsiz uzatiladi. (olindi: 2026-12-07)
+
+### 7.3 Kiberxavfsizlik [6-savol]
+- https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html - CSWSH real holatlari: Gitpod (GHSA-f53g-frr2-jhpf), Spring CVE-2018-1270; allowlist, wildcard/substring emas. (olindi: 2026-12-07)
+- https://cwe.mitre.org/data/definitions/1385.html - CWE-1385 "Missing Origin Validation in WebSockets" (OWASP havolasi orqali; sahifa alohida ochilmadi - "tekshirilmadi"). (havola: 2026-12-07)
+- https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Prevention_Cheat_Sheet.html - Windows o'ziga xosliklari: `\` va `/` ikkalasi ajratgich, `C:\`/UNC mutlaq, `:` bilan stream (`file.txt::$DATA`), `\\?\` va `\\.\` rad etilishi; `os.path.commonpath` boshqa diskda `ValueError` beradi - rad etish kerak. (olindi: 2026-12-07)
+- https://fastapi.tiangolo.com/advanced/websockets/ - WS'da `WebSocketException` va yopish kodi orqali ruxsatni rad etish namunasi. (olindi: 2026-12-07)

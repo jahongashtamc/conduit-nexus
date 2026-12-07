@@ -261,10 +261,19 @@ async def run_scout_task(task_id: str, prompt: str, ws_broadcast=None, wait_for_
         await asyncio.sleep(0.3)
 
         assert os.path.exists(report_path), "Tadqiqot hisoboti fayli topilmadi!"
-        evidence_text = f"PASS: research/{topic}.md hisoboti va tools/candidates.json yaratildi. Jami {len(evaluated_candidates)} ta asbob DeepX auditidan o'tdi."
+        evidence_text = (
+            f"PASS: research/{topic}.md hisoboti va tools/candidates.json yaratildi. "
+            f"Jami {len(evaluated_candidates)} ta asbob DeepX auditidan o'tdi. "
+            "Brauzer skrinshoti olinmadi — faqat hisobot kartasi chizildi."
+        )
         gate = evidence_gate.finalize_task(
             task_id, "PASS",
-            {"evidence": evidence_text, "report": report_path, "screenshot": screenshot_url, "captured_at": time.time()},
+            {
+                "evidence": evidence_text,
+                "report": report_path,
+                "report_card": screenshot_url,
+                "captured_at": time.time(),
+            },
             prompt, workspace_manager.get_workspace_path("scout"),
         )
         final_status, evidence_text = gate["status"], gate["evidence"]

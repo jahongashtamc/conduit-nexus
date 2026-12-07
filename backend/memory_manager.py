@@ -11,6 +11,8 @@ import logging
 from datetime import datetime
 from typing import Dict
 
+import security
+
 MEMORY_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "memory"))
 os.makedirs(MEMORY_DIR, exist_ok=True)
 
@@ -19,11 +21,21 @@ BLOCKS = ["project", "decisions", "errors"]
 LOGGER = logging.getLogger("nexus.memory")
 
 def get_block_path(block_name: str) -> str:
+    """Faqat `memory/` ichidagi fayl. `..`/absolyut yo'l → ValueError.
+
+    Avval faqat `.md` olib tashlanardi va yo'l tekshirilmasdan qo'shilardi:
+    `POST /api/memory/{name}` orqali `../../config/tokens.json.md` kabi
+    fayl yozish mumkin edi.
+    """
     clean_name = block_name.lower().replace(".md", "").strip()
-    return os.path.join(MEMORY_DIR, f"{clean_name}.md")
+    return security.safe_join(MEMORY_DIR, f"{clean_name}.md")
+
 
 def read_memory_block(block_name: str) -> str:
-    path = get_block_path(block_name)
+    try:
+        path = get_block_path(block_name)
+    except ValueError:
+        return ""
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
@@ -33,7 +45,10 @@ def read_memory_block(block_name: str) -> str:
     return ""
 
 def write_memory_block(block_name: str, content: str) -> bool:
-    path = get_block_path(block_name)
+    try:
+        path = get_block_path(block_name)
+    except ValueError:
+        return False
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

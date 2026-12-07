@@ -642,35 +642,123 @@ Tekshiruv: `npm run build` PASS (Next 15.5.29, 7.3s, lint/types OK, 4 sahifa); p
 
 ## 22. 9-bosqich: topilgan xatolar va ildiz sabablari (2026-12-06)
 
-1. **531 BLOCKED — vazifa hech qachon baholanmagan.** Sabab: `reconcile_orphaned_tasks` startda
-   `working` vazifalarni `BLOCKED` qilardi, ya'ni "tekshirildi va yiqildi" degan yolg'on ma'no.
-   Tuzatish: `INTERRUPTED` + `current_step='interrupted'`, qadam dalillari saqlanadi. Regressiya: `test_task_lifecycle.py`.
-2. **Bir agentning ikki vazifasi bitta papkada.** Sabab: workspace faqat agent bo'yicha; gate faqat
-   `st_mtime_ns` ni ko'rardi -> bir vazifa artefakti ikkinchisiga dalil bo'lardi.
-   Tuzatish: `workspaces/<agent>/tasks/<task_id>/`, gate `tasks/<id>` chegarasidan tashqarini rad etadi.
-   Regressiya: `test_task_isolation.py` (12 test).
-3. **Soxta PASS kartasi.** Sabab: `scout_executor.generate_browser_screenshot` PIL bilan rasm chizib
-   ichiga "Status: PASS | Verified at" yozardi va u dalil sifatida ishlatilardi.
-   Tuzatish: karta "Hisobot kartasi (brauzer skrinshoti emas)" deb belgilanadi; CAPTCHA/login devorida
-   haqiqiy Playwright skrinshot + `NEEDS_INSPECTION` (`degrade_on_access_wall`).
-4. **Vaqt limitlari e'tiborsiz.** Sabab: `timeout_seconds` (900/600/300) va `output_heartbeat_timeout`
-   configda bor edi, lekin kod o'qimasdi; qat'iy 90s heartbeat uzoq renderlarni o'ldirardi.
-   Tuzatish: `total_timeout_seconds()` + umumiy budjet hisobi; heartbeat va total timeout ajratildi.
-5. **`agy topilmadi` butun vazifani bloklardi.** Sabab: engine tanlovi va zaxira zanjiri yo'q edi.
-   Tuzatish: `resolve_engine()` mavjud binary'li engine'ni tanlaydi, vazifa `engine` maydoni bilan saqlanadi.
-6. **Sentinel "100/100" qat'iy raqam edi.** Sabab: `security_score = 100 if audit_passed else 65`,
-   sanitizatsiya testi trivial, istalgan `Exception` "bloklandi" deb hisoblanardi (fail-open).
-   Tuzatish: 4 ta haqiqiy nazorat (path containment, traversal, secret redaction, dangerous command),
-   ball = o'tganlar ulushi; EEPX/deepx ballari ham o'lchangan faktga o'tdi (0.95/0.98/sleep olib tashlandi).
-7. **WebSocket abadiy osilib qolardi.** Sabab: `/ws/task` faqat PASS/FAIL/BLOCKED da yopilardi,
-   gate esa `NEEDS_INSPECTION` qaytaradi. Tuzatish: terminal holatlar to'plamiga `NEEDS_INSPECTION`
-   va `INTERRUPTED` qo'shildi; frontendda violet badge.
-8. **Jim `except` testni yiqitdi.** Sabab: `tools._agent_out_dir` da `pass`; `test_no_silent_except`
-   faqat yolg'iz `pass`ni ushlaydi. Tuzatish: `LOGGER.warning` (xato yutilmaydi, diagnostika saqlanadi).
-9. **Agent ko'rsatmalari 51 faylga sochilgan.** Sabab: har agentda `inner/{planner,doer,checker}.md`;
-   `subagent_creator` va `tool_integrator` ham shu formatda yozardi. Tuzatish: bitta `inner.md`
-   (3 bo'lim), loader eski formatni ham o'qiydi; generatsiya qilinadigan `.agents/agents/*.md` gitignore'da.
-10. **Rubrika va hukm mashinada o'qilmaydigan edi.** Sabab: `VERDICT: PASS` matni artefakt turini
-    ko'rsatmasdi, sifat chegaralari kodda sochilgan edi. Tuzatish: `subagents/<id>/rubric.json`
-    (o'lchov chegaralari) + `VERDICT: {"status":..., "deliverables":[...]}` JSON manifest;
-    gate manifestdagi har bir faylni va rubrika chegaralarini tekshiradi.
+### 22.1 531 BLOCKED - vazifa hech qachon baholanmagan
+Alomat: DBda 531 vazifa BLOCKED holatida turardi, ularning hech biri tekshirilmagan edi.
+Ildiz sabab: `reconcile_orphaned_tasks` ishga tushishda `working` vazifalarni `BLOCKED` qilardi, ya'ni "tekshirildi va yiqildi" degan yolg'on ma'no berardi.
+Dalil: `.deep-plan/DEBUG.md` 22-bo'lim dastlabki yozuvi va `backend/database.py` reconcile funksiyasi.
+Tuzatish: `INTERRUPTED` holati va `current_step='interrupted'` kiritildi, qadam dalillari saqlanadi.
+Tekshiruv: `tests/test_task_lifecycle.py` -> 6 passed.
+
+### 22.2 Bir agentning ikki vazifasi bitta papkada
+Alomat: bir vazifa ikkinchi vazifaning artefaktini dalil qilib PASS olishi mumkin edi.
+Ildiz sabab: workspace faqat agent bo'yicha ajratilgan, gate esa faqat `st_mtime_ns` ni ko'rardi.
+Dalil: `backend/evidence_gate.py` va `backend/main.py` workspace yo'llari.
+Tuzatish: `workspaces/<agent>/tasks/<task_id>/` tuzilmasi; gate `tasks/<id>` chegarasidan tashqarini rad etadi.
+Tekshiruv: `tests/test_task_isolation.py` -> 12 passed.
+
+### 22.3 Soxta PASS kartasi
+Alomat: PASS dalilida brauzer skrinshoti o'rniga PIL bilan chizilgan karta ko'rinardi.
+Ildiz sabab: `scout_executor.generate_browser_screenshot` rasm ichiga "Status: PASS | Verified at" yozardi va u dalil sifatida ishlatilardi.
+Dalil: `backend/scout_executor.py` karta generatori.
+Tuzatish: karta "Hisobot kartasi (brauzer skrinshoti emas)" deb belgilanadi; CAPTCHA/login devorida haqiqiy Playwright skrinshot va `NEEDS_INSPECTION`.
+Tekshiruv: `tests/test_task_lifecycle.py` (CAPTCHA degrade va karta matni).
+
+### 22.4 Vaqt limitlari e'tiborsiz
+Alomat: uzoq render vazifalari 90s da o'ldirilardi, configdagi limitlar ishlamasdi.
+Ildiz sabab: `timeout_seconds` (900/600/300) va `output_heartbeat_timeout` configda bor edi, lekin kod o'qimasdi.
+Dalil: `config/engine.json` va `backend/engine/cli_runner.py`.
+Tuzatish: `total_timeout_seconds()` va umumiy budjet hisobi; heartbeat va total timeout ajratildi.
+Tekshiruv: `tests/test_task_engine.py` -> 6 passed.
+
+### 22.5 `agy topilmadi` butun vazifani bloklardi
+Alomat: bitta CLI yo'q bo'lsa vazifa BLOCKED bo'lardi, zaxira engine sinalmasdi.
+Ildiz sabab: engine tanlovi va zaxira zanjiri yo'q edi.
+Dalil: `backend/engine/cli_runner.py` engine tanlash qismi.
+Tuzatish: `resolve_engine()` mavjud binary'li engine'ni tanlaydi, vazifa `engine` maydoni bilan saqlanadi.
+Tekshiruv: `tests/test_task_engine.py` -> 6 passed.
+
+### 22.6 Sentinel "100/100" qat'iy raqam edi
+Alomat: Sentinel har doim 100/100 ko'rsatardi, lekin tekshiruvlar soxta edi.
+Ildiz sabab: `security_score = 100 if audit_passed else 65`; sanitizatsiya testi trivial, istalgan `Exception` "bloklandi" deb hisoblanardi (fail-open).
+Dalil: `backend/engine/kernel.py` sentinel funksiyasi.
+Tuzatish: 4 ta haqiqiy nazorat (path containment, traversal, secret redaction, dangerous command), ball = o'tganlar ulushi; EEPX/deepx ballari ham o'lchangan faktga o'tdi.
+Tekshiruv: `tests/test_deepx_and_sentinel.py` + `tests/test_kernel_eepx_superagent.py` -> 13 passed.
+
+### 22.7 WebSocket abadiy osilib qolardi
+Alomat: `NEEDS_INSPECTION` bilan tugagan vazifada `/ws/task` ulanishi yopilmasdi.
+Ildiz sabab: WS faqat PASS/FAIL/BLOCKED da yopilardi.
+Dalil: `backend/main.py` WS yopish sharti va `backend/evidence_gate.py` natijalari.
+Tuzatish: terminal holatlar to'plamiga `NEEDS_INSPECTION` va `INTERRUPTED` qo'shildi; frontendda violet badge.
+Tekshiruv: `tests/test_live_scene_ws.py` -> 9 passed.
+
+### 22.8 Jim `except` testni yiqitdi
+Alomat: `test_no_silent_except` yiqildi, xato jimgina yutilgan edi.
+Ildiz sabab: `tools._agent_out_dir` da yalang'och `pass`; test faqat shu holatni ushlaydi.
+Dalil: `backend/tools.py` `_agent_out_dir` va `tests/test_no_silent_except.py`.
+Tuzatish: `LOGGER.warning` (xato yutilmaydi, diagnostika saqlanadi).
+Tekshiruv: `tests/test_no_silent_except.py` -> passed.
+
+### 22.9 Agent ko'rsatmalari 51 faylga sochilgan
+Alomat: 17 agent uchun 51 ta `inner/{planner,doer,checker}.md` fayl bor edi.
+Ildiz sabab: har agentda uch alohida fayl; `subagent_creator` va `tool_integrator` ham shu formatda yozardi.
+Dalil: `subagents/*/inner/` tuzilmasi.
+Tuzatish: bitta `inner.md` (3 bo'lim), loader eski formatni ham o'qiydi; generatsiya qilinadigan `.agents/agents/*.md` gitignore'da.
+Tekshiruv: universality/sentinel/model_error/native_subagents -> 42 passed.
+
+### 22.10 Rubrika va hukm mashinada o'qilmaydigan edi
+Alomat: `VERDICT: PASS` matni artefakt turini ko'rsatmasdi, gate sifatni tekshira olmasdi.
+Ildiz sabab: sifat chegaralari kodda sochilgan, hukm erkin matn edi.
+Dalil: `backend/evidence_gate.py` eski matn parseri.
+Tuzatish: `subagents/<id>/rubric.json` (o'lchov chegaralari) va `VERDICT: {"status":..., "deliverables":[...]}` JSON manifest; gate har bir fayl va chegarani tekshiradi.
+Tekshiruv: `tests/test_verdict_manifest.py` + `tests/test_agent_rubric.py` -> 84 passed (guruh).
+
+## 23. P0: ruxsat chegarasi, xavfsiz yo'l va halol dalil (2026-12-07)
+
+### 23.1 /ws/task va /ws/live Origin tekshiruvisiz va token'siz edi
+Alomat: ixtiyoriy veb-sahifa lokal backendning `/ws/live` va `/ws/task` oqimiga ulanib ma'lumot ola olardi.
+Ildiz sabab: himoya faqat terminal endpointida bor edi; `_origin_is_allowed` esa `Origin` bo'lmasa `True` qaytarardi.
+Dalil: `backend/main.py` `_origin_is_allowed` va uch WS handlerining ulanish qismi.
+Tuzatish: `backend/security.py` - Host/Origin oq ro'yxati va token; uchta WS ham `ws_accept_and_auth` dan o'tadi, `snapshot`/`init` auth'dan keyin yuboriladi.
+Tekshiruv: `tests/test_security_gate.py` -> 23 passed; E2E: `/ws/live` authsiz 1008, auth -> `auth_ok` -> `init`.
+
+### 23.2 Butun /api/* autentifikatsiyasiz edi
+Alomat: `/api/apps`, `/api/tasks` va hatto `/api/adapter/blender` tokensiz javob berardi; Blender endpointi ixtiyoriy Python bajarardi.
+Ildiz sabab: loyiha "faqat lokal" deb hisoblangan, token chegarasi umuman yo'q edi.
+Dalil: `grep HTTPBearer|APIKeyHeader|Depends(` -> 0; `backend/main.py` blender route.
+Tuzatish: pure-ASGI `SecurityMiddleware` (HTTP+WS), `/api/*` uchun `X-Conduit-Token` (faqat `/api/health` ochiq); frontend Route Handler token qo'shadi, brauzerga chiqmaydi.
+Tekshiruv: `tests/test_security_gate.py` 401/200; E2E: tokensiz 401, token bilan 200, noto'g'ri token 401, Next proksi 200.
+
+### 23.3 Middleware rad javobi sinxron yozilardi
+Alomat: tokensiz so'rov 500 qaytardi va logda "coroutine was never awaited" chiqdi.
+Ildiz sabab: `_deny` `await send` qilmasdi; CORS o'rami async bo'lgani uchun javob yuborilmasdi.
+Dalil: birinchi test yurishidagi 500 va xato matni.
+Tuzatish: `_deny` async funksiyaga aylantirildi, hamma chaqiruvda `await`.
+Tekshiruv: tokensiz `/api/apps` -> 401 (E2E va `test_security_gate.py`).
+
+### 23.4 `node -e` ichiga URL qochirilmasdan qo'yilardi
+Alomat: screenshot va interact_web vositalarida URL ichidagi `'` yoki `;` JS kodini buzishi mumkin edi.
+Ildiz sabab: JS kod f-string bilan yasalib, URL to'g'ridan-to'g'ri matnga qo'shilardi.
+Dalil: `backend/tools.py` eski `node -e` qatorlari.
+Tuzatish: doimiy JS skript + `process.argv` (`run_node_script`), shell ishlatilmaydi, vaqtinchalik papka tozalanadi.
+Tekshiruv: `tests/test_utf8_subprocess.py` (`run_node_script` monkeypatch) -> passed.
+
+### 23.5 Test mijozi ikki marta patch qilinib cheksiz rekursiyaga tushdi
+Alomat: to'liq pytest `RecursionError` bilan yiqildi.
+Ildiz sabab: conftest `conftest` va `tests.conftest` nomi bilan ikki marta import qilinib, `TestClient.__init__` ikki marta o'ralgan.
+Dalil: conftest import izlari va rekursiya stack trace.
+Tuzatish: `_conduit_auth_shim` bayrog'i bilan idempotent o'rnatish.
+Tekshiruv: to'liq pytest -> 519 passed, 0 failed (221.56s).
+
+### 23.6 Traversal testi `..%2F` bilan yolg'on dalil berardi
+Alomat: `..%2F` yuborilganda 404 qaytardi, ya'ni test himoyani emas, routerni tekshirardi.
+Ildiz sabab: Starlette `%2F` ni yo'l ajratgichi deb decode qiladi.
+Dalil: test yurishidagi 404 va marshrut xatti-harakati.
+Tuzatish: haqiqiy Windows vektori `..%5C..%5Cconfig%5Ctokens`; test 400 va fayl yo'qligini tekshiradi.
+Tekshiruv: `tests/test_security_gate.py` traversal testi -> passed.
+
+### 23.7 Soxta brauzer dalili
+Alomat: scout PASS dalilida PIL "hisobot kartasi" `screenshot` kaliti bilan ketardi; inspector matni doim "100% qondirildi" edi.
+Ildiz sabab: karta kaliti va matni qat'iy yozilgan, natijadan hisoblanmasdi.
+Dalil: `backend/scout_executor.py` karta yuborish qismi, `backend/inspector_executor.py` xulosa matni.
+Tuzatish: karta `report_card` kalitida va matnda "Brauzer skrinshoti olinmadi"; inspector xulosasi haqiqiy `checks`/`failed` dan hisoblanadi.
+Tekshiruv: `tests/test_task_lifecycle.py` va `tests/test_evidence_gate.py` -> passed.
