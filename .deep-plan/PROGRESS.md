@@ -84,3 +84,9 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 11.4 Testlar: 3 yangi fayl (25 test), 2 tavtologik test almashtirildi; to'liq to'plam **544 passed, 0 failed** (210.53s).
 - [x] 11.5 `tsc`/`build` OK; backend + frontend restart; HTTP E2E 15/15; CLI E2E 17 agent; hujjatlar yangilandi; `scan`/`verify` + commit/push.
 - [x] Jonli LLM agent E2E: task_44b58a9f PASS (117.67s), conduit list/budget ichkaridan bajarildi, dalil mustaqil tekshirildi, token sizib chiqmadi.
+## 12. Dalil mosligi: erta to'xtash, routing va deliverable kontrakt (2026-12-07)
+- [x] 12.1 `_visual_evidence_mismatch`: vizual agent + vizual bo'lmagan vazifa -> birinchi rad javobdan keyin BLOCKED (200s+ behuda urinish yo'q).
+- [x] 12.2 Routing: `manager_router` API/audit -> sentinel (web-qidiruv ustuvor), `kernel._decompose` noma'lum vazifani sentinelga, inspector faqat vizual vazifada; `ui`/`conduit` so'z chalkashligi tuzatildi.
+- [x] 12.3 `build_deliverable_contract`: agentga fayl nomi + kind + minimal hajm + VERDICT namunasi prompt orqali beriladi (sentinel -> security_scan.json kind report).
+- [x] 12.4 20 yangi test; to'liq to'plam **564 passed, 0 failed** (216.75s); jonli E2E `task_bc1bb445` sentinel PASS 140.27s, token sizib chiqmadi.
+- [x] `gate.py scan` + `verify`; commit + push.

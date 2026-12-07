@@ -101,6 +101,19 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
     if (has_search and has_test) or "miya" in p_lower or "bosh agent" in p_lower:
         return "brain", "Vazifada bir nechta bosqich (qidirish + audit) aniqlandi -> Bosh Agent (Miya + Yurak) ga topshirildi."
 
+    # Studiya API / audit hisoboti -> Sentinel (JSON dalil beradi).
+    # Bu blok brauzer qoidasidan OLDIN turadi: "conduit list --json" kabi
+    # vazifalar scout'ga tushib, PNG skrinshot talab qilib qolmasin.
+    search_intent = any(k in p_lower for k in [
+        "qidir", "search", "google", "brauzer", "browser", "sayt", "web", "url",
+        "internet", "sahifa",
+    ])
+    if not search_intent and any(k in p_lower for k in [
+        "conduit", "studio api", "budget", "json hisobot", "hisobot yoz",
+        "report yoz", "security_scan", "xavfsizlik auditi", "api audit",
+    ]):
+        return "sentinel", "Vazifada studiya API/audit hisoboti aniqlandi -> Sentinel (JSON dalil)."
+
     # Browser / Web / Search -> Scout
     if any(k in p_lower for k in [
         "brauzer", "browser", "web", "sayt", "url", "qidir", "search", "google",

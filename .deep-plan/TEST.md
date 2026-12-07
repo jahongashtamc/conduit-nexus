@@ -405,3 +405,15 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
 - Jonli LLM agent E2E (2026-12-07): `task_44b58a9f` (sentinel, opencode engine) -> **PASS 117.67s**. Agent workspace ichida `conduit list --json` (18 subagent) va `conduit budget --json` (is_blocked=false) bajardi, `security_scan.json` yozdi, VERDICT manifest topshirdi. Dalil darvozasi mustaqil tekshirdi: `workspaces/sentinel/evidence/task_44b58a9f/` (report.json 3331 B + security_scan.json 329 B, sha256 32c60a1c...). Token hech qayerda chop etilmadi (grep bilan tekshirildi).
 - Salbiy urinishlar (agent/prompt mosligi, mahsulot xatosi emas): `task_4734e68b` (designer) 600s da BLOCKED - vizual PNG talab qilinadi; `task_9a3cf13d` (superagent) FAIL 615s - swarm vazifani designer+inspector ga bo'ldi; `task_04feb59b` (sentinel) NEEDS_INSPECTION - `.md` yozilgan, gate `security_scan.json` talab qiladi.
 - Tekshirilmagan: scaffold `npm install`/`pip install` qilinmadi va ishga tushirilmadi (`runtime_verified=false`).
+## 12-bosqich: dalil mosligi - erta to'xtash, routing, deliverable kontrakt (2026-12-07)
+
+- `python -m pytest backend/tests -q -p no:cacheprovider` -> **564 passed, 0 failed, 4 warnings in 216.75s**
+- `tests/test_routing_evidence_mismatch.py` -> 20 passed (mismatch, routing, kontrakt satri, decompose)
+- `tests/test_four_reported_defects.py` -> health vazifasi endi `sentinel` (vizual `inspector` emas)
+- Router unit: agent ko'rsatilmagan studiya/API/budget vazifasi -> `sentinel`, vizual vazifa -> `scout`, rasm -> `inst_image`
+- Jonli routing E2E (real API, token bilan, agent ko'rsatilmagan):
+  - `POST /api/tasks` -> `task_bc1bb445`, `target_agent=sentinel`, `routing_reason="Vazifada studiya API/audit hisoboti aniqlandi -> Sentinel (JSON dalil)."`
+  - `conduit wait` -> **PASS 140.27s** (`doer` 125.7s)
+  - Dalil: `workspaces/sentinel/tasks/task_bc1bb445/security_scan.json` (agents_count=17, budget_is_blocked=false, checks), `evidence/task_bc1bb445/` -> `.start`, `report.json` (claim=PASS, goal_check.success=true), nusxa `security_scan.json`
+  - Token barcha fayllarda qidirildi -> topilmadi
+- Oldingi salbiy natijalar (ochiq qayd): `task_33c84239` 41.92s da BLOCKED (model 429 kvotasi, kod xatosi emas); designer `task_4734e68b` 600s (vizual dalil mos emasligi - shu tsiklda tuzatildi); superagent `task_9a3cf13d` FAIL (vizual agentlarga bo'linish - tuzatildi)

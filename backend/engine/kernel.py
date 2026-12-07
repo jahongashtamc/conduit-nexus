@@ -476,19 +476,36 @@ class ConduitKernel:
         }
 
     def _decompose_mission_into_stages(self, goal: str) -> List[Dict[str, str]]:
-        """Murakkab vazifani mos subagentlar zanjiriga ajratadi."""
-        g_lower = goal.lower()
-        stages = []
+        """Murakkab vazifani mos subagentlar zanjiriga ajratadi.
 
-        # 1. Agar dizayn / Figma talab qilinsa
-        if any(w in g_lower for w in ["dizayn", "figma", "maket", "spec", "ui", "ux"]):
+        Muhim: vizual agentlar (scout/designer/inspector) faqat vizual
+        vazifalarda qatnashadi; API/audit/hisobot vazifalarini sentinel
+        bajaradi (u JSON dalil beradi). Aks holda agent dalilni topa
+        olmay, global timeoutgacha qayta urinardi.
+        """
+        g_lower = goal.lower()
+        stages: List[Dict[str, str]] = []
+
+        visual_goal = any(w in g_lower for w in [
+            "skrinshot", "screenshot", "rasm", "surat", "render", "dizayn",
+            "figma", "maket", "sayt", "veb", "brauzer", "browser", "sahifa",
+        ])
+        api_audit_goal = any(w in g_lower for w in [
+            "conduit", "studio", "budget", "api", "json", "hisobot", "report",
+            "audit", "health", "monitoring", "tekshir", "sinov",
+        ])
+
+        # 1. Dizayn / Figma ("ui"/"ux" so'z sifatida, "conduit" ichida emas)
+        if any(w in g_lower for w in ["dizayn", "figma", "maket", "spec"]) or re.search(
+            r"\b(?:ui|ux)\b", g_lower
+        ):
             stages.append({
                 "agent": "designer",
                 "title": "Dizayn tizimi va Figma spetsifikatsiyasi",
                 "prompt": f"Figma spec va komponentlar arxitekturasini tayyorla: {goal}"
             })
 
-        # 2. Agar 3D / Blender talab qilinsa
+        # 2. 3D / Blender
         if any(w in g_lower for w in ["3d", "blender", "model", "render", "mesh", "sahna"]):
             stages.append({
                 "agent": "sculptor",
@@ -496,28 +513,37 @@ class ConduitKernel:
                 "prompt": f"3D sahnani procedural skript orqali qur va render qil: {goal}"
             })
 
-        # 3. Brauzer va veb qidiruv (Scout).
-        # "Holat/sog'liq/audit" vazifalari uchun scout ortiqcha: u brauzerda
-        # sayt ochib, sekin bepul model bilan 10 daqiqadan ko'p vaqt oladi.
-        # Bunday vazifani inspectorning o'zi (live HTTP + skrinshot + audit)
-        # bajaradi va 2-bosqichli sun'iy kechikish bo'lmaydi.
-        health_only = any(
-            w in g_lower
-            for w in ["holat", "sog'liq", "soglig", "health", "monitoring", "audit"]
-        )
-        if any(w in g_lower for w in ["veb", "qidir", "search", "google", "brauzer", "sayt"]) or (not stages and not health_only):
+        # 3. Brauzer / veb qidiruv (faqat vizual yoki qidiruv so'ralganda)
+        if any(w in g_lower for w in ["veb", "qidir", "search", "google", "brauzer", "sayt"]):
             stages.append({
                 "agent": "scout",
                 "title": "Veb resurs tahlili va Skrinshot olish",
                 "prompt": f"Manba va natijani brauzerda ochib to'liq skrinshot ol: {goal}"
             })
 
-        # 4. Yakuniy sifat nazorati va audit (Inspector)
-        stages.append({
-            "agent": "inspector",
-            "title": "Sifat auditi va Yakuniy dalil verifikatsiyasi",
-            "prompt": f"Barcha bosqich artefaktlarini tekshir va xavfsizlik auditini o'tkaz: {goal}"
-        })
+        # 4. Mos ijrochi topilmasa: audit/API -> sentinel, vizual -> scout.
+        if not stages:
+            if api_audit_goal or not visual_goal:
+                stages.append({
+                    "agent": "sentinel",
+                    "title": "Xavfsizlik va holat auditi",
+                    "prompt": f"Vazifani bajarib, natijani security_scan.json (kind: report) sifatida topshir: {goal}"
+                })
+            else:
+                stages.append({
+                    "agent": "scout",
+                    "title": "Veb resurs tahlili va Skrinshot olish",
+                    "prompt": f"Manba va natijani brauzerda ochib to'liq skrinshot ol: {goal}"
+                })
+
+        # 5. Yakuniy sifat nazorati — faqat vizual vazifada (inspector ham
+        # PNG skrinshot talab qiladi, aks holda o'zi PASS bera olmaydi).
+        if visual_goal:
+            stages.append({
+                "agent": "inspector",
+                "title": "Sifat auditi va Yakuniy dalil verifikatsiyasi",
+                "prompt": f"Barcha bosqich artefaktlarini tekshir va xavfsizlik auditini o'tkaz: {goal}"
+            })
 
         return stages
 

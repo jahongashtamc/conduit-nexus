@@ -39,7 +39,9 @@ def test_health_mission_skips_slow_scout():
         "Loyiha holatini tekshir: backend va frontend sog'ligini ko'rib chiq"
     )
     agents = [stage["agent"] for stage in stages]
-    assert agents == ["inspector"], agents
+    # Sog'liq/audit vazifasi vizual emas: vizual dalil talab qiladigan
+    # inspector o'rniga JSON dalil beradigan sentinel ishlaydi.
+    assert agents == ["sentinel"], agents
 
 
 def test_web_mission_keeps_scout():

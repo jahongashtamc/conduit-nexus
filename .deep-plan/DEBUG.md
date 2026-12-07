@@ -803,3 +803,29 @@ Ildiz sabab: hujjat PowerShell ikki qo'shtirnoqli here-string bilan yozilgan; ba
 Dalil: skaner TEST.md da 1 tab, REJA.md da 12 control belgi ko'rsatdi.
 Tuzatish: `%TEMP%\opencode\repair_docs.py` control belgilarni asl backtick + harfga qaytardi; keyingi yozuvlar Python orqali qilindi.
 Tekshiruv: skaner `leftover: []`; `gate.py check` -> `OK: darvoza ochiq`. REJA.md ataylab tegilmadi (muhrlangan), 12 belgi kosmetik qoldiq sifatida ochiq qayd etildi.
+## 27. 2026-12-07 - Vizual dalil talab qiladigan agentda behuda qayta urinishlar
+
+### 27.1 Designer vizual bo'lmagan vazifada 600s kutdi
+Alomat: `task_4734e68b` (designer) 600s da BLOCKED bo'ldi; agent `conduit list/budget` ni muvaffaqiyatli bajarib, `studio_api_proof.json` yozgan edi.
+Ildiz sabab: `evidence_gate` designer uchun yangi PNG render talab qiladi; vazifada vizual artefakt yo'q. `cli_runner` esa dalil rad etilganda 3 marta qayta urinardi va global timeoutgacha kutardi.
+Dalil: task logida `doer` 368.6s da tugagan, keyin ~230s behuda sikl; gate xabari "render topilmadi".
+Tuzatish: `VISUAL_EVIDENCE_AGENTS` va `VISUAL_GOAL_WORDS` + `_visual_evidence_mismatch`; birinchi rad javobdan keyin BLOCKED, sabab ochiq yoziladi.
+Tekshiruv: `tests/test_routing_evidence_mismatch.py` (mismatch ijobiy/salbiy); vizual so'zli vazifa avvalgidek agentga boradi.
+
+## 28. 2026-12-07 - Swarm va router vazifani vizual agentga majburan yuborardi
+
+### 28.1 Har qanday noma'lum vazifa scout/designer/inspector zanjiriga tushardi
+Alomat: `task_9a3cf13d` (superagent) 615s FAIL; manager missiyani `designer`+`inspector` ga bo'ldi, designer dalilni topa olmadi.
+Ildiz sabab: `_decompose_mission_into_stages` fallback `scout` edi va oxirida har doim vizual `inspector` qo'shilardi; `manager_router` "audit" so'zini inspector ga yuborardi.
+Dalil: kernel 478-522 va manager_router 111-116; task logida "VERDICT JSON manifesti yo'q" rad javobi.
+Tuzatish: API/studio/conduit/budget/report/json/audit -> sentinel; vizual so'zlar bo'lsagina vizual agent; inspector faqat vizual vazifada; `ui`/`conduit` regex chegarasi.
+Tekshiruv: router/decompose unit testlari; jonli `POST /api/tasks` (agent ko'rsatilmagan) -> `task_bc1bb445` sentinel, PASS 140.27s.
+
+## 29. 2026-12-07 - Agent qaysi faylni topshirishini bilmasdi
+
+### 29.1 Sentinel security_report.md yozdi, gate security_scan.json kutdi
+Alomat: `task_04feb59b` 87.4s da NEEDS_INSPECTION; agent `.md` yozgan, gate "security_scan hisoboti topilmadi" dedi.
+Ildiz sabab: agent promptida ham, `agent_contract` da ham har bir subagent uchun aniq fayl nomi/kind yozilmagan; gate esa rubric va istisnolar bo'yicha qat'iy nom kutadi.
+Dalil: `evidence_gate` sentinel uchun `dest_name="security_scan.json"`; rubrikalar `limits` bilan.
+Tuzatish: `DELIVERABLE_CONTRACT` jadvali va `build_deliverable_contract` prompt bloki (fayl nomi, kind, minimal hajm, VERDICT namunasi).
+Tekshiruv: prompt testlari (sentinel `security_scan.json` + `kind: report`, designer PNG `kind: render`); jonli `task_bc1bb445` PASS.

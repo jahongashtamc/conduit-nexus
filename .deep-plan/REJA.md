@@ -224,3 +224,23 @@ un_cli_subprocess (env bloki ~804-827):
 **Eng sodda variant:** E2E ni faqat API darajasida qilish (UI skrinshotisiz) — lekin foydalanuvchi ko'radigan natija UI'da bo'lgani uchun kamida bitta UI tekshiruvi qoladi.
 
 **Taxmin:** 4-5 soat. Eng uzoq qadam: 11.3 (jonli agent E2E) va 11.1 (scaffold sintaksis tekshiruvi).
+## 12. Dalil mosligi: erta to'xtash, routing va deliverable kontrakt (2026-12-07)
+
+Jonli E2E (task_4734e68b, task_9a3cf13d, task_04feb59b) uchta aniq kamchilikni ko'rsatdi.
+
+**12.1 Erta to'xtash.** Vizual dalil talab qiladigan agent (scout, designer, inspector, inst_figma, inst_web) vizual bo'lmagan vazifada dalilni hech qachon topa olmaydi. Hozir 3 marta urinadi va global timeoutgacha kutadi (designer: 600s).
+- Nima qilinadi: `cli_runner` da `_visual_evidence_mismatch(subagent, goal)`; birinchi gate rad javobidan keyin vazifa darhol `BLOCKED` bo'ladi, sabab ochiq yoziladi ("vizual dalil talab qilinadi, vazifa vizual emas").
+- Tugash sharti: designer + "API audit" vazifasi 3 urinish emas, 1 urinishdan keyin BLOCKED; log'da aniq sabab; vizual vazifa (skrinshot so'ralgan) avvalgidek ishlaydi.
+- Eng sodda variant: `MAX_ARTIFACT_ATTEMPTS` ni 1 ga tushirish — lekin vizual vazifalarda sifatni yo'qotadi, shuning uchun moslik tekshiruvi.
+
+**12.2 Routing.** `manager_router.route_task` "audit" so'zini inspector (vizual) ga, `kernel._decompose_mission_into_stages` esa har qanday noma'lum vazifani scout (vizual) ga yuboradi.
+- Nima qilinadi: API/studio/conduit/budget/hisobot/report/JSON vazifalari -> `sentinel` (JSON hisobot); vizual so'zlar (skrinshot/rasm/dizayn/sayt/veb/brauzer) bo'lsagina vizual agent; swarm oxirida inspector faqat vizual vazifada qo'shiladi, aks holda sentinel yakunlaydi.
+- Tugash sharti: "conduit list/budget" vazifasi `sentinel` ga yo'naltiriladi (unit test), visual so'zli vazifa avvalgidek designer/scout ga.
+- Eng sodda variant: faqat `_decompose` tuzatish; lekin foydalanuvchi agent tanlamasa ham routing to'g'ri bo'lishi kerak.
+
+**12.3 Deliverable kontrakt.** Agent qaysi fayl nomi va `kind` topshirishini bilmaydi (sentinel `.md` yozdi, gate `security_scan.json` kutdi).
+- Nima qilinadi: `cli_runner` da agent -> (fayl nomi, kind, minimal hajm) jadvali; `build_agent_prompt` ga "Deliverable contract" qatori va aniq VERDICT namunasi qo'shiladi. Manba: `subagents/<agent>/rubric.json` + evidence_gate istisnolari (sentinel security_scan.json).
+- Tugash sharti: promptda sentinel uchun `security_scan.json` + `kind: report`, designer uchun PNG `kind: render` ko'rinadi (test); agent hujjati bilan gate talabi bir xil.
+- Eng sodda variant: faqat sentinel istisnosini yozish — lekin qolgan agentlarda xato takrorlanadi.
+
+**12.4 Testlar va E2E.** Unit: `_visual_evidence_mismatch`, routing, deliverable satri. Jonli: agent tanlanmagan "conduit list --json + report" vazifasi -> sentinel, PASS yoki aniq BLOCKED (timeout emas). `gate.py verify`, commit.

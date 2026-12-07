@@ -34,6 +34,55 @@ LOGGER = logging.getLogger("nexus.cli_runner")
 # Bitta boshlang'ich urinish + eng ko'pi 2 ta qayta urinish (cheksiz sikl yo'q).
 MAX_ARTIFACT_ATTEMPTS = 3
 
+# Vizual dalil talab qiladigan agentlar (evidence_gate.need_visual bilan bir xil).
+VISUAL_EVIDENCE_AGENTS = frozenset({"scout", "inst_figma", "designer", "inspector", "inst_web"})
+# Vazifa vizual ekanini bildiruvchi so'zlar.
+VISUAL_GOAL_WORDS = (
+    "skrinshot", "screenshot", "rasm", "surat", "png", "jpg", "render",
+    "dizayn", "figma", "maket", "sayt", "veb", "brauzer", "browser",
+    "sahifa", "diagram", "infografika",
+)
+
+# Har bir agent qaysi faylni va qaysi kind'ni topshirishi (evidence_gate + rubric.json).
+DELIVERABLE_CONTRACT: Dict[str, Dict[str, str]] = {
+    "sentinel": {"file": "security_scan.json", "kind": "report", "note": "JSON obyekt, kamida 50 bayt"},
+    "designer": {"file": "<loyiha>.png", "kind": "render", "note": "PNG, kamida 640x360 va 8 KB"},
+    "scout": {"file": "<nomi>.png", "kind": "screenshot", "note": "PNG skrinshot, kamida 8 KB"},
+    "inspector": {"file": "report.md", "kind": "report", "note": "Markdown, kamida 200 belgi"},
+    "painter": {"file": "<nomi>.png", "kind": "image", "note": "PNG, kamida 480x360 va 4 KB"},
+    "animator": {"file": "<nomi>.gif", "kind": "animation", "note": "GIF/MP4, kamida 24 kadr"},
+    "editor": {"file": "<nomi>.mp4", "kind": "video", "note": "MP4, kamida 1 soniya"},
+    "voice": {"file": "<nomi>.wav", "kind": "audio", "note": "WAV, 16 kHz mono"},
+    "superagent": {"file": "report.md", "kind": "report", "note": "Markdown, kamida 200 belgi"},
+    "notion": {"file": "draft.md + blocks.json", "kind": "report", "note": "ikkala fayl ham kerak"},
+    "slack": {"file": "draft.md yoki draft.json", "kind": "report", "note": "kamida 50 bayt"},
+}
+
+
+def _visual_evidence_mismatch(subagent: str, task_goal: str) -> bool:
+    """Vizual agent + vizual bo'lmagan vazifa: dalil hech qachon topilmaydi.
+
+    Bunday holatda qayta urinish foydasiz — darhol BLOCKED qaytariladi
+    (600s gacha behuda kutish o'rniga).
+    """
+    if subagent not in VISUAL_EVIDENCE_AGENTS:
+        return False
+    goal_lower = (task_goal or "").lower()
+    return not any(word in goal_lower for word in VISUAL_GOAL_WORDS)
+
+
+def build_deliverable_contract(subagent: str) -> str:
+    """Agent promptiga aniq fayl nomi va kind talabini qo'shadi."""
+    spec = DELIVERABLE_CONTRACT.get(subagent)
+    if not spec:
+        return ""
+    return (
+        "## Deliverable contract (qat'iy)\n"
+        f"- Topshiriladigan fayl: {spec['file']} ({spec['note']}).\n"
+        f"- VERDICT manifestda kind: \"{spec['kind']}\" bo'lishi shart.\n"
+        "- Boshqa nom/tur bilan dalil darvozasi PASS bermaydi.\n\n"
+    )
+
 CONFIG_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "config", "engine.json"))
 AGENTS_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "agents.json"))
 # Workspace'ga faqat yupqa yo'naltiruvchi stub ko'chiriladi (kod duplikatsiyasi bo'lmasin).
@@ -1271,6 +1320,7 @@ def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
         load_inner_guides(subagent),
         build_skills_block(subagent, task_goal),
         build_agent_contract(),
+        build_deliverable_contract(subagent),
         f"## Vazifa\n{task_goal}\n\n",
     ]
     if style_context:
@@ -1282,7 +1332,9 @@ def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
         "2. Vazifa noaniq bo'lsa — taxmin qilma, foydalanuvchidan aniq so'ra.\n"
         "3. Ishchi papkada tools.py bor. Toollarni o'zing bajaring: python tools.py <tool> [args]\n"
         f"4. Senga ruxsat etilgan toollar: {', '.join(allowed_list)}. Boshqa tool ishlatish taqiqlanadi.\n"
-        "5. CLI sintaksisi kerak bo'lsa, faqat `conduit --help` yoki `conduit list --json` bilan cheklan.\n"
+        "5. Studiya API kerak bo'lsa, faqat `conduit --help`, `conduit list --json`, "
+        "`conduit budget --json`, `conduit run`, `conduit wait`, `conduit status --json`, "
+        "`conduit result --json` ishlatiladi. Tokenni hech qachon chop etma.\n"
         "6. Yolg'on natija chiqarma — har amal real chiqish bilan tasdiqlansin.\n"
         '7. Yakunda o\'z ishingni tekshir: python tools.py check_goal "<vazifa>" "{}"\n'
         "8. Oxirgi qator aynan shu formatda bo'lsin: VERDICT: PASS <qisqa dalil> yoki VERDICT: FAIL <sabab>\n"
@@ -1458,6 +1510,12 @@ async def run_real_agent_loop(
     # FAIL — agentning o'z sababiga ishonch, lekin bo'sh bo'lsa umumiy sabab.
     fail_status = "NEEDS_INSPECTION" if verdict_word == "NEEDS_INSPECTION" else "FAIL"
     fail_reason = verdict_detail.strip()[:300] or "Agent o'zi FAIL deb qaror qildi."
+    if _visual_evidence_mismatch(subagent, task_goal):
+        fail_status = "BLOCKED"
+        fail_reason = (
+            "BLOCKED: bu agent faqat vizual dalil (PNG skrinshot/render) qabul qiladi, "
+            "vazifa esa vizual emas. Qayta urinish befoyda."
+        )
     database.add_log(task_id, subagent, "WARN", f"Agent {fail_status} qaytardi: {fail_reason}")
     await notify("checker", fail_status, evidence=fail_reason, dur=0.0)
     database.update_task_step(task_id, "completed", fail_status, evidence=fail_reason, step_durations=step_durations, total_duration=round(time.time() - start, 2))
@@ -1525,6 +1583,7 @@ async def run_agent_loop(
     tools_hint = " ".join([f"`python tools.py {t}`" for t in sorted(allowed_tools)])
 
     previous_failure = ""
+    blocked_reason: Optional[str] = None
 
     for attempt in range(1, MAX_ARTIFACT_ATTEMPTS + 1):
         retry_note = ""
@@ -2255,18 +2314,32 @@ async def run_agent_loop(
                 f"Aylanish {attempt}/{MAX_ARTIFACT_ATTEMPTS} {evidence_str}. "
                 + ("Qayta urinilmoqda..." if attempt < MAX_ARTIFACT_ATTEMPTS else "Qayta urinish tugadi."),
             )
+            if _visual_evidence_mismatch(subagent, task_goal):
+                blocked_reason = (
+                    "vizual agent faqat PNG skrinshot/render dalilini qabul qiladi, "
+                    "vazifada esa vizual natija yo'q — qayta urinish befoyda"
+                )
+                database.add_log(
+                    task_id, subagent, "WARNING",
+                    f"Erta to'xtatildi (BLOCKED): {blocked_reason}.",
+                )
+                break
             if attempt < MAX_ARTIFACT_ATTEMPTS:
                 await asyncio.sleep(1)
                 continue
 
     # 3 ta urinishdan keyin ham FAIL bo'lsa
-    final_fail_evidence = f"FAIL (sabab: {fail_reason})"
+    final_status = "BLOCKED" if blocked_reason else "FAIL"
+    final_fail_evidence = (
+        f"BLOCKED (sabab: {blocked_reason})" if blocked_reason
+        else f"FAIL (sabab: {fail_reason})"
+    )
     dur_checker = round(time.time() - t_checker_start, 2)
     total_time = round(time.time() - start_total_time, 2)
     database.add_log(task_id, subagent, "ERROR", f"Barcha urinishlar tugadi: {final_fail_evidence}")
-    await notify("checker", "FAIL", evidence=final_fail_evidence, dur=dur_checker)
+    await notify("checker", final_status, evidence=final_fail_evidence, dur=dur_checker)
     database.update_task_step(
-        task_id, "completed", "FAIL", 
+        task_id, "completed", final_status,
         evidence=final_fail_evidence,
         step_durations=step_durations, total_duration=total_time
     )
@@ -2278,11 +2351,11 @@ async def run_agent_loop(
         await ws_broadcast({
             "type": "task_completed", 
             "task_id": task_id, 
-            "status": "FAIL", 
+            "status": final_status, 
             "evidence": final_fail_evidence,
             "step_durations": step_durations,
             "total_duration": total_time
         })
-    return {"status": "FAIL", "evidence": final_fail_evidence, "step_durations": step_durations, "total_duration": total_time}
+    return {"status": final_status, "evidence": final_fail_evidence, "step_durations": step_durations, "total_duration": total_time}
 
 run_cli_command = run_cli_subprocess
