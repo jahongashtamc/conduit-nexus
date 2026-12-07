@@ -29,6 +29,27 @@ def test_swarm_stage_timeout_returns_honest_fail(monkeypatch):
     assert elapsed < 1.5, f"bosqich vaqt chegidan oshib ketdi: {elapsed:.2f}s"
 
 
+def test_default_swarm_stage_timeout_allows_slow_scout(monkeypatch):
+    monkeypatch.delenv("NEXUS_SWARM_STAGE_TIMEOUT", raising=False)
+    assert kernel._swarm_stage_timeout() >= 600.0
+
+
+def test_health_mission_skips_slow_scout():
+    stages = kernel.ConduitKernel()._decompose_mission_into_stages(
+        "Loyiha holatini tekshir: backend va frontend sog'ligini ko'rib chiq"
+    )
+    agents = [stage["agent"] for stage in stages]
+    assert agents == ["inspector"], agents
+
+
+def test_web_mission_keeps_scout():
+    stages = kernel.ConduitKernel()._decompose_mission_into_stages(
+        "example.com saytini ochib skrinshot ol"
+    )
+    agents = [stage["agent"] for stage in stages]
+    assert "scout" in agents, agents
+
+
 def test_deepsearch_mode_and_query_relevance():
     assert kernel.KernelMode.DEEPSEARCH.value == "deepsearch"
     score = kernel.ConduitKernel._candidate_relevance

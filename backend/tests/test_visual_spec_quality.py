@@ -20,6 +20,15 @@ def test_parse_visual_spec_reads_user_requirement():
     assert spec["background"] == "#0F172A"
 
 
+def test_parse_visual_spec_reads_background_before_object():
+    spec = app_adapter.parse_visual_spec(
+        "512x512 o'lchamda ko'k fonda oq yulduz PNG yarat"
+    )
+    assert spec["background"] == "#2563EB"
+    assert spec["colors"] == ["#F8FAFC"]
+    assert spec["shapes"] == ["star"]
+
+
 def test_build_scene_script_uses_requirement_values():
     script = app_adapter.build_scene_script_from_goal(
         '2 ta yashil shar, matn "NEXUS", metall'

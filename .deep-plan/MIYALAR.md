@@ -39,3 +39,17 @@ Kelishmovchiliklar: Skeptik vaqt nazoratini butunlay olib tashlashni istadi; rej
 Qo'shimcha qaror: Testerning GLB topilishi birinchi gipotezani (agent yolg'on gapirgan) rad etdi. Asosiy ildiz — dalilning task bilan bog'lanmaganligi: keyingi vazifa uni `history/` ga ko'chirgan, test esa render ustiga yozgan. Shu sabab REJA ga `evidence/<task_id>/` ga majburiy nusxalash va `history/` ni dalil sifatida rad etish qo'shildi; bu o'zgarish uchun foydalanuvchidan qayta tasdiq olindi.
 
 Hal qilinmagan foydalanuvchi savoli yo'q.
+
+## 7. Multi-miya — haqiqiy sifat rejasi (2026-12-06)
+
+**Arxitektor.** 9.1 (task papkasi) eng arzon va eng katta teshikni yopadi: dalil vazifaga bog'lanmagan. 9.2 da kontrakt prompt bilan bir manbadan (tools registry) generatsiya qilinishi shart, aks holda ikki manba darhol ajralib ketadi. 9.3 ni 9.1 va 9.2 dan keyin qilish kerak — resume ishonchsiz dalilni qayta ishlab chiqarsa, eski xatolar takrorlanadi.
+
+**Skeptik.** Dastlabki 6 qadamning 4 tasi hisobotni tuzatardi, sifatni emas. 338/531 BLOCKED oddiy restart artefakti; ularni "resume" qilish yangi quyi tizim (DB checkpoint, state machine, UI, `conduit wait`, purge). Rubrikani majburiy qilish `inst_*` (101 PASS ning 44 tasi) uchun behuda LLM chaqiruvi yoki soxta NEEDS_INSPECTION beradi. Hujjat sonini "158→98" deb qisqartirish o'lchovi noto'g'ri edi: umumiy .md 467, loyihaniki 158.
+
+**Xavfsizlik.** 9.1 `resolve_safe_path` bilan birga symlink va `..` ni rad etishi kerak, aks holda task papkasi yangi traversal nuqtasi bo'ladi. 9.3 da `INTERRUPTED` holati purge/WS/`wait` da qo'llanmasa, vazifa abadiy osilib qoladi. `.start` markerni qayta yozish eski dalilni "boshlanishdan oldin" deb rad etadi — resume paytida `report.json` ustiga yozilmasin.
+
+**UX.** `INTERRUPTED` "tugagan" bo'lib ko'rinmasligi kerak; foydalanuvchi "to'xtatildi, davom ettirish" tugmasini ko'rsin. 9.2 da JSON parse xatosi foydalanuvchiga "natija formati noto'g'ri, qayta urinish" deb chiqsin, jim PASS bo'lmasin.
+
+**Tester.** Har qadam deterministik test bilan: DB + stub + `tmp_path`, real uvicorn/LLM/sleep yo'q. Mavjud testlar `inner/*.md` va "mustaqil tekshirildi" matniga bog'liq — ularni birga yangilash shart. `gate.py` repo ichida yo'q, shuning uchun 6-qadam "gate.py verify" o'rniga `backend/scripts/gate.py` yaratish yoki skill gate'ini tashqaridan chaqirish deb yoziladi.
+
+**Qaror.** Tartib: 9.1 → 9.2 → 9.3 → 9.4 → 9.5 → 9.6. Dastlabki rejadagi "avtomatik resume" olib tashlandi: checkpoint DB'ga yozilmaguncha resume to'liq qayta yurgizish bo'lardi. `inner/*.md` o'chirish olib tashlandi — ular real promptda tool sintaksisini beradi; o'rniga `rubric.json` (mashina o'qiy oladigan mezon) qo'shiladi. Hujjat qisqartirish "o'chirish" emas, "ko'chirish + generator" ga o'zgartirildi. `inst_*` yo'li LLM'siz qoladi. Foydalanuvchi tasdig'i kerak: 9.1-9.6 ning butun tartibi (taxminan 2-3 ish kuni).

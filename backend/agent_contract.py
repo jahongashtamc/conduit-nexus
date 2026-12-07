@@ -24,6 +24,13 @@ UNIVERSAL_AGENT_CONTRACT = """## Umumiy kontrakt (barcha subagentlar uchun majbu
    chaqirma, boshqa agentning papkasiga yozma.
 6. **O'z tekshiruvi**: yakunda `check_goal` bilan dalilni tasdiqla; dalil
    yo'li absolut va mavjud bo'lsin.
+7. **Mashinada o'qiladigan hukm**: artefakt talab qiladigan agentlarda yakuniy
+   qator JSON manifest bo'lsin:
+   `VERDICT: {"status": "PASS", "deliverables": [{"path": "<fayl>", "kind": "<tur>"}]}`
+   `kind` qiymatlari: `image`, `render`, `animation`, `video`, `model`, `audio`,
+   `draft`, `blocks`, `report`. Faqat diskda mavjud, shu vazifada yaratilgan
+   fayllarni sanang. Matn shakli (`VERDICT: PASS ...`) bunday agentlarda qabul
+   qilinmaydi; bajarilmagan ish uchun `VERDICT: FAIL <sabab>` yozing.
 """
 
 

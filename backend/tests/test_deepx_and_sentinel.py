@@ -20,10 +20,10 @@ def test_sentinel_subagent_registered_and_configured():
     assert os.path.isdir(sentinel_dir), "Sentinel papkasi mavjud emas"
     assert os.path.isfile(os.path.join(sentinel_dir, "role.md")), "role.md mavjud emas"
     assert os.path.isfile(os.path.join(sentinel_dir, "app.json")), "app.json mavjud emas"
-    assert os.path.isdir(os.path.join(sentinel_dir, "inner")), "inner papkasi mavjud emas"
-    assert os.path.isfile(os.path.join(sentinel_dir, "inner", "planner.md")), "planner.md mavjud emas"
-    assert os.path.isfile(os.path.join(sentinel_dir, "inner", "doer.md")), "doer.md mavjud emas"
-    assert os.path.isfile(os.path.join(sentinel_dir, "inner", "checker.md")), "checker.md mavjud emas"
+    assert os.path.isfile(os.path.join(sentinel_dir, "inner.md")), "inner.md mavjud emas"
+    sentinel_inner = open(os.path.join(sentinel_dir, "inner.md"), encoding="utf-8").read()
+    for title in ("REJA (planner)", "BAJARISH (doer)", "TEKSHIRISH (checker)"):
+        assert f"### {title}" in sentinel_inner, f"inner.md da '{title}' bo'limi yo'q"
 
 def test_all_11_subagents_have_active_status():
     """Barcha 11 subagent (Scout, Sculptor, Inspector, Designer, Animator, Editor, Painter, Notion, Slack, SuperAgent, Sentinel) faol ekanini tekshirish."""

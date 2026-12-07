@@ -28,6 +28,14 @@ def _png(path, width=1280, height=720):
     return path
 
 
+def test_small_real_image_is_valid(tmp_path):
+    """64x64 rasm ham haqiqiy artefakt — 128px chegarasi uni rad etmasligi kerak."""
+    path = _png(tmp_path / "small.png", 64, 64)
+    result = evidence_gate._validate_image_artifact(str(path))
+    assert result["valid"], result["issues"]
+    assert result["width"] == 64 and result["height"] == 64
+
+
 def _glb(path):
     doc = {
         "asset": {"version": "2.0"},
@@ -239,7 +247,7 @@ def _text(path, body):
 
 
 def _gif(path):
-    frames = [Image.new("RGB", (200, 120), (i * 25 % 255, 40, 180)) for i in range(8)]
+    frames = [Image.new("RGB", (360, 240), (i * 25 % 255, 40, 180)) for i in range(8)]
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=80, loop=0)
     return path
 
@@ -366,6 +374,33 @@ def test_sentinel_requires_security_report(tmp_path):
     assert json.loads(copied.read_text(encoding="utf-8"))["files_scanned"] == 12
 
 
+def test_sentinel_report_prose_with_critical_is_not_failure(tmp_path):
+    """Skanerlash topilmalari ('critical', 'error') vazifa xatosi emas.
+
+    Sentinel agentining matni tabiiy ravishda topilmalarni sanaydi. Valid
+    hisobot fayli mavjud bo'lsa, matndagi so'zlar emas, hisobot hal qilishi kerak.
+    """
+    ws = tmp_path / "sentinel"
+    ws.mkdir()
+    evidence_gate.mark_task_start("task_sentinel_03", str(ws))
+    report = _text(
+        ws / "security_scan_report.json",
+        '{"files_scanned": 225, "score": 91, '
+        '"findings": [{"severity": "critical", "message": "error: third-party"}]}',
+    )
+    prose = (
+        "root: {\"critical\": 190, \"high\": 2}\n"
+        "error: missing actual joplin markdown importer menu [critical] clones/rea\n"
+        f"Artifact: {report}\nVERDICT: PASS"
+    )
+    result = evidence_gate.finalize_task(
+        "task_sentinel_03", "PASS", prose,
+        "Loyiha ildizini xavfsizlik skaneridan o'tkaz", str(ws),
+    )
+    assert result["status"] == "PASS", result
+    assert (ws / "evidence" / "task_sentinel_03" / "security_scan.json").is_file()
+
+
 def test_inspector_nested_capture_is_found_and_copied(tmp_path):
     ws = tmp_path / "inspector"
     capture_dir = ws / ".agent-studio" / "captures"
@@ -374,8 +409,11 @@ def test_inspector_nested_capture_is_found_and_copied(tmp_path):
     capture = _png(capture_dir / "screenshot_123.png", 1280, 720)
     report = ws / "inspector_report.md"
     report.write_text(
-        "Tekshiruv: backend health 200, frontend 200, konsol xatosi yo'q. "
-        "Topilma: sahifa sarlavhasi to'g'ri. Keyingi qadam: vizual testni davom ettirish.",
+        "# Inspector hisoboti\n\n"
+        "Tekshiruv: backend /api/health 200, frontend 3000 200, konsol xatosi yo'q.\n"
+        "Skrinshot: 1280x720, sahifa sarlavhasi to'g'ri, asosiy bo'limlar yuklandi.\n"
+        "Topilma: kritik xato yo'q; kichik vizual siljishlar qayd etildi.\n"
+        "Keyingi qadam: vizual regressiya testini davom ettirish.",
         encoding="utf-8",
     )
     result = evidence_gate.finalize_task(
@@ -402,8 +440,11 @@ def test_super_agent_alias_requires_real_report(tmp_path):
     report = ws / "mission_report_task_super_01.md"
     report.write_text(
         "# Missiya hisoboti\n\n## Bosqichlar\n\n"
-        "1. Scout — veb tahlil, haqiqiy skrinshot olindi.\n"
-        "2. Inspector — sifat auditi o'tdi, dalil tasdiqlandi.\n",
+        "1. Scout — veb tahlil, haqiqiy skrinshot olindi (1280x720, sha256 hisoblandi).\n"
+        "2. Inspector — sifat auditi o'tdi, dalil tasdiqlandi.\n"
+        "3. Painter — yakuniy rasm 640x480, ranglar va o'lcham tekshirildi.\n"
+        "4. Sentinel — 0 critical, 2 advisory topilma qayd etildi.\n\n"
+        "Yakun: barcha bosqichlar haqiqiy fayl dalillari bilan tasdiqlandi.",
         encoding="utf-8",
     )
     ok = evidence_gate.finalize_task(

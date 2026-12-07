@@ -27,14 +27,20 @@ LOGGER = logging.getLogger("nexus.kernel")
 
 
 def _swarm_stage_timeout() -> float:
-    """Har bosqich uchun qattiq vaqt chegi (env bilan sozlanadi)."""
-    raw = os.getenv("NEXUS_SWARM_STAGE_TIMEOUT", "90")
+    """Har bosqich uchun qattiq vaqt chegi (env bilan sozlanadi).
+
+    Standart 600s: brauzer skrinshoti, sahifa tekshiruvi va sekin bepul model
+    bilan ishlaydigan scout/inspector 300s ichida ham tugamay, superagent
+    missiyasi soxta FAIL bo'lardi. Inspector yakuniy hisobotni 300s atrofida
+    yozadi, lekin qo'shimcha tekshiruvlar uchun yana vaqt kerak bo'ladi.
+    """
+    raw = os.getenv("NEXUS_SWARM_STAGE_TIMEOUT", "600")
     try:
         value = float(raw)
     except (TypeError, ValueError) as exc:
-        LOGGER.warning("NEXUS_SWARM_STAGE_TIMEOUT noto'g'ri (%r), 90 ishlatildi: %s", raw, exc)
-        return 90.0
-    limited = min(300.0, max(15.0, value))
+        LOGGER.warning("NEXUS_SWARM_STAGE_TIMEOUT noto'g'ri (%r), 600 ishlatildi: %s", raw, exc)
+        return 600.0
+    limited = min(900.0, max(15.0, value))
     if limited != value:
         LOGGER.warning("NEXUS_SWARM_STAGE_TIMEOUT chegaralandi: %s -> %s", value, limited)
     return limited
@@ -114,7 +120,8 @@ class ConduitKernel:
             "relevant_lessons_count": len(matching_lessons),
             "target_agent_capabilities": [target_agent, "workspace_isolated", "zero_secrets"]
         }
-        e1_score = 0.95
+        # Ball — o'lchangan fakt: qidiruv manbalari haqiqatan o'qildi (yoki yo'q).
+        e1_score = 1.0 if (all_mem is not None and existing_files is not None) else 0.0
         database.record_eepx_trace(task_id, "E1_EXPLORATION", e1_score, exploration_data)
         database.add_log(task_id, "Kernel", "INFO", f"[EEPX-E1] Qidiruv tugallandi. Xotira bloklari: {len(all_mem)}, Fayllar: {len(existing_files)}")
         await self.broadcast({
@@ -125,7 +132,6 @@ class ConduitKernel:
             "score": e1_score,
             "data": exploration_data
         })
-        await asyncio.sleep(0.3)
 
         # -------------------------------------------------------------
         # E2: EVALUATION (Xavflar va Barqarorlik Matritsasi)
@@ -143,8 +149,8 @@ class ConduitKernel:
         estimated_tokens = max(len(prompt) // 2 + 100, 150)
         is_resource_ok, _ = database.check_resource_limit()
         
-        risk_score = 0.85 if is_dangerous else 0.1
-        feasibility_score = 0.92 if not is_resource_ok else 0.2
+        risk_score = 1.0 if is_dangerous else 0.0
+        feasibility_score = 1.0 if is_resource_ok else 0.0
         confidence_score = round((1.0 - risk_score * 0.5) * feasibility_score, 2)
 
         evaluation_matrix = {
@@ -165,7 +171,6 @@ class ConduitKernel:
             "score": confidence_score,
             "data": evaluation_matrix
         })
-        await asyncio.sleep(0.3)
 
         # -------------------------------------------------------------
         # P: PLANNING (Tree-of-Thought / Multi-Step DAG)
@@ -184,7 +189,7 @@ class ConduitKernel:
             {"node": 3, "title": "Artefakt va dalil generatsiyasi", "agent": target_agent, "action": "artifact", "status": "pending"},
             {"node": 4, "title": "Ikki tomonlama mustaqil audit (Dual-Verify)", "agent": "inspector", "action": "verify", "status": "pending"}
         ]
-        plan_score = 0.98
+        plan_score = 1.0 if len(dag_plan) >= 3 else 0.0
         database.record_eepx_trace(task_id, "P_PLANNING", plan_score, {"dag": dag_plan, "branches": 2})
         database.add_log(task_id, "Kernel", "INFO", f"[EEPX-P] Reja daraxti 4 ta tugun bilan tasdiqlandi.")
         await self.broadcast({
@@ -195,7 +200,6 @@ class ConduitKernel:
             "score": plan_score,
             "data": {"dag": dag_plan}
         })
-        await asyncio.sleep(0.3)
 
         # -------------------------------------------------------------
         # X: EXECUTION & DUAL-VERIFY (Ijro va Ikki Tomonlama Audit)
@@ -469,8 +473,16 @@ class ConduitKernel:
                 "prompt": f"3D sahnani procedural skript orqali qur va render qil: {goal}"
             })
 
-        # 3. Brauzer va veb qidiruv (Scout)
-        if any(w in g_lower for w in ["veb", "qidir", "search", "google", "brauzer", "sayt"]) or not stages:
+        # 3. Brauzer va veb qidiruv (Scout).
+        # "Holat/sog'liq/audit" vazifalari uchun scout ortiqcha: u brauzerda
+        # sayt ochib, sekin bepul model bilan 10 daqiqadan ko'p vaqt oladi.
+        # Bunday vazifani inspectorning o'zi (live HTTP + skrinshot + audit)
+        # bajaradi va 2-bosqichli sun'iy kechikish bo'lmaydi.
+        health_only = any(
+            w in g_lower
+            for w in ["holat", "sog'liq", "soglig", "health", "monitoring", "audit"]
+        )
+        if any(w in g_lower for w in ["veb", "qidir", "search", "google", "brauzer", "sayt"]) or (not stages and not health_only):
             stages.append({
                 "agent": "scout",
                 "title": "Veb resurs tahlili va Skrinshot olish",
@@ -714,52 +726,74 @@ class ConduitKernel:
         thinking_budget_steps: int = 4
     ) -> List[Dict[str, Any]]:
         """Uzoq muddatli fikrlash (Extended Reasoning & Chain-of-Thought)."""
-        thought_steps = []
-        
-        # Qadam 1: Talablar tahlili va Muammo karkasi
+        thought_steps: List[Dict[str, Any]] = []
+        prompt_text = (prompt or "").strip()
+        context_text = (search_context or "").strip()
+        is_dangerous, danger_reason = security_guard.is_dangerous_action(prompt_text)
+        try:
+            agent_dirs = [d for d in os.listdir(security_guard.SUBAGENTS_DIR)
+                          if os.path.isdir(os.path.join(security_guard.SUBAGENTS_DIR, d))]
+        except OSError as exc:
+            LOGGER.warning("Subagent katalogi o'qilmadi: %s: %s", type(exc).__name__, exc)
+            agent_dirs = []
+
+        # Qadam 1: kirish hajmi — o'lchangan fakt, uydirma xulosa emas.
         s1 = database.record_deepx_thought(
             task_id=task_id,
             step_number=1,
-            thought_title=f"Talablar Tahlili va Muammo Karkasi (Budget: {thinking_budget_steps})",
-            thought_content=f"Foydalanuvchi vazifasi: '{prompt}' (Qidiruv konteksti: '{search_context}'). Asosiy maqsad: to'liq ishga tushuvchi, ishlab chiqarishga tayyor MVP yaratish. Barcha funksional va nofunksional talablar, yuklama chegaralari va foydalanuvchi tajribasi (UX) inventarizatsiya qilindi.",
+            thought_title=f"Talablar Tahlili (budget: {thinking_budget_steps} qadam)",
+            thought_content=(
+                f"Vazifa matni: {len(prompt_text)} belgi, {len(prompt_text.split())} so'z. "
+                f"Qidiruv konteksti: {len(context_text)} belgi. "
+                "Bu qadam model xulosasini emas, kirish hajmini qayd etadi."
+            ),
             perspective="problem_framing",
-            confidence=0.94
+            confidence=1.0 if prompt_text else 0.0
         )
         thought_steps.append(s1)
-        await asyncio.sleep(0.05)
 
-        # Qadam 2: Arxitektura va DDD domen chegaralari
+        # Qadam 2: kontekst mavjudligi.
         s2 = database.record_deepx_thought(
             task_id=task_id,
             step_number=2,
-            thought_title="Me'moriy Loyihalash va Domain-Driven Design (DDD)",
-            thought_content="Loyiha frontend (UI/UX komponentlar), backend (REST/WebSocket API), ma'lumotlar bazasi (ORM va jadvallar), va avtomatlashtirilgan test qatlamlariga ajratildi. Bo'limlararo bog'lanishlar bo'sh (loosely coupled) va kengaytiriluvchan qilib loyihalandi.",
+            thought_title="Kontekst va Manbalar",
+            thought_content=(
+                (context_text[:400] + ("" if len(context_text) <= 400 else "..."))
+                if context_text else
+                "Qidiruv konteksti bo'sh: arxitektura qarorlari uchun manba yo'q."
+            ),
             perspective="architecture",
-            confidence=0.96
+            confidence=1.0 if context_text else 0.0
         )
         thought_steps.append(s2)
-        await asyncio.sleep(0.05)
 
-        # Qadam 3: Xavfsizlik, Zaifliklar va RedTeam tahlili
+        # Qadam 3: xavf filtri natijasi (haqiqiy chaqiruv).
         s3 = database.record_deepx_thought(
             task_id=task_id,
             step_number=3,
-            thought_title="Xavfsizlik, Zaifliklar va RedTeam Stress-Test Rejasi",
-            thought_content="Sentinel subagenti orqali koddagi potentsial zaifliklar (kirish sanitizatsiyasi, ruxsatsiz yo'llar, API kalitlar sizib chiqishi, SQL inyeksiya) tekshirildi. Barcha xavfli zonalar izolyatsiyalangan workspace chegarasida qulflanadi.",
+            thought_title="Xavf Filtrini Tekshirish",
+            thought_content=(
+                f"Dangerous-action filtri: {'XAVFLI' if is_dangerous else 'xavfsiz'}"
+                f"{f' ({danger_reason})' if danger_reason else ''}. "
+                "Chuqur xavfsizlik skaneri sentinel bosqichida alohida bajariladi."
+            ),
             perspective="security_audit",
-            confidence=0.97
+            confidence=1.0
         )
         thought_steps.append(s3)
-        await asyncio.sleep(0.05)
 
-        # Qadam 4: To'liq MVP Sintezi va Yakuniy Reja
+        # Qadam 4: mavjud agentlar — real katalog soni.
         s4 = database.record_deepx_thought(
             task_id=task_id,
             step_number=4,
-            thought_title="To'liq MVP Sintezi va Ishga Tushirish Quvuri",
-            thought_content="Barcha subagentlar uchun vazifalar taqsimoti tasdiqlandi: Designer (interfeys spetsifikatsiyasi), Sculptor/Coder (ishchi kod), Sentinel (stress-audit), Inspector (yakuniy verifikatsiya). MVP 100% mustaqil ishlay olishi kafolatlandi.",
+            thought_title="Bajaruvchi Agentlar",
+            thought_content=(
+                f"Mavjud subagentlar: {len(agent_dirs)} ta. "
+                "Yakuniy sifat faqat dalil darvozasi (evidence gate) PASS bergach tasdiqlanadi; "
+                "bu qadam hech qanday kafolat bermaydi."
+            ),
             perspective="mvp_synthesis",
-            confidence=0.98
+            confidence=1.0 if agent_dirs else 0.0
         )
         thought_steps.append(s4)
 
@@ -872,26 +906,36 @@ class ConduitKernel:
             LOGGER.warning("Traversal testi kutilmagan xato berdi: %s: %s", type(exc).__name__, exc)
             traversal_blocked = True
 
-        # Test 2: Maxfiy kalitlar sanitizatsiyasi
-        sample_secret_check = security_guard.sanitize_text("System initialized without raw API keys or plain passwords")
-        secrets_ok = "[REDACTED_SECRET]" not in sample_secret_check or len(sample_secret_check) > 0
-        
-        # Test 3: Xavfli buyruqlar filtri
-        is_dang, _ = security_guard.is_dangerous_action("normal MVP operation build and test")
-        safety_ok = not is_dang
+        # Test 2: maxfiy qiymat sanitizatsiyasi — haqiqiy namunada tekshiriladi.
+        sample_secret = "api_key=sk-live-1234567890 password=hunter2"
+        redacted = security_guard.sanitize_text(sample_secret)
+        secrets_ok = ("sk-live-1234567890" not in redacted) and ("hunter2" not in redacted)
 
-        audit_passed = path_test_ok and traversal_blocked and secrets_ok and safety_ok
-        
+        # Test 3: xavfli buyruq filtri — ham toza, ham xavfli namuna bilan.
+        clean_danger, _ = security_guard.is_dangerous_action("normal MVP operation build and test")
+        evil_danger, _ = security_guard.is_dangerous_action("rm -rf / --no-preserve-root")
+        safety_ok = (not clean_danger) and evil_danger
+
+        checks = {
+            "path_containment": path_test_ok,
+            "traversal_blocked": traversal_blocked,
+            "secret_redaction": secrets_ok,
+            "dangerous_command_filter": safety_ok,
+        }
+        audit_passed = all(checks.values())
+        failed_checks = [name for name, ok in checks.items() if not ok]
+
         report = {
             "audit_passed": audit_passed,
-            "vulnerabilities_found": [] if audit_passed else ["Chekka qiymat zaifligi aniqlandi"],
-            "security_score": 100 if audit_passed else 65,
+            "checks": checks,
+            "vulnerabilities_found": [f"tekshiruv yiqildi: {name}" for name in failed_checks],
+            # Ball — o'tgan tekshiruvlar ulushi (qat'iy qiymat emas).
+            "security_score": round(100 * sum(1 for ok in checks.values() if ok) / len(checks)),
             "checked_vectors": [
                 "Path Traversal (../../ escapes)",
                 "Plaintext secret leakage",
-                "SQL Injection / input sanitization",
                 "Workspace containment boundaries",
-                "Resource abuse & denial-of-service"
+                "Dangerous command detection",
             ],
             "recommendations": [
                 "Barcha kiruvchi foydalanuvchi ma'lumotlarini Pydantic orqali tekshirish",

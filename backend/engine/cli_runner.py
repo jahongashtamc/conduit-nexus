@@ -20,6 +20,8 @@ import user_memory
 import security_guard
 import agent_env
 import evidence_gate
+import agent_rubric
+import verdict
 
 try:  # Umumiy agent kontrakti (universallik + halollik) — bitta manbadan.
     from agent_contract import build_agent_contract
@@ -615,6 +617,45 @@ def goal_check_passed(goal_check: Dict[str, Any]) -> bool:
     return goal_check.get("verdict") == "PASS"
 
 
+def total_timeout_seconds(engine_meta: dict, cfg: dict) -> int:
+    """Engine/agent konfiguratsiyasidagi umumiy vaqt limiti (0 = cheksiz).
+
+    `timeout_seconds` config/engine.json va agents.json da bor edi, lekin ilgari
+    hech qaerda o'qilmasdi — 600-900s sozlangan vazifa 120s heartbeat'da
+    o'chirilardi. Endi bu qiymat haqiqiy byudjet sifatida ishlatiladi.
+    """
+    try:
+        value = int(engine_meta.get("timeout_seconds") or cfg.get("timeout_seconds") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return value if value > 0 else 0
+
+
+def resolve_engine(cfg: dict, engine_key: str = None) -> tuple:
+    """(engine_key, meta, binary, izoh) qaytaradi.
+
+    Tanlangan CLI tizimda bo'lmasa, ishlaydigan zaxira engine tanlanadi —
+    bitta yo'q CLI butun vazifani bloklab qo'ymasin. Hech biri bo'lmasa,
+    izohda aniq xato matni qaytadi va chaqiruvchi BLOCKED qiladi.
+    """
+    engines = cfg.get("engines") or {}
+    requested = engine_key or cfg.get("active_engine", "claude_code")
+    meta = engines.get(requested, {})
+    binary = meta.get("binary", "claude")
+    if shutil.which(binary):
+        return requested, meta, binary, ""
+    for key, alt_meta in engines.items():
+        alt_binary = (alt_meta or {}).get("binary")
+        if alt_binary and shutil.which(alt_binary):
+            return key, alt_meta, alt_binary, (
+                f"'{binary}' topilmadi — zaxira engine '{key}' ishlatiladi."
+            )
+    return requested, meta, binary, (
+        f"CLI dasturi ('{binary}') tizimda topilmadi va ishlaydigan zaxira "
+        "engine yo'q. Iltimos, kamida bittasini o'rnating yoki PATH ga qo'shing."
+    )
+
+
 async def run_cli_subprocess(
     task_id: str,
     subagent: str,
@@ -630,16 +671,14 @@ async def run_cli_subprocess(
     Model xatosi (429) bo'lsa zaxira modelga o'tadi, u ham ishlamasa BLOCKED qiladi.
     """
     cfg = load_engine_config()
-    chosen_engine = engine_key or cfg.get("active_engine", "claude_code")
-    engine_meta = cfg.get("engines", {}).get(chosen_engine, {})
+    chosen_engine, engine_meta, binary, engine_note = resolve_engine(cfg, engine_key)
+    if engine_note:
+        if not shutil.which(binary):
+            database.add_log(task_id, subagent, "ERROR", engine_note)
+            return {"success": False, "is_blocked": True, "error": engine_note, "output": ""}
+        database.add_log(task_id, subagent, "WARN", engine_note)
 
-    binary = engine_meta.get("binary", "claude")
-    if not shutil.which(binary):
-        err = f"CLI dasturi ('{binary}') tizimda topilmadi. Iltimos, o'rnating yoki PATH ga qo'shing."
-        database.add_log(task_id, subagent, "ERROR", err)
-        return {"success": False, "is_blocked": True, "error": err, "output": ""}
-
-    ws_dir = workspace_manager.get_agent_workspace(subagent)
+    ws_dir = workspace_manager.get_task_workspace(subagent, task_id)
     allowed_tools = security_guard.get_allowed_tools(subagent)
 
     # Bo'sh MCP konfiguratsiyasi workspace_manager.get_agent_workspace() da yoziladi.
@@ -817,14 +856,38 @@ async def run_cli_subprocess(
                 or cfg.get("output_heartbeat_timeout")
                 or 120
             )
+            # Umumiy vaqt limiti konfiguratsiyada bor (`timeout_seconds`), lekin
+            # ilgari hech qaerda o'qilmasdi: 600-900s sozlangan vazifa 120s'da
+            # o'chirilardi. Endi urinishning umumiy byudjeti shu yerdan olinadi.
+            total_timeout = total_timeout_seconds(engine_meta, cfg)
+            attempt_started = time.monotonic()
+
+            def remaining_budget() -> Optional[float]:
+                if total_timeout <= 0:
+                    return None
+                return total_timeout - (time.monotonic() - attempt_started)
+
+            def budget_message() -> str:
+                return f"Umumiy vaqt limiti tugadi: {total_timeout}s (vazifa to'xtatildi)."
 
             async def read_stream():
                 nonlocal _noise_count
                 while True:
+                    budget = remaining_budget()
+                    if budget is not None and budget <= 1:
+                        timeout_msg = budget_message()
+                        database.add_log(task_id, subagent, "ERROR", timeout_msg)
+                        kill_process_tree(proc.pid)
+                        raise asyncio.TimeoutError(timeout_msg)
+                    wait_seconds = heartbeat_timeout if budget is None else min(heartbeat_timeout, budget)
                     try:
-                        line_bytes = await asyncio.wait_for(proc.stdout.readline(), timeout=heartbeat_timeout)
+                        line_bytes = await asyncio.wait_for(proc.stdout.readline(), timeout=wait_seconds)
                     except asyncio.TimeoutError:
-                        timeout_msg = f"Heartbeat timeout: {heartbeat_timeout} soniya davomida hech qanday chiqish bo'lmadi."
+                        # Budget tugagan bo'lsa — bu umumiy limit, heartbeat emas.
+                        if budget is not None and budget <= heartbeat_timeout + 1:
+                            timeout_msg = budget_message()
+                        else:
+                            timeout_msg = f"Heartbeat timeout: {heartbeat_timeout} soniya davomida hech qanday chiqish bo'lmadi."
                         database.add_log(task_id, subagent, "ERROR", timeout_msg)
                         kill_process_tree(proc.pid)
                         raise asyncio.TimeoutError(timeout_msg)
@@ -966,7 +1029,9 @@ async def run_cli_subprocess(
                 # A wedged child can close stdout but never exit; without a bound
                 # this await would hang the task in "working" forever.
                 try:
-                    await asyncio.wait_for(proc.wait(), timeout=heartbeat_timeout)
+                    budget = remaining_budget()
+                    wait_seconds = heartbeat_timeout if budget is None else max(1.0, min(heartbeat_timeout, budget))
+                    await asyncio.wait_for(proc.wait(), timeout=wait_seconds)
                 except asyncio.TimeoutError:
                     kill_process_tree(proc.pid)
                     raise asyncio.TimeoutError(
@@ -984,7 +1049,15 @@ async def run_cli_subprocess(
             except asyncio.TimeoutError as te:
                 kill_process_tree(proc.pid)
                 timeout_msg = str(te) or f"Heartbeat timeout: {heartbeat_timeout}s davomida hech qanday chiqish bo'lmadi."
-                return with_usage({"success": False, "is_blocked": True, "heartbeat_timeout": True, "error": timeout_msg, "output": "\n".join(collected_output)})
+                is_heartbeat = timeout_msg.startswith("Heartbeat timeout")
+                return with_usage({
+                    "success": False,
+                    "is_blocked": True,
+                    "heartbeat_timeout": is_heartbeat,
+                    "total_timeout": not is_heartbeat,
+                    "error": timeout_msg,
+                    "output": "\n".join(collected_output),
+                })
 
             if stream_final.get("text"):
                 collected_output.append(stream_final["text"])
@@ -1059,7 +1132,7 @@ async def run_cli_subprocess(
             del active_processes[task_id]
 
 def load_inner_guides(subagent: str) -> str:
-    """subagents/<id>/inner/{planner,doer,checker}.md ni promptga yig'adi.
+    """subagents/<id>/inner.md (yoki eski inner/*.md) ni promptga yig'adi.
 
     Ilgari bu fayllar hech qayerda o'qilmasdi: `run_real_agent_loop` faqat
     `role.md` ni promptga qo'shardi, holbuki docstring "PLANNER: role.md va
@@ -1067,11 +1140,23 @@ def load_inner_guides(subagent: str) -> str:
     Natijada `painter/inner/doer.md` kabi qisqa fayllar butunlay e'tiborsiz
     qolardi va agent qaysi tool'ni qanday chaqirishini bilmasdi.
 
-    Bo'sh yoki topilmagan fayllar jimgina o'tkazib yuboriladi (blok umuman
-    qo'shilmaydi), shuning uchun inner papkasi bo'lmagan yangi subagentlar
-    avvalgidek ishlayveradi.
+    Endi har agentning uchta ko'rsatmasi bitta `inner.md` faylda (17 nusxa
+    o'rniga 51 emas). Eski `inner/` papkasi bo'lgan agentlar avvalgidek
+    o'qiladi — moslik saqlanadi. Bo'sh yoki topilmagan fayllar jimgina
+    o'tkazib yuboriladi (blok umuman qo'shilmaydi).
     """
-    inner_dir = os.path.join(security_guard.SUBAGENTS_DIR, subagent, "inner")
+    base = os.path.join(security_guard.SUBAGENTS_DIR, subagent)
+    merged_path = os.path.join(base, "inner.md")
+    if os.path.isfile(merged_path):
+        try:
+            with open(merged_path, encoding="utf-8") as fh:
+                merged = fh.read().strip()
+        except OSError as exc:
+            LOGGER.warning("inner.md o'qilmadi (%s): %s", subagent, exc)
+            merged = ""
+        if merged:
+            return merged + "\n\n"
+    inner_dir = os.path.join(base, "inner")
     if not os.path.isdir(inner_dir):
         return ""
     parts: list[str] = []
@@ -1221,15 +1306,16 @@ async def run_real_agent_loop(
     )
     await notify("planner", "working", out=plan_summary)
 
+    engine_label = engine_meta.get("name", chosen_engine)
     max_attempts = 2
     result = None
     doer_started = time.time()
     for attempt in range(1, max_attempts + 1):
-        await notify("doer", "working", out=f"agy agent ishga tushdi (urinish {attempt}/{max_attempts})")
+        await notify("doer", "working", out=f"{engine_label} agent ishga tushdi (urinish {attempt}/{max_attempts})")
         res = await run_cli_subprocess(task_id, subagent, agent_prompt, engine_key, ws_broadcast, stream_json=True)
 
         if res.get("heartbeat_timeout") and attempt < max_attempts:
-            database.add_log(task_id, subagent, "WARN", f"agy qotdi, yangi jarayon bilan qayta urinilmoqda ({attempt}/{max_attempts})")
+            database.add_log(task_id, subagent, "WARN", f"{engine_label} qotdi, yangi jarayon bilan qayta urinilmoqda ({attempt}/{max_attempts})")
             continue
         result = res
         break
@@ -1270,13 +1356,16 @@ async def run_real_agent_loop(
             await ws_broadcast({"type": "task_completed", "task_id": task_id, "status": "BLOCKED", "evidence": err, "step_durations": step_durations, "total_duration": round(time.time() - start, 2)})
         return {"status": "BLOCKED", "evidence": err, "usage": result.get("usage")}
 
-    # VERDICT'ni o'qish (oxirgi mos kelgan qator).
-    matches = re.findall(r"VERDICT:\s*(PASS|FAIL)[\s:()\-]*(.*)", out_text, re.IGNORECASE)
-    if matches:
-        verdict_word, verdict_detail = matches[-1]
-        verdict_word = verdict_word.upper()
-    else:
-        verdict_word, verdict_detail = "FAIL", "Agent VERDICT qatorini qaytarmadi (javob to'liq bo'lmagan)."
+    # VERDICT'ni qat'iy o'qish: artefakt talab qiladigan agentlar JSON
+    # manifest yozishi shart (backend/verdict.py), aks holda PASS qabul qilinmaydi.
+    try:
+        require_manifest = bool(agent_rubric.load(subagent).get("require_manifest", True))
+    except agent_rubric.RubricError as exc:
+        database.add_log(task_id, subagent, "ERROR", f"rubric.json noto'g'ri: {exc}")
+        require_manifest = True
+    parsed = verdict.parse(out_text, require_manifest=require_manifest)
+    verdict_word = parsed.status
+    verdict_detail = parsed.reason or ""
 
     if verdict_word == "PASS":
         # Agentning "PASS" so'zi hukm emas: dalillar `out_text` ichida
@@ -1295,13 +1384,14 @@ async def run_real_agent_loop(
         return {"status": final_status, "evidence": evidence, "usage": result.get("usage")}
 
     # FAIL — agentning o'z sababiga ishonch, lekin bo'sh bo'lsa umumiy sabab.
+    fail_status = "NEEDS_INSPECTION" if verdict_word == "NEEDS_INSPECTION" else "FAIL"
     fail_reason = verdict_detail.strip()[:300] or "Agent o'zi FAIL deb qaror qildi."
-    database.add_log(task_id, subagent, "WARN", f"Agent FAIL qaytardi: {fail_reason}")
-    await notify("checker", "FAIL", evidence=fail_reason, dur=0.0)
-    database.update_task_step(task_id, "completed", "FAIL", evidence=fail_reason, step_durations=step_durations, total_duration=round(time.time() - start, 2))
+    database.add_log(task_id, subagent, "WARN", f"Agent {fail_status} qaytardi: {fail_reason}")
+    await notify("checker", fail_status, evidence=fail_reason, dur=0.0)
+    database.update_task_step(task_id, "completed", fail_status, evidence=fail_reason, step_durations=step_durations, total_duration=round(time.time() - start, 2))
     if ws_broadcast:
-        await ws_broadcast({"type": "task_completed", "task_id": task_id, "status": "FAIL", "evidence": fail_reason, "step_durations": step_durations, "total_duration": round(time.time() - start, 2)})
-    return {"status": "FAIL", "evidence": fail_reason, "usage": result.get("usage")}
+        await ws_broadcast({"type": "task_completed", "task_id": task_id, "status": fail_status, "evidence": fail_reason, "step_durations": step_durations, "total_duration": round(time.time() - start, 2)})
+    return {"status": fail_status, "evidence": fail_reason, "usage": result.get("usage")}
 
 
 async def run_agent_loop(
@@ -1313,9 +1403,9 @@ async def run_agent_loop(
 ) -> Dict[str, Any]:
     """
     Subagentning 3 bosqichli CLI tsikli:
-    1. PLANNER: role.md va inner/planner.md dan ko'rsatma yig'ib reja tuzadi.
-    2. DOER: inner/doer.md va ruxsat berilgan toollar (tools.py) orqali amallarni bajaradi.
-    3. CHECKER: inner/checker.md, tools.py check_goal va skrinshot dalilini tekshiradi.
+    1. PLANNER: role.md va inner.md (REJA bo'limi) dan ko'rsatma yig'ib reja tuzadi.
+    2. DOER: inner.md (BAJARISH) va ruxsat berilgan toollar (tools.py) orqali amallarni bajaradi.
+    3. CHECKER: inner.md (TEKSHIRISH), tools.py check_goal va skrinshot dalilini tekshiradi.
     Eng ko'pi 3 marta qayta urinish.
     """
     start_total_time = time.time()

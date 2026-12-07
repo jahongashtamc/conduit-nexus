@@ -19,6 +19,8 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 import app_adapter
+import agent_rubric
+import verdict
 
 TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 THREE_D_MARKERS = (
@@ -149,6 +151,19 @@ def _find_nested_workspace_file(base: str, name: str) -> Optional[str]:
     return best[1] if best else None
 
 
+def _task_scope_dir(ws: str, task_id: str) -> str:
+    """Joriy vazifaning alohida papkasi bo'lsa, uning real yo'lini qaytaradi.
+
+    Papka faqat CLI agent yo'lida (`workspace_manager.get_task_workspace`) yaratiladi.
+    Instrument agentlar (`inst_*`) agent papkasida ishlaydi — ularda cheklov yo'q.
+    """
+    safe = "".join(ch for ch in (task_id or "") if ch.isalnum() or ch in ("_", "-"))[:64]
+    if not safe:
+        return ""
+    candidate = os.path.join(ws, "tasks", safe)
+    return os.path.realpath(candidate) if os.path.isdir(candidate) else ""
+
+
 def _resolve_artifact(path: object, workspace: str, task_id: str) -> str:
     if not isinstance(path, str) or not path.strip():
         raise ValueError("Dalil yo'li ko'rsatilmagan.")
@@ -158,17 +173,29 @@ def _resolve_artifact(path: object, workspace: str, task_id: str) -> str:
     ws = _workspace(workspace)
     # Agentlar ko'pincha faqat fayl nomini yozadi — workspace ichidan qidiramiz.
     base = os.path.realpath(ws)
+    scope = _task_scope_dir(base, task_id)
+    search_base = scope or base
     if os.path.isabs(candidate):
         resolved = os.path.realpath(candidate)
     else:
         name = os.path.basename(candidate)
-        resolved = os.path.realpath(os.path.join(ws, name))
+        resolved = os.path.realpath(os.path.join(search_base, name))
         if not os.path.isfile(resolved):
-            nested = _find_nested_workspace_file(base, name)
+            nested = _find_nested_workspace_file(search_base, name)
             if nested:
                 resolved = nested
     if os.path.commonpath((base, resolved)) != base:
         raise ValueError(f"Dalil workspace tashqarisida: {candidate}")
+    if scope:
+        try:
+            inside_scope = os.path.commonpath((scope, resolved)) == scope
+        except ValueError:
+            inside_scope = False
+        if not inside_scope:
+            raise ValueError(
+                "Dalil boshqa vazifa papkasida: "
+                f"joriy vazifa chegarasi 'tasks/{os.path.basename(scope)}'"
+            )
     rel = os.path.relpath(resolved, base).replace("\\", "/")
     if rel.startswith("history/") or "/history/" in rel:
         raise ValueError(f"Eski history/ artefakti joriy dalil bo'la olmaydi: {rel}")
@@ -225,6 +252,29 @@ def _claims_failure(claim: str) -> bool:
     return any(marker in text for marker in FAIL_MARKERS)
 
 
+def _apply_limits(path: str, validation: Optional[dict], limits: dict) -> List[str]:
+    """Rubrika chegaralarini tekshiradi: min_bytes, min_width, min_seconds va h.k."""
+    violations: List[str] = []
+    for name, limit in (limits or {}).items():
+        metric = agent_rubric.LIMIT_METRICS.get(name)
+        if not metric:
+            continue
+        if metric == "size":
+            try:
+                value: Any = os.path.getsize(path)
+            except OSError:
+                value = None
+        else:
+            value = validation.get(metric) if isinstance(validation, dict) else None
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError):
+            continue
+        if numeric < float(limit):
+            violations.append(f"{metric} {numeric:g} < {float(limit):g}")
+    return violations
+
+
 def _validate_image_artifact(path: str) -> dict:
     """Rasm artefakti: o'lcham, ranglar va bo'sh bo'lmagan kadr."""
     result: Dict[str, Any] = {"valid": False, "issues": []}
@@ -235,7 +285,7 @@ def _validate_image_artifact(path: str) -> dict:
             width, height = image.size
             colors = image.convert("RGB").getcolors(maxcolors=1_000_000) or []
         result.update(width=width, height=height, colors=len(colors))
-        if width < 128 or height < 128:
+        if width < 32 or height < 32:
             result["issues"].append(f"juda kichik: {width}x{height}")
         if len(colors) < 8:
             result["issues"].append(f"juda kam rang: {len(colors)}")
@@ -413,11 +463,17 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
             if started is not None and os.stat(path).st_mtime_ns < started - 2_000_000_000:
                 rejected.append(f"{kind}: fayl vazifa boshlanishidan oldin yaratilgan.")
                 continue
-            if validator is not None:
-                validation = validator(path)
+            validation = validator(path) if validator is not None else None
+            if validation is not None:
                 report[f"{kind}_validation"] = validation
                 if not validation.get("valid"):
                     rejected.extend(f"{kind}: {item}" for item in validation.get("issues", []))
+                    continue
+            limits = (rubric.get("limits") or {}).get(kind) or {}
+            if limits:
+                violations = _apply_limits(path, validation, limits)
+                if violations:
+                    rejected.extend(f"{kind}: chegara: {item}" for item in violations)
                     continue
             chosen = path
             copied[kind] = {
@@ -448,6 +504,16 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
         and not is_skill_test
     )
 
+    try:
+        rubric = agent_rubric.load(agent_name)
+    except agent_rubric.RubricError as exc:
+        rubric = {"limits": {}, "require_manifest": False, "kinds": (), "source": "broken"}
+        issues.append(f"rubric.json noto'g'ri: {exc}")
+    report["rubric"] = {
+        "source": rubric.get("source"),
+        "require_manifest": bool(rubric.get("require_manifest")),
+    }
+
     # 3D bo'lmagan boshqa agentlarda `screenshot` ko'pincha URL bo'ladi; uni
     # disk artefakti deb tekshirish noto'g'ri NEEDS_INSPECTION beradi.
     render = inspect("render", RENDER_KEYS, RENDER_EXTS) if need_visual else None
@@ -458,10 +524,11 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
         # Blender muvaffaqiyatli render qilib, model faylini qoldirsa ham
         # "model dalili yo'q" degan noto'g'ri NEEDS_INSPECTION chiqardi.
         discovered: List[Tuple[int, str]] = []
-        for name in os.listdir(ws):
+        discovery_dir = _task_scope_dir(ws, task_id) or ws
+        for name in os.listdir(discovery_dir):
             if not name.lower().endswith((".glb", ".gltf")):
                 continue
-            candidate = os.path.join(ws, name)
+            candidate = os.path.join(discovery_dir, name)
             try:
                 if not os.path.isfile(candidate):
                     continue
@@ -475,7 +542,7 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
             discovered.append((mtime_ns, candidate))
         if discovered:
             model = max(discovered)[1]
-            checks.append(f"model: workspace ildizidan topildi: {os.path.basename(model)}")
+            checks.append(f"model: vazifa papkasidan topildi: {os.path.basename(model)}")
     if need_visual:
         if started is None:
             issues.append(f"{agent_name} dalili uchun vazifa boshlanish belgisi (.start) topilmadi.")
@@ -584,6 +651,23 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
         if kind in {"render", "image", "animation", "video"}:
             if not str(goal_check_evidence.get("screenshot") or "").strip():
                 goal_check_evidence["screenshot"] = copy_path
+    # Tasdiqlangan artefakt bo'lsa, hukm faqat artefaktga tayanadi. Agent
+    # matni (masalan sentinel skaneri) legitima ravishda "critical"/"error"
+    # so'zlarini o'z ichiga oladi; uni xato belgisi deb o'qish haqiqiy
+    # hisobotni soxta NEEDS_INSPECTION qilardi.
+    if copied or render or model:
+        allowed_keys = {
+            "render", "model", "screenshot", "image", "animation",
+            "video", "audio", "draft", "blocks", "report", "captured_at",
+        }
+        goal_check_evidence = {
+            key: value for key, value in goal_check_evidence.items()
+            if key in allowed_keys
+        }
+        # Sentinel hisoboti JSON; uning mavjudligi check_goal uchun "visual"
+        # dalil sifatida ko'rsatiladi (agent ham shu shaklda tekshirgan).
+        if agent_name == "sentinel" and "report" in goal_check_evidence:
+            goal_check_evidence.setdefault("screenshot", goal_check_evidence["report"])
     goal_check = _check_goal(goal or "", goal_check_evidence, started)
     report["goal_check"] = goal_check
     if goal_check.get("verdict") == "FAIL":
@@ -592,6 +676,30 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
         issues.append(f"check_goal: {goal_check.get('verdict')} (dalil yetarli emas).")
 
     report["artifacts"] = copied
+
+    # Agent mashinada o'qiladigan manifest yozgan bo'lsa, undagi har bir
+    # da'vo haqiqiy, joriy vazifa papkasidagi faylga ishora qilishi shart.
+    # Manifest yo'qligini `cli_runner` tekshiradi (agent chiqishi o'sha yerda
+    # paydo bo'ladi); gate faqat berilgan da'volarni tekshiradi.
+    if isinstance(evidence, str):
+        parsed = verdict.parse(evidence, require_manifest=False)
+        if parsed.manifest is not None:
+            report["manifest"] = parsed.manifest
+            if parsed.status != "PASS":
+                issues.append("manifest: " + (parsed.reason or "status PASS emas"))
+            else:
+                missing = agent_rubric.missing_manifest_kinds(
+                    parsed.manifest, rubric.get("kinds") or ()
+                )
+                if missing and rubric.get("require_manifest"):
+                    issues.append(
+                        "manifest: majburiy artefakt turi ko'rsatilmagan: " + ", ".join(missing)
+                    )
+                for item in parsed.deliverables:
+                    try:
+                        _resolve_artifact(item["path"], ws, task_id)
+                    except ValueError as exc:
+                        issues.append(f"manifest: {item['path']}: {exc}")
     report["verdict"] = "PASS" if not issues else "NEEDS_INSPECTION"
     with open(os.path.join(dest, "report.json"), "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2, default=str)

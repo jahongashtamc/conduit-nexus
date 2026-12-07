@@ -25,6 +25,10 @@ Microsoft/
 backend/conduit.db
 backend/conduit.db-shm
 backend/conduit.db-wal
+backend/conduit.db.bak
+backend/user_memory.db
+backend/user_memory.db-shm
+backend/user_memory.db-wal
 backend/nexus.db
 backend/nexus.db-shm
 backend/nexus.db-wal
@@ -63,3 +67,10 @@ temp_frames_all/
 overlay.png
 preview_shorts.jpg
 test_vertical_*.jpg
+
+# Runtime generatsiya: native_subagents.py har startda qayta yozadi
+.agents/agents/
+
+# Katta baza va zaxira nusxalar (commit qilinmaydi)
+*.db.bak
+.deep-plan/*.bak

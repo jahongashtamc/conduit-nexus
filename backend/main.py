@@ -116,7 +116,7 @@ async def lifespan(app: FastAPI):
             print("[startup] Nol/manfiy resurs limiti xavfsiz standartga qaytarildi.")
         orphaned = database.reconcile_orphaned_tasks()
         if orphaned:
-            print(f"[startup] {orphaned} ta osilib qolgan vazifa BLOCKED ga o'tkazildi.")
+            print(f"[startup] {orphaned} ta osilib qolgan vazifa INTERRUPTED ga o'tkazildi.")
     except Exception as exc:  # noqa: BLE001 - startup must not fail on this
         print(f"[startup] Osilgan vazifalarni tozalashda xato: {exc}")
 
@@ -152,6 +152,20 @@ def _allowed_origins() -> List[str]:
     return default + [item.strip() for item in extra.split(",") if item.strip()]
 
 
+def _origin_is_allowed(origin: Optional[str]) -> bool:
+    """WebSocket uchun Origin tekshiruvi (CSWSH himoyasi).
+
+    Brauzer WS ulanishida doim `Origin` yuboradi. Begona sayt
+    `ws://127.0.0.1:8000/ws/terminal` ga ulanib lokal PTY'ni egallashi mumkin
+    edi, chunki avval faqat client IP tekshirilardi. Origin yo'q bo'lsa
+    (CLI, pywebview, test mijoz) — ruxsat: bu brauzer emas.
+    """
+    if not origin:
+        return True
+    allowed = {item.rstrip("/") for item in _allowed_origins()}
+    return origin.rstrip("/") in allowed
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins(),
@@ -175,6 +189,7 @@ class TaskCreateRequest(BaseModel):
     prompt: str
     target_agent: Optional[str] = "auto"
     execution_mode: Optional[str] = None
+    engine: Optional[str] = None
 
 class KernelSettingsRequest(BaseModel):
     active_mode: Optional[str] = None
@@ -1180,6 +1195,7 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
                         task_id=task_id,
                         subagent=target_agent,
                         task_goal=prompt,
+                        engine_key=(t_rec or {}).get("engine"),
                         ws_broadcast=manager.broadcast
                     ) or {}
 
@@ -1337,7 +1353,8 @@ async def create_new_task(request: TaskCreateRequest):
         }
 
     active_mode = request.execution_mode or database.get_kernel_settings().get("active_mode", "standard")
-    task = database.create_task(task_id, prompt[:60], prompt, target_agent, execution_mode=active_mode)
+    task = database.create_task(task_id, prompt[:60], prompt, target_agent, execution_mode=active_mode,
+                                engine=request.engine)
     database.add_log(task_id, "Manager", "INFO", f"Vazifa qabul qilindi. Manager qarori: {reason}")
     # Remember what the user asked, in their own words, for style learning.
     try:
@@ -1640,7 +1657,7 @@ async def websocket_task_stream(websocket: WebSocket, task_id: str):
             # `task_completed` ni hech qachon olmasdi; test ham abadiy
             # osilib qolardi. Endi har iteratsiyada holat o'qiladi.
             status = (database.get_task(task_id) or {}).get("status", "")
-            if status in ("PASS", "FAIL", "BLOCKED"):
+            if status in ("PASS", "FAIL", "BLOCKED", "NEEDS_INSPECTION", "INTERRUPTED"):
                 # Yakuniy holat — bir marta yuborib, kuzatuvni tugatamiz.
                 # Agar `broadcast` bu vazifa uchun `task_completed` ni
                 # allaqachon yuborgan bo'lsa (real vazifa tugaganda
@@ -1728,6 +1745,12 @@ async def websocket_terminal_endpoint(websocket: WebSocket):
     )
     if not is_local:
         await websocket.close(code=1008, reason="Terminal access restricted to localhost (127.0.0.1)")
+        return
+
+    origin = websocket.headers.get("origin")
+    if not _origin_is_allowed(origin):
+        LOGGER.warning("WS /ws/terminal begona Origin rad etildi: %r", origin)
+        await websocket.close(code=1008, reason="Origin not allowed")
         return
 
     import terminal_session

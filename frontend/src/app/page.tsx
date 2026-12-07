@@ -161,20 +161,17 @@ export default function Home() {
         const list = Object.keys(d?.engines || {});
         setEngines(list);
         setEngineInfo(d?.engines || {});
-        if (d?.active_engine) setActiveEngine(d.active_engine);
         const saved = localStorage.getItem('conduit-engine');
+        if (d?.active_engine) {
+          // Serverdagi faol dvigatel manba haqiqatdir. Ilgari localStorage'dagi
+          // eski "agy" tanlovi avtomatik POST qilinib, config'dagi opencode'ni
+          // bosib ketardi va foydalanuvchi kvotasi tugagan agy'ga qaytardi.
+          setActiveEngine(d.active_engine);
+          localStorage.setItem('conduit-engine', d.active_engine);
+          localStorage.setItem('conduit-launch-agent', d.active_engine);
+        }
         if (!saved) {
           setIsEngineChoiceOpen(true);
-        } else if (list.includes(saved) && d?.active_engine !== saved) {
-          // Saqlangan tanlov server holatiga moslashtiriladi.
-          fetch('/api/engine/select', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ engine: saved }),
-          })
-            .then((r) => r.json())
-            .then((x) => { if (x?.active_engine) setActiveEngine(x.active_engine); })
-            .catch((e) => console.warn("Nexus: sorov xatosi", e));
         }
       })
       .catch((e) => console.warn("Nexus: sorov xatosi", e));
@@ -933,7 +930,11 @@ export default function Home() {
         lang={lang}
         onSelect={(key) => { selectEngine(key); setIsEngineChoiceOpen(false); }}
         onSkip={() => {
-          localStorage.setItem('conduit-engine', activeEngine || 'agy');
+          const key = activeEngine || engines[0] || '';
+          if (key) {
+            localStorage.setItem('conduit-engine', key);
+            localStorage.setItem('conduit-launch-agent', key);
+          }
           setIsEngineChoiceOpen(false);
         }}
       />

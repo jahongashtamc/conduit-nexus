@@ -120,9 +120,18 @@ def parse_visual_spec(goal: str) -> Dict[str, Any]:
         r"(?:fon|background)\s*[:\-]?\s*(#[0-9a-fA-F]{6}|" + "|".join(re.escape(k) for k in _VISUAL_COLORS) + r")",
         low,
     )
+    # O'zbek grammatikasi: "ko'k fonda oq yulduz" — fon rangi obyektdan
+    # OLDIN keladi. Avvalgi regex faqat "fon ko'k" shaklini o'qib, bu
+    # vazifada fonni default qoldirar va ko'k yulduz chizib yuborardi.
+    bg_before = re.search(
+        r"(" + "|".join(re.escape(k) for k in _VISUAL_COLORS) + r")\s+fon(?:da|ida|i)\b",
+        low,
+    )
     if bg_match:
         raw = bg_match.group(1)
         background = raw.upper() if raw.startswith("#") else _VISUAL_COLORS.get(raw, background)
+    elif bg_before:
+        background = _VISUAL_COLORS.get(bg_before.group(1), background)
 
     # Fondagi rang obyekt rangi hisoblanmaydi: aks holda "fon qora" qora shar qo'shadi.
     colors: List[str] = []

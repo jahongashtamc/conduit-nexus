@@ -25,7 +25,12 @@ interface AgentChoiceModalProps {
 export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
   isOpen, engines, engineInfo, current, lang, onSelect, onSkip,
 }) => {
-  const [chosen, setChosen] = useState(current || engines[0] || 'agy');
+  // `current`/`engines` serverdan kech keladi. Tanlovni state'da majburan
+  // nusxalash o'rniga faol qiymatni hosil qilamiz: foydalanuvchi bosmaguncha
+  // serverdagi `current` (yoki birinchi mavjud engine) ishlatiladi. Bu stale
+  // "agy" tanlanishining oldini oladi va effect ichida setState qilmaydi.
+  const [picked, setPicked] = useState('');
+  const chosen = picked || current || engines[0] || '';
   if (!isOpen) return null;
 
   const selectedReady = engineInfo[chosen]?.available === true;
@@ -67,7 +72,7 @@ export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
                 return (
                   <button
                     key={key}
-                    onClick={() => setChosen(key)}
+                    onClick={() => setPicked(key)}
                     aria-pressed={active}
                     className={`text-left p-3 rounded-xl border transition ${
                       active

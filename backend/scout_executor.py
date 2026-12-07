@@ -1,5 +1,6 @@
 import os
 import asyncio
+import shutil
 import time
 import uuid
 from datetime import datetime
@@ -44,7 +45,9 @@ def generate_browser_screenshot(task_id: str, title: str, url: str, content_line
     draw.rectangle([(0, 48), (width, height)], fill=(15, 17, 23))
     draw.text((60, 90), f"Conduit Web Navigation Engine // Scout Agent", fill=(96, 165, 250))
     draw.text((60, 130), f"Task: {title}", fill=(240, 245, 255))
-    draw.text((60, 165), f"Status: PASS | Verified at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", fill=(52, 211, 153))
+    # Diqqat: bu HAQIQIY brauzer skrinshoti emas — hisobot kartasi. Ilgari bu
+    # yerga "Status: PASS" yozilardi va sintetik rasm PASS dalili bo'lib o'tardi.
+    draw.text((60, 165), f"Hisobot kartasi (brauzer skrinshoti emas) — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", fill=(250, 204, 21))
 
     draw.line([(60, 200), (width - 60, 200)], fill=(45, 55, 72), width=2)
     draw.rounded_rectangle([(60, 230), (width - 60, 680)], radius=12, fill=(24, 28, 40), outline=(55, 65, 85))
@@ -64,6 +67,63 @@ def generate_browser_screenshot(task_id: str, title: str, url: str, content_line
     img.save(static_dest, format="PNG")
 
     return f"/static/screenshots/{filename}"
+
+
+def _publish_static_screenshot(source_path: str, name: str) -> str:
+    """Playwright bilan olingan HAQIQIY skrinshotni static/ ga nusxalaydi."""
+    filename = f"{name}.png"
+    static_dest = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "static", "screenshots", filename)
+    )
+    os.makedirs(os.path.dirname(static_dest), exist_ok=True)
+    shutil.copyfile(source_path, static_dest)
+    return f"/static/screenshots/{filename}"
+
+
+async def degrade_on_access_wall(
+    task_id: str, blocked_msg: str, nav_res: dict, browser, ws_broadcast=None,
+) -> str:
+    """CAPTCHA/login devori: vazifani FAIL qilmaydi, NEEDS_INSPECTION qiladi.
+
+    Nima uchun: ilgari bunday vazifa BLOCKED bo'lib qolardi va foydalanuvchi
+    nima bo'lganini bilmasdi. Endi bloklanishdan oldin olingan sarlavha/matn va
+    HAQIQIY Playwright skrinshoti saqlanadi, holat esa "inson tasdig'i kerak"
+    deb belgilanadi.
+    """
+    partial_title = (nav_res.get("title") or "").strip()
+    partial_text = (nav_res.get("text") or "").strip()
+    evidence_parts = [f"NEEDS_INSPECTION: {blocked_msg}"]
+    if partial_title:
+        evidence_parts.append(f"Sahifa sarlavhasi: {partial_title}")
+    if partial_text:
+        evidence_parts.append(f"Sahifa matni (boshlanishi): {partial_text[:300]}")
+    screenshot_url = None
+    shot_dir = os.path.join(workspace_manager.get_agent_workspace("scout"), "screenshots")
+    shot_path = os.path.join(shot_dir, f"{task_id}_blocked.png")
+    try:
+        os.makedirs(shot_dir, exist_ok=True)
+        await browser.take_screenshot_if_needed(shot_path)
+        if os.path.isfile(shot_path):
+            screenshot_url = _publish_static_screenshot(shot_path, f"{task_id}_blocked")
+            evidence_parts.append(f"Skrinshot: {screenshot_url}")
+        else:
+            evidence_parts.append("Skrinshot olinmadi: fayl yaratilmadi.")
+    except Exception as exc:
+        evidence_parts.append(f"Skrinshot olinmadi: {type(exc).__name__}: {exc}")
+    evidence_text = "\n".join(evidence_parts)
+    database.update_task_step(
+        task_id, "completed", "NEEDS_INSPECTION",
+        screenshot_url=screenshot_url, evidence=evidence_text,
+    )
+    if ws_broadcast:
+        await ws_broadcast({
+            "type": "task_completed",
+            "task_id": task_id,
+            "status": "NEEDS_INSPECTION",
+            "evidence": evidence_text,
+        })
+    return evidence_text
+
 
 async def run_scout_task(task_id: str, prompt: str, ws_broadcast=None, wait_for_approval_callback=None):
     """
@@ -251,20 +311,14 @@ async def run_scout_task(task_id: str, prompt: str, ws_broadcast=None, wait_for_
         nav_res = await browser.navigate(target_url)
 
         if nav_res.get("blocked"):
-            # Odam kerak — lekin bloklanishdan oldin olingan sarlavha/matn
-            # ham dalil sifatida saqlanadi (foydalanuvchiga bo'sh xabar ketmasin).
-            blocked_msg = nav_res.get("reason", "BLOCKED: CAPTCHA yoki Login aniqlandi.")
-            partial_title = (nav_res.get("title") or "").strip()
-            partial_text = (nav_res.get("text") or "").strip()
-            evidence_parts = [blocked_msg]
-            if partial_title:
-                evidence_parts.append(f"Sahifa sarlavhasi: {partial_title}")
-            if partial_text:
-                evidence_parts.append(f"Sahifa matni (boshlanishi): {partial_text[:300]}")
-            evidence_text = "\n".join(evidence_parts)
-            await log(blocked_msg, level="WARNING")
-            await notify_step("doer", "BLOCKED", output=blocked_msg, evidence=evidence_text)
-            database.update_task_step(task_id, "completed", "BLOCKED", evidence=evidence_text)
+            blocked_msg = nav_res.get("reason", "CAPTCHA yoki Login aniqlandi.")
+            await log(f"{blocked_msg} — inson tasdig'i kutilmoqda.", level="WARNING")
+            evidence_text = await degrade_on_access_wall(
+                task_id, blocked_msg, nav_res, browser, ws_broadcast,
+            )
+            await notify_step(
+                "doer", "NEEDS_INSPECTION", output=blocked_msg, evidence=evidence_text,
+            )
             return
 
         if not nav_res.get("success"):

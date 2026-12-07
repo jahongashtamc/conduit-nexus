@@ -91,7 +91,7 @@ def test_dynamic_subagent_creation():
     subagent_dir = os.path.join(SUBAGENTS_ROOT, "slack")
     assert os.path.exists(os.path.join(subagent_dir, "app.json"))
     assert os.path.exists(os.path.join(subagent_dir, "role.md"))
-    assert os.path.exists(os.path.join(subagent_dir, "inner", "planner.md"))
+    assert os.path.exists(os.path.join(subagent_dir, "inner.md"))
 
     # Verify registered in apps.json
     all_apps = apps_manager.get_apps_status()

@@ -61,6 +61,27 @@ def test_topilmadi_alone_is_not_a_failure():
     assert res["verdict"] == "PASS", res.get("issues")
 
 
+def test_internal_plugin_fallback_warning_is_not_a_failure():
+    """`agent_studio` plugin yo'qligi — ichki ogohlantirish, vazifa FAIL emas."""
+    res = _check(
+        "512x512 qizil doira png yarat",
+        "check_goal: agent_studio plugin ishlamadi (No module named 'agent_studio'), "
+        "Node evaluator sinovda\n"
+        "Amal: tools.py gen_image\nRasm: C:\\x\\gen_1.png\nO'lcham: 512x512",
+    )
+    assert res["verdict"] == "PASS", res.get("issues")
+
+
+def test_source_code_comment_with_xato_is_not_a_failure():
+    """Agent o'qigan kod izohi natija satri emas — soxta FAIL bo'lmasin."""
+    res = _check(
+        "64x64 qizil doira png yarat",
+        "if not evidence_present: # eski xato: bo'sh dalil PASS olmasin\n"
+        "Amal: tools.py gen_image\nRasm: C:\\x\\gen_1.png\nO'lcham: 64x64",
+    )
+    assert res["verdict"] == "PASS", res.get("issues")
+
+
 def test_explicit_success_false_blocks_pass():
     res = tools.tool_check_goal(
         "vazifa",

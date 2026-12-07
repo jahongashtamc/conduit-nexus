@@ -369,6 +369,7 @@ export const BrainHeartTab: React.FC<BrainHeartTabProps> = ({
               const isPass = t.status.toUpperCase() === 'PASS';
               const isFail = t.status.toUpperCase() === 'FAIL';
               const isBlocked = t.status.toUpperCase() === 'BLOCKED';
+              const isPaused = ['INTERRUPTED', 'NEEDS_INSPECTION'].includes(t.status.toUpperCase());
 
               return (
                 <div
@@ -410,6 +411,11 @@ export const BrainHeartTab: React.FC<BrainHeartTabProps> = ({
                       <span className="flex items-center space-x-1 px-2 py-1 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-bold">
                         <AlertCircle className="w-3 h-3" />
                         <span>BLOCKED</span>
+                      </span>
+                    ) : isPaused ? (
+                      <span className="flex items-center space-x-1 px-2 py-1 rounded-full bg-violet-500/15 text-violet-300 text-[11px] font-bold">
+                        <AlertCircle className="w-3 h-3" />
+                        <span>{t.status.toUpperCase()}</span>
                       </span>
                     ) : (
                       <span className="flex items-center space-x-1 px-2 py-1 rounded-full bg-blue-500/15 text-blue-300 text-[11px] font-bold animate-pulse">

@@ -69,3 +69,42 @@ Tugash sharti: matn-only PASS hech bir agentda o'tmaydi; painter "tekstura patte
 Eng sodda variant: mavjud `finalize_task` ga agent→artefakt jadvalini qo'shish, mavjud `validate_render_image` va fayl kengaytmalaridan foydalanish; yangi API yoki model talab qilinmaydi.
 
 TASDIQ: HA
+
+## 9. Haqiqiy sifat: vazifa izolyatsiyasi, mashina o'qiy oladigan natija, chidamli ijro
+
+DEEPX (o'lchangan faktlar, 2026-12-06): DB da 646 vazifa — 531 BLOCKED, 101 PASS, 10 FAIL, 4 NEEDS_INSPECTION. BLOCKED larning hammasida `checker_output` NULL, ya'ni ular checkerga yetib bormagan; bittasining sababi "Server qayta ishga tushdi, jarayon uzildi." (`database.reconcile_orphaned_tasks`, `backend/database.py:1424`, chaqiruv `backend/main.py:117`). Checker alohida LLM emas: yakuniy hukm `evidence_gate.finalize_task` + `tools.check_goal` dan chiqadi (`backend/engine/cli_runner.py:1286-1295`), "PASS: dalil mustaqil tekshirildi" — gate ning o'z xulosasi, ichida fayl/hajm/hash bor (`backend/evidence_gate.py:623-638`). Haqiqiy bo'shliq: (1) dalil vazifaga bog'lanmagan — `workspaces/<agent>/` bitta, parallel ikki vazifa bir xil fayl nomiga yozadi, gate faqat `st_mtime_ns` ni solishtiradi (`backend/workspace_manager.py:35-66`, `backend/evidence_gate.py:413`); (2) promptda tool sintaksisi va chiqish shartnomasi yo'q, hukm faqat `VERDICT:` regex (`backend/engine/cli_runner.py:1104-1133,1275`); (3) `timeout_seconds` hech qayerda o'qilmaydi — heartbeat 120-180s (`cli_runner.py:815-819`), config 600-900s (`config/engine.json`), 425-468s lik sculptor/inspector shu sabab uziladi; (4) engine tanlovi global — `TaskCreateRequest` da engine yo'q (`backend/main.py:188-191`), shu sabab "agy topilmadi" bloklari; (5) CAPTCHA butun vazifani BLOCKED qiladi (`backend/scout_executor.py:253-268`). Avvalgi reja (1-8) dalil darvozasini qurdi, lekin bu besh bo'shliq ochiq qoldi.
+
+### 9.1 Vazifa darajasidagi izolyatsiya (S) — birinchi
+Nima qilinadi va qaysi fayllar: `backend/workspace_manager.py` da `get_task_workspace(agent_id, task_id)` (`workspaces/<agent>/<task_id>/`) qo'shiladi; agent rejimida yozish/o'qish shu papkadan; `resolve_safe_path` va `write_agent_file` task_id ni qabul qiladi; `backend/engine/cli_runner.py` task_id ni uzatadi; `backend/evidence_gate.py` dalilni faqat joriy `<agent>/<task_id>/` ichidan qabul qiladi (`history/` va boshqa vazifa papkasi rad); eski vazifalar uchun faqat o'qish uchun legacy yo'l qoldiriladi.
+Tugash sharti: bir agentning ikki parallel vazifasi bir xil `render.png` yozsa, ikkinchisi birinchisining faylini dalil qilib PASS olmaydi; `..` va symlink rad etiladi; mavjud 432 test yashil.
+Tegishli test: yangi `backend/tests/test_task_isolation.py` — ikki task papkasi, cross-task artefakt → NEEDS_INSPECTION; `resolve_safe_path` traversal → SecurityViolation.
+Eng sodda variant: mavjud `get_agent_workspace` ga task_id qo'shish va `finalize_task` da `startswith(task_dir)` tekshiruvi.
+
+### 9.2 Tool kontrakti va mashina o'qiy oladigan hukm (M)
+Nima qilinadi va qaysi fayllar: prompt yig'uvchi `backend/engine/cli_runner.py:1062-1133` tool ro'yxatini `backend/tools.py` registridan generatsiya qiladi (nom + aniq chaqiruv sintaksisi + chiqish misoli), har agentga faqat o'z toollari; yakuniy javob qat'iy JSON: `{"verdict":"PASS|FAIL","criteria":[{"name","ok","evidence"}],"artifacts":[{"path","sha256"}]}`; JSON parse bo'lmasa yoki mezon yo'q bo'lsa — `NEEDS_INSPECTION`, PASS emas; `subagents/<id>/rubric.json` (mashina o'qiydigan mezonlar, .md emas) qo'shiladi va `evidence_gate` shu mezonlarni artefakt bilan solishtiradi. `inst_*` (LLM'siz) yo'l o'zgarmaydi — ularda mezon tool chiqishidan olinadi.
+Tugash sharti: mezon yo'q/parse xato → NEEDS_INSPECTION; barcha mezon `ok` + artefakt hash mos → PASS; mavjud `report.json` formati saqlanadi.
+Tegishli test: `backend/tests/test_checker_rubric.py` (rubrikasiz → NEEDS_INSPECTION; bitta mezon FAIL → NEEDS_INSPECTION; to'liq → PASS), `test_agent_universality.py` yangilanadi.
+Eng sodda variant: mavjud `validate_evidence_against_goal` ustiga JSON sxema qo'shish; yangi model/LLM yo'q.
+
+### 9.3 Chidamli ijro: checkpoint, haqiqiy timeout, degradatsiya (M/L)
+Nima qilinadi va qaysi fayllar: `backend/database.py` ga `task_checkpoints` jadvali (task_id, stage, payload, created_at) va startupda `reconcile_orphaned_tasks` BLOCKED o'rniga `INTERRUPTED` yozadi; `backend/engine/cli_runner.py` har bosqichdan keyin checkpoint yozadi va davom etishda tugagan bosqichni qayta bajarmaydi; `timeout_seconds` `config/engine.json` dan o'qilib subprocess'ga uzatiladi; byudjet 0/yo'q bo'lsa vazifa bloklanmaydi, ogohlantirish bilan davom etadi; CAPTCHA/login → qisman matn + NEEDS_INSPECTION; `INTERRUPTED` `frontend/src/components/Window5Workspace.tsx:72`, `AgentsCatalog.tsx:149`, `conduit.py:221`, `main.py:1657`, `database.py:1491` da qo'llanadi.
+Tugash sharti: server vazifa o'rtasida o'chib yonsa, qayta ishga tushganda vazifa `INTERRUPTED` bo'lib ko'rinadi va tugagan bosqichdan davom etadi (stub bilan o'lchanadi); 468s lik ish 900s limitda tugaydi; CAPTCHA vazifasi matn bilan NEEDS_INSPECTION beradi.
+Tegishli test: `backend/tests/test_task_durability.py` (DB + stub, real uvicorn/sleep yo'q).
+Eng sodda variant: mavjud `heart.CHECKPOINTS` ni DB'ga yozish; resume faqat checkpoint bosqichidan.
+
+### 9.4 Vazifa uchun engine tanlovi (S)
+Nima qilinadi va qaysi fayllar: `TaskCreateRequest` ga `engine: Optional[str]` (`backend/main.py:188-191`), `run_agent_loop(engine_key=...)` ga uzatish (`main.py:1193`); agent `app.json` dagi standart engine zaxira.
+Tugash sharti: bitta agent ikki xil engine bilan ishga tushadi; "agy topilmadi" bloki qaytmasligi testda stub bilan isbotlanadi.
+Tegishli test: `backend/tests/test_engine_selection.py`.
+Eng sodda variant: mavjud engine registry'dan kalitni so'rovga qo'shish.
+
+### 9.5 Soxta metrikalarni olib tashlash (S, integrity)
+Nima qilinadi va qaysi fayllar: `backend/engine/kernel.py:123,152-154,193,236,902` dagi qattiq yozilgan ballar o'lchangan qiymat yoki `None`/`UNMEASURED` bilan almashtiriladi; UI (`frontend/src/components/Window2Browser.tsx:976-978`) "o'lchanmagan" ni ko'rsatadi; `backend/tests/test_deepx_and_sentinel.py:104-105` yangilanadi.
+Tugash sharti: bir check FAIL qilinganda `security_score` < 100; metrika o'lchanmasa `UNMEASURED`; hech qayerda `100 if` yo'q.
+Tegishli test: `backend/tests/test_no_fake_metrics.py`.
+Eng sodda variant: mavjud audit natijasidan foiz hisoblash.
+
+### 9.6 Hujjatlar: takror va eskirganini qisqartirish (S, oxirida)
+Nima qilinadi va qaysi fayllar: loyihaning o'z `.md` soni (hozir 158; `node_modules`/`clones`/`workspaces` hisobga olinmaydi) mexanik tekshiruv bilan 100 dan oshmaydi; `research/` 19 fayli `docs/research/` ga ko'chiriladi (o'chirilmaydi); `.agents/agents/conduit_*.md` generator (`backend/native_subagents.py`) chiqishi ekani hujjatlashtiriladi va qo'lda nusxalar olib tashlanadi; README/ROADMAP/DECISIONS haqiqiy raqamlarga (17 agent, Python 3.14, Next 15.5.29, 432 test) sinxronlanadi; `.deep-plan/` va `.tasdiq` tegilmaydi.
+Tugash sharti: `python backend/scripts/check_docs.py` o'z md sonini 100 dan kam ko'rsatadi va exit 0; ichki nisbiy havolalar uzilmagan; hech qanday dalil/tasdiq fayli o'chirilmagan.
+Eng sodda variant: ko'chirish + generator hujjati; mazmunni qayta yozmaslik.

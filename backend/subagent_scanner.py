@@ -17,6 +17,7 @@ def scan_subagents() -> List[Dict[str, Any]]:
             app_json_path = os.path.join(folder_path, "app.json")
             role_md_path = os.path.join(folder_path, "role.md")
             inner_dir = os.path.join(folder_path, "inner")
+            inner_merged = os.path.join(folder_path, "inner.md")
 
             meta = {}
             if os.path.exists(app_json_path):
@@ -34,10 +35,23 @@ def scan_subagents() -> List[Dict[str, Any]]:
                 except Exception as e:
                     print(f"Error reading {role_md_path}: {e}")
 
-            # Check inner steps
-            planner_exists = os.path.exists(os.path.join(inner_dir, "planner.md"))
-            doer_exists = os.path.exists(os.path.join(inner_dir, "doer.md"))
-            checker_exists = os.path.exists(os.path.join(inner_dir, "checker.md"))
+            # Check inner steps: bitta inner.md bo'limlari yoki eski inner/*.md.
+            merged_text = ""
+            if os.path.isfile(inner_merged):
+                try:
+                    with open(inner_merged, "r", encoding="utf-8") as f:
+                        merged_text = f.read()
+                except Exception as e:
+                    print(f"Error reading {inner_merged}: {e}")
+
+            def _has(step: str, title: str) -> bool:
+                if f"### {title}" in merged_text:
+                    return True
+                return os.path.exists(os.path.join(inner_dir, f"{step}.md"))
+
+            planner_exists = _has("planner", "REJA (planner)")
+            doer_exists = _has("doer", "BAJARISH (doer)")
+            checker_exists = _has("checker", "TEKSHIRISH (checker)")
 
             subagents.append({
                 "id": meta.get("id", agent_id),

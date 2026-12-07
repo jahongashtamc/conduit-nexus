@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "require_manifest": true,
+  "limits": {"audio": {"min_seconds": 1.0, "min_bytes": 16000}}
+}

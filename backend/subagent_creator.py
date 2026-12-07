@@ -16,14 +16,12 @@ def create_dynamic_subagent(
     Vazifa talab qilgan yangi subagent papkasi va fayllarini mavjud shablon asosida yaratadi:
     - subagents/<nom>/app.json
     - subagents/<nom>/role.md
-    - subagents/<nom>/inner/planner.md, doer.md, checker.md
+    - subagents/<nom>/inner.md (planner/doer/checker bo'limlari)
     - workspaces/<nom>/
     """
     clean_id = agent_id.strip().lower()
     target_dir = os.path.join(SUBAGENTS_ROOT, clean_id)
-    inner_dir = os.path.join(target_dir, "inner")
-    
-    os.makedirs(inner_dir, exist_ok=True)
+    os.makedirs(target_dir, exist_ok=True)
     
     # 1. app.json
     app_meta = {
@@ -68,15 +66,15 @@ Faol (Dinamik qo'shilgan)
     with open(os.path.join(target_dir, "role.md"), "w", encoding="utf-8") as f:
         f.write(role_content)
 
-    # 3. inner/planner.md, doer.md, checker.md
-    with open(os.path.join(inner_dir, "planner.md"), "w", encoding="utf-8") as f:
-        f.write(f"# {app_name} Planner\n{app_name} vazifalari ketma-ketligini rejalashtirish.\n")
-
-    with open(os.path.join(inner_dir, "doer.md"), "w", encoding="utf-8") as f:
-        f.write(f"# {app_name} Doer\n{app_name} amallarini tools.py orqali bajarish.\n")
-
-    with open(os.path.join(inner_dir, "checker.md"), "w", encoding="utf-8") as f:
-        f.write(f"# {app_name} Checker\n{app_name} yakuniy dalili va natijalarini tekshirish.\n")
+    # 3. inner.md — uchta ko'rsatma bitta faylda (51 fayl o'rniga 17).
+    inner_content = (
+        "## Ichki bosqich ko'rsatmalari (inner.md)\n"
+        f"### REJA (planner)\n{app_name} vazifalari ketma-ketligini rejalashtirish.\n\n"
+        f"### BAJARISH (doer)\n{app_name} amallarini tools.py orqali bajarish.\n\n"
+        f"### TEKSHIRISH (checker)\n{app_name} yakuniy dalili va natijalarini tekshirish.\n"
+    )
+    with open(os.path.join(target_dir, "inner.md"), "w", encoding="utf-8") as f:
+        f.write(inner_content)
 
     # 4. Workspace yaratish
     from workspace_manager import get_agent_workspace

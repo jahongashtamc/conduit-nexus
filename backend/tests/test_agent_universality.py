@@ -91,9 +91,17 @@ def test_every_role_declares_only_implemented_tools():
 
 def test_every_agent_has_all_inner_guides():
     for agent in AGENTS:
+        merged = os.path.join(SUBAGENT_DIR, agent, "inner.md")
+        if os.path.isfile(merged):
+            text = open(merged, encoding="utf-8").read()
+            for title in ("REJA (planner)", "BAJARISH (doer)", "TEKSHIRISH (checker)"):
+                assert f"### {title}" in text, f"{agent}: inner.md da '{title}' bo'limi yo'q"
+            assert len(text.strip()) > 120, f"{agent}: inner.md juda qisqa (ko'rsatma yo'q)"
+            continue
+        # Eski format hali ham qo'llab-quvvatlanadi (yangi agentlar uchun).
         for step in ("planner", "doer", "checker"):
             path = os.path.join(SUBAGENT_DIR, agent, "inner", f"{step}.md")
-            assert os.path.isfile(path), f"{agent}: inner/{step}.md yo'q"
+            assert os.path.isfile(path), f"{agent}: inner.md ham, inner/{step}.md ham yo'q"
             assert len(open(path, encoding="utf-8").read().strip()) > 40, \
                 f"{agent}: inner/{step}.md juda qisqa (ko'rsatma yo'q)"
 

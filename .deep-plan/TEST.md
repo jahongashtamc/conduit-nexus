@@ -9,12 +9,12 @@ Barcha natijalar haqiqiy buyruq chiqishidan olingan (2026-11-27).
 | Tekshiruv | Buyruq | Natija |
 |---|---|---|
 | Backend ishga tushadi | `uvicorn main:app` | HTTP 200 `/api/health` |
-| Frontend build | `npm run build` | ✓ 4/4 sahifa, 220 kB |
+| Frontend build | `npm run build` | вњ“ 4/4 sahifa, 220 kB |
 | TS tekshiruv | `npx tsc --noEmit` | exit 0 |
 | Python compile | `python -m compileall backend voice` | exit 0 |
 | Doctor | `python conduit.py doctor` | 0 FAIL (faqat ixtiyoriy tokenlar WARN) |
 
-## 2. Funksional — TOOLLAR (22 ta)
+## 2. Funksional вЂ” TOOLLAR (22 ta)
 
 **Natija:** 16/16 tool haqiqiy artefakt qaytardi (screenshot 37 033 b PNG, gen_image 640x480, voice WAV 42 540 b).
 
@@ -42,7 +42,7 @@ Barcha natijalar haqiqiy buyruq chiqishidan olingan (2026-11-27).
 
 **16/16 PASS.**
 
-## 3. Funksional — TERMINAL (10 ta stsenariy)
+## 3. Funksional вЂ” TERMINAL (10 ta stsenariy)
 
 **Natija:** 9/10 stsenariy o'tdi; qolgan bulk probe timeout tufayli, alohida diagnostikada 200/200 qator.
 
@@ -63,7 +63,7 @@ Barcha natijalar haqiqiy buyruq chiqishidan olingan (2026-11-27).
 UI orqali (Playwright, xterm.js): shell buyruq OK, kirill OK, Ctrl+C OK,
 tarix OK, konsol xatolari 0.
 
-## 4. Funksional — API (47 GET + 19 POST/DELETE)
+## 4. Funksional вЂ” API (47 GET + 19 POST/DELETE)
 
 **Natija:** 18/19 test o'tdi (GET 37/47 5xx emas); browser validatsiyasi tuzatildi.
 
@@ -78,7 +78,7 @@ tarix OK, konsol xatolari 0.
 | Tasks noma'lum agent | 400 |
 | Clones http rad | 422 |
 
-**18/19** (browser validatsiya tuzatilgandan keyin 19/19 kutiladi — test qo'shildi).
+**18/19** (browser validatsiya tuzatilgandan keyin 19/19 kutiladi вЂ” test qo'shildi).
 
 ## 5. Chegara va xato
 
@@ -106,7 +106,7 @@ tarix OK, konsol xatolari 0.
 | Path traversal | workspace chegarasi |
 | Secretlar logda | `[REDACTED_SECRET]` |
 | URL sxema | faqat http/https |
-| SQL birlashtirish | 69 joy (skaner) — parametrlanganligi alohida tekshirildi |
+| SQL birlashtirish | 69 joy (skaner) вЂ” parametrlanganligi alohida tekshirildi |
 
 ## 7. Regressiya
 
@@ -117,34 +117,34 @@ tarix OK, konsol xatolari 0.
 Avval: 246 passed (birinchi bosqichdan keyin). Qo'shilgan: 79 test.
 
 Mutation tekshiruvi (buzilsa test yiqiladi):
-- `encoding="utf-8"` olib tashlansa → `test_run_node_eval_decodes_utf8_not_locale` yiqiladi ✓
-- Dalil tekshiruvi o'chirilsa → `test_screenshot_reports_failure_when_file_is_missing` yiqiladi ✓
-- `wants_shot` oʻchirilsa → `test_inst_web_branch_calls_screenshot_not_only_interact` yiqiladi ✓
-- `PYWINPTY_BACKEND` olib tashlansa → `test_spawn_forces_conpty_backend` yiqiladi ✓
-- Bandlik eskirtirish olib tashlansa → `test_busy_state_expires_for_agents_without_markers` yiqiladi ✓
+- `encoding="utf-8"` olib tashlansa в†’ `test_run_node_eval_decodes_utf8_not_locale` yiqiladi вњ“
+- Dalil tekshiruvi o'chirilsa в†’ `test_screenshot_reports_failure_when_file_is_missing` yiqiladi вњ“
+- `wants_shot` oК»chirilsa в†’ `test_inst_web_branch_calls_screenshot_not_only_interact` yiqiladi вњ“
+- `PYWINPTY_BACKEND` olib tashlansa в†’ `test_spawn_forces_conpty_backend` yiqiladi вњ“
+- Bandlik eskirtirish olib tashlansa в†’ `test_busy_state_expires_for_agents_without_markers` yiqiladi вњ“
 
 ## 8. Qo'lda ko'rish
 
 | Element | Natija |
 |---|---|
-| UI ochilishi | "Nexus — AI Agentlar Studiyasi" |
+| UI ochilishi | "Nexus вЂ” AI Agentlar Studiyasi" |
 | Gorizontal overflow | 0 (1600px va 1280px) |
 | Konsol xatolari | 0 |
 | Agent tanlash modali | 13 karta, tayyor/o'q holat to'g'ri |
 | Terminal xterm render | 1 element |
-| Blender render (ko'z bilan) | hajmli sariq yulduz — talabga mos |
-| Rasm (ko'z bilan) | qizil doira, tungi fon — talabga mos |
+| Blender render (ko'z bilan) | hajmli sariq yulduz вЂ” talabga mos |
+| Rasm (ko'z bilan) | qizil doira, tungi fon вЂ” talabga mos |
 
 ## 9. Tekshirilmaganlar
 
 - `Sentinel` stress-testi faqat o'zining ichki vektorlarini yuradi (real pentest emas).
 - `deepsearch`/`deepx` rejimlari to'liq E2E yurgizilmadi (uzoq, LLM talab qiladi).
 - Frontend `react-hooks/set-state-in-effect` lint ogohlantirishi (xato emas, info daraja).
-- `clones/rea` — tashqi klon, tekshirilmadi (loyihaning kodi emas).
-- Mikrofon: tizimda qurilma yo'q — `voice_clone` mikrofon yo'li tekshirilmadi.
+- `clones/rea` вЂ” tashqi klon, tekshirilmadi (loyihaning kodi emas).
+- Mikrofon: tizimda qurilma yo'q вЂ” `voice_clone` mikrofon yo'li tekshirilmadi.
 - `npm audit` zaifliklari (avvalgi hisobotda 2 ta, major upgrade talab qiladi).
 
-## 10. 2026-12-01 — toza o'rnatish (E:\Conduit_new) to'liq tekshiruvi
+## 10. 2026-12-01 вЂ” toza o'rnatish (E:\Conduit_new) to'liq tekshiruvi
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -165,7 +165,7 @@ etgan. Ikkalasining ildiz sababi, tuzatishi va dalili `DEBUG.md`
 Qolgan cheklovlar: mikrofon qurilmasi yo'q, ixtiyoriy CLI'lar va
 Notion/Slack/GitHub tokenlari sozlanmagan (foydalanuvchi muhiti).
 
-## 11. 2026-12-01 — 3D render sifati/tezligi tuzatilgandan keyin
+## 11. 2026-12-01 вЂ” 3D render sifati/tezligi tuzatilgandan keyin
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -174,7 +174,7 @@ Notion/Slack/GitHub tokenlari sozlanmagan (foydalanuvchi muhiti).
 | Tool benchmark (1920x1080, EEVEE) | success, 9.77s, validation valid, 2.1 MB PNG |
 | `task_30ce4b20` (aniq mashina vazifasi) | PASS 92.05s, 1920x1080, GLB 130,860 B |
 | `task_9bfebc25` ("3d model yarat") | PASS 84.47s, 1920x1080, GLB 58,232 B |
-| `step_durations_json` | `{"doer": 91.84}` — haqiqiy vaqt yoziladi |
+| `step_durations_json` | `{"doer": 91.84}` вЂ” haqiqiy vaqt yoziladi |
 | Avvalgi holat (solishtirish) | 177.28s, 640x360, 16 sample; agent yolg'on "48/1280" |
 | Byudjet | 1,000,000 token limit, sarflangan 186,418 dan keyin ham OK |
 
@@ -183,7 +183,7 @@ primitivlar bilan cheklangan (reference rasm/asset kutubxonasi yo'q), shuning
 uchun murakkab buyumlarda "o'yinchoq" ko'rinishi saqlanadi. `final` profili
 (Cycles, 1920+) mavjud, lekin sekin; standart `preview` EEVEE.
 
-## 12. 2026-12-03 — dalil darvozasi, test izolyatsiyasi va real 3D E2E
+## 12. 2026-12-03 вЂ” dalil darvozasi, test izolyatsiyasi va real 3D E2E
 
 **Natija:** to'liq backend 54/54 modul yashil (279.4s), voice 68 passed,
 frontend lint/tsc/build muvaffaqiyatli; real 3D vazifa PASS va dalil papkasi
@@ -202,14 +202,14 @@ mustaqil tekshirildi.
 | E2E render | `render.png` 2,019,365 B, 1920x1080, valid=true |
 | E2E model | `model.glb` 90,788 B, 6 mesh, 3,786 poligon, 2,063 vertex, 5 material |
 | E2E evidence | `.start`, `render.png`, `model.glb`, `report.json`; DB dalili shu papkaga ishora qiladi |
-| Eski `task_c444c18b` auditi | GLB `history/20261201-204231_task_2462744b/` da; render test tomonidan ustiga yozilgan — "ESKI HODISA" deb belgilandi |
+| Eski `task_c444c18b` auditi | GLB `history/20261201-204231_task_2462744b/` da; render test tomonidan ustiga yozilgan вЂ” "ESKI HODISA" deb belgilandi |
 
 E2E render ko'z bilan ham tekshirildi: kulrang fonda qizil olma, yashil barg
-va jigarrang band — oddiy kub emas. Eski 109 PASS yozuvidan 2 tasi mustaqil
+va jigarrang band вЂ” oddiy kub emas. Eski 109 PASS yozuvidan 2 tasi mustaqil
 tasdiqlangan; qolgan 107 tasi o'zgartirilmagan holda "eski/tekshirilmagan"
 deb hisobot qilindi.
 
-## 13. 2026-12-03 — qo'shimcha yaxshilash: lint va audit CLI
+## 13. 2026-12-03 вЂ” qo'shimcha yaxshilash: lint va audit CLI
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -235,7 +235,7 @@ tuzatildi (DEBUG.md 12-13): env tiklanishi, memory seed nusxasi, 3D dalilsiz
 swarm uchun `NEEDS_INSPECTION`, C:/E: mount farqi, logger, scanner ildizi.
 Yakuniy holatda 54/54 yashil.
 
-## 14. 2026-12-03 — brauzer paneli va terminal ulanishi
+## 14. 2026-12-03 вЂ” brauzer paneli va terminal ulanishi
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -244,7 +244,7 @@ Yakuniy holatda 54/54 yashil.
 | `backend` npm playwright | `playwright@1.65.0` o'rnatildi (2 paket, 4s) |
 | Brauzer paneli (keyin) | navigate `Success:true`, `Example Domain`; frame 200, `image/jpeg`, 43,237 B |
 | Terminal WebSocket | `ONLINE // 127.0.0.1:8000`; `echo TERMINAL_OK` haqiqiy chiqdi |
-| agy interaktiv model | `Gemini 4 Hydrogen · medium` (eski 3.8 Flash ogohlantirishi yo'q) |
+| agy interaktiv model | `Gemini 4 Hydrogen В· medium` (eski 3.8 Flash ogohlantirishi yo'q) |
 | `conduit.py doctor` | 0 FAIL; Playwright Python + Node + chromium OK |
 | Target testlar | 20 passed (doctor, studio regressions, model evidence) |
 | Backend to'liq (54 modul) | 54/54 yashil, 272.7s |
@@ -254,7 +254,7 @@ o'rnatilmagan edi. Python Playwright Node helper talabini qondirmaydi.
 `backend/package.json` dagi dependency endi o'rnatilgan; doctor ham shu
 papkani tekshiradi. Batafsil: `DEBUG.md` 14-bo'lim.
 
-## 15. 2026-12-03 — LAN IP orqali terminal/live WebSocket
+## 15. 2026-12-03 вЂ” LAN IP orqali terminal/live WebSocket
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -270,7 +270,7 @@ Next.js endi `/ws` ni backendga proxy qiladi; frontend hardcoded `:8000`
 o'rniga same-origin `ws(s)://${location.host}` ishlatadi. Batafsil:
 `DEBUG.md` 15-bo'lim.
 
-## 16. 2026-12-03 — subagentlar ishlamasligining sabablari va tuzatishlar
+## 16. 2026-12-03 вЂ” subagentlar ishlamasligining sabablari va tuzatishlar
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -288,7 +288,7 @@ o'rniga same-origin `ws(s)://${location.host}` ishlatadi. Batafsil:
 Sabab: nosozliklarning aksariyati agent aqli emas, orkestratsiya va kirish
 ma'lumotlari edi. Batafsil: `DEBUG.md` 16-bo'lim.
 
-## 17. 2026-12-03 — Figma subagenti
+## 17. 2026-12-03 вЂ” Figma subagenti
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -299,7 +299,7 @@ ma'lumotlari edi. Batafsil: `DEBUG.md` 16-bo'lim.
 | `designer` demo | PASS 44s; spec 2,508 B, 6 element |
 | Target testlar | 40 passed |
 | Backend to'liq (54 modul) | 54/54 yashil, 290.7s |
-| FIGMA_TOKEN | yo'q — lokal rejim `synced:false` (halol) |
+| FIGMA_TOKEN | yo'q вЂ” lokal rejim `synced:false` (halol) |
 
 Avval `inst_figma` `figma_sync` ni argumentsiz chaqirib `needs_config` olardi;
 designer esa lokal rejimga o'tmasdi. Endi ikkalasi ham token bo'lmasa lokal
@@ -307,7 +307,7 @@ spec yaratadi, preview PNG qoldiradi va evidence tekshiruvidan o'tadi.
 Haqiqiy Figma faylini sinxronlash uchun `FIGMA_TOKEN` va file key kerak.
 Batafsil: `DEBUG.md` 17-bo'lim.
 
-## 18. 2026-12-03 — Figma tokenisiz lokal dizayn studiyasi
+## 18. 2026-12-03 вЂ” Figma tokenisiz lokal dizayn studiyasi
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -316,8 +316,8 @@ Batafsil: `DEBUG.md` 17-bo'lim.
 | `conduit demo figma` | PASS 4s; `task_095fea80`, render 109,724 B |
 | `task_495500f4` (designer dashboard) | PASS 47.08s; render 124,099 B |
 | Preview vizual ko'rik | Real login/dashboard; yashil aksent, mobil frame, chart |
-| SVG / JSON / HTML | Har bir dizaynda 1–2 SVG, spec va preview HTML |
-| Figma cloud | `synced:false` — token yo'q, lekin SVG import qilinadi |
+| SVG / JSON / HTML | Har bir dizaynda 1вЂ“2 SVG, spec va preview HTML |
+| Figma cloud | `synced:false` вЂ” token yo'q, lekin SVG import qilinadi |
 | Frontend lint / tsc / build | 0 warning / exit 0 / 4/4 static |
 | Backend to'liq (54 modul) | 54/54 yashil, 324.5s |
 | Voice | 68 passed, 13.68s |
@@ -325,7 +325,7 @@ Batafsil: `DEBUG.md` 17-bo'lim.
 `inst_figma` va `designer` endi token talab qilmaydi; preview PNG evidence'ga
 majburiy nusxalanadi. Batafsil: `DEBUG.md` 18-bo'lim.
 
-## 19. 2026-12-04 — voice natijasini workspace'ga yetkazish
+## 19. 2026-12-04 вЂ” voice natijasini workspace'ga yetkazish
 
 | Tekshiruv | Haqiqiy natija |
 |---|---|
@@ -358,5 +358,17 @@ mavjud. Batafsil: `DEBUG.md` 19-bo'lim.
 | `tests/test_voice_artifact_delivery.py` | 3 passed |
 | `test_super_agent_alias_requires_real_report` | passed (bo'sh evidence -> NEEDS_INSPECTION; real report -> PASS) |
 
-Har bir demo dalili `workspaces/<agent>/evidence/<task_id>/` ichida render/model/audio/report bilan mavjud. Figma va designer tokenisiz rejimda `synced:false` — bu halol holat, Figma cloudga yozilmagan.
+Har bir demo dalili `workspaces/<agent>/evidence/<task_id>/` ichida render/model/audio/report bilan mavjud. Figma va designer tokenisiz rejimda `synced:false` вЂ” bu halol holat, Figma cloudga yozilmagan.
 | Backend to'liq (`pytest -q`) | 414 passed, 205.94s |
+
+## 9-bosqich: sifat va izolyatsiya (2026-12-06)
+
+- `python -m pytest -q --timeout=120 -p no:cacheprovider` (backend) -> **492 passed, 5 warnings in 234.80s**
+- `tests/test_task_isolation.py` -> 12 passed (vazifa papkalari, gate chegarasi, bare-filename, 3D discovery)
+- `tests/test_verdict_manifest.py tests/test_agent_rubric.py tests/test_task_isolation.py tests/test_evidence_gate.py tests/test_agent_universality.py` -> 84 passed in 25.40s
+- `tests/test_task_lifecycle.py` -> 6 passed in 1.30s (INTERRUPTED, timeout limiti, CAPTCHA degrade, sintetik karta matni)
+- `tests/test_task_engine.py tests/test_task_lifecycle.py tests/test_task_isolation.py` -> 24 passed in 5.81s
+- `tests/test_deepx_and_sentinel.py tests/test_kernel_eepx_superagent.py` -> 13 passed in 9.18s (o'lchangan sentinel ballari)
+- `tests/test_agent_universality.py tests/test_deepx_and_sentinel.py tests/test_model_error_and_evidence.py tests/test_native_subagents.py` -> 42 passed in 21.24s (inner.md formati)
+- `npx tsc --noEmit` (frontend) -> exit 0; `npm run build` -> OK (route / 117 kB)
+- `gate.py scan` -> SKANER.md yangilandi; `gate.py verify` -> OK

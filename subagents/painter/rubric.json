@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "require_manifest": true,
+  "limits": {"image": {"min_width": 480, "min_height": 360, "min_bytes": 4096, "min_colors": 8}}
+}

@@ -86,8 +86,7 @@ class ToolIntegrator:
     def _create_subagent_from_template(self, subagent_id: str, tool_spec: Dict[str, Any]):
         sub_dir = os.path.join(self.subagents_dir, subagent_id)
         os.makedirs(sub_dir, exist_ok=True)
-        inner_dir = os.path.join(sub_dir, "inner")
-        os.makedirs(inner_dir, exist_ok=True)
+        inner_path = os.path.join(sub_dir, "inner.md")
 
         app_json = {
             "id": subagent_id,
@@ -120,10 +119,13 @@ Faol (Avtomatik integratsiya orqali yaratildi)
         with open(os.path.join(sub_dir, "role.md"), "w", encoding="utf-8") as f:
             f.write(role_md)
 
-        # Inner step templates
-        for step in ["planner", "doer", "checker"]:
-            with open(os.path.join(inner_dir, f"{step}.md"), "w", encoding="utf-8") as f:
-                f.write(f"# {step.capitalize()} step for {subagent_id}\n")
+        # Inner ko'rsatmalar bitta faylda: planner/doer/checker bo'limlari.
+        sections = "\n\n".join(
+            f"### {step.upper()}\n\n{step.capitalize()} step for {subagent_id}."
+            for step in ("reja", "bajarish", "tekshirish")
+        )
+        with open(inner_path, "w", encoding="utf-8") as f:
+            f.write(f"## Ichki bosqich ko'rsatmalari (inner.md)\n\n{sections}\n")
 
     # -------------------------------------------------------------
     # 2. ADAPTER GENERATION (tools/adapters/<tool>_adapter.py)

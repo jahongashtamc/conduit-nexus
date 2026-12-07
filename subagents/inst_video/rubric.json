@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "require_manifest": true,
+  "limits": {"animation": {"min_width": 320, "min_height": 180, "min_frames": 8, "min_seconds": 1.0}}
+}

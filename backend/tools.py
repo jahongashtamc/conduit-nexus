@@ -742,6 +742,39 @@ def _evidence_reports_failure(evidence: object) -> Optional[str]:
     if not parts:
         return None
     text = "\n".join(parts).lower()
+    # `check_goal` o'zi plugin topilmasa shu diagnostika satrini yozadi va
+    # Node evaluator bilan davom etadi. Bu — ichki ogohlantirish, vazifa
+    # muvaffaqiyatsizligi emas; aks holda har bir PASS dalil "ishlamadi"
+    # so'zi uchun soxta FAIL oladi.
+    text = re.sub(r"(?m)^.*agent_studio plugin ishlamadi.*$", "", text)
+
+    def _looks_like_code(line: str) -> bool:
+        """Agent o'qigan manba kodi/qoralamasi natija satri emas."""
+        head = line.lstrip()
+        if not head:
+            return True
+        if head.startswith(("#", "//", "/*", "*/", "*", "```", '"""', "'''", "}")):
+            return True
+        if re.match(
+            r"^(def|class|import|from|return|if|elif|else|for|while|with|try|except|raise|yield|async|await|@)\b",
+            head,
+        ):
+            return True
+        if " = " in head and not head.startswith(("amal:", "verdict:")):
+            return True
+        if "logger." in head or ".warning(" in head or ".error(" in head:
+            return True
+        return False
+
+    clean_lines = []
+    for raw_line in text.splitlines():
+        # Kod ichidagi izohlar (`# eski xato: ...`) natija emas.
+        line = re.sub(r"\s+#.*$", "", raw_line).strip()
+        line = re.sub(r"\s+//.*$", "", line).strip()
+        if _looks_like_code(line):
+            continue
+        clean_lines.append(line)
+    text = "\n".join(clean_lines)
 
     # "xato:" / "error:" bilan boshlangan yoki tugagan aniq nosozlik satri.
     # `topilmadi`/`not found` ataylab YO'Q: ular muvaffaqiyatli natijada ham
@@ -1111,6 +1144,13 @@ def _agent_out_dir(agent_id: str) -> str:
     """
     try:
         import workspace_manager
+        task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+        if task_id:
+            try:
+                return workspace_manager.get_task_workspace(agent_id, task_id)
+            except Exception as exc:
+                # Noto'g'ri task ID: izolyatsiya buzilmasin, agent papkasiga qaytamiz.
+                LOGGER.warning("Task workspace olinmadi (%s, %s): %s", agent_id, task_id, exc)
         return workspace_manager.get_agent_workspace(agent_id)
     except Exception:
         # tools.py loyihada workspaces/<agent>/tools.py sifatida yashaydi:

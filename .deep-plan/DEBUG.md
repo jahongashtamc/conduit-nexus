@@ -602,3 +602,75 @@ Tekshiruv: `task_70d08640` PASS 4s; `workspaces/inst_web/evidence/task_70d08640/
 
 ### 20.5 Qolgan demo tasdiqlari
 `inst_figma` `task_806a2697` PASS 4s (render 109,724 B); `designer` `task_fda8fd7e` PASS 57s (render 108,702 B, `synced:false`); `scout` `task_2ea3414b` PASS 57s (render 37,033 B); `painter`, `animator`, `editor`, `notion`, `sentinel`, `inspector`, `inst_image`, `slack` avvalgi bo'limlarda real artefakt bilan PASS.
+
+## 21. 2026-12-05 — real engine, 17 agent E2E va UI agy tanlovi
+
+### 21.1 Haqiqiy vazifalar `agy` kvotasida bloklanishi
+Alomat: `conduit run painter ...` `BLOCKED` ("CLI xato kodi 1"), demo aliaslari esa PASS.
+Ildiz sabab: `config/engine.json` `active_engine` `agy` edi; `agy` Gemini kvotasi tugagan, demo instrument branchlari engine'ni chetlab o'tadi.
+Dalil: `task_9f6c6ce2` agent outputida "This request would exceed your available credits"; `opencode` bepul modeli `tokenrouter/deepseek/deepseek-v4.1-flash-1017-free` bilan "OK" javobi.
+Tuzatish: `active_engine: opencode`, asosiy model bepul `deepseek-v4.1-flash-1017-free`, fallback `opencode/deepseek-v4.1-flash-free`; foydalanuvchi kvotasi uchun `agy` ishlatilmaydi.
+Tekshiruv: painter `task_cc86d9d4` PASS 175.75s; keyin 17 subagentning har biri real artefakt bilan PASS (TEST 21).
+
+### 21.2 Sentinel topilmalaridagi `critical`/`error` soxta FAIL
+Alomat: sentinel `task_1dbaada8` 982s ishlab, haqiqiy 47 KB report yozgan, lekin gate NEEDS_INSPECTION berdi.
+Ildiz sabab: `finalize_task` butun agent matnini `goal_check_evidence` ga berardi; `_evidence_reports_failure` skaner topilmalaridagi `critical`/`error` so'zlarini vazifa xatosi deb o'qidi.
+Dalil: report `workspaces/sentinel/security_scan_report.json` 47,108 B, agentning o'z `check_goal` PASS; matnda "missing actual joplin markdown importer menu [critical]".
+Tuzatish: dalil nusxalanganda `goal_check_evidence` faqat artefakt kalitlariga qisqartiriladi; sentinel uchun `screenshot` report yo'liga o'rnatiladi; regression test qo'shildi.
+Tekshiruv: `task_98adcce7` PASS, `security_scan.json` 76,733 B; target 38 passed.
+
+### 21.3 Superagent stage timeout va sekin scout
+Alomat: superagent `task_b89b5070`/`task_e922f68b` FAIL; scout yoki inspector bosqichi vaqt chegarasida tugamadi.
+Ildiz sabab: `_swarm_stage_timeout` 90s/180s/300s juda qisqa edi; "loyiha holati" missiyasida scout brauzerda ortiqcha ish qilib, 600s stage'ni ham to'ldirdi.
+Dalil: `task_e922f68b` inspector report 03:21 da yozilgan, stage 03:24:53 da timeout; `task_1d36ff06` scout 600s da timeout, lekin artefaktlar yozilgan.
+Tuzatish: default 600s, cap 900s; `health_only` ("holat", "sog'liq", "health", "monitoring", "audit") missiyalarda scout tashlab yuboriladi, faqat inspector ishlaydi.
+Tekshiruv: `task_7da00d99` PASS 447.12s, bitta inspector bosqichi, `report.md` 640 B; `test_four_reported_defects.py` 7 passed.
+
+### 21.4 inst_image fon grammatikasi
+Alomat: "ko'k fonda oq yulduz" so'rovida ko'k yulduz to'q fonda chiqdi.
+Ildiz sabab: `parse_visual_spec` `ko'k fonda` grammatikasini tanimasdi; `#111827` default fon, birinchi rang (`#2563EB`) yulduzga berilgan.
+Dalil: `task_44c284dd` `image.png` vizual tekshiruvda ko'k yulduz/to'q fon; `star_fix.png` tuzatishdan keyin oq yulduz/ko'k fon.
+Tuzatish: `bg_before` regex `(<color>)\\s+fon(?:da|ida|i)\\b`; fon obyekt ranglaridan chiqariladi; test qo'shildi.
+Tekshiruv: `task_fd79c83b` PASS, `image.png` 8,582 B, 512x512, 242 colors; `test_visual_spec_quality.py` 33 passed.
+
+### 21.5 Frontend eski `agy` tanlovi
+Alomat: server `active_engine: opencode` bo'lsa ham UI modalida "Antigravity CLI (agy)" tanlangan; "Bu agent bilan ishlash" agy'ni yuborardi.
+Ildiz sabab: `page.tsx` `localStorage.conduit-engine` dagi eski `agy` ni `/api/engine/select` ga POST qilardi; `AgentChoiceModal` `useState(... || 'agy')` faqat bir marta init bo'lib, async `current`/`engines` bilan sinxronlashmasdi.
+Dalil: inspector skrinshoti `screenshot_1796424339417.png`; `/api/engine/status` `opencode`, modalda `agy`.
+Tuzatish: server `active_engine` yagona manba; eski localStorage POST olib tashlandi; modal `chosen = picked || current || engines[0]`; `onSkip` ham server qiymatini oladi; `package.json` scriptlari `-H 127.0.0.1`.
+Tekshiruv: `npm run build` PASS (Next 15.5.29, 7.3s, lint/types OK, 4 sahifa); port 3000 faqat 127.0.0.1; UI vizual qayta tekshiruvi Playwright uzilishlari sabab olinmadi — kod va build bilan tasdiqlandi.
+
+## 22. 9-bosqich: topilgan xatolar va ildiz sabablari (2026-12-06)
+
+1. **531 BLOCKED — vazifa hech qachon baholanmagan.** Sabab: `reconcile_orphaned_tasks` startda
+   `working` vazifalarni `BLOCKED` qilardi, ya'ni "tekshirildi va yiqildi" degan yolg'on ma'no.
+   Tuzatish: `INTERRUPTED` + `current_step='interrupted'`, qadam dalillari saqlanadi. Regressiya: `test_task_lifecycle.py`.
+2. **Bir agentning ikki vazifasi bitta papkada.** Sabab: workspace faqat agent bo'yicha; gate faqat
+   `st_mtime_ns` ni ko'rardi -> bir vazifa artefakti ikkinchisiga dalil bo'lardi.
+   Tuzatish: `workspaces/<agent>/tasks/<task_id>/`, gate `tasks/<id>` chegarasidan tashqarini rad etadi.
+   Regressiya: `test_task_isolation.py` (12 test).
+3. **Soxta PASS kartasi.** Sabab: `scout_executor.generate_browser_screenshot` PIL bilan rasm chizib
+   ichiga "Status: PASS | Verified at" yozardi va u dalil sifatida ishlatilardi.
+   Tuzatish: karta "Hisobot kartasi (brauzer skrinshoti emas)" deb belgilanadi; CAPTCHA/login devorida
+   haqiqiy Playwright skrinshot + `NEEDS_INSPECTION` (`degrade_on_access_wall`).
+4. **Vaqt limitlari e'tiborsiz.** Sabab: `timeout_seconds` (900/600/300) va `output_heartbeat_timeout`
+   configda bor edi, lekin kod o'qimasdi; qat'iy 90s heartbeat uzoq renderlarni o'ldirardi.
+   Tuzatish: `total_timeout_seconds()` + umumiy budjet hisobi; heartbeat va total timeout ajratildi.
+5. **`agy topilmadi` butun vazifani bloklardi.** Sabab: engine tanlovi va zaxira zanjiri yo'q edi.
+   Tuzatish: `resolve_engine()` mavjud binary'li engine'ni tanlaydi, vazifa `engine` maydoni bilan saqlanadi.
+6. **Sentinel "100/100" qat'iy raqam edi.** Sabab: `security_score = 100 if audit_passed else 65`,
+   sanitizatsiya testi trivial, istalgan `Exception` "bloklandi" deb hisoblanardi (fail-open).
+   Tuzatish: 4 ta haqiqiy nazorat (path containment, traversal, secret redaction, dangerous command),
+   ball = o'tganlar ulushi; EEPX/deepx ballari ham o'lchangan faktga o'tdi (0.95/0.98/sleep olib tashlandi).
+7. **WebSocket abadiy osilib qolardi.** Sabab: `/ws/task` faqat PASS/FAIL/BLOCKED da yopilardi,
+   gate esa `NEEDS_INSPECTION` qaytaradi. Tuzatish: terminal holatlar to'plamiga `NEEDS_INSPECTION`
+   va `INTERRUPTED` qo'shildi; frontendda violet badge.
+8. **Jim `except` testni yiqitdi.** Sabab: `tools._agent_out_dir` da `pass`; `test_no_silent_except`
+   faqat yolg'iz `pass`ni ushlaydi. Tuzatish: `LOGGER.warning` (xato yutilmaydi, diagnostika saqlanadi).
+9. **Agent ko'rsatmalari 51 faylga sochilgan.** Sabab: har agentda `inner/{planner,doer,checker}.md`;
+   `subagent_creator` va `tool_integrator` ham shu formatda yozardi. Tuzatish: bitta `inner.md`
+   (3 bo'lim), loader eski formatni ham o'qiydi; generatsiya qilinadigan `.agents/agents/*.md` gitignore'da.
+10. **Rubrika va hukm mashinada o'qilmaydigan edi.** Sabab: `VERDICT: PASS` matni artefakt turini
+    ko'rsatmasdi, sifat chegaralari kodda sochilgan edi. Tuzatish: `subagents/<id>/rubric.json`
+    (o'lchov chegaralari) + `VERDICT: {"status":..., "deliverables":[...]}` JSON manifest;
+    gate manifestdagi har bir faylni va rubrika chegaralarini tekshiradi.

@@ -32,18 +32,13 @@ def _safe_agent_id(agent_id: str) -> str:
     return clean
 
 
-def get_agent_workspace(agent_id: str) -> str:
-    """Subagent uchun izolyatsiyalangan workspace papkasi yo'lini qaytaradi va mavjudligini ta'minlaydi.
+def _prepare_workspace(ws_path: str) -> None:
+    """Workspace papkasini tayyorlaydi: stub tools.py va bo'sh MCP konfiguratsiyasi.
 
-    Papka yaratilganda backend/tools_stub.py nusxalanadi (kod duplikatsiyasi yo'q)
-    va bo'sh workspace MCP konfiguratsiyasi yoziladi — Conduit ichidagi agentlar
-    global MCP serverlarni yuklamaydi, foydalanuvchi sozlamasiga tegilmaydi.
+    Kod duplikatsiyasi yo'q: to'liq tools.py emas, backend/tools_stub.py nusxalanadi.
+    Bo'sh MCP konfiguratsiyasi tufayli agentlar global MCP serverlarni yuklamaydi.
     """
-    clean_id = _safe_agent_id(agent_id)
-    ws_path = os.path.abspath(os.path.join(WORKSPACES_ROOT, clean_id))
     os.makedirs(ws_path, exist_ok=True)
-    # Workspace'ga to'liq tools.py nusxasi emas, STUB yoziladi — kod duplikatsiyasini
-    # yo'qotish uchun (ilgari 19 nusxa bo'lgan). Stub master'ni ishga tushiradi.
     dest_tools = os.path.join(ws_path, "tools.py")
     stub_src = TOOLS_STUB if os.path.exists(TOOLS_STUB) else TOOLS_TEMPLATE
     if os.path.exists(stub_src):
@@ -63,9 +58,39 @@ def get_agent_workspace(agent_id: str) -> str:
             json.dump({"mcpServers": {}}, fh)
     except OSError as exc:
         LOGGER.error("Bo'sh MCP konfiguratsiya yozilmadi (%s): %s", mcp_path, exc)
+
+
+def get_agent_workspace(agent_id: str) -> str:
+    """Subagent uchun izolyatsiyalangan workspace papkasi yo'lini qaytaradi va mavjudligini ta'minlaydi."""
+    clean_id = _safe_agent_id(agent_id)
+    ws_path = os.path.abspath(os.path.join(WORKSPACES_ROOT, clean_id))
+    _prepare_workspace(ws_path)
     return ws_path
 
 get_workspace_path = get_agent_workspace
+
+
+TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _safe_task_id(task_id: str) -> str:
+    clean = (task_id or "").strip()
+    if not TASK_ID_RE.match(clean):
+        raise SecurityViolation(f"Noto'g'ri task ID: {task_id!r}")
+    return clean
+
+
+def get_task_workspace(agent_id: str, task_id: str) -> str:
+    """Bitta vazifa uchun alohida ish papkasi: workspaces/<agent>/tasks/<task_id>/.
+
+    Nima uchun: bir agentning ikki parallel vazifasi bitta papkaga yozsa, bir
+    vazifaning artefakti ikkinchisiga dalil bo'lib o'tadi (gate faqat mtime'ni
+    ko'radi). Har vazifa o'z papkasida boshlanadi.
+    """
+    agent_dir = get_agent_workspace(agent_id)
+    ws_path = os.path.abspath(os.path.join(agent_dir, "tasks", _safe_task_id(task_id)))
+    _prepare_workspace(ws_path)
+    return ws_path
 
 _ARCHIVABLE_EXTENSIONS = {
     ".py", ".png", ".jpg", ".jpeg", ".webp", ".blend", ".blend1",
@@ -120,13 +145,16 @@ def archive_generated_artifacts(agent_id: str, task_id: str) -> int:
     return moved
 
 
-def resolve_safe_path(agent_id: str, target_relative_path: str) -> str:
+def resolve_safe_path(agent_id: str, target_relative_path: str, task_id: str = None) -> str:
     """
     Subagent bergan yo'lni tekshiradi.
     Agar yo'l subagentning o'z workspace papkasidan tashqariga chiqsa (Path Traversal),
     darhol SecurityViolation chiqariladi.
+    `task_id` berilsa, chegara vazifa papkasi bo'ladi (vazifalar orasidagi izolyatsiya).
     """
-    ws_dir = Path(get_agent_workspace(agent_id)).resolve()
+    ws_dir = Path(
+        get_task_workspace(agent_id, task_id) if task_id else get_agent_workspace(agent_id)
+    ).resolve()
     
     # Absolute yoki relative yo'lni workspace ga nisbatan bog'lash
     target = (ws_dir / target_relative_path).resolve()
@@ -149,25 +177,25 @@ def resolve_safe_path(agent_id: str, target_relative_path: str) -> str:
 
     return str(target)
 
-def write_agent_file(agent_id: str, relative_path: str, content: str) -> str:
-    """Faqat subagentning o'z papkasiga xavfsiz yozadi."""
-    safe_path = resolve_safe_path(agent_id, relative_path)
+def write_agent_file(agent_id: str, relative_path: str, content: str, task_id: str = None) -> str:
+    """Faqat subagentning o'z papkasiga (yoki vazifa papkasiga) xavfsiz yozadi."""
+    safe_path = resolve_safe_path(agent_id, relative_path, task_id=task_id)
     os.makedirs(os.path.dirname(safe_path), exist_ok=True)
     with open(safe_path, "w", encoding="utf-8") as f:
         f.write(content)
     return safe_path
 
-def read_agent_file(agent_id: str, relative_path: str) -> str:
-    """Faqat subagentning o'z papkasidan xavfsiz o'qiydi."""
-    safe_path = resolve_safe_path(agent_id, relative_path)
+def read_agent_file(agent_id: str, relative_path: str, task_id: str = None) -> str:
+    """Faqat subagentning o'z papkasidan (yoki vazifa papkasidan) xavfsiz o'qiydi."""
+    safe_path = resolve_safe_path(agent_id, relative_path, task_id=task_id)
     if not os.path.exists(safe_path):
         raise FileNotFoundError(f"Fayl topilmadi: {relative_path}")
     with open(safe_path, "r", encoding="utf-8") as f:
         return f.read()
 
-def delete_agent_file(agent_id: str, relative_path: str) -> bool:
-    """Subagent papkasi ichidagi faylni o'chiradi (tasdiq olingandan keyin chaqiriladi)."""
-    safe_path = resolve_safe_path(agent_id, relative_path)
+def delete_agent_file(agent_id: str, relative_path: str, task_id: str = None) -> bool:
+    """Subagent papkasi (yoki vazifa papkasi) ichidagi faylni o'chiradi."""
+    safe_path = resolve_safe_path(agent_id, relative_path, task_id=task_id)
     if os.path.exists(safe_path):
         if os.path.isdir(safe_path):
             shutil.rmtree(safe_path)

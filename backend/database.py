@@ -74,7 +74,7 @@ def _init_db_inner(conn):
     # "duplicate column" — kutilgan holat (ustun allaqachon bor); boshqa xatolar
     # jimjit yutilmaydi (loyiha qoidasi: silent except taqiqlanadi).
     for _col, _typ in (("step_durations_json", "TEXT"), ("total_duration", "REAL"),
-                       ("execution_mode", "TEXT DEFAULT 'standard'")):
+                       ("execution_mode", "TEXT DEFAULT 'standard'"), ("engine", "TEXT")):
         try:
             cursor.execute(f"ALTER TABLE tasks ADD COLUMN {_col} {_typ}")
         except Exception as e:
@@ -398,14 +398,15 @@ def resolve_approval(approval_id: str, decision: str) -> Optional[Dict[str, Any]
     conn.close()
     return get_approval(approval_id)
 
-def create_task(task_id: str, title: str, prompt: str, target_agent: str, execution_mode: str = "standard") -> Dict[str, Any]:
+def create_task(task_id: str, title: str, prompt: str, target_agent: str, execution_mode: str = "standard",
+                engine: Optional[str] = None) -> Dict[str, Any]:
     now = datetime.now().isoformat()
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
-    INSERT INTO tasks (task_id, title, prompt, target_agent, execution_mode, status, current_step, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, 'working', 'planner', ?, ?)
-    """, (task_id, title, prompt, target_agent, execution_mode, now, now))
+    INSERT INTO tasks (task_id, title, prompt, target_agent, execution_mode, engine, status, current_step, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'working', 'planner', ?, ?)
+    """, (task_id, title, prompt, target_agent, execution_mode, engine, now, now))
     conn.commit()
     conn.close()
     return get_task(task_id)
@@ -1421,12 +1422,14 @@ def get_mvp_blueprint(task_id: str) -> Optional[Dict[str, Any]]:
 
 
 
-def reconcile_orphaned_tasks(reason: str = "Server qayta ishga tushdi, jarayon uzildi.") -> int:
-    """Marks tasks left in 'working' as BLOCKED after a restart.
+def reconcile_orphaned_tasks(reason: str = "Server qayta ishga tushdi, vazifa uzildi.") -> int:
+    """Marks tasks left in 'working' as INTERRUPTED after a restart.
 
     A background CLI process cannot survive a backend restart, so any task still
     marked 'working' at startup is orphaned: it would otherwise stay "working"
-    forever and keep the UI spinning. Returns how many rows were fixed.
+    forever and keep the UI spinning. INTERRUPTED (not BLOCKED) keeps the truth:
+    the task was not evaluated — it must be retried, not reported as a failure.
+    Returns how many rows were fixed.
     """
     now = datetime.now().isoformat()
     conn = get_connection()
@@ -1439,7 +1442,7 @@ def reconcile_orphaned_tasks(reason: str = "Server qayta ishga tushdi, jarayon u
         cursor.execute(
             "UPDATE tasks SET status = ?, current_step = ?, evidence = ?, updated_at = ? "
             "WHERE task_id = ?",
-            ("BLOCKED", "completed", reason, now, task_id),
+            ("INTERRUPTED", "interrupted", reason, now, task_id),
         )
         # Jimkincha BLOCKED qilmaslik uchun har bir orphan uchun log yozamiz,
         # aks holda UI'da sababsiz BLOCKED kartalar paydo bo'ladi.

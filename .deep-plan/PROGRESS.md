@@ -22,3 +22,46 @@ Yakunlandi: 2026-12-03. `gate.py verify` OK (faqat PROGRESS ogohlantirishi bor e
 - [x] Qadam 8 yakuniy: to'liq backend 55/55 (350.0s), voice 68 (16.78s), backend :8000 va frontend :3000 HTTP 200, `gate.py scan` + `gate.py verify` OK.
 - [x] Qadam 8 (davomi): barcha demo real artefakt bilan PASS - voice WAV, slack draft, superagent hisobot, sculptor/inst_blender GLB, inst_web/inst_figma/designer skrinshot; 16/16 demo.
 - [x] Qadam 8 yakuniy: target 39 passed; to'liq backend 414 passed (205.94s); DEBUG 20, TEST 20, PROJECT/time-log yangilandi.
+
+## 9.1 Vazifa izolyatsiyasi (2026-12-06)
+- [x] `workspaces/<agent>/tasks/<task_id>`: CLI agent cwd, stub tools.py, bo'sh MCP; CONDUIT_TASK_ID orqali tools.py ham shu papkaga yozadi.
+- [x] Gate: joriy vazifa papkasidan tashqari dalil rad etiladi ('Dalil boshqa vazifa papkasida'); basename qidiruvi va 3D discovery ham vazifa papkasi bilan chegaralangan.
+- [x] `backend/tests/test_task_isolation.py`: 12 test (papka ajratish, unsafe ID, traversal, env, begona/o'z dalili, basename, 3D discovery).
+- [x] To'liq backend: 453 passed (239.17s); gate o'zgarishlaridan keyin target 46 passed (15.80s).
+
+## 9.2 Sifat rubrikasi va qat'iy hukm (2026-12-06)
+- [x] `backend/agent_rubric.py`: `subagents/<id>/rubric.json` yuklagichi; noma'lum kalit/tur/chegara -> `RubricError` (jim o'tkazilmaydi).
+- [x] 17 agent uchun `rubric.json`: o'lchanadigan minimalar (rasm 480x360/4096B, render 640x360/8192B, model 64 poligon, animatsiya 320x180/8 kadr/1.0s, video 2.0s, audio 1.0s, hisobot 200 belgi).
+- [x] `backend/verdict.py`: `VERDICT: {...}` JSON manifesti (status + deliverables), 20 tadan ko'p emas, yo'l bo'sh bo'lmasin; legacy matn faqat `require_manifest:false` da.
+- [x] `evidence_gate.py`: rubrika chegaralari `inspect()` da qo'llanadi ("chegara:" rad etish), manifestdagi har bir fayl `_resolve_artifact` bilan tekshiriladi.
+- [x] `cli_runner.py`: hukm `verdict.parse(...)` orqali; PASS uchun manifest majburiy (rubrika bo'yicha), NEEDS_INSPECTION holati saqlanadi.
+- [x] `agent_contract.py`: 7-qoida — mashinada o'qiladigan hukm formati agent promptiga kiradi.
+- [x] Testlar: `test_verdict_manifest.py` (12), `test_agent_rubric.py` (12); 5 fayl birgalikda 84 passed.
+
+## 9.3 Qayta ishga tushish haqiqati va vaqt limiti (2026-12-06)
+- [x] `reconcile_orphaned_tasks` -> `INTERRUPTED` (avval BLOCKED): baholanmagan vazifa "bloklangan" deb yozilmaydi, checkpoint saqlanadi.
+- [x] `total_timeout_seconds` haqiqatan ishlatiladi: umumiy byudjet tugasa `kill_process_tree`, heartbeat-timeout faqat qayta urinadi.
+- [x] CAPTCHA/login devori -> `NEEDS_INSPECTION` + haqiqiy Playwright skrinshot (soxta PASS emas); PIL "hisobot kartasi" endi o'zini brauzer skrinshoti deb ko'rsatmaydi.
+- [x] `/ws/task` NEEDS_INSPECTION/INTERRUPTED da ham yopiladi; frontendda bu holatlar badge bilan ko'rinadi.
+- [x] `test_task_lifecycle.py` 6 passed.
+
+## 9.4 Har vazifa uchun engine va zaxira tanlov (2026-12-06)
+- [x] `TaskCreateRequest.engine` + `tasks.engine` ustuni (migratsiya); vazifa yaratilganda saqlanadi.
+- [x] `resolve_engine()`: so'ralgan CLI topilmasa mavjud zaxira engine'ga o'tadi va WARN log yozadi; hech biri bo'lmasa halol BLOCKED.
+- [x] `run_agent_loop` -> `run_real_agent_loop` -> `run_cli_subprocess` zanjirida engine_key uzatiladi.
+- [x] `test_task_engine.py` 6 passed.
+
+## 9.5 Uydirma ko'rsatkichlar olib tashlandi (2026-12-06)
+- [x] `kernel.py` EEPX: `e1_score/risk_score/feasibility_score/plan_score` endi o'lchangan fakt (0.0/1.0), teskari mantiq xatosi tuzatildi, `sleep(0.3)` lar olib tashlandi.
+- [x] `run_deep_thinking`: qat'iy matn/ball/sleep o'rniga haqiqiy kirish tahlili (belgi soni, kontekst, xavfli amal filtri, subagentlar soni).
+- [x] Sentinel: haqiqiy maxfiy namuna redaksiyasi + toza/xavfli buyruq nazorati; ball = o'tgan tekshiruvlar ulushi.
+- [x] `test_deepx_and_sentinel.py` + `test_kernel_eepx_superagent.py` 13 passed.
+
+## 9.6 Hujjatlar: 161 -> 110 (2026-12-06)
+- [x] subagents/<id>/inner/{planner,doer,checker}.md (51 fayl) -> inner.md (17 fayl), matn aynan saqlandi (17/17 solishtirildi)
+- [x] cli_runner.load_inner_guides yangi inner.md ni o'qiydi, eski inner/ zaxira sifatida qoldi
+- [x] subagent_scanner, subagent_creator, 	ool_integrator yangi formatga o'tdi
+- [x] Runtime generatsiya .agents/agents/conduit_*.md (17) o'chirildi + .gitignore ga qo'shildi
+- [x] Testlar: universality/sentinel/model_error/native_subagents = 42 passed (21.24s)
+- [x] Qolgan 110 .md: subagents 34, research 19 (vazifa dalillari), .opencode 11, docs 11, .deep-plan 9, root 8, boshqa 18
+- Izoh: <=100 maqsadga faqat dalil fayllarini o'chirish bilan erishilardi — o'chirilmadi.
