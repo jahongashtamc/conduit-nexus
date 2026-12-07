@@ -484,3 +484,12 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Scout haqiqiy skrinshot | `task_2f994eb1` (example.com) | PASS, 99.99s, render 1280x801 / 37 033 B |
 | Swarm 2 bosqich | `task_822b2593` (Figma login) | PASS, designer + inspector PASS, render 1280x720 |
 | Toliq backend toplami | pytest -q | 569 passed, 215.52s |
+
+
+### Agent byudjetlari (2026-12-08, 39-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Nishonli testlar | `pytest tests/test_agent_timeout_budget.py tests/test_verdict_manifest.py` | 17 passed, 1.27s |
+| To'liq to'plam | `pytest -q -p no:cacheprovider` | 570 passed, 4 warnings, 217.77s |
+| Byudjetlar | `agent_timeout_override` | sentinel=1200, voice=300, painter=900, designer=900 |

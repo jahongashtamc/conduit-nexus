@@ -916,3 +916,16 @@ Ildiz sabab: build_deliverable_contract faqat fayl nomi va kindni aytardi, aniq 
 Dalil: task_822b2593 (Figma login) PASS, SWARM 2 bosqich (designer, inspector) PASS; designer render.png 1280x720, hisobot 1036 B.
 Tuzatish: kontraktga aynan ko'chiriladigan PASS/FAIL VERDICT JSON namunalari qo'shildi (engine/cli_runner.py).
 Tekshiruv: test_agent_timeout_budget.py::test_contract_shows_exact_verdict_json va task_822b2593 natijasi.
+
+
+## 39. 2026-12-08 - Sentinel va voice uchun alohida vaqt byudjeti
+
+Alomat: sentinel auditlari 982s gacha cho'zilib, global 600s limitda uzilib qolardi; DB'da 4 ta sentinel yiqilishi va 1 ta NEEDS_INSPECTION shu bilan bog'liq edi.
+
+Ildiz sabab: `cli_runner.agent_timeout_override` faqat `subagents/<id>/app.json` dagi `timeout_seconds` ni o'qiydi, lekin `sentinel` va `voice` app.json'ida bu maydon yo'q edi - ular global 600s da ishlardi.
+
+Dalil: `backend/conduit.db` tasks jadvali (total_duration): sentinel 140.3s PASS, 117.7s PASS, 539.8s PASS, 982.1s NEEDS_INSPECTION, 87.4s NEEDS_INSPECTION; voice 92.9s PASS. Sentinel 982.1s > 600s.
+
+Tuzatish: `subagents/sentinel/app.json` -> `"timeout_seconds": 1200` (versiya 2.0.1); `subagents/voice/app.json` -> `"timeout_seconds": 300` (versiya 1.0.1); `tests/test_agent_timeout_budget.py` ga `test_sentinel_and_voice_have_own_budget` qo'shildi.
+
+Tekshiruv: `pytest tests/test_agent_timeout_budget.py tests/test_verdict_manifest.py` -> 17 passed, 1.27s; to'liq to'plam -> 570 passed, 217.77s.

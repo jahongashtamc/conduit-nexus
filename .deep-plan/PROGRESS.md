@@ -119,3 +119,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 16.3 Scout: haqiqiy Playwright skrinshot, soxta PIL karta dalildan olib tashlandi; `assert` -> FAIL.
 - [x] 16.4 Swarm: kontraktda aniq VERDICT JSON namunasi; designer bosqichi PASS bo'ldi.
 - [x] 16.5 CI yashil: 1e69e0d boyicha 4/4 job success (backend, backend-windows, frontend, voice).
+
+
+## 17. Agent byudjetlari: sentinel va voice (2026-12-08)
+
+- [x] 17.1 DB'dan sentinel/voice davomiyliklarini o'lchash (sentinel 982.1s gacha, voice 92.9s).
+- [x] 17.2 `subagents/sentinel/app.json` timeout_seconds=1200, `subagents/voice/app.json` timeout_seconds=300.
+- [x] 17.3 `test_agent_timeout_budget.py` ga sentinel/voice assertlari.
+- [x] 17.4 To'liq to'plam: 570 passed, 217.77s.
+- [ ] 17.5 CI natijasini kuzatish.

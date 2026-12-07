@@ -8,5 +8,6 @@
   "target_app": "Security Suite",
   "status": "active",
   "icon": "ShieldAlert",
-  "version": "2.0.0"
+  "version": "2.0.1",
+  "timeout_seconds": 1200
 }

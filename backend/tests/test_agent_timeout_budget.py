@@ -19,6 +19,12 @@ def test_painter_and_designer_have_own_budget():
     assert cli_runner.agent_timeout_override("designer") == 900
 
 
+def test_sentinel_and_voice_have_own_budget():
+    # Sentinel auditlari DB'da 982s gacha cho'zilgan, voice 93s.
+    assert cli_runner.agent_timeout_override("sentinel") == 1200
+    assert cli_runner.agent_timeout_override("voice") == 300
+
+
 def test_unknown_agent_falls_back_to_global_budget():
     assert cli_runner.agent_timeout_override("scout") == 0
     assert cli_runner.agent_timeout_override("yoq_agent") == 0

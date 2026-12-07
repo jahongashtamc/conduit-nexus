@@ -8,5 +8,6 @@
   "target_app": "Conduit Voice",
   "status": "active",
   "icon": "Mic",
-  "version": "1.0.0"
+  "version": "1.0.1",
+  "timeout_seconds": 300
 }
