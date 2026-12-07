@@ -2,10 +2,10 @@
 
 > Ilgari Conduit nomi bilan tanilgan. CLI buyrug'i `conduit` va repo papkasi o'zgarishsiz qoldi — barcha mavjud skriptlar ishlayveradi.
 
-![CI](https://github.com/jahongashtamc/conduit/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/jahongashtamc/conduit-nexus/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)
+![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -30,18 +30,18 @@ python conduit.py demo designer   # Figma spec sinxronizatsiya
 
 | Tizim | Holat |
 |---|---|
-| 16 subagent (`subagents/`), `run/status/wait/list/kill-all` | ✅ |
+| 17 subagent (`subagents/`), `run/status/wait/list/kill-all` | ✅ |
 | Real instrumentlar: screenshot, interact_web, blender (haqiqiy render — 1080p MP4 tekshirilgan), figma, gen_image (PIL), video_render (FFmpeg MP4), anim_render (GIF), notion_api, slack_api | ✅ |
 | Jonli brauzer ko'rinishi (Jonli tab, 1.5s yangilanish) | ✅ |
 | Studio terminali: haqiqiy PTY (pywinpty), `conduit` CLI terminal ichida ishlaydi | ✅ |
 | Suhbat xotirasi (agent foydalanuvchi uslubini o'rganadi) | ✅ |
-| DeepSearch (jonli GitHub/npm/PyPI qidiruv) + DeepX (litsenziya/xavfsizlik baholash) | ✅ end-to-end tekshirilgan: task_ff8168e6 — DeepSearch 5 manba → DeepX 5 nomzod → 4 bosqichli fikrlash → MVP scaffold → Swarm 3 bosqich PASS → Sentinel 100/100 (798.57s) |
+| DeepSearch (jonli GitHub/npm/PyPI qidiruv) + DeepX (litsenziya/xavfsizlik baholash) | ✅ end-to-end tekshirilgan: task_ff8168e6 — DeepSearch 5 manba → DeepX 5 nomzod → 4 bosqichli fikrlash → MVP scaffold → Swarm 3 bosqich PASS → Sentinel audit hisoboti (798.57s; ball hali qattiq yozilgan, DEBUG.md 30-bo'lim) |
 | DeepX Swarm artefaktlari: haqiqiy fayl yoziladi (`workspaces/<agent>/artefact_*.out`) | ✅ soxta nom bug'i tuzatildi, `test_write_stage_artifact_real_file` |
 | Sentinel sertifikati faqat auditdan keyin: blueprint `PENDING_AUDIT` → real ball bilan yangilanadi; UI qattiq "100% XAVFSIZ" o'rniga real holat | ✅ |
 | Watchdog: heartbeat timeout, osilgan jarayonlarni yopish | ✅ |
 | Watchdog: backend/frontend o'lsa 10s da avtomatik qayta ishga tushirish (desktop_app.py + conduit_app.py) | ✅ |
 | Desktop ilova (Edge/Chrome --app, ish stoli yorlig'i) | ✅ |
-| Standalone exe: `dist/Conduit Studio/Conduit Studio.exe` (PyInstaller, konsol yashirin) | ✅ |
+| Standalone exe: `dist/Conduit Studio/Conduit Studio.exe` (PyInstaller, konsol yashirin) | ⚠️ hozircha qurilmagan (`dist/` yo'q), build buyrug'i README'da |
 | Dvigatel: `agy` (Gemini) | ✅ |
 | Dvigatel: `opencode` (OpenCode CLI) | ✅ o'z auth'i orqali — inspector PASS (task_14b5715b), painter PASS (task_775c4bf5, gen_52861.png), sculptor PASS (task_d7836011), DeepX quvuri PASS (task_ff8168e6), standart rejim regressiya PASS (task_2d710907, test_qalqon.png) |
 | Dvigatel: `crush` (Charm) | ⚠️ sozlangan; Gemini free kunlik token kvotasi tugagan — ertalab ~11:00 RTZST dan keyin ishlaydi (halol "retry in 19h14m" xatosi ko'rinadi, task_91ecaeba) |
@@ -88,9 +88,10 @@ ochadi. To'xtatish uchun `stop_conduit.bat`.
 
 ### Standalone exe (app versiyasi)
 
-Ish stolidagi **Conduit Studio** yorlig'i endi to'g'ridan-to'g'ri
-`dist/Conduit Studio/Conduit Studio.exe` ni ochadi — Python/Node kerak emas
-(dekstop oyna pywebview orqali, servislar o'zi ko'tariladi, yopilsa tozalanadi).
+Ish stolidagi **Conduit Studio** yorlig'i hozircha `conduit_app.py` ni ishga
+tushiradi (Python/Node kerak). `dist/Conduit Studio/Conduit Studio.exe` hali
+qurilmagan; quyidagi buyruq bilan yasalsa, yorliqni shu exe'ga ko'rsatish
+mumkin (pywebview oynasi, servislar o'zi ko'tariladi, yopilsa tozalanadi).
 
 Qayta build qilish:
 ```bash
