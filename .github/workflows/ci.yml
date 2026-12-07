@@ -26,6 +26,14 @@ jobs:
         run: pip install -r requirements.txt
       - name: Playwright brauzerini o'rnatish
         run: python -m playwright install --with-deps chromium
+      - name: FFmpeg o'rnatish
+        # Media qatlami (anim_render, video montaj, ffprobe tekshiruvlari)
+        # ffmpeg'siz ishlamaydi. Runner'da u yo'q edi va testlar shu sabab
+        # "FFmpeg topilmadi (PATH'da yo'q)" bilan yiqilardi (run 47836481573).
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
       - name: Timeout plagini yuklanganini tekshirish
         run: python -c "import pytest_timeout, sys; print('pytest-timeout OK', pytest_timeout.__file__)"
       - name: Testlar
@@ -79,6 +87,12 @@ jobs:
         # 30s kutib osilib qoladi. Ubuntu job'ida bu qadam bor edi, Windows'da
         # yo'q edi — natijada to'liq to'plam 25 daqiqadan ortiq osilgan.
         run: python -m playwright install chromium
+      - name: FFmpeg o'rnatish
+        # Windows runner'da ham ffmpeg oldindan o'rnatilmagan: media testlari
+        # "FFmpeg topilmadi" bilan yiqilardi (run 47836481573).
+        run: |
+          choco install ffmpeg -y --no-progress
+          ffmpeg -version
       - name: Timeout plagini yuklanganini tekshirish
         # `pytest.ini` dagi `timeout = 120` faqat plugin o'rnatilgan bo'lsa
         # ishlaydi. Jim qolsa sozlama e'tiborsiz qoladi va job yana osiladi

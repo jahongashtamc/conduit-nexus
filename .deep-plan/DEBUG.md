@@ -874,3 +874,20 @@ Tuzatish:
 - `layout.tsx` endi `async`; `cookies()` dan `conduit-theme` o'qiladi va `<html data-theme={theme}>` server tomonda chiziladi (pre-paint skript butunlay olib tashlandi). Shu sabab `/` dinamik (ƒ) bo'ldi.
 - `page.tsx`: `isDark` initializer `true` (SSR bilan bir xil); mountdan keyingi effect DOM atributiga moslanadi, eski `localStorage` tanlovi cookie yo'q bo'lsa bir marta ko'chiriladi. `toggleTheme` endi `document.cookie` ga ham yozadi (1 yil, `samesite=lax`).
 Tekshiruv: `backend/ui_probe.js` (Playwright): dark va light fazalarida `phaseErrors` ikkalasi ham bo'sh; toggle bosilganda `data-theme` light->dark va cookie `light`->`dark`; `curl` bilan light cookie `data-theme="light"` qaytardi; `tsc` 0, `npm run lint` "No ESLint warnings or errors", `npm run build` OK.
+
+## 35. 2026-12-07 - CI backend va backend-windows yiqilardi (17 test)
+
+### 35.1 Ubuntu runner'da FFmpeg yo'q, Linux yo'llari va test rasmlari
+Alomat: un 47836481573 (commit 320827f): rontend va oice yashil, ackend va ackend-windows qizil. Ubuntu: **17 failed, 518 passed, 23 skipped**; Windows job faqat bitta modulda yiqildi (	est_agent_universality.py 4 failed).
+Ildiz sabab: 4 ta mustaqil sabab:
+1. Runner'larda FFmpeg o'rnatilmagan -> 	ool_anim_render "FFmpeg topilmadi (PATH'da yo'q)" (4 test, ikkala OS'da).
+2. pipeline._ARTIFACT_PATH_RE faqat C:\... ko'rinishidagi yo'lni tan olardi; Linux'da /tmp/... yo'llari topilmay, montaj promptiga tushmasdi (3 test).
+3. security.safe_join POSIX'da \ ni ajratgich deb bilmasdi, shuning uchun ..\..\config\tokens bloklanmasdan o'tardi (4 test).
+4. Testlardagi silliq gradient PNG Linux+Pillow'da 4096 B (rubrika min_bytes) va 10 000 B (alidate_render_image) chegarasidan kichik siqilib, gate "juda kichik" dedi (6 test).
+Dalil: ci_failed.log, un 47836481573 FAILED ro'yxati; _ARTIFACT_PATH_RE va safe_join manbasi.
+Tuzatish:
+- .github/workflows/ci.yml: ikkala backend jobga "FFmpeg o'rnatish" qadami (pt-get install -y ffmpeg / choco install ffmpeg).
+- ackend/pipeline.py: regex endi POSIX / yo'llarini ham oladi: (?:[A-Za-z]:[\\/]|/)....
+- ackend/security.py: .. tekshiruvi \ -> / normallashtirilgandan keyin bajariladi (Windows uslubidagi traversal Linux serverda ham bloklanadi).
+- 	est_evidence_gate.py, 	est_agent_rubric.py, 	est_task_isolation.py: _png endi deterministik shovqin (andom.Random(seed).randbytes) bilan yoziladi - siqilmaydi, hajmi barqaror.
+Tekshiruv: maqsadli 5 fayl -> 89 passed in 21.55s; to'liq to'plam -> **566 passed, 0 failed** (248.97s, 2026-12-07). CI qayta yugurish natijasi alohida tekshiriladi.

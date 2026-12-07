@@ -1,6 +1,7 @@
 """Agent rubrikasi (subagents/<id>/rubric.json) testlari."""
 import json
 import os
+import random
 
 import pytest
 from PIL import Image
@@ -11,12 +12,8 @@ import workspace_manager
 
 
 def _png(path, width=600, height=600):
-    img = Image.new("RGB", (width, height))
-    px = img.load()
-    for y in range(height):
-        for x in range(0, width, 3):
-            px[x, y] = (x % 256, y % 256, (x + y) % 256)
-    img.save(path, "PNG")
+    rng = random.Random(width * 7919 + height)
+    Image.frombytes("RGB", (width, height), rng.randbytes(width * height * 3)).save(path, "PNG")
     return path
 
 

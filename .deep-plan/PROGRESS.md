@@ -103,3 +103,10 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 14.4 A11y: ikonka tugmalarga `aria-label` (titlebar 3, approvals, resources, settings); GalleryTab matni tuzatildi; Window7Profile Escape + focus + `role=dialog`.
 - [x] 14.5 `tsc` 0, build OK, CSS tokenlari joyida, UI 200; brauzer skrinshoti olinmadi (restartlar) — ochiq qayd etildi.
 - [x] 14.6 Hydration #418 yorug' rejimda: pre-paint skript olib tashlandi, tema endi `cookies()` dan serverda (`<html data-theme>`); `page.tsx` state mountdan keyin moslanadi, `toggleTheme` cookie yozadi. Playwright probe: dark/light `phaseErrors` bo'sh; `tsc` 0, lint 0, build OK.
+
+## 15. CI: cross-platform tuzatishlar (2026-12-07)
+- [x] 15.1 ci.yml: ackend (Ubuntu) va ackend-windows joblariga FFmpeg o'rnatish qadami (apt / choco) - media testlar shu sabab yiqilardi.
+- [x] 15.2 pipeline.py: artefakt yo'l regex'i POSIX /... yo'llarini ham taniydi (avval faqat C:\...).
+- [x] 15.3 security.py safe_join: \ -> / normallashtirish; ..\..\config\tokens kabi Windows-uslub traversal endi Linux'da ham ValueError.
+- [x] 15.4 Test rasmlari: _png deterministik shovqin bilan (3 fayl) - Linux/Pillow siqishi gate chegarasidan pastga tushirmaydi.
+- [x] 15.5 Tekshiruv: maqsadli 89 passed; to'liq to'plam 566 passed, 0 failed (248.97s); gate.py scan + erify; commit/push; CI kuzatuvi.

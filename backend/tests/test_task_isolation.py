@@ -5,6 +5,7 @@ ikki vazifasi bitta papkaga yozardi va bir vazifaning eski artefakti
 ikkinchisiga "yangi dalil" bo'lib o'tardi (gate faqat mtime'ni ko'rardi).
 """
 import os
+import random
 
 import pytest
 from PIL import Image
@@ -16,15 +17,8 @@ from workspace_manager import SecurityViolation
 
 
 def _png(path, width=256, height=144):
-    img = Image.new("RGB", (width, height))
-    px = img.load()
-    for y in range(height):
-        for x in range(0, width, 4):
-            color = (x % 256, y % 256, (x * y) % 256)
-            for dx in range(4):
-                if x + dx < width:
-                    px[x + dx, y] = color
-    img.save(path, "PNG")
+    rng = random.Random(width * 7919 + height)
+    Image.frombytes("RGB", (width, height), rng.randbytes(width * height * 3)).save(path, "PNG")
     return path
 
 

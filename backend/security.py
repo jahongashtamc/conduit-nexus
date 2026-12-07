@@ -203,7 +203,14 @@ def safe_join(base: Path | str, *parts: str) -> str:
             raise ValueError("yo'lda ':' ruxsat etilmagan")
         if os.path.isabs(text):
             raise ValueError("mutlaq yo'l ruxsat etilmagan")
-        cleaned.append(text)
+        # Windows'da `\` ajratgich, Linux'da esa oddiy belgi: `..\..\x` Linux'da
+        # realpath orqali ichkarida qolib ketadi va traversal bloklanmaydi
+        # (CI'da topilgan, test_security_gate). Har doim `/` ga keltirib,
+        # segmentlarni tekshiramiz.
+        normalized = text.replace("\\", "/")
+        if ".." in normalized.split("/"):
+            raise ValueError("yo'lda '..' ruxsat etilmagan")
+        cleaned.append(normalized)
     target = os.path.realpath(os.path.join(base_path, *cleaned))
     try:
         inside = os.path.commonpath([base_path, target]) == base_path

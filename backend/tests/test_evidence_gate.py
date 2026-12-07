@@ -6,6 +6,7 @@ PASS olardi, fayl yo'q/eskisi bor bo'lsa ham.
 import hashlib
 import json
 import os
+import random
 import struct
 import time
 
@@ -16,14 +17,13 @@ import evidence_gate
 
 
 def _png(path, width=1280, height=720):
-    img = Image.new("RGB", (width, height))
-    px = img.load()
-    for y in range(height):
-        for x in range(0, width, 8):
-            color = (x % 256, y % 256, (x + y) % 256)
-            for dx in range(8):
-                if x + dx < width:
-                    px[x + dx, y] = color
+    """Deterministik shovqinli rasm: bir xil gradient Linux'da 1 KB'gacha
+
+    siqilib, gate'dagi hajm chegaralaridan (10 000 B) yiqilardi — CI run
+    47836481573. Shovqin siqilmaydi, hajm OS/Pillow'ga bog'liq bo'lmaydi.
+    """
+    rng = random.Random(width * 7919 + height)
+    img = Image.frombytes("RGB", (width, height), rng.randbytes(width * height * 3))
     img.save(path, "PNG")
     return path
 

@@ -185,7 +185,11 @@ _PIPELINE_ARTIFACT_EXT = (
     ".png", ".jpg", ".json", ".md", ".glb", ".gltf",
 )
 
-_ARTIFACT_PATH_RE = re.compile(r"[A-Za-z]:[\\/][^\n\r|;\"'`]+`?")
+# Windows (`C:\...`) va POSIX (`/...`) mutlaq yo'llar. Avval faqat drive harfi
+# bilan boshlanadigan yo'l olinardi — Linux'da (CI) hech qanday artefakt
+# topilmay, zanjir editor'ga bo'sh ro'yxat berardi
+# (test_agent_video_chain, run 47836481573).
+_ARTIFACT_PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|/)[^\n\r|;\"'`]+")
 _ARTIFACT_STRIP = " \t`\"'`()[]{}<>,.;:!"
 
 
