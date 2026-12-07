@@ -106,6 +106,7 @@ export const ApprovalsModal: React.FC<ApprovalsModalProps> = ({
             <button
               onClick={onClose}
               className="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+              aria-label="Yopish"
             >
               <X className="w-4 h-4" />
             </button>

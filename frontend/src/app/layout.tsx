@@ -48,8 +48,19 @@ export default function RootLayout({
             __html: `:root{--font-display:'Space Grotesk',Inter,system-ui,sans-serif;--font-mono-jb:'JetBrains Mono',Consolas,monospace}`,
           }}
         />
+        {/*
+          Tema tanlovi birinchi bo'yashdan OLDIN qo'llanadi: aks holda
+          localStorage'dagi "light" tanlovi bilan `dark` sinfi keyin
+          o'zgarib, ekran bir zum qorayib-yorishadi (hydration mismatch).
+          Kalit page.tsx bilan bir xil: `conduit-theme`.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('conduit-theme');var r=document.documentElement;if(t==='light'){r.classList.remove('dark')}else{r.classList.add('dark')}}catch(e){}})()`,
+          }}
+        />
       </head>
-      <body className="w-screen h-screen m-0 p-0 overflow-hidden text-zinc-100 flex flex-col font-sans">
+      <body className="w-screen h-screen m-0 p-0 overflow-hidden text-[var(--text-primary)] flex flex-col font-sans">
         {children}
       </body>
     </html>

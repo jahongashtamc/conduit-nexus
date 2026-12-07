@@ -169,7 +169,7 @@ export const Window3BrainGraph: React.FC<Window3BrainGraphProps> = ({
                 <span className="font-bold text-xs text-white tracking-wide">
                   {lang === 'uz' ? 'BOSH AGENT' : 'CORE BRAIN'}
                 </span>
-                <span className="px-1.5 py-0.2 rounded text-[11px] font-mono font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30">
+                <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30">
                   YURAK (N=3 PARALLEL)
                 </span>
               </div>
@@ -240,11 +240,11 @@ export const Window3BrainGraph: React.FC<Window3BrainGraphProps> = ({
                     ? 'bg-slate-950/60 border-slate-400 ring-2 ring-slate-500/30 shadow-lg shadow-slate-950/40'
                     : isCurrentlyActive
                     ? 'bg-slate-950/40 border-slate-400/70 ring-1 ring-slate-500/30 shadow-md'
-                    : 'bg-slate-900/70 border-white/8 hover:border-slate-400/40 hover:bg-slate-800/50'
+                    : 'bg-slate-900/70 border-white/10 hover:border-slate-400/40 hover:bg-slate-800/50'
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5">
-                  <span className={`p-1.5.5 rounded-lg border shrink-0 ${style.ring}`}>
+                  <span className={`p-1.5 rounded-lg border shrink-0 ${style.ring}`}>
                     <RoleIcon className={`w-3.5 h-3.5 ${style.tint}`} aria-hidden="true" />
                   </span>
                   <span

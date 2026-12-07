@@ -205,7 +205,7 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
           >
             <Layers className="w-3.5 h-3.5" />
             <span>{lang === 'uz' ? 'Tasklar' : 'Tasks'}</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-black/30 text-[11px] font-mono">
+            <span className="px-1.5 py-0.5 rounded-full bg-black/30 text-[11px] font-mono">
               {tasks.length}
             </span>
           </button>
@@ -228,7 +228,7 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
           >
             <GitBranch className="w-3.5 h-3.5" />
             <span>{lang === 'uz' ? 'Klonalar' : 'Clones'}</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-black/30 text-[11px] font-mono">
+            <span className="px-1.5 py-0.5 rounded-full bg-black/30 text-[11px] font-mono">
               {clones.length}
             </span>
           </button>
@@ -348,7 +348,7 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[11px] font-mono uppercase font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[11px] font-mono uppercase font-bold">
                           {task.target_agent}
                         </span>
                         <span className="text-[11px] text-amber-300 font-mono flex items-center space-x-1">
@@ -392,11 +392,11 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
                     >
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center space-x-1.5">
-                          <span className="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 border border-white/5 text-[11px] font-mono uppercase font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/5 text-[11px] font-mono uppercase font-bold">
                             {task.target_agent}
                           </span>
                           <span
-                            className={`px-1.5 py-0.2 rounded text-[11px] font-mono font-black uppercase ${
+                            className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-black uppercase ${
                               isPass
                                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                 : isFail
@@ -528,7 +528,7 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
                 <Activity className="w-3.5 h-3.5 text-blue-400" />
                 <span>{lang === 'uz' ? 'Tizim Statistikasi' : 'System Metrics'}</span>
               </span>
-              <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 text-[11px] font-mono">
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[11px] font-mono">
                 WAL FAOL
               </span>
             </div>

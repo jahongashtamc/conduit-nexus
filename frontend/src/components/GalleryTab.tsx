@@ -103,7 +103,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ lang }) => {
           <button
             onClick={fetchArtifacts}
             aria-label={lang === 'uz' ? 'Yangilash' : 'Refresh'}
-            className="p-1.5.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-white transition"
+            className="p-1.5 rounded-lg border border-white/[0.08] text-slate-400 hover:text-white transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
@@ -119,7 +119,7 @@ export const GalleryTab: React.FC<GalleryTabProps> = ({ lang }) => {
         ) : shown.length === 0 ? (
           <p className="text-xs text-slate-500 text-center py-16">
             {lang === 'uz'
-              ? 'Hali artefakt yo\\u2018q. Vazifa bering — yaratilgan fayllar shu yerda paydo bo\\u2018ladi.'
+              ? "Hali artefakt yo'q. Vazifa bering — yaratilgan fayllar shu yerda paydo bo'ladi."
               : 'No artifacts yet. Run a task — created files appear here.'}
           </p>
         ) : (

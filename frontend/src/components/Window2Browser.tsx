@@ -742,7 +742,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                     });
                     setActiveKernelMode('standard');
                   }}
-                  className={`p-1.5.5 rounded-lg border text-center transition font-semibold ${
+                  className={`p-1.5 rounded-lg border text-center transition font-semibold ${
                     activeKernelMode === 'standard'
                       ? 'nav-active text-white border-slate-400'
                       : 'bg-slate-950 text-slate-400 border-white/5 hover:text-white'
@@ -759,7 +759,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                     });
                     setActiveKernelMode('eepx');
                   }}
-                  className={`p-1.5.5 rounded-lg border text-center transition font-semibold flex items-center justify-center space-x-1 ${
+                  className={`p-1.5 rounded-lg border text-center transition font-semibold flex items-center justify-center space-x-1 ${
                     activeKernelMode === 'eepx'
                       ? 'bg-emerald-600 text-white border-emerald-400 shadow-sm shadow-emerald-500/20'
                       : 'bg-slate-950 text-slate-400 border-white/5 hover:text-emerald-300'
@@ -777,7 +777,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                     });
                     setActiveKernelMode('super_agent');
                   }}
-                  className={`p-1.5.5 rounded-lg border text-center transition font-semibold flex items-center justify-center space-x-1 ${
+                  className={`p-1.5 rounded-lg border text-center transition font-semibold flex items-center justify-center space-x-1 ${
                     activeKernelMode === 'super_agent'
                       ? 'bg-slate-600 text-white border-slate-400 shadow-sm shadow-slate-500/20'
                       : 'bg-slate-950 text-slate-400 border-white/5 hover:text-slate-300'
@@ -795,7 +795,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                     });
                     setActiveKernelMode('deepx');
                   }}
-                  className={`p-1.5.5 rounded-lg border text-center transition font-semibold flex items-center justify-center space-x-1 ${
+                  className={`p-1.5 rounded-lg border text-center transition font-semibold flex items-center justify-center space-x-1 ${
                     activeKernelMode === 'deepx'
                       ? 'bg-amber-600 text-white border-amber-400 shadow-sm shadow-amber-500/20'
                       : 'bg-slate-950 text-slate-400 border-white/5 hover:text-amber-300'
@@ -832,7 +832,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-emerald-400 font-bold">[{tr.phase}]</span>
-                        <span className="text-[11px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                           Ball: {tr.confidence_score}
                         </span>
                       </div>
@@ -880,7 +880,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                           {stg.stage_index}. {stg.stage_title}
                         </span>
                         <span
-                          className={`text-[11px] px-1.5 py-0.2 rounded font-bold uppercase ${
+                          className={`text-[11px] px-1.5 py-0.5 rounded font-bold uppercase ${
                             stg.status === 'passed'
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                               : stg.status === 'running'
@@ -932,7 +932,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                         <span className="text-amber-300 font-bold">
                           {th.step_number}. {th.thought_title}
                         </span>
-                        <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
                           {th.perspective} ({th.confidence})
                         </span>
                       </div>
@@ -986,7 +986,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Sentinel RedTeam & MVP Spetsifikatsiyasi</span>
                 </span>
-                <span className={`text-[11px] px-1.5 py-0.2 rounded font-mono border ${
+                <span className={`text-[11px] px-1.5 py-0.5 rounded font-mono border ${
                   mvpBlueprint?.security_spec?.redteam_status === 'Sentinel certified'
                     ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
                     : mvpBlueprint?.security_spec?.redteam_status === 'SENTINEL FAIL'

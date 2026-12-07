@@ -607,7 +607,7 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({ isOpen, onClose,
                         <button
                           onClick={() => handleToggleSkill(skill.id, skill.enabled)}
                           title={skill.enabled ? 'O\'chirish' : 'Yoqish'}
-                          className={`p-1.5.5 rounded-lg transition-colors ${
+                          className={`p-1.5 rounded-lg transition-colors ${
                             skill.enabled
                               ? 'text-emerald-400 hover:bg-emerald-950/40'
                               : 'text-slate-600 hover:bg-slate-800'
@@ -618,7 +618,7 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({ isOpen, onClose,
                         <button
                           onClick={() => handleDeleteSkill(skill.id)}
                           title="O'chirish"
-                          className="p-1.5.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-950/30 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-950/30 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

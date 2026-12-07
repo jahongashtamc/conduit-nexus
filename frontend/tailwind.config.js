@@ -32,6 +32,22 @@ module.exports = {
         pass: 'var(--color-pass)',
         fail: 'var(--color-fail)',
         approval: 'var(--color-approval)',
+        accent: {
+          DEFAULT: 'var(--accent-primary)',
+          primary: 'var(--accent-primary)',
+          secondary: 'var(--accent-secondary)',
+          soft: 'var(--accent-soft)',
+          hover: 'var(--accent-hover)',
+          strong: 'var(--accent-strong)',
+          contrast: 'var(--accent-contrast)',
+          ring: 'var(--focus-ring)',
+        },
+        status: {
+          pass: { DEFAULT: 'var(--color-pass)', soft: 'var(--status-pass-soft)' },
+          fail: { DEFAULT: 'var(--color-fail)', soft: 'var(--status-fail-soft)' },
+          working: { DEFAULT: 'var(--color-working)', soft: 'var(--status-working-soft)' },
+          approval: { DEFAULT: 'var(--color-approval)', soft: 'var(--status-approval-soft)' },
+        },
         surface: {
           50: '#fafafa',
           100: '#f4f4f5',

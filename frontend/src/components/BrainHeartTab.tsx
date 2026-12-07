@@ -382,7 +382,7 @@ export const BrainHeartTab: React.FC<BrainHeartTabProps> = ({
                       <span className="font-mono text-[11px] text-slate-500">
                         {t.task_id}
                       </span>
-                      <span className="px-1.5 py-0.2 rounded bg-slate-800 text-[11px] font-mono uppercase text-slate-300">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[11px] font-mono uppercase text-slate-300">
                         {t.target_agent}
                       </span>
                     </div>

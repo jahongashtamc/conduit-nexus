@@ -837,3 +837,29 @@ Ildiz sabab: `main.py` superagent tarmog'i vazifa mazmunini tekshirmasdan doim `
 Dalil: vazifa loglarida "designer ... VERDICT JSON manifesti yo'q" va 600s limit; `workspaces/superagent` da hisobot umuman yaratilmagan.
 Tuzatish: `agent_contract.goal_is_visual()` yagona manba; `main.py` vizual bo'lmagan vazifada `cli_runner.run_agent_loop(subagent="superagent")` ni chaqiradi (report.md dalili), swarm faqat vizual vazifada qoladi.
 Tekshiruv: `task_d567c660` -> PASS 74.75s; `report.md` 657 B (17 agent, `is_blocked=false`), `report.json` claim PASS; `tests/test_routing_evidence_mismatch.py` 22 passed.
+## 31. 2026-12-07 - Noto'g'ri Tailwind klasslari jimgina yo'qolardi
+
+### 31.1 33 ta klass hech qanday uslub bermagan
+Alomat: `py-0.2`, `p-1.5.5`, `border-white/8` bilan yozilgan elementlarda padding/border ko'rinmasdi, konsolda xato yo'q edi.
+Ildiz sabab: Tailwind bu qiymatlarni generatsiya qilmaydi (scale'da yo'q), build esa noma'lum klassni shunchaki tashlab yuboradi; test/lint buni sezmaydi.
+Dalil: grep bo'yicha 18+14+1 ta moslik; build CSS'da bu klasslar yo'q edi.
+Tuzatish: `py-0.5`, `p-1.5`, `border-white/10` ga almashtirildi; `animate-spin-slow` uchun haqiqiy keyframes qo'shildi; `tailwind.config.js` ga `accent`/`status` ranglari.
+Tekshiruv: manbada 0 moslik; build CSS'da `py-0.2`/`p-1.5.5`/`border-white/8` yo'q, `animate-spin-slow` bor.
+
+## 32. 2026-12-07 - Tema almashganda yorug' rejim miltillashi
+
+### 32.1 Sahifa doim qorong'i klass bilan ochilardi
+Alomat: yorug' mavzuni tanlagan foydalanuvchi har yangilashda avval qorong'i ekran ko'rib, keyin yorug'ga sakrardi.
+Ildiz sabab: `layout.tsx` da `<html className="dark ...">` qattiq yozilgan, `page.tsx` esa mavzuni faqat React mount bo'lgach localStorage'dan o'qirdi (hydration mismatch).
+Dalil: `layout.tsx` html klassi va `page.tsx` `conduit-theme` kaliti.
+Tuzatish: `<head>` ichida pre-paint inline skript `localStorage.getItem('conduit-theme')` ni o'qib `dark` klassini birinchi bo'yashdan oldin o'rnatadi; standart — qorong'i.
+Tekshiruv: `layout.tsx` da skript bor; build OK; yorug' rejimda miltillash yo'q (kod darajasida), brauzer skrinshoti olinmadi.
+
+## 33. 2026-12-07 - Ikonka tugmalar va modal klaviatura uchun ochiq emas edi
+
+### 33.1 Faqat `title` bilan tugmalar ekran o'quvchiga nom bermasdi
+Alomat: titlebar, approvals, resources va settings dagi ikonka tugmalar ekran o'quvchida "button" deb o'qilardi; settings modali Escape bilan yopilmasdi.
+Ildiz sabab: `aria-label` yo'q edi; modalda klaviatura handleri va fokus tutqichi yozilmagan.
+Dalil: `DesktopTitlebar.tsx`, `ApprovalsModal.tsx`, `ResourceModal.tsx`, `Window7Profile.tsx` tugmalari.
+Tuzatish: 9 ta tugmaga o'zbekcha `aria-label`; Window7Profile modaliga Escape handleri, `tabIndex={-1}`, `role="dialog"`, `aria-modal`, ochilganda fokus; GalleryTab dagi buzuq `\u2018` matni tuzatildi.
+Tekshiruv: `aria-label` 23 ta; `tsc` 0; build OK.

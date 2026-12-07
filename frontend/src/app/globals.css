@@ -22,6 +22,16 @@
   --accent-primary: #2563eb;
   --accent-secondary: #0e7490;
   --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-hover: #1d4ed8;
+  --accent-strong: #1e40af;
+  --accent-contrast: #ffffff;
+  --focus-ring: rgba(37, 99, 235, 0.45);
+
+  /* Holat fonlari (chip/badge uchun 12% tint) */
+  --status-pass-soft: rgba(21, 128, 61, 0.12);
+  --status-fail-soft: rgba(220, 38, 38, 0.12);
+  --status-working-soft: rgba(37, 99, 235, 0.12);
+  --status-approval-soft: rgba(180, 83, 9, 0.12);
 
   --surface-0: #eef1f6;
   --surface-1: #ffffff;
@@ -30,6 +40,8 @@
   --border-strong: rgba(15, 23, 42, 0.20);
   --text-primary: #0f172a;
   --text-secondary: #475569;
+
+  color-scheme: light;
 }
 
 .dark {
@@ -43,6 +55,15 @@
   --accent-primary: #4f8ef7;
   --accent-secondary: #5aa9c9;
   --accent-soft: rgba(79, 142, 247, 0.16);
+  --accent-hover: #6ba1ff;
+  --accent-strong: #3d7ae0;
+  --accent-contrast: #ffffff;
+  --focus-ring: rgba(79, 142, 247, 0.55);
+
+  --status-pass-soft: rgba(76, 195, 138, 0.14);
+  --status-fail-soft: rgba(240, 117, 117, 0.14);
+  --status-working-soft: rgba(110, 168, 254, 0.14);
+  --status-approval-soft: rgba(224, 173, 82, 0.14);
 
   --surface-0: #0d1117;
   --surface-1: #141a23;
@@ -51,6 +72,8 @@
   --border-strong: rgba(148, 163, 184, 0.26);
   --text-primary: #e2e8f0;
   --text-secondary: #94a3b8;
+
+  color-scheme: dark;
 }
 
 @layer base {
@@ -72,7 +95,7 @@
   }
   ::selection {
     background: var(--accent-soft);
-    color: #f8fafc;
+    color: var(--text-primary);
   }
   *:focus-visible {
     outline: 2px solid var(--accent-primary);
@@ -106,21 +129,25 @@
     background: var(--surface-2);
   }
 
-  /* Sarlavhalar: gradient matn o'rniga oddiy oq */
+  /* Sarlavhalar: gradient matn o'rniga oddiy matn rangi */
   .text-gradient {
-    color: #f1f5f9;
+    color: var(--text-primary);
   }
 
   /* Asosiy tugma: tekis ko'k, nur yo'q */
   .btn-accent {
     background: var(--accent-primary);
     border: 1px solid var(--accent-primary);
-    transition: filter .18s ease, transform .12s ease;
+    color: var(--accent-contrast);
+    transition: background-color .18s ease, border-color .18s ease, transform .12s ease;
   }
   .btn-accent:hover {
-    filter: brightness(1.1);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
   }
   .btn-accent:active {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
     transform: translateY(1px);
   }
 
@@ -143,8 +170,8 @@
   /* Faol nav elementi */
   .nav-active {
     background: var(--accent-soft);
-    border-color: rgba(79, 142, 247, 0.45) !important;
-    color: #f8fafc;
+    border-color: var(--focus-ring) !important;
+    color: var(--text-primary);
   }
 
   /* Jonli nuqta */
@@ -163,6 +190,14 @@
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
   }
+
+  /* Sekin aylanish (spinner) — Tailwind'da yo'q sinf */
+  .animate-spin-slow {
+    animation: spin-slow 2.4s linear infinite;
+  }
+  @keyframes spin-slow {
+    to { transform: rotate(360deg); }
+  }
 }
 
 /* ============================================================
@@ -180,7 +215,7 @@
 [aria-selected="true"],
 [aria-current="page"] {
   background-color: var(--accent-soft) !important;
-  border-color: rgba(79, 142, 247, 0.45) !important;
+  border-color: var(--focus-ring) !important;
   color: var(--text-primary) !important;
 }
 
@@ -229,7 +264,7 @@ html:not(.dark) .card-elevated {
 }
 /* Ko'k tugmalarda oq matn saqlanadi */
 html:not(.dark) .btn-accent,
-html:not(.dark) .btn-accent * { color: #ffffff !important; }
+html:not(.dark) .btn-accent * { color: var(--accent-contrast) !important; }
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {

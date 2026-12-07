@@ -107,7 +107,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             </div>
             <div className="flex items-center space-x-1.5">
               <span className="font-bold tracking-tight text-xs text-gradient">NEXUS</span>
-              <span className="text-[11px] font-mono uppercase px-1.5 py-0.2 rounded bg-slate-500/10 text-slate-300 border border-slate-500/30">
+              <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-300 border border-slate-500/30">
                 AI STUDIO
               </span>
             </div>
@@ -132,7 +132,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             <Sparkles className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden xl:inline">{lang === 'uz' ? 'Evolyutsiya' : 'Evolution'}</span>
             {skillsCount !== undefined && (
-              <span className="px-1.5 py-0.2 rounded bg-slate-500/20 text-slate-300 text-[11px] font-mono">
+              <span className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-300 text-[11px] font-mono">
                 {skillsCount}
               </span>
             )}
@@ -154,7 +154,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             <span className="hidden lg:inline">{lang === 'uz' ? 'Tasdiqlar' : 'Approvals'}</span>
             {pendingApprovalsCount > 0 && (
               <span
-                className={`px-1.5 py-0.2 rounded text-[11px] font-bold ${
+                className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${
                   hasDangerousApprovals
                     ? 'bg-red-500 text-white'
                     : 'bg-amber-500/20 text-amber-300'
@@ -332,6 +332,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             onClick={() => handleWindowAction('min')}
             className="w-6 h-6 flex items-center justify-center rounded hover:bg-white/10 text-slate-400 hover:text-white transition"
             title="Kichraytirish"
+            aria-label="Kichraytirish"
           >
             <Minus className="w-3 h-3" />
           </button>
@@ -339,6 +340,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             onClick={() => handleWindowAction('max')}
             className="w-6 h-6 flex items-center justify-center rounded hover:bg-white/10 text-slate-400 hover:text-white transition"
             title="Katta ekran (F11)"
+            aria-label="Katta ekran"
           >
             <Square className="w-2.5 h-2.5" />
           </button>
@@ -346,6 +348,7 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             onClick={() => handleWindowAction('close')}
             className="w-6 h-6 flex items-center justify-center rounded hover:bg-rose-600 text-slate-400 hover:text-white transition"
             title="Yopish"
+            aria-label="Yopish"
           >
             <X className="w-3 h-3" />
           </button>

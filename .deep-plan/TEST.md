@@ -428,3 +428,13 @@ pm run build (frontend) -> OK: / 117 kB (220 kB first load), ƒ /api/[...path] (
   - token tekshiruvi: vazifa va dalil fayllarida token yo'q
 - Salbiy nazorat (oldingi tsikl): vizual bo'lmagan superagent vazifasi swarm orqali designer+inspector ga bo'linib, 615.46s da FAIL bo'lgan edi.
 - Tekshirilmagan: vizual superagent vazifasi (swarm yo'li) shu tsiklda qayta yugurtirilmadi.
+## 14-bosqich: UI/UX va rang tizimi (2026-12-07)
+
+- `npx tsc --noEmit` (frontend) -> exit 0
+- `npm run build` -> OK: `/` 118 kB (221 kB first load), `ƒ /api/[...path]`
+- Builddagi CSS (`frontend/.next/static/css/05f6c4f6559e75de.css`, 51363 bayt) tekshiruvi:
+  - bor: `--accent-hover`, `--focus-ring`, `--status-pass-soft`, `animate-spin-slow`, `spin-slow`
+  - yo'q: `p-1.5.5`, `py-0.2`, `border-white/8`
+- Manba tekshiruvi (`frontend/src/**/*.tsx`): noto'g'ri klasslar 18+14+1 -> **0**; `aria-label` 23 ta; `layout.tsx` da `conduit-theme` pre-paint skripti bor.
+- UI 200: `GET http://127.0.0.1:3000/` -> 200; backend `/api/health` -> 200.
+- Tekshirilmagan (ochiq): brauzer skrinshoti va `scrollWidth/clientWidth` o'lchovi olinmadi — in-app browser chaqiruvi 4 marta server restart sabab uzildi. Ko'rinish build + CSS + HTTP dalil bilan tasdiqlandi, vizual tasdiq emas.

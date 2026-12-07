@@ -96,3 +96,9 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 13.3 `main.py` superagent tarmog'i: vizual vazifa -> swarm; vizual bo'lmagan -> `cli_runner.run_agent_loop` (report.md dalili).
 - [x] 13.4 Testlar: 22 passed (yangi 2 ta yagona manba va `goal_is_visual` uchun); to'liq to'plam yashil.
 - [x] 13.5 Jonli E2E: `task_d567c660` PASS 74.75s, 657 B `report.md`, tokensiz; `scan`/`verify`, commit/push.
+## 14. UI/UX va mos ranglar (2026-12-07)
+- [x] 14.1 Tokenlar: light/dark uchun `--accent-hover/--accent-strong/--accent-contrast/--focus-ring`, `--status-*-soft`, `color-scheme`; `.btn-accent`, `.nav-active`, focus va `::selection` tokenlarga o'tdi; tailwind `accent`/`status` xaritasi.
+- [x] 14.2 Noto'g'ri klasslar: `py-0.2`->`py-0.5` (18), `p-1.5.5`->`p-1.5` (14), `border-white/8`->`border-white/10` (1); `.animate-spin-slow` keyframes qo'shildi.
+- [x] 14.3 Tema: `layout.tsx` da pre-paint skript `conduit-theme` ni o'qib `dark` klassini o'rnatadi; body matni `var(--text-primary)`.
+- [x] 14.4 A11y: ikonka tugmalarga `aria-label` (titlebar 3, approvals, resources, settings); GalleryTab matni tuzatildi; Window7Profile Escape + focus + `role=dialog`.
+- [x] 14.5 `tsc` 0, build OK, CSS tokenlari joyida, UI 200; brauzer skrinshoti olinmadi (restartlar) — ochiq qayd etildi.

@@ -117,6 +117,18 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
       .catch((e) => console.warn("Nexus: so'rov xatosi", e));
   }, []);
 
+  // Escape bilan yopilish + fokus modal ichida boshlanishi (a11y).
+  const settingsRef = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    if (!isSettingsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSettingsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    settingsRef.current?.focus();
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSettingsOpen]);
+
   const handleUpdatePermissionMode = async (mode: PermissionMode) => {
     setPermissionMode(mode);
     try {
@@ -142,7 +154,7 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
       <div className="h-[4.5rem] px-4 py-2 border-t border-white/10 bg-[#111720] flex items-center justify-between shrink-0">
         <button
           onClick={() => setIsSettingsOpen(true)}
-          className="flex-1 flex items-center space-x-3 p-1.5.5 rounded-xl hover:bg-white/5 transition text-left group"
+          className="flex-1 flex items-center space-x-3 p-1.5 rounded-xl hover:bg-white/5 transition text-left group"
         >
           {/* Avatar */}
           <div className="relative">
@@ -156,7 +168,7 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
           <div className="flex-1 min-w-0">
             <div className="flex items-center space-x-1.5">
               <span className="text-xs font-semibold text-white truncate">{userProfile.name}</span>
-              <span className="text-[11px] px-1 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[11px] px-1 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 Google
               </span>
             </div>
@@ -164,7 +176,7 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
           </div>
 
           {/* Gear icon */}
-          <div className="p-1.5.5 rounded-lg text-slate-400 group-hover:text-white group-hover:bg-white/5 transition">
+          <div className="p-1.5 rounded-lg text-slate-400 group-hover:text-white group-hover:bg-white/5 transition">
             <Settings className="w-4 h-4" />
           </div>
         </button>
@@ -173,7 +185,14 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
       {/* Settings Modal */}
       {isSettingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-2xl bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div
+            ref={settingsRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tizim sozlamalari"
+            tabIndex={-1}
+            className="w-full max-w-2xl bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] outline-none"
+          >
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-slate-950/60">
               <div className="flex items-center space-x-3">
@@ -191,7 +210,8 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
               </div>
               <button
                 onClick={() => setIsSettingsOpen(false)}
-                className="p-1.5.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition"
+                aria-label="Sozlamalarni yopish"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -454,13 +474,13 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
                 <div className="space-y-2 text-slate-400">
                   <div>
                     <span className="text-slate-500">Workspaces:</span>
-                    <p className="text-slate-300 break-all bg-slate-900/60 p-1.5.5 rounded border border-white/5">
+                    <p className="text-slate-300 break-all bg-slate-900/60 p-1.5 rounded border border-white/5">
                       {paths.workspaceDir}
                     </p>
                   </div>
                   <div>
                     <span className="text-slate-500">Skrinshotlar:</span>
-                    <p className="text-slate-300 break-all bg-slate-900/60 p-1.5.5 rounded border border-white/5">
+                    <p className="text-slate-300 break-all bg-slate-900/60 p-1.5 rounded border border-white/5">
                       {paths.staticScreenshots}
                     </p>
                   </div>

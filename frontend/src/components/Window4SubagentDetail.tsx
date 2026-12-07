@@ -127,7 +127,7 @@ export const Window4SubagentDetail: React.FC<Window4SubagentDetailProps> = ({
             }`}
           >
             <span>{lang === 'uz' ? 'Loglar' : 'Logs'}</span>
-            <span className="px-1 py-0.2 text-[11px] rounded-full bg-black/40 font-mono">
+            <span className="px-1 py-0.5 text-[11px] rounded-full bg-black/40 font-mono">
               {agentLogs.length}
             </span>
           </button>
