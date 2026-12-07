@@ -77,3 +77,5 @@ test_vertical_*.jpg
 
 # API token (security.py o'zi yaratadi)
 config/api_token
+# Runtime artefaktlar (testlar yozadi, commit qilinmaydi)
+backend/workspaces/
