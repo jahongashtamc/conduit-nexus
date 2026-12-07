@@ -127,4 +127,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 17.2 `subagents/sentinel/app.json` timeout_seconds=1200, `subagents/voice/app.json` timeout_seconds=300.
 - [x] 17.3 `test_agent_timeout_budget.py` ga sentinel/voice assertlari.
 - [x] 17.4 To'liq to'plam: 570 passed, 217.77s.
-- [ ] 17.5 CI natijasini kuzatish.
+- [x] 17.5 CI yashil: run 47908068031 (1a7eb3e) - 4/4 job success.
