@@ -168,4 +168,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 22.1 `TaskComposer` da `mode === 'deepx'` uchun ko'rinadigan izoh (uz/en).
 - [x] 22.2 Statik test: `test_composer_warns_that_deepx_skips_explicit_agents`.
 - [x] 22.3 Playwright probe `ui_deepx_note_probe.js` va u CI `ui` jobiga qo'shildi.
-- [ ] 22.4 CI natijasini kuzatish (pushdan keyin).
+- [x] 22.4 CI yashil: 9248c18 -> run 48110368924, 6/6 job success.
