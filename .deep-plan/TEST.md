@@ -506,3 +506,11 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Modal (bo'sh storage) | `backend/ui_modal_probe.js` | modal 1 -> Esc -> 0 -> Miya click ok |
 | Tab ketma-ketligi | `backend/ui_sequence_probe.js` | 6 bo'lim x 3 raund = 18/18 ok, 40-190ms |
 | To'siq tekshiruvi | `backend/ui_menu_probe.js` | avval 60/60 timeout (modal), tuzatishdan keyin 55/60 (qolgan 5 - boshqa ko'rinishdagi tugmalar) |
+
+### UI regressiya CI jobi (2026-12-08, 19-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Modal Escape | `node ui_modal_probe.js` (STRICT=1) | `modalBefore 1 -> modalAfter 0`, `click ok` |
+| Menyu kliklari | `node ui_menu_probe.js` (STRICT=1, MAX_TARGETS=24) | `24/24 ok` |
+| CI job | run 48033509174 | `backend`, `backend-windows`, `ui`, `voice`, `frontend` — hammasi success |

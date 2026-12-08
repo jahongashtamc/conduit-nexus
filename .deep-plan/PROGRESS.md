@@ -136,3 +136,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 18.2 Ildiz sabab: nav faqat workstation shoxobchasida; modal Escape'siz.
 - [x] 18.3 Tuzatish: doimiy bo'limlar strip'i + modal yopilish yo'llari + statik test.
 - [x] 18.4 CI yashil: 914f003 — 4/4 job success (backend, backend-windows, frontend, voice).
+
+
+## 19. UI regressiya CI jobi (2026-12-08)
+
+- [x] 19.1 `backend/ui_menu_probe.js` va `backend/ui_modal_probe.js` `STRICT` + `MAX_TARGETS` rejimini oldi (CI uchun).
+- [x] 19.2 `.github/workflows/ci.yml` ga yangi `ui` job: frontend build, backend `npm ci` + Chromium, real `npm start`, probe'lar.
+- [x] 19.3 Lokal tekshiruv: modal 1 -> 0, 24/24 klik ok, `STRICT` yiqilmaydi.
+- [x] 19.4 CI run 48033509174: 5/5 job success (`ui` ham).
