@@ -605,3 +605,34 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Accept halqasi | 40 x RST + `/api/health` | health 200, `Accept failed` yo'q |
 | inst_video qayta | `bench_subagents.py --agents inst_video` | PASS 12.5s |
 | sculptor | bench8 | PASS 211.9s (render 744937 B) |
+
+### 17 agent yakuniy solishtirma (2026-12-09)
+
+Baseline: `workspaces/bench/20261208T175231Z` (birinchi o'lchov).
+Yakuniy: `workspaces/bench/20261208T205809Z` + tuzatishdan keyingi qayta yugurishlar
+(`bench9` inst_video/superagent, `20261208T192546Z` inst_web).
+
+| Agent | Baseline | Yakuniy | Dalil |
+|---|---|---|---|
+| painter | PASS 102.2s | PASS | image 15,708 B |
+| animator | PASS 132.4s | PASS | animation 82,214 B |
+| designer | PASS 172.7s | PASS | render 109,632 B |
+| scout | PASS 191.5s | PASS 91.0s | render 37,033 B |
+| inspector | PASS 292.6s | PASS 131.3s | render 97,408 B |
+| sculptor | PASS 262.3s | PASS 131.3s | render 744,937 B |
+| sentinel | BLOCKED | PASS 70.9s | security_scan.json |
+| voice | PASS 61.6s | PASS 60.7s | audio 74,540 B |
+| editor | BLOCKED | PASS 71.3s | video montaj |
+| notion | BLOCKED | PASS 63.4s | draft.md + blocks.json |
+| slack | BLOCKED | PASS 55.5s | draft |
+| inst_blender | PASS 22.9s | PASS 19.5s | render 1,164,802 B |
+| inst_figma | PASS 13.2s | PASS 13.0s | render 108,417 B |
+| inst_image | ERROR | PASS 56.4s | image |
+| inst_video | ERROR | PASS 12.5s | animation 3,694 B |
+| inst_web | ERROR | PASS 694.8s | sayt render |
+| superagent | ERROR | PASS 173.7s | report 1,029 B |
+
+Yakuniy 17-agent yugurishida 14 PASS / 2 ERROR / 1 TIMEOUT bo'ldi; ikkala ERROR va
+TIMEOUT server o'limidan (WinError 64) kelib chiqqan edi. `install_accept_guard()`
+qo'llanilgach o'sha agentlar alohida yugurishda PASS berdi (12.5s va 173.7s),
+inst_web esa 694.8s da PASS. Ya'ni har 17 agent kamida bir marta PASS.

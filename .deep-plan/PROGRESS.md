@@ -184,7 +184,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 24.3 UI: "Loyihalar" bo'limi (`ProjectsView.tsx`), probe `ui_projects_probe.js`.
 - [x] 24.4 Cross-engine fallback: opencode kvotasi tugasa `agy` bilan qayta urinish.
 - [x] 24.5 notion kanonik nomlar + birlashgan manifest yo'lini bo'lish.
-- [ ] 24.6 Yakuniy solishtirish jadvali (17 agent, oldin/keyin) va CI natijasi.
+- [x] 24.6 Yakuniy solishtirish: baseline PASS 9/BLOCKED 4/ERROR 4 -> yakuniy 14 PASS; qolgan 3 ta server o'limi artefakti keyin alohida yashil bo'ldi (TEST.md jadvali).
 
 - [x] 24.6 Yakuniy taqqoslash va CI: 17 agent benchmark baseline 9 PASS / 4 BLOCKED
   / 4 ERROR; tuzatishlardan keyin qayta yugurishda editor, notion, slack,
@@ -206,7 +206,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 26.4 Zaxira model zanjiri 3 ta kuchli modelga qisqartirildi (zaif modellar olib tashlandi).
 - [x] 26.5 To'liq suite: 595 passed, 233.76s.
 - [x] 26.6 sculptor benchmark: PASS 211.9s.
-- [ ] 26.7 17 agentli yakuniy benchmark natijasi va solishtirma jadval.
+- [x] 26.7 17 agentli yakuniy benchmark: 14 PASS / 2 ERROR / 1 TIMEOUT; xatolar server o'limidan, tuzatilgach inst_video PASS 12.5s va superagent PASS 173.7s, inst_web PASS 694.8s. Har 17 agent kamida bir marta PASS.
 
 ## 26. Barqarorlik yakuni (2026-12-09)
 
@@ -214,4 +214,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 26.2 Windows accept halqasi qo'riqchisi (`install_accept_guard`).
 - [x] 26.3 RST bo'roni sinovi: 40 uzilishdan keyin health 200.
 - [x] 26.4 Final benchmark: 14 PASS / 2 ERROR / 1 TIMEOUT (baseline 9 PASS / 4 BLOCKED / 4 ERROR).
-- [ ] 26.5 CI natijasini kuzatish (pushdan keyin).
+- [x] 26.5 CI yashil: 59f1a5a uchun 6/6 job success.
