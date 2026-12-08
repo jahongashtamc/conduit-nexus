@@ -2,6 +2,9 @@ const { chromium } = require('playwright');
 
 const BASE = process.env.CONDUIT_UI || 'http://127.0.0.1:3000/';
 const OUT = process.env.OUT || 'ui_menu_probe_result.json';
+// CI'da vaqt cheklangan: hamma tugmani emas, birinchi N tasini bosib ko'ramiz.
+const LIMIT = Number(process.env.MAX_TARGETS || 60);
+const STRICT = process.env.STRICT === '1';
 
 async function alive(page, ms = 4000) {
   try {
@@ -45,7 +48,7 @@ async function labels(page) {
   const all = await labels(page0);
   await page0.close();
 
-  const targets = all.slice(0, 60);
+  const targets = all.slice(0, LIMIT);
   for (const t of targets) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await ctx.addInitScript(SEED);
@@ -83,4 +86,12 @@ async function labels(page) {
   require('fs').writeFileSync(OUT, JSON.stringify({ targets: targets.length, results }, null, 2));
   await browser.close();
   console.log('\nwritten', OUT);
+
+  // STRICT: CI shu rejimda ishlaydi — bitta ham "o'lik" klik bo'lsa yiqiladi.
+  const bad = results.filter((r) => r.clickError || r.crashed || r.after !== 'alive');
+  console.log(`natija: ${results.length - bad.length}/${results.length} ok`);
+  if (STRICT && (targets.length === 0 || bad.length > 0)) {
+    console.error('YIQILDI:', JSON.stringify(bad.slice(0, 5), null, 2));
+    process.exitCode = 1;
+  }
 })();

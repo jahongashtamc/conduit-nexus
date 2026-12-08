@@ -142,3 +142,54 @@ jobs:
         run: npx tsc --noEmit
       - name: Build
         run: npm run build
+
+  ui:
+    # Brauzer regressiyasi: bo'limlar navigatsiyasi va birinchi ishga tushish
+    # modali. Bular JS mantiqi — `pytest` ularni ushlamaydi. 2026-12-08 da
+    # "studiya to'xtadi" xatosi faqat shu yo'l bilan topilgan: bo'limlar menyusi
+    # faqat `workstation` shoxobchasida chizilib, boshqa tabda DOM'dan yo'qolar
+    # va hech qaysi klik ishlamas edi (DEBUG.md 40-bo'lim). Shuning uchun
+    # haqiqiy Next server + Playwright bilan tekshiriladi.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Frontend kutubxonalari va build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Playwright (backend node paketi)
+        working-directory: backend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Frontend serverni ko'tarish
+        working-directory: frontend
+        run: |
+          nohup npm start > "$RUNNER_TEMP/frontend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/ > /dev/null; then
+              echo "frontend tayyor: $i-urinish"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "frontend ko'tarilmadi"
+          tail -n 50 "$RUNNER_TEMP/frontend.log"
+          exit 1
+      - name: UI regressiya (menyu + modal)
+        working-directory: backend
+        env:
+          CONDUIT_UI: http://127.0.0.1:3000/
+          # STRICT: bitta ham o'lik klik / yopilmagan modal bo'lsa job yiqiladi.
+          STRICT: "1"
+          # 60 ta tugma ~8 daqiqa oladi; 24 tasi regressiyani ushlashga yetadi.
+          MAX_TARGETS: "24"
+          OUT: ui_menu_probe_result.json
+        run: |
+          node ui_modal_probe.js
+          node ui_menu_probe.js

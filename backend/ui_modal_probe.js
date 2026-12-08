@@ -1,4 +1,11 @@
+const path = require('path');
+const fs = require('fs');
 const { chromium } = require('playwright');
+
+const BASE = process.env.CONDUIT_UI || 'http://127.0.0.1:3000/';
+const STRICT = process.env.STRICT === '1';
+const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_menu_probe');
+const OUT = path.join(OUT_DIR, 'modal.json');
 
 (async () => {
   const browser = await chromium.launch();
@@ -6,7 +13,7 @@ const { chromium } = require('playwright');
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message.slice(0, 120)));
-  await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded' });
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3500);
 
   const modalBefore = await page.locator('[role="dialog"][aria-label="AI agentni tanlash"]').count();
@@ -23,7 +30,14 @@ const { chromium } = require('playwright');
   const brainVisible = await page.getByText('Miya & Yurak').count().catch(() => 0);
 
   const out = { modalBefore, modalAfter, click, brainVisible, errors };
-  require('fs').writeFileSync('..\\workspaces\\ui_menu_probe\\modal.json', JSON.stringify(out, null, 2));
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.writeFileSync(OUT, JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out));
   await browser.close();
+
+  // STRICT: modal Escape bilan yopilmasa yoki Miya bosilmasa — CI yiqiladi.
+  if (STRICT && (modalBefore < 1 || modalAfter !== 0 || click !== 'ok')) {
+    console.error('YIQILDI: modal yopilmadi yoki navigatsiya bloklandi');
+    process.exitCode = 1;
+  }
 })();
