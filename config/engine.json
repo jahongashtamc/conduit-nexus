@@ -61,6 +61,14 @@
       "command_template": "opencode run --model \"{model}\" \"{prompt}\"",
       "model": "opencode/big-pickle",
       "fallback_model": "opencode/deepseek-v4.1-flash-free",
+      "fallback_models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-40b-free",
+        "opencode/hy4-flash-free",
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/subq-savant-1.4-free"
+      ],
       "timeout_seconds": 600,
       "output_heartbeat_timeout": 180,
       "mcp_free_args": [],
@@ -85,6 +93,14 @@
       "command_template": "opencode run --model \"{model}\" \"{prompt}\"",
       "model": "opencode/big-pickle",
       "fallback_model": "opencode/deepseek-v4.1-flash-free",
+      "fallback_models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-40b-free",
+        "opencode/hy4-flash-free",
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/subq-savant-1.4-free"
+      ],
       "timeout_seconds": 300,
       "output_heartbeat_timeout": 120,
       "mcp_free_args": [],

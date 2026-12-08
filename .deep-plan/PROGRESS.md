@@ -177,3 +177,18 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 23.3 Statik testlar (2 ta) va probe kengaytmasi.
 - [x] 23.4 tsc/lint/build + pytest 7 passed + probe topbarNoteVisible.
 
+## 24. Katta loyihalar MVP va agent barqarorligi (2026-12-09)
+
+- [x] 24.1 `project_runner.py`: `projects`/`project_phases`, bosqichma-bosqich ijro, xotira, byudjet, resume.
+- [x] 24.2 `POST/GET /api/projects`, resume endpoint, startup recovery.
+- [x] 24.3 UI: "Loyihalar" bo'limi (`ProjectsView.tsx`), probe `ui_projects_probe.js`.
+- [x] 24.4 Cross-engine fallback: opencode kvotasi tugasa `agy` bilan qayta urinish.
+- [x] 24.5 notion kanonik nomlar + birlashgan manifest yo'lini bo'lish.
+- [ ] 24.6 Yakuniy solishtirish jadvali (17 agent, oldin/keyin) va CI natijasi.
+
+- [x] 24.6 Yakuniy taqqoslash va CI: 17 agent benchmark baseline 9 PASS / 4 BLOCKED
+  / 4 ERROR; tuzatishlardan keyin qayta yugurishda editor, notion, slack,
+  sentinel, superagent, inst_video PASS (notion 3 bosqichda tuzatildi);
+  cross-engine fallback 6 ta vazifada `agy` bilan ishladi; haqiqiy loyiha
+  `prj_c7eea004` 300s da 4/4 bosqich PASS (232 073 token).
+

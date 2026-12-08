@@ -241,10 +241,19 @@ def _candidate_paths(evidence: Any, keys: tuple, extensions: tuple) -> List[str]
 
 
 def _is_3d(goal: str, evidence: Any) -> bool:
+    """3D vazifa faqat aniq belgilar bo'lsa (DEBUG.md 48-bo'lim).
+
+    Ilgari `render` so'zining o'zi 3D deb hisoblanardi: "render/report bilan
+    yakunla" degan har qanday vazifa GLB talab qilib, NEEDS_INSPECTION bo'lardi.
+    Endi `render` yolg'iz 3D belgisi emas — model/blender belgilari kerak.
+    """
     text = (goal or "").lower()
     if isinstance(evidence, dict):
         text += " " + " ".join(str(k) for k in evidence)
-    return any(marker in text for marker in THREE_D_MARKERS)
+    if re.search(r"(?<![a-z0-9])3d(?![a-z0-9])", text):
+        return True
+    markers = ("blender", "glb", "gltf", "mesh", "polygon", "sculpt", "stl", "fbx", "polycount")
+    return any(marker in text for marker in markers)
 
 
 def _claims_failure(claim: str) -> bool:
@@ -696,10 +705,16 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
                         "manifest: majburiy artefakt turi ko'rsatilmagan: " + ", ".join(missing)
                     )
                 for item in parsed.deliverables:
-                    try:
-                        _resolve_artifact(item["path"], ws, task_id)
-                    except ValueError as exc:
-                        issues.append(f"manifest: {item['path']}: {exc}")
+                    # Agent ba'zan bir nechta faylni bitta satrda yozadi:
+                    # "draft.md + blocks.json". Har bir qism alohida tekshiriladi
+                    # (bench: notion -- 2026-12-08), aks holda haqiqiy fayllar
+                    # "topilmadi" deb hisoblanardi.
+                    parts = [p.strip() for p in re.split(r"[+,]", str(item["path"])) if p.strip()]
+                    for part in parts or [str(item["path"])]:
+                        try:
+                            _resolve_artifact(part, ws, task_id)
+                        except ValueError as exc:
+                            issues.append(f"manifest: {part}: {exc}")
     report["verdict"] = "PASS" if not issues else "NEEDS_INSPECTION"
     with open(os.path.join(dest, "report.json"), "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2, default=str)

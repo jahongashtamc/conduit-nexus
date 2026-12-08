@@ -478,3 +478,31 @@ def test_audit_summary_classifies_without_rewriting():
     assert kinds["task_ok"] == "verified"
     assert kinds["task_c444c18b"] == "incident"
     assert kinds["task_old"] == "unverified"
+
+
+def test_manifest_combined_paths_are_split(tmp_path):
+    """Agent ikki faylni bitta satrda yozsa ("draft.md + blocks.json"),
+    ikkalasi ham tekshirilishi shart — notion bench 2026-12-08 shuni ko'rsatdi."""
+    ws = tmp_path / "notion"
+    task_dir = ws / "tasks" / "task_notion_03"
+    task_dir.mkdir(parents=True)
+    _text(task_dir / "draft.md", "# Reja\n\n" + "Qadam. " * 40)
+    _text(task_dir / "blocks.json", '{"blocks": [{"type": "paragraph"}]}')
+    evidence_gate.mark_task_start("task_notion_03", str(ws))
+    manifest = 'VERDICT: {"status": "PASS", "deliverables": [{"path": "draft.md + blocks.json"}]}'
+    result = evidence_gate.finalize_task(
+        "task_notion_03", "PASS",
+        {"draft": str(task_dir / "draft.md"), "blocks": str(task_dir / "blocks.json"), "evidence": manifest},
+        "Loyiha rejasi qoralamasi", str(ws),
+    )
+    assert result["status"] == "PASS", result
+
+def test_render_word_alone_is_not_a_3d_task():
+    """`render`/`report` so'zi 3D vazifa degani emas (48-bo'lim regressiyasi)."""
+    assert evidence_gate._is_3d("Landing sahifa tayyorla, natijani render/report bilan yakunla", None) is False
+    assert evidence_gate._is_3d("sayt uchun render qil", "") is False
+
+
+def test_real_3d_markers_still_require_model():
+    assert evidence_gate._is_3d("3D model yarat: robot", None) is True
+    assert evidence_gate._is_3d("Blenderda uy modeli, GLB eksport", None) is True

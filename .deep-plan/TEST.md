@@ -565,3 +565,17 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Statik testlar | `pytest tests/test_ui_navigation_guard.py` | 7 passed, 0.77s |
 | Brauzer probasi | `node ui_deepx_note_probe.js` | topbarNoteVisible=true, errors=[] |
 
+### Katta loyihalar MVP (2026-12-09, 45-47-bo'limlar)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Loyiha quvuri | `pytest tests/test_project_runner.py` | 4 passed, 2.13s |
+| Engine zaxirasi | `pytest tests/test_engine_fallback.py tests/test_model_quota_fallback.py` | 11 passed, 2.76s |
+| Dalil darvozasi | `pytest tests/test_evidence_gate.py` | 26 passed, 9.38s |
+| Notion qayta sinov | `bench_subagents.py --agents notion` | PASS 41.7s |
+| Fallback isboti | `logs` jadvali | 6 ta "agy bilan qayta urinish" WARN |
+| UI probe | `node ui_projects_probe.js` | exit 0, `06-projects.png` |
+
+| Haqiqiy loyiha (e2e) | prj_c7eea004 | 4/4 bosqich PASS, 300s, 232 073 token; dalillar: scout render 1 456 226 B, designer render 526 409 B, sentinel security_scan 2 214 B, inspector render+report |
+| 3D gate regressiyasi | `_is_3d` | render/report -> False; "3D model" / "Blender GLB" -> True; 28 passed |
+

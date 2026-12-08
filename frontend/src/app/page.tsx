@@ -10,6 +10,7 @@ import {
   Database,
   Images,
   Blocks,
+  FolderKanban,
   Check,
 } from 'lucide-react';
 import { StudioTopBar } from '@/components/DesktopTitlebar';
@@ -21,6 +22,7 @@ import { backendWsUrl, getWsTicket } from '@/lib/wsTicket';
 import { MemoryTab } from '@/components/MemoryTab';
 import { GalleryTab } from '@/components/GalleryTab';
 import { AppsTab } from '@/components/AppsTab';
+import ProjectsView from '@/components/ProjectsView';
 import { Language } from '@/lib/translations';
 import { soundEngine } from '@/lib/audio';
 
@@ -109,7 +111,7 @@ export default function Home() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>('scout');
   const [brainState, setBrainState] = useState<BrainState | null>(null);
   const [agentReports, setAgentReports] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'BLOCKED'; evidence?: string }>>({});
-  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network'>('workstation');
+  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects'>('workstation');
   const [isSectionsOpen, setIsSectionsOpen] = useState(false);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [composerAgent, setComposerAgent] = useState<string | null>(null);
@@ -668,6 +670,7 @@ export default function Home() {
                 ['memory', lang === 'uz' ? 'Xotira' : 'Memory', Database],
                 ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts', Images],
                 ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps', Blocks],
+                ['projects', lang === 'uz' ? 'Loyihalar' : 'Projects', FolderKanban],
               ] as const).map(([tabKey, label, Icon]) => {
                 const isActive = activeTab === tabKey;
                 return (
@@ -751,6 +754,11 @@ export default function Home() {
         /* FULL TAB: ILOVALAR */
         <main className="flex-1 overflow-hidden p-5 flex flex-col">
           <AppsTab lang={lang} />
+        </main>
+      ) : activeTab === 'projects' ? (
+        /* FULL TAB: KATTA LOYIHALAR — ko'p bosqichli, restartga chidamli. */
+        <main className="flex-1 overflow-hidden flex flex-col">
+          <ProjectsView lang={lang} />
         </main>
       ) : activeTab === 'network' ? (
         /* FULL TAB: AGENT TARMOG'I — ilgari o'ng ustunda terminal ostida edi;

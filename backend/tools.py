@@ -2507,8 +2507,13 @@ def tool_notion_draft(title: str, body: str, agent_id: str = "notion") -> dict:
         text,
         "",
     ]
-    md_path = _local_artifact_path(agent_id, "notion_draft", "md", heading + text)
-    json_path = _local_artifact_path(agent_id, "notion_blocks", "json", heading + text)
+    # Manifest (`subagents/notion/app.json`) aynan `draft.md` va `blocks.json`
+    # nomlarini talab qiladi; avval hashli nom yozilardi va dalil darvozasi
+    # "fayl topilmadi" deb NEEDS_INSPECTION berardi (bench, 2026-12-08).
+    out_dir = _agent_out_dir(agent_id)
+    os.makedirs(out_dir, exist_ok=True)
+    md_path = os.path.join(out_dir, "draft.md")
+    json_path = os.path.join(out_dir, "blocks.json")
     with open(md_path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(md_lines))
     with open(json_path, "w", encoding="utf-8") as handle:

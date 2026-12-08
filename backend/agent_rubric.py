@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from typing import Any, Dict, Iterable, List, Tuple
 
 LOGGER = logging.getLogger("conduit.agent_rubric")
@@ -173,9 +174,11 @@ def missing_manifest_kinds(manifest: Any, expected: Iterable[str]) -> Tuple[str,
                 if kind:
                     seen.add(kind)
             path = str(item.get("path") or "").strip().lower()
-            ext = os.path.splitext(path)[1].lstrip(".")
-            if ext:
-                seen.add(ext)
+            # "draft.md + blocks.json" kabi birikmalar ham hisobga olinadi.
+            for single in [p for p in re.split(r"[+,]", path) if p.strip()] or [path]:
+                ext = os.path.splitext(single.strip())[1].lstrip(".")
+                if ext:
+                    seen.add(ext)
     missing: List[str] = []
     for kind in expected:
         aliases = set(KIND_ALIASES.get(kind, (kind,)))

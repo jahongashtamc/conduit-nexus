@@ -23,7 +23,7 @@ import { Language } from '@/lib/translations';
 interface StudioTopBarProps {
   lang: Language;
   onToggleLang: () => void;
-  activeTab?: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network';
+  activeTab?: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects';
   onTabChange?: (tab: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network') => void;
   /** Bo'limlar menyusini ochish (chapdagi ≡ tugmasi). */
   onOpenSections?: () => void;

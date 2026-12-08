@@ -24,6 +24,7 @@ import manager_router
 import workspace_manager
 import security_guard
 import clone_manager
+import project_runner
 import security
 
 LOGGER = logging.getLogger("nexus.main")
@@ -125,6 +126,9 @@ async def lifespan(app: FastAPI):
         orphaned = database.reconcile_orphaned_tasks()
         if orphaned:
             print(f"[startup] {orphaned} ta osilib qolgan vazifa INTERRUPTED ga o'tkazildi.")
+        stalled = project_runner.recover_interrupted()
+        if stalled:
+            print(f"[startup] {stalled} ta loyiha bosqichi INTERRUPTED ga o'tkazildi (resume mumkin).")
     except Exception as exc:  # noqa: BLE001 - startup must not fail on this
         print(f"[startup] Osilgan vazifalarni tozalashda xato: {exc}")
 
@@ -1838,6 +1842,69 @@ async def _task_preview_frame(task_id: str) -> Optional[dict]:
     except Exception as exc:
         print(f"[live_scene] artefakt kadri tayyorlanmadi ({task_id}): {exc}")
         return None
+
+
+# ---------------------------------------------------------------------------
+# Katta loyihalar (ko'p bosqichli, restartga chidamli quvur) — 45-bo'lim
+# ---------------------------------------------------------------------------
+class ProjectCreateRequest(BaseModel):
+    goal: str
+    name: Optional[str] = None
+    phases: Optional[List[Dict[str, Any]]] = None
+    budget_tokens: int = 0
+
+
+@app.post("/api/projects")
+async def create_project_endpoint(req: ProjectCreateRequest):
+    """Yangi ko'p bosqichli loyiha yaratadi va darhol ishga tushiradi."""
+    try:
+        project = project_runner.create_project(
+            req.goal, name=req.name, phases=req.phases, budget_tokens=req.budget_tokens
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    bg = asyncio.create_task(project_runner.run_project(project["project_id"], execute_task_lifecycle))
+    running_tasks[project["project_id"]] = bg
+
+    def _cleanup(_):
+        running_tasks.pop(project["project_id"], None)
+
+    bg.add_done_callback(_cleanup)
+    return project
+
+
+@app.get("/api/projects")
+async def list_projects_endpoint():
+    return {"projects": project_runner.list_projects(30)}
+
+
+@app.get("/api/projects/{project_id}")
+async def get_project_endpoint(project_id: str):
+    project = project_runner.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Loyiha topilmadi")
+    return project
+
+
+@app.post("/api/projects/{project_id}/resume")
+async def resume_project_endpoint(project_id: str):
+    """To'xtagan loyihani bajarilgan bosqichlarni qayta ishlamasdan davom ettiradi."""
+    project = project_runner.get_project(project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Loyiha topilmadi")
+    if project["status"] == "running":
+        raise HTTPException(status_code=409, detail="Loyiha allaqachon ishlayapti")
+    for phase in project["phases"]:
+        if phase["status"] in {"failed", "blocked", "interrupted"}:
+            project_runner._update_phase(project_id, phase["idx"], status="pending")
+    bg = asyncio.create_task(project_runner.run_project(project_id, execute_task_lifecycle))
+    running_tasks[project_id] = bg
+
+    def _cleanup(_):
+        running_tasks.pop(project_id, None)
+
+    bg.add_done_callback(_cleanup)
+    return {"project_id": project_id, "status": "resumed"}
 
 
 @app.websocket("/ws/task/{task_id}")

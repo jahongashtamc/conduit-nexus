@@ -35,7 +35,7 @@ def test_topbar_has_sections_menu_button():
 def test_sections_menu_lists_every_view():
     source = _read(PAGE)
     assert "aria-label=\"Bo'limlar menyusi\"" in source, "≡ menyusi render qilinmaydi"
-    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'"):
+    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'"):
         assert key in source, f"menyuda bo'lim yo'q: {key}"
 
 

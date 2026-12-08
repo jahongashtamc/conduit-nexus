@@ -1040,3 +1040,70 @@ Dalil: `ui_deepx_note_probe.js` 05-topbar-deepx.png da DEEPX yonida izoh yo'q ed
 Tuzatish: `DesktopTitlebar` ga `kernelMode === 'deepx'` shartida `role="note"` amber izoh (uz/en, title'da to'liq matn); `page.tsx` ga `syncKernelMode` — 10s interval + `focus` hodisasi; `test_ui_navigation_guard.py` ga 2 yangi test; probe topbar izohini ham tekshiradi va rejimni `standard` ga qaytaradi.
 
 Tekshiruv: tsc 0, lint toza, build OK; `pytest tests/test_ui_navigation_guard.py` 7 passed 0.77s; `ui_deepx_note_probe.js` topbarNoteVisible=true, xato yo'q; skrinshot 05-topbar-deepx.png vizual tekshirildi.
+
+## 45. 2026-12-09 - Katta loyihalar uchun ko'p bosqichli quvur (MVP)
+
+Alomat: tizim faqat bitta vazifani (bitta agent, bitta chaqiruv) bilardi. Katta ishni bosqichlarga bo'lish, har bosqich xulosasini keyingisiga uzatish va server qayta ishga tushgach davom ettirish imkoni yo'q edi; foydalanuvchi "katta loyihalar uchun" deb so'ragan talab bajarilmasdi.
+
+Ildiz sabab: loyiha darajasidagi holat (bosqichlar, byudjet, xotira) uchun DB jadvali ham, API ham, UI ham yo'q edi. Har bir chaqiruv mustaqil `tasks` yozuvi bo'lib qolardi.
+
+Dalil: yangi `projects` va `project_phases` jadvallari; `POST /api/projects` bilan yaratilgan real loyiha `prj_fa0895cd` (scout -> designer -> sentinel -> inspector) `running` holatiga o'tdi va birinchi bosqich ishga tushdi; `tests/test_project_runner.py` 4 test bilan qulflandi.
+
+Tuzatish: `backend/project_runner.py` - `create_project`, `get_project`, `list_projects`, `run_project` (bosqichma-bosqich, `execute_task_lifecycle` orqali), loyiha xotirasi (`memory` jadvalida `loyiha:<id>` kaliti, keyingi bosqich promptiga digest), byudjet guard (`check_resource_limit` + `budget_tokens`), `recover_interrupted`. `main.py` ga `POST/GET /api/projects`, `GET /api/projects/{id}`, `POST /api/projects/{id}/resume` va startupda `recover_interrupted` qo'shildi. Frontendda `ProjectsView.tsx` va ≡ menyuda "Loyihalar" bo'limi.
+
+Tekshiruv: `python -m pytest tests/test_project_runner.py` -> 4 passed (2.13s); UI probe `ui_projects_probe.js` -> heading, kartochka, fazalar va "Davom etish" ko'rindi (exit 0, skrinshot `06-projects.png`); `tsc`, `lint`, `build` toza.
+
+## 46. 2026-12-09 - opencode bepul kvotasi tugaganda vazifa BLOCKED bo'lib qolishi
+
+Alomat: benchmarkda editor, notion, slack, sentinel 14-27 soniyada BLOCKED bo'ldi; dalil matni: `Model xatosi (429/tanilmadi): [opencode/big-pickle -> opencode/deepseek-v4.1-flash-free]: Kvota xatosi: modelning bepul limiti tugagan`.
+
+Ildiz sabab: zaxira model zanjiri ham opencode'ning bir xil bepul kvotasidan foydalanadi, shuning uchun model almashish hech narsa bermadi. Engine darajasida (boshqa provayderga) o'tish yo'q edi.
+
+Dalil: bench2 SUMMARY {BLOCKED: 4, PASS: 2, FAIL: 1, ERROR: 1}; `%TEMP%/opencode/fail_detail2.py` chiqishi ikkala model ham kvota xatosini berganini ko'rsatdi; `agy --model gemini-4-hydrogen-medium ... -p "javob faqat: OK"` -> `OK`, exit 0 (45.8s), ya'ni mustaqil provayder ishlaydi.
+
+Tuzatish: `engine/cli_runner.py` da `run_agent_loop` wrapper - natija BLOCKED va dalil kvota/model xatosiga mos kelsa, `agy` engine bilan bir marta qayta urinadi (`_QUOTA_HINTS`, `engine_fallback` belgisi, WARN/INFO log). Cheksiz sikl bo'lmasligi uchun agy'dan keyin qayta urinish yo'q. `bench_subagents.py` da inst_video prompti ham tuzatildi (gradient video emas, mavjud kliplardan montaj).
+
+Tekshiruv: `tests/test_engine_fallback.py` 3 test + `test_project_runner.py` + `test_model_quota_fallback.py` -> 11 passed (2.76s); bench3: editor PASS 72.3s, slack PASS 51.1s, sentinel PASS 60.8s, superagent PASS 172.1s, inst_video PASS 11.9s; `logs` jadvalida 6 ta `Engine zaxirasi: ... agy bilan qayta urinish` WARN yozuvi topildi.
+
+## 47. 2026-12-09 - notion artefaktlari nomi va birlashgan manifest yo'li
+
+Alomat: notion ikki marta NEEDS_INSPECTION oldi: `manifest: draft.md + blocks.json: Dalil fayli topilmadi: tasks/<id>/draft.md + blocks.json`.
+
+Ildiz sabab: (a) `tools.py` `_local_artifact_path()` fayl nomiga sha256[:8] qo'shib yozardi (`notion_draft_aac971e0.md`), manifest esa kanonik `draft.md` ni kutardi; (b) agent bitta deliverable ichida ikkita faylni `"draft.md + blocks.json"` ko'rinishida yozgan, `evidence_gate` va `agent_rubric` esa butun satrni bitta fayl deb hisoblagan.
+
+Dalil: bench4 `workspaces/notion/tasks/task_22e94426/` ichida `draft.md` 821 B va `blocks.json` 3634 B diskda bor edi, lekin gate ularni topa olmadi; task evidence aynan birlashgan yo'lni ko'rsatdi.
+
+Tuzatish: `tool_notion_draft` endi kanonik `draft.md` / `blocks.json` yozadi; `evidence_gate.py` deliverable yo'lini `re.split(r"[+,]", ...)` bilan bo'lib har birini alohida `_resolve_artifact` qiladi; `agent_rubric.missing_manifest_kinds` ham yo'lni bo'lib kengaytmalarni yig'adi. Regressiya testi `test_manifest_combined_paths_are_split` qo'shildi.
+
+Tekshiruv: bench5 notion PASS 41.7s (oldin BLOCKED 24.4s, keyin NEEDS_INSPECTION 82s va 51.8s); `pytest tests/test_evidence_gate.py` -> 26 passed (9.38s).
+
+## 48. 2026-12-09 - "render" so'zi 3D deb hisoblanib, landing loyihasi bloklandi
+
+### 48.1 Render so'zi 3D belgisi emas
+
+Alomat: `prj_fa0895cd` loyihasi 47 735 tokendan keyin `blocked` bo'ldi; birinchi
+bosqich (scout) `NEEDS_INSPECTION: dalil tasdiqlandi: 3D vazifa uchun haqiqiy
+model (GLB) dalili topilmadi.` deb qaytardi, holbuki vazifa 2D landing sahifa
+edi.
+
+Ildiz sabab: `backend/evidence_gate.py` dagi `_is_3d()` `THREE_D_MARKERS`
+ro'yxatida yalang'och `"render"` so'zi bor edi va u `in` bilan qidirilardi.
+Maqsad matnidagi "natijani render/report bilan yakunla" iborasi 3D vazifa deb
+talqin qilinib, gate GLB model talab qildi.
+
+Dalil: `_is_3d("Landing sahifa tayyorla, natijani render/report bilan yakunla")`
+-> `True` (tuzatishdan oldin); `prj_fa0895cd` fazasi `failed`, qolgan 3 faza
+`pending`; DB yozuvi 47 735 token.
+
+Tuzatish: `_is_3d()` endi so'z chegarali `3d` regexini (`(?<![a-z0-9])3d(?![a-z0-9])`)
+va faqat kuchli belgilarni (blender, glb, gltf, mesh, polygon, sculpt, stl, fbx,
+polycount) tekshiradi; `render` olib tashlandi. Regressiya testlari
+`tests/test_evidence_gate.py` ga qo'shildi: render/report -> 3D emas,
+"3D model yarat" va "Blender ... GLB" -> 3D.
+
+Tekshiruv: `pytest tests/test_evidence_gate.py` -> 28 passed, 9.40s. Backend
+qayta ishga tushirildi va o'sha maqsad qayta yuborildi: `prj_c7eea004` 300s da
+4/4 bosqich PASS, 232 073 token (Tadqiqot render 1 456 226 B, Dizayn render
+526 409 B, Xavfsizlik report 2 214 B, Yakuniy tekshiruv render 486 412 B +
+report 2 542 B).
+

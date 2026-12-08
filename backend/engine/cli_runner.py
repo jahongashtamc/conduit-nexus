@@ -409,8 +409,24 @@ def merge_usage_snapshot(snapshot: Dict[str, int], event: Dict[str, Any]) -> Dic
 
 
 def check_model_error(output_text: str) -> Optional[str]:
-    """CLI chiqishida 429, auth, cooling down yoki tanilmagan model xatosini aniqlaydi."""
+    """CLI chiqishida 429, kvota, auth, cooling down yoki tanilmagan model xatosini aniqlaydi."""
     out_lower = output_text.lower()
+    # Free-tier kvota tugashi 429 bilan bir xil oqibatga olib keladi: CLI hech
+    # narsa bajarmaydi, lekin xato matni boshqacha bo'ladi. Buni aniqlmasak,
+    # zaxira model zanjiri ishga tushmay, vazifa sababsiz BLOCKED bo'lardi
+    # (2026-12-08 benchmark: editor/notion/slack/sentinel shu sababdan yiqilgan).
+    _QUOTA_MARKERS = (
+        "free usage limit",
+        "usage limit reached",
+        "quota exceeded",
+        "quota exhausted",
+        "out of credits",
+        "insufficient credits",
+        "subscribe to opencode go",
+        "connect a provider",
+    )
+    if any(marker in out_lower for marker in _QUOTA_MARKERS):
+        return "Kvota xatosi: modelning bepul limiti tugagan — zaxira modelga o'tish kerak"
     if "429" in output_text or "rate limit" in out_lower or "cooling down" in out_lower or "request rejected" in out_lower:
         return "API Error 429: Model rate limit / credentials cooling down"
     if (
@@ -1219,6 +1235,11 @@ async def run_cli_subprocess(
                     candidates.append(discovered)
             if fallback_model:
                 candidates.append(fallback_model)
+            # Ko'p bosqichli zaxira: bitta zaxira model ham kvotaga urilsa,
+            # ro'yxatdagi keyingi model sinaladi. Katta loyihalarda kvota
+            # tasodifiy tugashi normal holat, shuning uchun zanjir keng.
+            for extra in engine_meta.get("fallback_models") or []:
+                candidates.append(extra)
 
             tried: list[str] = [primary_model]
             for candidate in candidates:
@@ -1570,7 +1591,7 @@ async def run_real_agent_loop(
     return {"status": fail_status, "evidence": fail_reason, "usage": result.get("usage")}
 
 
-async def run_agent_loop(
+async def _run_agent_loop_inner(
     task_id: str,
     subagent: str,
     task_goal: str,
@@ -2405,3 +2426,60 @@ async def run_agent_loop(
     return {"status": final_status, "evidence": final_fail_evidence, "step_durations": step_durations, "total_duration": total_time}
 
 run_cli_command = run_cli_subprocess
+
+
+# --- Engine darajasidagi zaxira (kvota tugaganda boshqa CLI) -----------------
+# Nima uchun: model zanjiri (`fallback_models`) bitta provayder ichida ishlaydi.
+# OpenCode bepul kvotasi tugasa, zanjirdagi hamma model bir xil limitga uriladi
+# va vazifa BLOCKED bo'lib qoladi (o'lchangan: bench 20261208T181548Z).
+# Endi kvota/model xatosidan keyin BOSHQA engine (agy) bilan bir marta urinamiz.
+_QUOTA_HINTS = (
+    "kvota xatosi",
+    "model xatosi",
+    "free usage limit",
+    "usage limit reached",
+    "quota exceeded",
+    "connect a provider",
+)
+
+
+def _is_engine_block(evidence: str) -> bool:
+    text = (evidence or "").lower()
+    return any(hint in text for hint in _QUOTA_HINTS)
+
+
+async def run_agent_loop(
+    task_id: str,
+    subagent: str,
+    task_goal: str,
+    engine_key: str = None,
+    ws_broadcast: Optional[Callable] = None
+) -> Dict[str, Any]:
+    """`_run_agent_loop_inner` + engine darajasidagi zaxira.
+
+    Kvota yoki model xatosi bilan BLOCKED bo'lsa va hozirgi engine `agy` bo'lmasa,
+    `agy` bilan bir marta qayta urinadi. `agy` ham bloklasa, asl natija qaytadi.
+    """
+    result = await _run_agent_loop_inner(task_id, subagent, task_goal, engine_key, ws_broadcast)
+    if (result.get("status") or "").upper() != "BLOCKED":
+        return result
+    if not _is_engine_block(str(result.get("evidence") or "")):
+        return result
+
+    cfg = load_engine_config()
+    active = (engine_key or cfg.get("active_engine") or "").strip().lower()
+    if active == "agy":
+        return result
+
+    database.add_log(
+        task_id,
+        subagent,
+        "WARN",
+        f"Engine zaxirasi: {active or 'aniqlanmagan'} kvotasi/modeli ishlamadi, `agy` bilan qayta urinish.",
+    )
+    retry = await _run_agent_loop_inner(task_id, subagent, task_goal, "agy", ws_broadcast)
+    if (retry.get("status") or "").upper() != "BLOCKED":
+        retry["engine_fallback"] = "agy"
+        database.add_log(task_id, subagent, "INFO", "Zaxira engine `agy` vazifani yakunladi.")
+    return retry
+
