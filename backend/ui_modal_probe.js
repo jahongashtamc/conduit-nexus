@@ -20,8 +20,10 @@ const OUT = path.join(OUT_DIR, 'modal.json');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(600);
   const modalAfter = await page.locator('[role="dialog"][aria-label="AI agentni tanlash"]').count();
+  // 41-bo'lim: bo'limlar endi ≡ ochiladigan menyuda, shuning uchun avval menyuni ochamiz.
   let click = 'ok';
   try {
+    await page.getByRole('button', { name: 'Bo\'limlar menyusi' }).click({ timeout: 4000 });
     await page.getByRole('button', { name: 'Miya', exact: true }).first().click({ timeout: 4000 });
   } catch (err) {
     click = 'fail:' + err.message.split('\n')[0].slice(0, 60);
