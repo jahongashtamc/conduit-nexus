@@ -152,4 +152,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 20.3 Brauzer ostidagi takroriy subagent kartasi olib tashlandi.
 - [x] 20.4 Agent tarmog'i alohida `network` bo'limiga ko'chirildi.
 - [x] 20.5 Probe (`ui_sections_probe.js`) + statik testlar + CI qadami.
-- [ ] 20.6 CI natijasini kuzatish (pushdan keyin).
+- [x] 20.6 CI yashil: e84c2b5 (ui job 5b31420 tuzatishdan keyin) → run 48078316494, 6/6 job success.
