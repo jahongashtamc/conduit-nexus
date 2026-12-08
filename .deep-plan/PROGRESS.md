@@ -135,4 +135,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 18.1 Muammoni o'lchash: Playwright bilan 60 tugma va 3 raundli tab ketma-ketligi.
 - [x] 18.2 Ildiz sabab: nav faqat workstation shoxobchasida; modal Escape'siz.
 - [x] 18.3 Tuzatish: doimiy bo'limlar strip'i + modal yopilish yo'llari + statik test.
-- [ ] 18.4 CI natijasini kuzatish (pushdan keyin).
+- [x] 18.4 CI yashil: 914f003 — 4/4 job success (backend, backend-windows, frontend, voice).
