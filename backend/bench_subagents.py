@@ -47,7 +47,9 @@ PROMPTS: dict[str, str] = {
         "https://example.com sahifasini och, haqiqiy brauzer skrinshotini ol va sahifa sarlavhasini ayt."
     ),
     "sculptor": (
-        "3D kub modeli yarat va GLB sifatida saqla, so'ng 1280x720 render (PNG) chiqar. "
+        "3D kub modelini BUGUN QAYTADAN yarat va GLB sifatida saqla, so'ng 1280x720 render (PNG) chiqar. "
+        "Eski fayllarga tayanma: natijani yangi nom bilan yoz (masalan cube_<task>.glb va render_<task>.png), "
+        "aks holda dalil darvozasi eski faylni rad etadi. "
         "Yakunda aynan shu formatda yoz: VERDICT: {\"status\": \"PASS\", \"deliverables\": "
         "[{\"path\": \"<glb yo'li>\", \"kind\": \"model\"}, {\"path\": \"<png yo'li>\", \"kind\": \"render\"}]}"
     ),

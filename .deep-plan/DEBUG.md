@@ -1131,3 +1131,26 @@ Dalil: bench paytida superagent 2.0s da ERROR, `uvicorn_err.log` dagi takroriy W
 Tuzatish: yangi `backend/serve.py` supervisor — uvicorn'ni halqa ichida ishga tushiradi, yiqilsa 2s dan keyin qayta ko'taradi; startup tiklash (osilib qolgan vazifalar -> INTERRUPTED, loyihalar -> paused) tufayli resume ishlaydi.
 
 Tekshiruv: supervisor bilan server ko'tarildi (`/api/health` ok), 17 agentlik bench yakunlandi (13 PASS), qayta urinishlar davom etmoqda.
+
+## 50. 2026-12-09 - Dalil qidiruvchisi: workspace ildizi va vazifalar orasidagi chegara
+
+### 50.1 Muammo va tuzatish
+Alomat: sculptor benchmark'i PASS o'rniga NEEDS_INSPECTION/FAIL qaytarardi; bitta holatda `render: Dalil fayli topilmadi: tasks/<id>/render_snapshot.png`, boshqasida `model: Dalil boshqa vazifa papkasida`.
+Ildiz sabab: Blender artefaktlarni `workspaces/<agent>/` ILDIZIGA yozadi (`cube_preview.glb`, `render_snapshot.png`), gate esa ularni faqat `tasks/<task_id>/` ichidan qidirardi. `_resolve_artifact` nisbiy yo'lni faqat vazifa papkasida va ichki papkalarda qidirar, ildizni ko'rmasdi.
+Dalil: `task_67814a20` da fayllar diskda bor edi (way 892,986 B, GLB 1,664 B), lekin gate ularni topmadi; `task_d8d2c509` esa 257.84s da PASS bo'lgan (fayllar yangi bo'lganda).
+Tuzatish: `_resolve_artifact` da `explicit_abs` belgisi qo'shildi va nisbiy yo'l topilmasa `os.path.realpath(os.path.join(base, name))` (agent workspace ildizi) ham tekshiriladi; `test_absolute_workspace_root_artifacts_are_accepted` regressiya testi qo'shildi.
+Tekshiruv: `pytest tests/test_evidence_gate.py` -> 29 passed.
+
+### 50.2 Antifraud qoidasi buzilmadi
+Alomat: `_resolve_artifact` tuzatilgandan keyin `tests/test_task_isolation.py::test_other_task_artifact_is_not_accepted_as_evidence` yiqildi.
+Ildiz sabab: `explicit_abs` bo'lsa vazifa chegarasi umuman tekshirilmasdi, ya'ni boshqa vazifaning `tasks/<other>/` fayli dalil bo'lib o'tardi.
+Dalil: to'liq suite `1 failed, 594 passed`; xato aynan shu testda.
+Tuzatish: `tasks_root = realpath(base/tasks)` qo'shildi — absolyut yo'l `tasks/` ichida bo'lsa-yu, joriy vazifa chegarasidan tashqarida bo'lsa, `Dalil boshqa vazifa papkasida` xatosi qaytadi; nisbiy yo'l uchun eski chegara saqlanadi.
+Tekshiruv: `pytest tests/test_task_isolation.py tests/test_evidence_gate.py` -> 41 passed; to'liq suite -> 595 passed.
+
+### 50.3 Eskirgan artefaktlar
+Alomat: sculptor ba'zi urinishlarda `render: fayl vazifa boshlanishidan oldin yaratilgan` bilan yiqildi.
+Ildiz sabab: agent yangi fayl yaratmasdan, oldingi vazifadan qolgan `render_snapshot.png` ni qayta ishlatgan.
+Dalil: `task_2da3ab4d` (89.99s) va `task_67814a20` dalillari; fayl mtime vazifa boshlanishidan oldin.
+Tuzatish: bu — to'g'ri antifraud xatti-harakati, kod o'zgartirilmadi; benchmark prompti yangi noyob nom talab qiladi (`cube_<task>.glb`, `render_<task>.png`).
+Tekshiruv: `bench8` -> sculptor PASS 211.9s.

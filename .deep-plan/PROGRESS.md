@@ -198,3 +198,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 25.3 `test_merged_config_keeps_fallback_models` regressiya testi.
 - [x] 25.4 `backend/serve.py` supervisor (WinError 64 o'limidan keyin avtomatik qayta ko'tarish).
 - [x] 25.5 To'liq to'plam: 594 passed (224.38s).
+
+## 26. Dalil qidiruvchisi va sculptor (2026-12-09)
+- [x] 26.1 Gate nisbiy yo'lni workspace ildizidan ham qidiradi (Blender artefaktlari).
+- [x] 26.2 Absolyut yo'l uchun vazifalar orasidagi chegara saqlandi (`tasks_root` tekshiruvi).
+- [x] 26.3 sculptor prompti yangi noyob artefakt nomlarini talab qiladi.
+- [x] 26.4 Zaxira model zanjiri 3 ta kuchli modelga qisqartirildi (zaif modellar olib tashlandi).
+- [x] 26.5 To'liq suite: 595 passed, 233.76s.
+- [x] 26.6 sculptor benchmark: PASS 211.9s.
+- [ ] 26.7 17 agentli yakuniy benchmark natijasi va solishtirma jadval.

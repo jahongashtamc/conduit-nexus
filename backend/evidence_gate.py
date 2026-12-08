@@ -177,16 +177,40 @@ def _resolve_artifact(path: object, workspace: str, task_id: str) -> str:
     search_base = scope or base
     if os.path.isabs(candidate):
         resolved = os.path.realpath(candidate)
+        explicit_abs = True
     else:
+        explicit_abs = False
         name = os.path.basename(candidate)
         resolved = os.path.realpath(os.path.join(search_base, name))
         if not os.path.isfile(resolved):
             nested = _find_nested_workspace_file(search_base, name)
             if nested:
                 resolved = nested
+        if not os.path.isfile(resolved) and scope:
+            # Agent ishni workspace ildiziga yozgan bo'lishi mumkin (masalan
+            # Blender renderi `workspaces/<agent>/render_snapshot.png`).
+            root_candidate = os.path.realpath(os.path.join(base, name))
+            if os.path.isfile(root_candidate):
+                resolved = root_candidate
     if os.path.commonpath((base, resolved)) != base:
         raise ValueError(f"Dalil workspace tashqarisida: {candidate}")
-    if scope:
+    tasks_root = os.path.realpath(os.path.join(base, "tasks"))
+    if explicit_abs:
+        # Absolyut yo'l faqat o'z workspace ichida bo'lishi mumkin. Boshqa
+        # vazifaning `tasks/<id>/` papkasidan olingan fayl esa dalil bo'la
+        # olmaydi: aks holda agent begona vazifa natijasini o'ziniki deb
+        # ko'rsatishi mumkin (antifraud; test_task_isolation shuni qulflaydi).
+        try:
+            in_tasks_tree = os.path.commonpath((tasks_root, resolved)) == tasks_root
+            inside_scope = bool(scope) and os.path.commonpath((scope, resolved)) == scope
+        except ValueError:
+            in_tasks_tree, inside_scope = False, False
+        if in_tasks_tree and not inside_scope:
+            raise ValueError(
+                "Dalil boshqa vazifa papkasida: "
+                f"joriy vazifa chegarasi 'tasks/{os.path.basename(scope) if scope else task_id}'"
+            )
+    elif scope:
         try:
             inside_scope = os.path.commonpath((scope, resolved)) == scope
         except ValueError:

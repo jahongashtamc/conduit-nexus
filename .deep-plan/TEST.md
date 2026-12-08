@@ -586,3 +586,12 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Engine fallback | `pytest tests/test_engine_fallback.py tests/test_project_runner.py` | 11 passed |
 | To'liq to'plam | `pytest -q -p no:cacheprovider --timeout=300` | 594 passed, 224.38s |
 | Server tirikligi | `GET /api/health` (supervisor ostida) | ok |
+
+### Dalil qidiruvchisi va sculptor (2026-12-09, 50-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Gate testlari | `pytest tests/test_evidence_gate.py` | 29 passed, 9.38s |
+| Izolyatsiya + gate | `pytest tests/test_task_isolation.py tests/test_evidence_gate.py` | 41 passed, 13.71s |
+| To'liq suite | `pytest -q -p no:cacheprovider --timeout=300` | 595 passed, 233.76s |
+| sculptor benchmark | `bench_subagents.py --agents sculptor` | PASS 211.9s |

@@ -506,3 +506,20 @@ def test_render_word_alone_is_not_a_3d_task():
 def test_real_3d_markers_still_require_model():
     assert evidence_gate._is_3d("3D model yarat: robot", None) is True
     assert evidence_gate._is_3d("Blenderda uy modeli, GLB eksport", None) is True
+
+def test_absolute_workspace_root_artifacts_are_accepted(task_ws):
+    """Blender fayllarni workspace ILDIZIGA yozadi (tasks/<id>/ emas).
+
+    Bench'da sculptor aynan shunday qildi: cube_preview.glb + render_snapshot.png
+    `workspaces/sculptor/` da bor edi, lekin gate ularni "topilmadi" deb rad etdi
+    (2026-12-09, DEBUG.md 50-bo'lim).
+    """
+    _png(task_ws / "render_snapshot.png")
+    _glb(task_ws / "cube_preview.glb")
+    evidence_gate.mark_task_start("task_gate_01", str(task_ws))
+    evidence = {
+        "render": str(task_ws / "render_snapshot.png"),
+        "model": str(task_ws / "cube_preview.glb"),
+    }
+    result = _finalize(task_ws, evidence=evidence)
+    assert result["status"] == "PASS", result
