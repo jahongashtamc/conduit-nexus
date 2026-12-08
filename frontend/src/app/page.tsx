@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StudioTopBar } from '@/components/DesktopTitlebar';
 import { DesktopStatusBar } from '@/components/DesktopStatusBar';
 import { ApprovalItem } from '@/components/ApprovalModal';
@@ -20,11 +20,9 @@ import { ResourceModal } from '@/components/ResourceModal';
 import { ConnectionsModal } from '@/components/ConnectionsModal';
 
 // 7-Window Layout Components
-import { Window6Brand } from '@/components/Window6Brand';
 import { Window5Workspace } from '@/components/Window5Workspace';
 import { Window7Profile } from '@/components/Window7Profile';
 import { Window3BrainGraph } from '@/components/Window3BrainGraph';
-import { Window4SubagentDetail } from '@/components/Window4SubagentDetail';
 import { Window1Terminal } from '@/components/Window1Terminal';
 import { Window2Browser } from '@/components/Window2Browser';
 import { AgentsCatalog } from '@/components/AgentsCatalog';
@@ -89,14 +87,6 @@ interface Task {
   created_at: string;
 }
 
-interface LogEntry {
-  task_id: string;
-  agent_name: string;
-  level: string;
-  message: string;
-  timestamp: string;
-}
-
 export default function Home() {
   const [lang, setLang] = useState<Language>('uz');
   const [isDark, setIsDark] = useState(true);
@@ -104,12 +94,12 @@ export default function Home() {
   const [subagents, setSubagents] = useState<Subagent[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [currentTask, setCurrentTask] = useState<Task | null>(null);
-  const [logs, setLogs] = useState<LogEntry[]>([]);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>('scout');
   const [brainState, setBrainState] = useState<BrainState | null>(null);
   const [agentReports, setAgentReports] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'BLOCKED'; evidence?: string }>>({});
-  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery'>('workstation');
+  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network'>('workstation');
+  const [isSectionsOpen, setIsSectionsOpen] = useState(false);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [composerAgent, setComposerAgent] = useState<string | null>(null);
   const [isCmdOpen, setIsCmdOpen] = useState(false);
@@ -119,37 +109,7 @@ export default function Home() {
   const [engineInfo, setEngineInfo] = useState<Record<string, EngineInfo>>({});
   const [activeEngine, setActiveEngine] = useState<string>('');
   const [isEngineChoiceOpen, setIsEngineChoiceOpen] = useState(false);
-  // Terminal / miya tuguni vertikal nisbati (0.25–0.75, default 0.55 —
-  // terminal asosiy ish maydoni bo'lgani uchun ko'proq joy oladi).
-  const [terminalFraction, setTerminalFraction] = useState(0.55);
-  const terminalResizeRef = useRef<{ col: HTMLElement; startY: number; startFrac: number } | null>(null);
 
-  const handleTerminalResizeStart = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const col = e.currentTarget.parentElement;
-    if (!col) return;
-    terminalResizeRef.current = { col, startY: e.clientY, startFrac: terminalFraction };
-    e.preventDefault();
-  }, [terminalFraction]);
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      const st = terminalResizeRef.current;
-      if (!st) return;
-      const rect = st.col.getBoundingClientRect();
-      if (rect.height < 100) return;
-      const frac = st.startFrac + (e.clientY - st.startY) / rect.height;
-      setTerminalFraction(Math.min(0.75, Math.max(0.25, frac)));
-    };
-    const onUp = () => {
-      terminalResizeRef.current = null;
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, []);
 
   // Dvigatel ro'yxatini yuklash (agents.json — universal).
   useEffect(() => {
@@ -229,13 +189,6 @@ export default function Home() {
           setTasks(tasksRes);
           setCurrentTask(tasksRes[0]);
           if (tasksRes[0].task_id) {
-            fetch(`/api/tasks/${tasksRes[0].task_id}/logs`)
-              .then((r) => r.json())
-              .then((data) => {
-                if (Array.isArray(data)) setLogs(data);
-              })
-              .catch((e) => console.warn("Nexus: sorov xatosi", e));
-
             fetch(`/api/brain/state/${tasksRes[0].task_id}`)
               .then((r) => r.json())
               .then((data) => {
@@ -309,9 +262,6 @@ export default function Home() {
             if (newTask.target_agent) {
               setSelectedAgentId(newTask.target_agent);
             }
-            setLogs([]);
-          } else if (msg.type === 'log') {
-            setLogs((prev) => [...prev, msg.data]);
           } else if (msg.type === 'task_update') {
             setCurrentTask((prev) => {
               if (!prev || prev.task_id !== msg.task_id) return prev;
@@ -486,6 +436,16 @@ export default function Home() {
     }
   };
 
+  // ≡ bo'limlar menyusi: Escape yoki fonni bosish bilan yopiladi.
+  useEffect(() => {
+    if (!isSectionsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsSectionsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isSectionsOpen]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -626,6 +586,8 @@ export default function Home() {
         onToggleLang={() => setLang(lang === 'uz' ? 'en' : 'uz')}
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab)}
+        onOpenSections={() => setIsSectionsOpen((v) => !v)}
+        sectionsOpen={isSectionsOpen}
         wsStatus={wsStatus}
         onKillAll={handleKillAll}
         onOpenCmd={() => setIsCmdOpen(true)}
@@ -656,47 +618,52 @@ export default function Home() {
           Agentlar/Miya kabi bo'limga kirilganda panel yo'qolib, boshqa
           bo'limga o'tish imkoni qolmasdi (foydalanuvchi uchun "studiya
           to'xtadi"). Endi strip barcha to'liq tablarda tepada turadi. */}
-      {activeTab !== 'workstation' && (
-        <nav
-          aria-label="Bo'limlar navigatsiyasi"
-          className="shrink-0 flex items-center gap-1.5 px-4 py-2 border-b border-white/10 bg-[#0a0e1a]/80 backdrop-blur-md overflow-x-auto z-20"
-        >
-          {([
-            ['evolution', lang === 'uz' ? 'Evolyusiya' : 'Evolution'],
-            ['workstation', lang === 'uz' ? 'Studiya' : 'Studio'],
-            ['agents', lang === 'uz' ? 'Agentlar' : 'Agents'],
-            ['brain', lang === 'uz' ? 'Miya' : 'Brain'],
-            ['memory', lang === 'uz' ? 'Xotira' : 'Memory'],
-            ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts'],
-            ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps'],
-          ] as const).map(([tabKey, label]) => (
-            <button
-              key={tabKey}
-              onClick={() => setActiveTab(tabKey)}
-              aria-pressed={activeTab === tabKey}
-              className={`px-3 py-1 rounded-lg text-xs font-medium border transition ${
-                activeTab === tabKey
-                  ? 'nav-active text-white'
-                  : 'bg-slate-900/60 text-slate-300 hover:text-white border-white/[0.06] hover:border-slate-500/40'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+      {/* 2. ≡ Bo'limlar menyusi: barcha ko'rinishlarda ochiladi. Ilgari
+          bo'limlar faqat chap ustunda edi va to'liq ekran bo'limga kirilganda
+          navigatsiya yo'qolib, foydalanuvchiga "studiya to'xtadi" bo'lib
+          ko'rinardi. Endi yagona kirish nuqtasi — topbar'dagi ≡ tugmasi. */}
+      {isSectionsOpen && (
+        <>
+          <div
+            role="presentation"
+            onClick={() => setIsSectionsOpen(false)}
+            className="fixed inset-0 z-[55] bg-black/40"
+          />
+          <nav
+            aria-label="Bo'limlar menyusi"
+            className="fixed left-3 top-[58px] z-[60] w-56 rounded-xl border border-white/15 bg-[#0f141d] shadow-2xl p-1.5 space-y-1"
+          >
+            {([
+              ['evolution', lang === 'uz' ? 'Evolyusiya' : 'Evolution'],
+              ['workstation', lang === 'uz' ? 'Studiya' : 'Studio'],
+              ['agents', lang === 'uz' ? 'Agentlar' : 'Agents'],
+              ['network', lang === 'uz' ? "Agent tarmog'i" : 'Agent network'],
+              ['brain', lang === 'uz' ? 'Miya' : 'Brain'],
+              ['memory', lang === 'uz' ? 'Xotira' : 'Memory'],
+              ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts'],
+              ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps'],
+            ] as const).map(([tabKey, label]) => (
+              <button
+                key={tabKey}
+                onClick={() => {
+                  setActiveTab(tabKey);
+                  setIsSectionsOpen(false);
+                }}
+                aria-pressed={activeTab === tabKey}
+                className={`w-full px-3 py-1.5 rounded-lg text-xs font-medium text-left transition-all border ${
+                  activeTab === tabKey
+                    ? 'nav-active text-white'
+                    : 'bg-slate-900/60 text-slate-300 hover:text-white border-white/[0.06] hover:border-slate-500/40'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </>
       )}
 
       {/* 3. Main Studio Viewport */}
-      {activeTab !== 'workstation' && (
-        <button
-          onClick={() => setActiveTab('workstation')}
-          className="absolute left-4 top-[60px] z-30 flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#111720]/95 border border-white/15 text-slate-300 hover:text-white hover:border-blue-500/50 transition text-xs shadow-lg"
-          title={lang === 'uz' ? 'Ish stansiyasiga qaytish' : 'Back to studio'}
-        >
-          <span>←</span>
-          <span>{lang === 'uz' ? 'Studiya' : 'Studio'}</span>
-        </button>
-      )}
       {activeTab === 'evolution' ? (
         /* FULL TAB: EVOLYUTSIYA — birinchi tab: skill qo'shish markazi */
         <main className="flex-1 overflow-hidden flex flex-col">
@@ -743,6 +710,26 @@ export default function Home() {
         <main className="flex-1 overflow-hidden p-5 flex flex-col">
           <AppsTab lang={lang} />
         </main>
+      ) : activeTab === 'network' ? (
+        /* FULL TAB: AGENT TARMOG'I — ilgari o'ng ustunda terminal ostida edi;
+           endi alohida ko'rinish (foydalanuvchi so'rovi). */
+        <main className="flex-1 overflow-hidden flex flex-col p-3">
+          <Window3BrainGraph
+            subagents={subagents}
+            activeAgentId={selectedAgentId}
+            onSelectAgent={(agentId) => setSelectedAgentId(agentId)}
+            activeAgents={tasks
+              .filter((t) => t.status === 'working' && t.target_agent)
+              .map((t) => t.target_agent.toLowerCase())}
+            activeCommandTo={
+              brainState?.active_subagent ||
+              (currentTask?.status === 'working' ? currentTask?.target_agent : undefined)
+            }
+            agentReports={agentReports}
+            currentTaskStatus={currentTask?.status}
+            lang={lang}
+          />
+        </main>
       ) : (
         /* WORKSTATION: uch ustunli ish stoli */
         <div className="flex-1 flex overflow-hidden w-full h-full gap-1.5 p-1.5">
@@ -750,35 +737,11 @@ export default function Home() {
           {/* CHAP USTUN: brend, vazifalar, profil                        */}
           {/* ======================================================== */}
           <div className="w-60 xl:w-72 flex flex-col border-r border-white/10 shrink-0 bg-[#0a0e1a]/70 backdrop-blur-md">
-            {/* Brend paneli */}
-            <Window6Brand wsStatus={wsStatus} />
+            {/* Brend paneli olib tashlandi: NEXUS logotipi va bo'limlar
+                ro'yxati endi topbar'dagi ≡ menyusida (foydalanuvchi so'rovi). */}
 
-            {/* Vertikal navigatsiya: Evolyusiya birinchi o'rinda.
-                Yuqori tab paneli olib tashlangani uchun navigatsiya shu yerda. */}
-            <nav aria-label="Ish maydoni navigatsiyasi" className="px-3 py-2 space-y-1 border-b border-white/10">
-              {([
-                ['evolution', lang === 'uz' ? 'Evolyusiya' : 'Evolution'],
-                ['workstation', lang === 'uz' ? 'Studiya' : 'Studio'],
-                ['agents', lang === 'uz' ? 'Agentlar' : 'Agents'],
-                ['brain', lang === 'uz' ? 'Miya' : 'Brain'],
-                ['memory', lang === 'uz' ? 'Xotira' : 'Memory'],
-                ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts'],
-                ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps'],
-              ] as const).map(([tabKey, label]) => (
-                <button
-                  key={tabKey}
-                  onClick={() => setActiveTab(tabKey)}
-                  aria-pressed={activeTab === tabKey}
-                  className={`w-full px-3 py-1.5 rounded-lg text-xs font-medium text-left transition-all border ${
-                    activeTab === tabKey
-                      ? 'nav-active text-white'
-                      : 'bg-slate-900/60 text-slate-300 hover:text-white border-white/[0.06] hover:border-slate-500/40'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+            {/* Vertikal navigatsiya olib tashlandi: bo'limlar endi
+                topbar'dagi ≡ menyusida ochiladi. */}
 
             {/* Dvigatel tanlash: agents.json'dagi barcha AI agent CLI'lar.
                 Faol dvigatel ko'k bilan belgilangan; bosilganda /api/engine/select. */}
@@ -814,12 +777,6 @@ export default function Home() {
                   if (found.target_agent) {
                     setSelectedAgentId(found.target_agent);
                   }
-                  fetch(`/api/tasks/${taskId}/logs`)
-                    .then((r) => r.json())
-                    .then((d) => {
-                      if (Array.isArray(d)) setLogs(d);
-                    })
-                    .catch((e) => console.warn("Nexus: sorov xatosi", e));
                 }
               }}
               onCreateTask={async (prompt, targetAgent) => {
@@ -860,8 +817,10 @@ export default function Home() {
           {/* MARKAZIY USTUN: jonli brauzer + tafsilotlar               */}
           {/* ======================================================== */}
           <div className="flex-1 min-w-0 flex flex-col border-r border-white/10 bg-[#0a0e1a]/70 backdrop-blur-md">
-            {/* Dalil, natija va jonli brauzer paneli — markazda */}
-            <div className="flex-[3] min-h-0 flex flex-col">
+            {/* Dalil, natija va jonli brauzer paneli — markazda, butun balandlik.
+                Brauzer ostidagi subagent tafsiloti olib tashlandi: u takroriy
+                karta edi va "Agent tarmog'i" endi alohida bo'lim. */}
+            <div className="flex-1 min-h-0 flex flex-col">
               <Window2Browser
                 taskId={currentTask?.task_id}
                 screenshotUrl={currentTask?.screenshot_url}
@@ -871,64 +830,17 @@ export default function Home() {
                 lang={lang}
               />
             </div>
-
-            {/* Tanlangan subagent tafsilotlari — brauzer ostida */}
-            <div className="flex-[2] min-h-0 flex flex-col">
-              <Window4SubagentDetail
-                selectedAgent={selectedAgent}
-                task={
-                  // Show the current task only if it belongs to the selected agent;
-                  // otherwise fall back to that agent's most recent task so the
-                  // detail panel is never blank while data exists.
-                  currentTask?.target_agent?.toLowerCase() === selectedAgentId?.toLowerCase()
-                    ? currentTask
-                    : tasks.find((t) => t.target_agent?.toLowerCase() === selectedAgentId?.toLowerCase()) || null
-                }
-                logs={logs}
-                lang={lang}
-              />
-            </div>
           </div>
 
           {/* ======================================================== */}
           {/* O'NG USTUN: terminal va agent tuguni                      */}
           {/* ======================================================== */}
           <div className="w-[380px] lg:w-[480px] xl:w-[560px] 2xl:w-[640px] flex flex-col shrink-0 bg-[#0a0e1a]/70 backdrop-blur-md">
-            {/* Agent CLI terminali — asosiy ish maydoni, sudraladigan
-                ajratgich orqali balandligi 25%–75% orasida sozlanadi */}
-            <div style={{ flexBasis: `${terminalFraction * 100}%` }} className="min-h-0 flex flex-col grow-0 shrink-0 overflow-hidden">
+            {/* Agent CLI terminali — butun ustun balandligida. Ilgari
+                pastda "Agent tarmog'i" kartalari bor edi; ular alohida
+                bo'limga ko'chirildi (≡ menyu → Agent tarmog'i). */}
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <Window1Terminal lang={lang} />
-            </div>
-
-            {/* Sudraladigan ajratgich (terminal ↔ miya tuguni) */}
-            <div
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label={lang === 'uz' ? 'Terminal va miya tuguni o\u2018lchamini o\u2018zgartirish' : 'Resize terminal and agent node'}
-              onMouseDown={handleTerminalResizeStart}
-              className="h-1.5 shrink-0 cursor-row-resize bg-white/5 hover:bg-blue-500/40 active:bg-blue-500/60 transition-colors flex items-center justify-center group"
-              title={lang === 'uz' ? 'Sudrab terminal balandligini o\u2018zgartiring' : 'Drag to resize terminal'}
-            >
-              <div className="w-10 h-0.5 rounded-full bg-slate-600 group-hover:bg-blue-400 transition-colors" />
-            </div>
-
-            {/* Agent tuguni (kartalar) — qolgan balandlik */}
-            <div className="flex-1 min-h-0 flex flex-col">
-              <Window3BrainGraph
-                subagents={subagents}
-                activeAgentId={selectedAgentId}
-                onSelectAgent={(agentId) => setSelectedAgentId(agentId)}
-                activeAgents={tasks
-                  .filter((t) => t.status === 'working' && t.target_agent)
-                  .map((t) => t.target_agent.toLowerCase())}
-                activeCommandTo={
-                  brainState?.active_subagent ||
-                  (currentTask?.status === 'working' ? currentTask?.target_agent : undefined)
-                }
-                agentReports={agentReports}
-                currentTaskStatus={currentTask?.status}
-                lang={lang}
-              />
             </div>
           </div>
         </div>

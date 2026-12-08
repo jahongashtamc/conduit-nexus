@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Search,
   Sparkles,
+  Menu,
 
   ShieldAlert,
   Coins,
@@ -22,8 +23,12 @@ import { Language } from '@/lib/translations';
 interface StudioTopBarProps {
   lang: Language;
   onToggleLang: () => void;
-  activeTab?: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery';
-  onTabChange?: (tab: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery') => void;
+  activeTab?: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network';
+  onTabChange?: (tab: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network') => void;
+  /** Bo'limlar menyusini ochish (chapdagi ≡ tugmasi). */
+  onOpenSections?: () => void;
+  /** ≡ menyusi ochiqmi (aria-expanded uchun). */
+  sectionsOpen?: boolean;
   wsStatus: 'connected' | 'connecting' | 'disconnected';
   onKillAll: () => void;
   onOpenCmd: () => void;
@@ -52,6 +57,8 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
   onToggleLang,
   activeTab = 'workstation',
   onTabChange,
+  onOpenSections,
+  sectionsOpen = false,
   wsStatus,
   onKillAll,
   onOpenCmd,
@@ -93,26 +100,36 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
 
   return (
     <header className="h-14 bg-[#111720] border-b border-white/10 flex items-center justify-between px-3 gap-2 select-none text-xs text-zinc-300 z-50 sticky top-0 shrink-0">
-      {/* Left: Brand + Workspace Navigation Tabs */}
+      {/* Left: bo'limlar menyusi (≡) + brend */}
       <div className="flex items-center space-x-3">
-        {/* Brand Logo & Name */}
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => onTabChange && onTabChange('workstation')}
-            className="flex items-center space-x-2 group"
-            title={lang === 'uz' ? 'Ish stansiyasiga qaytish' : 'Back to workstation'}
-          >
-            <div className="w-6 h-6 rounded-lg bg-slate-700 flex items-center justify-center font-black text-white text-[11px] border border-white/20">
-              N
-            </div>
-            <div className="flex items-center space-x-1.5">
-              <span className="font-bold tracking-tight text-xs text-gradient">NEXUS</span>
-              <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-300 border border-slate-500/30">
-                AI STUDIO
-              </span>
-            </div>
-          </button>
-        </div>
+        {/* NEXUS logotipi o'rnida ≡ tugmasi: barcha bo'limlarga shu yerdan
+            o'tiladi. Ilgari bo'limlar faqat chap ustunda edi va to'liq ekran
+            bo'limlarda navigatsiya yo'qolib qolardi. */}
+        <button
+          onClick={() => onOpenSections && onOpenSections()}
+          aria-label={lang === 'uz' ? "Bo'limlar menyusi" : 'Sections menu'}
+          aria-expanded={sectionsOpen}
+          title={lang === 'uz' ? "Bo'limlar menyusi" : 'Sections menu'}
+          className={`w-7 h-7 rounded-lg flex items-center justify-center border transition ${
+            sectionsOpen
+              ? 'bg-slate-700 border-slate-400 text-white'
+              : 'bg-slate-800/90 hover:bg-slate-700 border-white/20 text-slate-200'
+          }`}
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => onTabChange && onTabChange('workstation')}
+          className="flex items-center space-x-2 group"
+          title={lang === 'uz' ? 'Ish stansiyasiga qaytish' : 'Back to workstation'}
+        >
+          <div className="flex items-center space-x-1.5">
+            <span className="font-bold tracking-tight text-xs text-gradient">NEXUS</span>
+            <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-300 border border-slate-500/30">
+              AI STUDIO
+            </span>
+          </div>
+        </button>
 
         {/* Separator */}
         <div className="h-4 w-px bg-white/10 hidden sm:block" />

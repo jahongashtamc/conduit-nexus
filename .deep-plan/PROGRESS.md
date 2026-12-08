@@ -144,3 +144,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 19.2 `.github/workflows/ci.yml` ga yangi `ui` job: frontend build, backend `npm ci` + Chromium, real `npm start`, probe'lar.
 - [x] 19.3 Lokal tekshiruv: modal 1 -> 0, 24/24 klik ok, `STRICT` yiqilmaydi.
 - [x] 19.4 CI run 48033509174: 5/5 job success (`ui` ham).
+
+## 20. Studiya tartibi: ≡ menyusi va alohida bo'limlar (2026-12-08)
+
+- [x] 20.1 Topbar'da ≡ tugmasi (NEXUS logotipi o'rnida) va 8 bandli menyu.
+- [x] 20.2 Chapdagi brend + vertikal bo'limlar ro'yxati olib tashlandi.
+- [x] 20.3 Brauzer ostidagi takroriy subagent kartasi olib tashlandi.
+- [x] 20.4 Agent tarmog'i alohida `network` bo'limiga ko'chirildi.
+- [x] 20.5 Probe (`ui_sections_probe.js`) + statik testlar + CI qadami.
+- [ ] 20.6 CI natijasini kuzatish (pushdan keyin).

@@ -942,3 +942,28 @@ Dalil: Playwright `backend/ui_menu_probe.js` (bo'sh localStorage): 60/60 tugma c
 Tuzatish: (1) `frontend/src/app/page.tsx` - Studiyadan tashqari barcha ko'rinishlarda doimiy `Bo'limlar navigatsiyasi` strip'i (7 tab) chiziladi; (2) `frontend/src/components/AgentChoiceModal.tsx` - Escape, fon bosish va X tugmasi bilan yopiladi; (3) `backend/tests/test_ui_navigation_guard.py` - statik regressiya qo'riqchisi.
 
 Tekshiruv: `npx tsc --noEmit` exit 0; `npm run lint` -> "No ESLint warnings or errors"; `npm run build` -> compiled; `pytest tests/test_ui_navigation_guard.py` -> 2 passed; Playwright probe natijalari yuqorida.
+
+## 41. 2026-12-08 - Studiya tartibi: ≡ menyusi, takroriy panellar, Agent tarmog'i bo'limi
+
+### 41.1 Chap ro'yxat, takroriy karta va "qotib qolish"
+
+Alomat: chapda NEXUS logotipi va 7 bandli vertikal ro'yxat; brauzer ostida
+takroriy vazifa kartasi (PLANNER/DOER/CHECKER); Agent tarmog'i terminal ostida
+qisilib turardi; to'liq ekran bo'limlarga o'tilganda studiya "to'xtab qolgan"dek
+taassurot berardi.
+Ildiz sabab: navigatsiya DOM faqat `activeTab === 'workstation'` shoxobchasida
+chizilardi, shuning uchun to'liq ekran ko'rinishda boshqa bo'limga o'tish yo'li
+yo'q edi; brauzer ostidagi `Window4SubagentDetail` va o'ng ustundagi
+`Window3BrainGraph` bir xil vazifa ma'lumotini ikki marta chizib, layout
+balandligini talashardi.
+Dalil: Playwright `ui_sections_probe.js` (3 raund × 8 bo'lim) 24/24 ochildi,
+eng uzun longtask 113 ms, sahifa xatosi 0; skrinshotlar
+`workspaces/ui_sections_probe/{01-studio,02-menu,03-network}.png`.
+Tuzatish: topbar'da NEXUS logotipi o'rniga ≡ tugmasi (`onOpenSections`) va
+8 bandli menyu (Evolyusiya, Studiya, Agentlar, Agent tarmog'i, Miya, Xotira,
+Artefakt, Ilovalar); chapdan brend va vertikal ro'yxat olib tashlandi;
+`Window4SubagentDetail` Studiyadan chiqarildi (brauzer butun balandlikni oladi);
+`Window3BrainGraph` alohida `network` bo'limiga ko'chirildi; `ui_sections_probe.js`
+va `test_ui_navigation_guard.py` yangilandi; CI `ui` jobiga probe qadami qo'shildi.
+Tekshiruv: `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` OK (116 kB),
+`pytest tests/test_ui_navigation_guard.py` 4 passed, probe 24/24, longtask 113 ms.

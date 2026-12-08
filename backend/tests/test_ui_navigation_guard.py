@@ -1,19 +1,21 @@
-"""UI navigatsiya tuzog'i qaytmasligi uchun statik qo'riqchi.
+"""UI navigatsiya qo'riqchisi (statik, Playwrightsiz — CI'da barqaror).
 
-2026-12-08 da o'lchandi: "Agentlar" bo'limiga kirilganda chap navigatsiya
-panel butunlay yo'qolar, boshqa bo'limga (Miya, Xotira...) o'tish imkoni
-qolmasdi — foydalanuvchi uchun "studiya to'xtadi". Tuzatish: Studiyadan
-tashqari barcha ko'rinishlarda ham yuqori bo'lim strip'i chiziladi.
+2026-12-08 tarixi: bo'limlar faqat chap ustunda edi; to'liq ekran bo'limga
+kirilganda navigatsiya yo'qolar va foydalanuvchi uchun "studiya to'xtadi".
+Birinchi tuzatish — yuqori strip; 2026-12-08 (ikkinchi bosqich) — yagona
+kirish nuqtasi: topbar'dagi ≡ menyusi (NEXUS logotipi o'rnida), unda barcha
+bo'limlar, shu jumladan alohida "Agent tarmog'i" bo'limi bor.
 
-Bu test manba matnini tekshiradi (Playwrightsiz, CI'da barqaror): strip
-mavjudligi va u aynan `activeTab !== 'workstation'` sharti ostida
-ekanini qulflaydi.
+Bu testlar manba matnini tekshiradi: menyu mavjudligi, barcha bo'limlar
+ro'yxati, takroriy panellarning (brauzer ostidagi tafsilot, o'ng ustundagi
+agent tuguni) Studiyaga qaytib tushmaganini qulflaydi.
 """
 
 import os
 
 FRONTEND = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend"))
 PAGE = os.path.join(FRONTEND, "src", "app", "page.tsx")
+TOP_BAR = os.path.join(FRONTEND, "src", "components", "DesktopTitlebar.tsx")
 MODAL = os.path.join(FRONTEND, "src", "components", "AgentChoiceModal.tsx")
 
 
@@ -22,14 +24,28 @@ def _read(path: str) -> str:
         return fh.read()
 
 
-def test_full_tab_views_keep_section_navigation():
+def test_topbar_has_sections_menu_button():
+    source = _read(TOP_BAR)
+    assert "onOpenSections" in source, "topbar'da ≡ tugmasi uchun prop yo'q"
+    assert "Bo'limlar menyusi" in source, "≡ tugmasining aria-label'i yo'q"
+    assert "<Menu" in source, "≡ ikonkasi (lucide Menu) chizilmaydi"
+
+
+def test_sections_menu_lists_every_view():
     source = _read(PAGE)
-    assert "Bo'limlar navigatsiyasi" in source, "bo'limlar strip'i yo'q"
-    guard = "{activeTab !== 'workstation' && ("
-    assert guard in source, "strip faqat stansiya uchun bo'lib qolgan"
-    start = source.index(guard)
-    block = source[start:start + 2500]
-    assert "aria-label=\"Bo'limlar navigatsiyasi\"" in block, "strip shart ichida emas"
+    assert "aria-label=\"Bo'limlar menyusi\"" in source, "≡ menyusi render qilinmaydi"
+    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'"):
+        assert key in source, f"menyuda bo'lim yo'q: {key}"
+
+
+def test_studio_has_no_duplicate_panels():
+    source = _read(PAGE)
+    # Brauzer ostidagi takroriy subagent kartasi Studiyadan olib tashlangan.
+    assert "Window4SubagentDetail" not in source, "brauzer ostidagi takroriy panel qaytgan"
+    # Agent tarmog'i endi alohida bo'lim: faqat bitta joyda chiziladi.
+    assert source.count("<Window3BrainGraph") == 1, "agent tuguni bir necha joyda chiziladi"
+    network = source.index("activeTab === 'network'")
+    assert "<Window3BrainGraph" in source[network:network + 2000], "agent tuguni 'network' bo'limida emas"
 
 
 def test_agent_choice_modal_can_be_dismissed_with_escape():

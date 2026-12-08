@@ -514,3 +514,14 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Modal Escape | `node ui_modal_probe.js` (STRICT=1) | `modalBefore 1 -> modalAfter 0`, `click ok` |
 | Menyu kliklari | `node ui_menu_probe.js` (STRICT=1, MAX_TARGETS=24) | `24/24 ok` |
 | CI job | run 48033509174 | `backend`, `backend-windows`, `ui`, `voice`, `frontend` — hammasi success |
+
+### Studiya tartibi (2026-12-08, 41-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Type check | `npx tsc --noEmit` | 0 xato |
+| Lint | `npm run lint` | No ESLint warnings or errors |
+| Build | `npm run build` | Compiled, `ƒ /` 116 kB |
+| Navigatsiya testlari | `pytest tests/test_ui_navigation_guard.py` | 4 passed |
+| Bo'limlar probe | `node ui_sections_probe.js` | 24/24 ochildi, longtask 113 ms, xato 0 |
+| Skrinshotlar | `workspaces/ui_sections_probe/*.png` | studio, menu, network |

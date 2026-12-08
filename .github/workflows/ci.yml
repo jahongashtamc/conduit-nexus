@@ -193,3 +193,4 @@ jobs:
         run: |
           node ui_modal_probe.js
           node ui_menu_probe.js
+          node ui_sections_probe.js
