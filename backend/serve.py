@@ -22,12 +22,83 @@ import traceback
 import uvicorn
 
 
+def install_accept_guard() -> None:
+    """Windows proactor accept halqasini WinError 64 da o'ldirmaslik.
+
+    Python 3.14 + uvicorn: mijoz ulanishni keskin uzsa, `_start_serving` ichidagi
+    accept `OSError(winerror=64)` beradi va asyncio TINGLOVCHI SOCKETNI YOPADI —
+    server jarayoni tirik qoladi, lekin hech kimni qabul qilmaydi (health DOWN,
+    agentlar "connection reset"). Shuning uchun shu holatda socketni yopmaymiz,
+    faqat accept'ni qayta ro'yxatga olamiz.
+    """
+    from asyncio import proactor_events
+
+    original = proactor_events.BaseProactorEventLoop._start_serving
+
+    def guarded(self, protocol_factory, sock, sslcontext=None, server=None, backlog=100,
+                ssl_handshake_timeout=None, ssl_shutdown_timeout=None):
+        def loop(f=None):
+            try:
+                if f is not None:
+                    conn, addr = f.result()
+                    protocol = protocol_factory()
+                    if sslcontext is not None:
+                        self._make_ssl_transport(
+                            conn, protocol, sslcontext, server_side=True,
+                            extra={'peername': addr}, server=server,
+                            ssl_handshake_timeout=ssl_handshake_timeout,
+                            ssl_shutdown_timeout=ssl_shutdown_timeout,
+                        )
+                    else:
+                        self._make_socket_transport(
+                            conn, protocol, extra={'peername': addr}, server=server
+                        )
+                if self.is_closed():
+                    return
+                f = self._proactor.accept(sock)
+            except OSError as exc:
+                # WinError 64 (ERROR_NETNAME_DELETED) — mijoz uzildi.
+                if getattr(exc, 'winerror', None) == 64 and sock.fileno() != -1 and not self.is_closed():
+                    try:
+                        retry = self._proactor.accept(sock)
+                    except OSError:
+                        original(self, protocol_factory, sock, sslcontext, server, backlog,
+                                 ssl_handshake_timeout, ssl_shutdown_timeout)
+                        return
+                    self._accept_futures[sock.fileno()] = retry
+                    retry.add_done_callback(loop)
+                    return
+                if sock.fileno() != -1:
+                    self.call_exception_handler({
+                        'message': 'Accept failed on a socket',
+                        'exception': exc,
+                        'socket': sock,
+                    })
+                    sock.close()
+            except Exception:  # noqa: BLE001 - accept halqasi hech qachon o'lmasin
+                self.call_exception_handler({
+                    'message': 'Accept kutilmagan xato',
+                    'exception': sys.exc_info()[1],
+                    'socket': sock,
+                })
+            else:
+                self._accept_futures[sock.fileno()] = f
+                f.add_done_callback(loop)
+
+        self.call_soon(loop)
+
+    proactor_events.BaseProactorEventLoop._start_serving = guarded
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Conduit backend supervisor")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--log-level", default="info")
     args = parser.parse_args()
+
+    install_accept_guard()
 
     attempt = 0
     while True:

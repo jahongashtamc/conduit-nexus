@@ -595,3 +595,13 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Izolyatsiya + gate | `pytest tests/test_task_isolation.py tests/test_evidence_gate.py` | 41 passed, 13.71s |
 | To'liq suite | `pytest -q -p no:cacheprovider --timeout=300` | 595 passed, 233.76s |
 | sculptor benchmark | `bench_subagents.py --agents sculptor` | PASS 211.9s |
+
+### Barqarorlik yakuni (2026-12-09, 50-51-bo'limlar)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Gate regressiyasi | `pytest tests/test_task_isolation.py tests/test_evidence_gate.py` | 41 passed, 13.71s |
+| To'liq to'plam | `pytest -q -p no:cacheprovider --timeout=300` | 595 passed, 4 warnings, 233.76s |
+| Accept halqasi | 40 x RST + `/api/health` | health 200, `Accept failed` yo'q |
+| inst_video qayta | `bench_subagents.py --agents inst_video` | PASS 12.5s |
+| sculptor | bench8 | PASS 211.9s (render 744937 B) |

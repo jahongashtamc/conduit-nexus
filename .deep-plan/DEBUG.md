@@ -1154,3 +1154,29 @@ Ildiz sabab: agent yangi fayl yaratmasdan, oldingi vazifadan qolgan `render_snap
 Dalil: `task_2da3ab4d` (89.99s) va `task_67814a20` dalillari; fayl mtime vazifa boshlanishidan oldin.
 Tuzatish: bu — to'g'ri antifraud xatti-harakati, kod o'zgartirilmadi; benchmark prompti yangi noyob nom talab qiladi (`cube_<task>.glb`, `render_<task>.png`).
 Tekshiruv: `bench8` -> sculptor PASS 211.9s.
+
+## 50. 2026-12-09 - Dalil darvozasi: workspace ildizidagi fayllar va antifraud chegarasi
+
+### 50.1 Ruxsat etilgan yo'l va boshqa vazifa himoyasi
+
+Alomat: sculptor vazifasi artefaktlarni workspace ildiziga yozganda (`workspaces/sculptor/render_snapshot.png`), gate "Dalil fayli topilmadi: tasks/<id>/render_snapshot.png" deb NEEDS_INSPECTION berardi. Birinchi tuzatishdan keyin esa `test_other_task_artifact_is_not_accepted_as_evidence` yiqildi — mutlaq yo'l bilan boshqa vazifa faylini ko'rsatish mumkin bo'lib qoldi.
+
+Ildiz sabab: `_resolve_artifact` nisbiy yo'lni faqat vazifa papkasida qidirardi (agent esa ildizga yozadi), mutlaq yo'l esa vazifa chegarasini umuman tekshirmasdi.
+
+Dalil: `pytest tests/test_task_isolation.py tests/test_evidence_gate.py` -> 41 passed (avval 1 failed); `task_d8d2c509` sculptor PASS 257.84s render 744937 B + model 65784 B; `task_67814a20` NEEDS_INSPECTION 691.75s (fayl ildizda).
+
+Tuzatish: `backend/evidence_gate.py` `_resolve_artifact` — mutlaq yo'l uchun `explicit_abs` belgisi; nisbiy yo'l topilmasa `base/name` (workspace ildizi) ham qidiriladi; mutlaq yo'l `tasks/` ichida bo'lsa-yu joriy vazifa papkasidan tashqarida bo'lsa, "Dalil boshqa vazifa papkasida" xatosi saqlanadi.
+
+Tekshiruv: `test_absolute_workspace_root_artifacts_are_accepted` (yangi) va `test_other_task_artifact_is_not_accepted_as_evidence` ikkalasi o'tadi; to'liq gate fayli 29 passed.
+
+## 51. 2026-12-09 - Windows'da accept halqasi yopilib, backend "o'lik" qolishi
+
+Alomat: benchmark o'rtasida `/api/health` javob bermay qo'ydi, klientlarda `ConnectionResetError`/`URLError 10061`; jarayon esa tirik (serve.py pids ko'rinadi), port 8000 esa tinglanmaydi. inst_video va superagent shu sabab ERROR bo'ldi.
+
+Ildiz sabab: CPython 3.14 `asyncio/proactor_events.py` `BaseProactorEventLoop._start_serving` ichidagi accept `OSError(winerror=64)` (mijoz RST bilan uzildi) olganda tinglovchi socketni yopadi — accept halqasi to'xtaydi, jarayon esa yashashda davom etadi. Supervisor ham yordam bermaydi, chunki jarayon chiqmaydi.
+
+Dalil: `supervisor_err.log` 218 qator `IocpProactor.accept ... OSError: [WinError 64]` + `Accept failed on a socket`; `Get-NetTCPConnection -LocalPort 8000` bo'sh; faqat 3.14 o'rnatilgan (`py -0p`), shuning uchun selector-loop'ga o'tib bo'lmaydi (asyncio subprocess'lar ishlatiladi).
+
+Tuzatish: `backend/serve.py` yangi `install_accept_guard()` — `_start_serving` nusxasi: winerror 64 da socket yopilmaydi, `_proactor.accept(sock)` qayta ro'yxatga olinadi va `loop` callback qayta qo'shiladi; boshqa OSError'lar avvalgidek yopiladi; kutilmagan xato `call_exception_handler` ga uzatiladi (halqa o'lmaydi). `main()` ichida `parse_args()` dan keyin chaqiriladi.
+
+Tekshiruv: `python -m py_compile serve.py` exit 0; supervisor qayta ishga tushirildi (`/api/health` -> ok); 40 ta RST ulanish (`SO_LINGER (1,0)`) yuborildi — keyin ham `health: 200`; logda yangi `Accept failed` yo'q; `inst_video` qayta yugurishda PASS 12.5s.

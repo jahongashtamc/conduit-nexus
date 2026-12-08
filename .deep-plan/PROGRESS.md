@@ -207,3 +207,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 26.5 To'liq suite: 595 passed, 233.76s.
 - [x] 26.6 sculptor benchmark: PASS 211.9s.
 - [ ] 26.7 17 agentli yakuniy benchmark natijasi va solishtirma jadval.
+
+## 26. Barqarorlik yakuni (2026-12-09)
+
+- [x] 26.1 Dalil darvozasi: workspace ildizi + boshqa vazifa himoyasi (41 test).
+- [x] 26.2 Windows accept halqasi qo'riqchisi (`install_accept_guard`).
+- [x] 26.3 RST bo'roni sinovi: 40 uzilishdan keyin health 200.
+- [x] 26.4 Final benchmark: 14 PASS / 2 ERROR / 1 TIMEOUT (baseline 9 PASS / 4 BLOCKED / 4 ERROR).
+- [ ] 26.5 CI natijasini kuzatish (pushdan keyin).
