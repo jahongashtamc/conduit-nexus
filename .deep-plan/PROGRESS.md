@@ -169,3 +169,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 22.2 Statik test: `test_composer_warns_that_deepx_skips_explicit_agents`.
 - [x] 22.3 Playwright probe `ui_deepx_note_probe.js` va u CI `ui` jobiga qo'shildi.
 - [x] 22.4 CI yashil: 9248c18 -> run 48110368924, 6/6 job success.
+
+## 23. Rejim indikatori sarlavhada (2026-12-08)
+
+- [x] 23.1 Topbar'da DEEPX izohi (`role="note"`, uz/en, title).
+- [x] 23.2 Rejim sinxronizatori: 10s poll + focus.
+- [x] 23.3 Statik testlar (2 ta) va probe kengaytmasi.
+- [x] 23.4 tsc/lint/build + pytest 7 passed + probe topbarNoteVisible.
+

@@ -1,5 +1,6 @@
-// TaskComposer DEEPX ogohlantirishini tekshiradi: modal ochiladi, DEEPX tanlanadi,
-// ogohlantirish matni ko'rinishini va skrinshotni oladi.
+// TaskComposer va sarlavhadagi DEEPX ogohlantirishlarini tekshiradi:
+// modal ochiladi, DEEPX tanlanadi, ogohlantirish matni va skrinshot olinadi,
+// so'ng topbar'dagi rejim indikatori ham shu sababni ko'rsatishini tasdiqlaydi.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -41,7 +42,27 @@ const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
   const noteText = noteVisible ? (await note.innerText()).replace(/\s+/g, ' ').trim() : '';
 
   await page.screenshot({ path: path.join(OUT_DIR, '04-composer-deepx.png') });
-  console.log(JSON.stringify({ noteVisible, noteText, errors }, null, 2));
+
+  // Sarlavhadagi rejim indikatori: DEEPX tanlansa ogohlantirish ko'rinadi.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.locator('button[title^="DEEPX Rejim"]').click({ timeout: 5000 });
+  await page.waitForTimeout(400);
+  const topNote = page.locator('[role="note"]').filter({ hasText: "chetlab o'tadi" });
+  const topbarNoteVisible = await topNote.isVisible().catch(() => false);
+  const topbarNoteText = topbarNoteVisible ? (await topNote.innerText()).replace(/\s+/g, ' ').trim() : '';
+  await page.screenshot({ path: path.join(OUT_DIR, '05-topbar-deepx.png') });
+  // Probe global rejimni o'zgartirib qo'ymasin.
+  await page.evaluate(() =>
+    fetch('/api/kernel/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active_mode: 'standard' }),
+    }).catch(() => undefined),
+  );
+
+  console.log(JSON.stringify({ noteVisible, noteText, topbarNoteVisible, topbarNoteText, errors }, null, 2));
   await browser.close();
   if (!noteVisible || !noteText.includes('chetlab')) process.exitCode = 1;
+  if (!topbarNoteVisible || !topbarNoteText.includes("chetlab o'tadi")) process.exitCode = 1;
 })();

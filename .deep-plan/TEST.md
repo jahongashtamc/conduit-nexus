@@ -554,3 +554,14 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Build | `npm run build` | Compiled successfully |
 | Statik test | `pytest tests/test_ui_navigation_guard.py` | 5 passed, 0.57s |
 | Playwright | `node ui_deepx_note_probe.js` | noteVisible=true, errors=[] |
+
+### Rejim indikatori (2026-12-08, 44-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Tip tekshiruvi | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | No ESLint warnings or errors |
+| Build | `npm run build` | Compiled successfully |
+| Statik testlar | `pytest tests/test_ui_navigation_guard.py` | 7 passed, 0.77s |
+| Brauzer probasi | `node ui_deepx_note_probe.js` | topbarNoteVisible=true, errors=[] |
+

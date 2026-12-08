@@ -514,6 +514,25 @@ export default function Home() {
     isConnectionsOpen,
   ]);
 
+  // Kernel rejimi API/CLI orqali boshqa joyda o'zgarsa, sarlavhadagi indikator
+  // eskirib qolmasin: 10s poll + oynaga qaytganda darhol yangilash.
+  useEffect(() => {
+    const syncKernelMode = () => {
+      fetch('/api/kernel/settings')
+        .then((r) => r.json())
+        .then((res) => {
+          if (res && res.active_mode) setKernelMode(res.active_mode);
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(syncKernelMode, 10000);
+    window.addEventListener('focus', syncKernelMode);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncKernelMode);
+    };
+  }, []);
+
   const handleModeChange = async (mode: string) => {
     setKernelMode(mode);
     try {

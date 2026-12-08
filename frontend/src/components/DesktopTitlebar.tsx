@@ -264,6 +264,22 @@ export const StudioTopBar: React.FC<StudioTopBarProps> = ({
             <span>DEEPX</span>
           </button>
         </div>
+
+        {/* DEEPX faqat superagent uchun: aniq agent quvurni chetlab o'tadi
+            (main.py execute_task_lifecycle, DEBUG.md 42/43-bo'limlar). */}
+        {kernelMode === 'deepx' && (
+          <span
+            role="note"
+            className="hidden lg:inline text-[10px] leading-tight text-amber-300/90 border border-amber-500/30 bg-amber-500/10 rounded px-1.5 py-1 max-w-[210px] shrink-0"
+            title={
+              lang === 'uz'
+                ? "DEEPX faqat superagent uchun. Aniq agent tanlansa, u quvurni chetlab o'tib o'z ishini bajaradi."
+                : 'DEEPX applies to the superagent only. An explicit agent bypasses the pipeline.'
+            }
+          >
+            {lang === 'uz' ? "Aniq agent chetlab o'tadi" : 'Explicit agent bypasses'}
+          </span>
+        )}
       </div>
 
       {/* Center: Command Palette Trigger */}

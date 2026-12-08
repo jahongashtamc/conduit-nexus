@@ -1026,3 +1026,17 @@ Dalil: `backend/ui_deepx_note_probe.js` (Playwright) DEEPX tanlanganda `role="no
 Tuzatish: `frontend/src/components/TaskComposer.tsx` da rejim tugmalari ostiga `mode === 'deepx'` bo'lganda ko'rinadigan `role="note"` qo'shildi: "DEEPX faqat superagent uchun. Aniq agent tanlansa (masalan sentinel, painter), u bu quvurni chetlab o'tib o'z ishini bajaradi." (inglizcha varianti ham). `backend/tests/test_ui_navigation_guard.py` ga statik test qo'shildi; `backend/ui_deepx_note_probe.js` CI'ga ulandi.
 
 Tekshiruv: `npx tsc --noEmit` exit 0; `npm run lint` "No ESLint warnings or errors"; `npm run build` OK; `pytest tests/test_ui_navigation_guard.py` 5 passed; `node ui_deepx_note_probe.js` -> `{noteVisible: true, noteText: "DEEPX faqat superagent uchun...", errors: []}`; skrinshotda amber izoh ko'rinadi.
+
+## 44. 2026-12-08 - Sarlavhadagi rejim indikatori DEEPX sababini ko'rsatmasligi
+
+### 44.1 DEEPX tanlanganda topbar jim qolardi
+
+Alomat: foydalanuvchi sarlavhadagi DEEPX chip'ini bosardi, lekin aniq agent tanlansa quvur ishlamasligi hech qayerda ko'rinmasdi (faqat vazifa kompozitorida).
+
+Ildiz sabab: `DesktopTitlebar` faqat rejim tugmalarini chizardi; `kernelMode` holati uchun izoh yo'q edi. Rejim API orqali boshqa joyda o'zgarsa, indikator ham eskirib qolardi (`page.tsx` faqat mountda o'qirdi).
+
+Dalil: `ui_deepx_note_probe.js` 05-topbar-deepx.png da DEEPX yonida izoh yo'q edi; `page.tsx` da faqat bitta `fetch('/api/kernel/settings')` mountda.
+
+Tuzatish: `DesktopTitlebar` ga `kernelMode === 'deepx'` shartida `role="note"` amber izoh (uz/en, title'da to'liq matn); `page.tsx` ga `syncKernelMode` — 10s interval + `focus` hodisasi; `test_ui_navigation_guard.py` ga 2 yangi test; probe topbar izohini ham tekshiradi va rejimni `standard` ga qaytaradi.
+
+Tekshiruv: tsc 0, lint toza, build OK; `pytest tests/test_ui_navigation_guard.py` 7 passed 0.77s; `ui_deepx_note_probe.js` topbarNoteVisible=true, xato yo'q; skrinshot 05-topbar-deepx.png vizual tekshirildi.

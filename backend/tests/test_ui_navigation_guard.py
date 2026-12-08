@@ -62,3 +62,20 @@ def test_composer_warns_that_deepx_skips_explicit_agents():
     assert "chetlab o'tib" in source, "ogohlantirish matni yo'q (uz)"
     assert "bypasses the pipeline" in source, "ogohlantirish matni yo'q (en)"
 
+
+def test_topbar_labels_active_deepx_mode():
+    """Sarlavhadagi rejim indikatori DEEPX tanlanganda sababni ko'rsatadi."""
+    source = _read(TOP_BAR)
+    assert "kernelMode === 'deepx' && (" in source, "topbar'da DEEPX ogohlantirishi yo'q"
+    assert "Aniq agent chetlab o'tadi" in source, "topbar ogohlantirish matni yo'q"
+    assert 'role="note"' in source, "ogohlantirish semantik roli yo'q"
+
+
+def test_kernel_mode_indicator_stays_in_sync():
+    """Rejim API orqali o'zgarsa, indikator 10s ichida yangilanadi."""
+    source = _read(PAGE)
+    assert "syncKernelMode" in source, "rejim sinxronizatori yo'q"
+    assert "window.setInterval(syncKernelMode, 10000)" in source, "davriy yangilanish yo'q"
+    assert "addEventListener('focus', syncKernelMode)" in source, "oynaga qaytganda yangilanmaydi"
+
+
