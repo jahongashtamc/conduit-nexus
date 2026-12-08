@@ -525,3 +525,13 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Navigatsiya testlari | `pytest tests/test_ui_navigation_guard.py` | 4 passed |
 | Bo'limlar probe | `node ui_sections_probe.js` | 24/24 ochildi, longtask 113 ms, xato 0 |
 | Skrinshotlar | `workspaces/ui_sections_probe/*.png` | studio, menu, network |
+
+### Menyu ko'rinishi (2026-12-08, 41.2)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Tip/lint/build | `tsc --noEmit`, `npm run lint`, `npm run build` | 0 / 0 / OK |
+| Menyu kliklari | `node ui_menu_probe.js` (STRICT) | 24/24 ok |
+| Bo'limlar | `node ui_sections_probe.js` | 24/24, longtask 115 ms |
+| Modal | `node ui_modal_probe.js` | ok |
+| Skrinshot | `node ui_layout_shots.js` | 3 ta PNG yangilandi |

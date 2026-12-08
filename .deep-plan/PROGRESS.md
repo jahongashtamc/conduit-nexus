@@ -153,3 +153,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 20.4 Agent tarmog'i alohida `network` bo'limiga ko'chirildi.
 - [x] 20.5 Probe (`ui_sections_probe.js`) + statik testlar + CI qadami.
 - [x] 20.6 CI yashil: e84c2b5 (ui job 5b31420 tuzatishdan keyin) → run 48078316494, 6/6 job success.
+- [x] 20.7 Menyu ko'rinishi: ikonkalar, faol holat, `w-64`, Esc ko'rsatmasi.

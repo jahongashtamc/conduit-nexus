@@ -967,3 +967,19 @@ Artefakt, Ilovalar); chapdan brend va vertikal ro'yxat olib tashlandi;
 va `test_ui_navigation_guard.py` yangilandi; CI `ui` jobiga probe qadami qo'shildi.
 Tekshiruv: `npx tsc --noEmit` 0, `npm run lint` 0, `npm run build` OK (116 kB),
 `pytest tests/test_ui_navigation_guard.py` 4 passed, probe 24/24, longtask 113 ms.
+
+### 41.2 Menyu ko'rinishi: ikonkalar va faol holat
+
+Alomat: birinchi iteratsiyada menyu bandlari faqat matn edi, faol bo'lim
+belgilanmasdi, kenglik (224px) tor bo'lgani uchun orqadagi "Yangi vazifa"
+tugmasi menyu chetidan chiqib turardi; Escape haqida ko'rsatma yo'q edi.
+Ildiz sabab: menyu tez yasalgan va dizayn tokenlari (ikonka, faol holat,
+kenglik, yordamchi matn) qo'llanmagan.
+Dalil: `workspaces/ui_sections_probe/02-menu.png` (oldingi holat) va yangi
+skrinshot; `ui_sections_probe.js` 24/24, longtask 115 ms, xato 0.
+Tuzatish: 8 bandga lucide ikonkalari (Sparkles, Monitor, Users, Network,
+Brain, Database, Images, Blocks), faol bandda yashil `Check` va
+`aria-current="page"`, kenglik `w-64`, pastda "Esc — yopish" qatori,
+takroriy izoh bloki olib tashlandi.
+Tekshiruv: `tsc --noEmit` 0, `lint` 0, `build` OK, `ui_menu_probe` 24/24,
+`ui_modal_probe` ok, `ui_sections_probe` 24/24, to'liq backend suite yashil.
