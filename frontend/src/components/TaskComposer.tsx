@@ -191,6 +191,16 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
                   </button>
                 ))}
               </div>
+              {/* DEEPX rejimi faqat meta-agentlarga (superagent/swarm) tegishli:
+                  aniq agent tanlansa backend uni deepx quvuridan chiqarib yuboradi
+                  (main.py execute_task_lifecycle, DEBUG.md 42-bo'lim). */}
+              {mode === 'deepx' && (
+                <p role="note" className="mt-2 text-[11px] leading-snug text-amber-300/90">
+                  {lang === 'uz'
+                    ? "DEEPX faqat superagent uchun. Aniq agent tanlansa (masalan sentinel, painter), u bu quvurni chetlab o'tib o'z ishini bajaradi."
+                    : 'DEEPX applies to the superagent only. An explicit agent (e.g. sentinel, painter) bypasses the pipeline and does its own job.'}
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -544,3 +544,13 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Sentinel real vazifa | `task_8a8bb579` (mode=deepx, agent=sentinel) | PASS 255s, doer bosqichi, report + scan |
 | Dalil fayli | `workspaces/sentinel/evidence/task_8a8bb579/security_scan.json` | 5248 B, 200 fayl, 15 topilma |
 | Rejim | `GET /api/kernel/settings` | `active_mode = standard` |
+
+### DEEPX ogohlantirishi (2026-12-08, 43-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| TypeScript | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | No ESLint warnings or errors |
+| Build | `npm run build` | Compiled successfully |
+| Statik test | `pytest tests/test_ui_navigation_guard.py` | 5 passed, 0.57s |
+| Playwright | `node ui_deepx_note_probe.js` | noteVisible=true, errors=[] |

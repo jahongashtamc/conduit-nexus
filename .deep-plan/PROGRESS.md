@@ -162,3 +162,10 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 21.3 Test: `tests/test_dispatch_routing.py` (sentinel deepx'da agent loop, superagent swarm).
 - [x] 21.4 Haqiqiy tekshiruv: sentinel `task_8a8bb579` 255s, `security_scan.json` 5248 B, 200 fayl, 15 topilma.
 - [x] 21.5 CI yashil: 3d1a841 → run 48097972981, 6/6 job success.
+
+## 22. DEEPX rejimi ogohlantirishi (2026-12-08)
+
+- [x] 22.1 `TaskComposer` da `mode === 'deepx'` uchun ko'rinadigan izoh (uz/en).
+- [x] 22.2 Statik test: `test_composer_warns_that_deepx_skips_explicit_agents`.
+- [x] 22.3 Playwright probe `ui_deepx_note_probe.js` va u CI `ui` jobiga qo'shildi.
+- [ ] 22.4 CI natijasini kuzatish (pushdan keyin).

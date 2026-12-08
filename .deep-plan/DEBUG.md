@@ -1012,3 +1012,17 @@ agent meta-agentlardan (`super_agent`, `swarm`, `brain`, `auto`) farqli bo'lsa, 
 Tekshiruv: `pytest tests/test_dispatch_routing.py tests/test_verdict_manifest.py tests/test_agent_timeout_budget.py`
 -> 19 passed; to'liq suite -> pastdagi TEST.md qatoriga qarang; `kernel_settings.active_mode`
 "standard" ga qaytarildi.
+
+## 43. 2026-12-08 - DEEPX rejimi aniq agentni chetlab o'tishi UI'da ko'rinmasligi
+
+### 43.1 Ogohlantirish qo'shildi
+
+Alomat: foydalanuvchi DEEPX rejimini tanlab, aniq agent (masalan sentinel) bilan vazifa yuborardi; natija superagent quvuridan kelardi va sabab hech qayerda yozilmagan edi.
+
+Ildiz sabab: 42-bo'limda routing tuzatilgandan keyin ham UI bu xatti-harakatni aytmasdi: TaskComposer'da DEEPX tugmasi tanlansa hech qanday izoh chiqmasdi, foydalanuvchi rejim ishlaydi deb o'ylardi. Kod izohida (main.py) sabab bor edi, lekin foydalanuvchi ko'radigan joyda yo'q edi.
+
+Dalil: `backend/ui_deepx_note_probe.js` (Playwright) DEEPX tanlanganda `role="note"` topilmasdi (noteVisible=false); skrinshot `workspaces/ui_sections_probe/04-composer-deepx.png` da izoh yo'q edi. TaskComposer'da `mode === 'deepx'` uchun shartli blok mavjud emasligi statik qidiruvda ham tasdiqlandi.
+
+Tuzatish: `frontend/src/components/TaskComposer.tsx` da rejim tugmalari ostiga `mode === 'deepx'` bo'lganda ko'rinadigan `role="note"` qo'shildi: "DEEPX faqat superagent uchun. Aniq agent tanlansa (masalan sentinel, painter), u bu quvurni chetlab o'tib o'z ishini bajaradi." (inglizcha varianti ham). `backend/tests/test_ui_navigation_guard.py` ga statik test qo'shildi; `backend/ui_deepx_note_probe.js` CI'ga ulandi.
+
+Tekshiruv: `npx tsc --noEmit` exit 0; `npm run lint` "No ESLint warnings or errors"; `npm run build` OK; `pytest tests/test_ui_navigation_guard.py` 5 passed; `node ui_deepx_note_probe.js` -> `{noteVisible: true, noteText: "DEEPX faqat superagent uchun...", errors: []}`; skrinshotda amber izoh ko'rinadi.

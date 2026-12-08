@@ -17,6 +17,7 @@ FRONTEND = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "
 PAGE = os.path.join(FRONTEND, "src", "app", "page.tsx")
 TOP_BAR = os.path.join(FRONTEND, "src", "components", "DesktopTitlebar.tsx")
 MODAL = os.path.join(FRONTEND, "src", "components", "AgentChoiceModal.tsx")
+COMPOSER = os.path.join(FRONTEND, "src", "components", "TaskComposer.tsx")
 
 
 def _read(path: str) -> str:
@@ -52,3 +53,12 @@ def test_agent_choice_modal_can_be_dismissed_with_escape():
     source = _read(MODAL)
     assert "ev.key === 'Escape'" in source, "Esc bilan yopilmaydi"
     assert "onClick={onSkip}" in source, "fon bosilganda yopilmaydi"
+
+
+def test_composer_warns_that_deepx_skips_explicit_agents():
+    """DEEPX tanlansa ham aniq agent o'z ishini bajaradi — buni UI aytishi shart."""
+    source = _read(COMPOSER)
+    assert "{mode === 'deepx' && (" in source, "DEEPX ogohlantirishi render qilinmaydi"
+    assert "chetlab o'tib" in source, "ogohlantirish matni yo'q (uz)"
+    assert "bypasses the pipeline" in source, "ogohlantirish matni yo'q (en)"
+
