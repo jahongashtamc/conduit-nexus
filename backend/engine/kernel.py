@@ -1275,6 +1275,29 @@ class ConduitKernel:
 
         mode = mode.lower().strip()
 
+        # Aniq tanlangan agent global quvur rejimidan ustun turadi.
+        # Nega: foydalanuvchi "Sentinel" yoki "Painter"ni tanlasa, `deepx` rejimi
+        # yoqilgan bo'lsa ham vazifa 5 bosqichli MVP quvuriga tushib ketardi —
+        # natijada agent o'z ishini qilmasdan, bir xil "17 fayl / 100/100"
+        # hisoboti qaytarardi. Quvur faqat meta-agentlar (super_agent, brain)
+        # uchun ishlaydi; aniq agent doim o'z loop'ida bajariladi.
+        meta_agents = {"", "auto", "super_agent", "superagent", "swarm", "commander", "brain"}
+        explicit_agent = (target_agent or "").lower().strip() not in meta_agents
+        if explicit_agent and mode in {"deepx", "deepsearch", "eepx"}:
+            database.add_log(
+                task_id,
+                "Manager",
+                "INFO",
+                f"Aniq agent tanlandi ({target_agent}) — '{mode}' quvuri o'rniga "
+                f"to'g'ridan-to'g'ri agent ijrosi.",
+            )
+            return await cli_runner.run_agent_loop(
+                task_id=task_id,
+                subagent=target_agent,
+                task_goal=prompt,
+                ws_broadcast=self.broadcast,
+            )
+
         if mode == KernelMode.DEEPSEARCH or mode == "deepsearch":
             return await self.run_deepsearch_pipeline(task_id, prompt)
         if mode == KernelMode.DEEPX or mode == "deepx":

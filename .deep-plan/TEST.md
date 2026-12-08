@@ -535,3 +535,12 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Bo'limlar | `node ui_sections_probe.js` | 24/24, longtask 115 ms |
 | Modal | `node ui_modal_probe.js` | ok |
 | Skrinshot | `node ui_layout_shots.js` | 3 ta PNG yangilandi |
+
+### Aniq agent ustuvorligi (2026-12-08, 42-bo'lim)
+
+| Tekshiruv | Buyruq / dalil | Natija |
+|---|---|---|
+| Nishonli testlar | `pytest tests/test_dispatch_routing.py tests/test_verdict_manifest.py tests/test_agent_timeout_budget.py` | 19 passed, 1.32s |
+| Sentinel real vazifa | `task_8a8bb579` (mode=deepx, agent=sentinel) | PASS 255s, doer bosqichi, report + scan |
+| Dalil fayli | `workspaces/sentinel/evidence/task_8a8bb579/security_scan.json` | 5248 B, 200 fayl, 15 topilma |
+| Rejim | `GET /api/kernel/settings` | `active_mode = standard` |

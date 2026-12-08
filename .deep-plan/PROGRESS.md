@@ -154,3 +154,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 20.5 Probe (`ui_sections_probe.js`) + statik testlar + CI qadami.
 - [x] 20.6 CI yashil: e84c2b5 (ui job 5b31420 tuzatishdan keyin) → run 48078316494, 6/6 job success.
 - [x] 20.7 Menyu ko'rinishi: ikonkalar, faol holat, `w-64`, Esc ko'rsatmasi.
+
+## 21. Aniq agent ustuvorligi (2026-12-08)
+
+- [x] 21.1 Ildiz sabab: `execute_task_lifecycle` deepx rejimida `target_agent` ni e'tiborsiz qoldirardi.
+- [x] 21.2 Tuzatish: aniq agent meta-agentlardan farqli bo'lsa bevosita `run_agent_loop` (main.py + kernel.dispatch_task).
+- [x] 21.3 Test: `tests/test_dispatch_routing.py` (sentinel deepx'da agent loop, superagent swarm).
+- [x] 21.4 Haqiqiy tekshiruv: sentinel `task_8a8bb579` 255s, `security_scan.json` 5248 B, 200 fayl, 15 topilma.
+- [ ] 21.5 CI natijasini kuzatish (pushdan keyin).

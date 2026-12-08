@@ -1286,6 +1286,20 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
                 t_rec = database.get_task(task_id)
                 current_mode = (t_rec.get("execution_mode") if t_rec else None) or database.get_kernel_settings().get("active_mode", "standard")
 
+                # Aniq tanlangan agent global quvur rejimidan ustun turadi (DEBUG.md 42-bo'lim).
+                # Aks holda "deepx" yoqilganda Sentinel/Painter kabi agentlar o'z ishini
+                # bajarmay, bir xil "17 fayl / 100/100" MVP hisobotini qaytarardi.
+                _meta_agents = {"", "auto", "super_agent", "superagent", "swarm", "commander", "brain"}
+                explicit_agent = (target_agent or "").lower().strip() not in _meta_agents
+                if explicit_agent and current_mode in ("deepx", "deepsearch", "eepx"):
+                    database.add_log(
+                        task_id,
+                        "Manager",
+                        "INFO",
+                        f"Aniq agent tanlandi ({target_agent}) — '{current_mode}' quvuri o'rniga bevosita ijro.",
+                    )
+                    current_mode = "standard"
+
                 if current_mode == "deepx":
                     from engine.kernel import ConduitKernel
                     kernel = ConduitKernel(ws_broadcast=manager.broadcast)

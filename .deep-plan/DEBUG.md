@@ -983,3 +983,32 @@ Brain, Database, Images, Blocks), faol bandda yashil `Check` va
 takroriy izoh bloki olib tashlandi.
 Tekshiruv: `tsc --noEmit` 0, `lint` 0, `build` OK, `ui_menu_probe` 24/24,
 `ui_modal_probe` ok, `ui_sections_probe` 24/24, to'liq backend suite yashil.
+
+## 42. 2026-12-08 - Aniq agent `deepx` quvuriga yutilishi (agentlar bir xil MVP hisoboti qaytarardi)
+
+### 42.1
+
+Alomat: foydalanuvchi "Agent tarmog'i" dan Sentinel yoki Superagent tanlab vazifa bersa ham, natija
+har doim bir xil bo'lardi: "DEEPX quvuri yakunlandi ... 17 fayl yozildi, holat: written_unverified ...
+Sentinel Xavfsizlik Balli: 100/100 (SERTIFIKATLANGAN)". Agent o'z ishini (security_scan, sog'liq
+tekshiruvi) bajarmasdi.
+
+Ildiz sabab: `backend/main.py` dagi `execute_task_lifecycle` `current_mode == "deepx"` bo'lsa
+`target_agent` ni butunlay e'tiborsiz qoldirib `kernel.run_deepx_pipeline` ni chaqirardi. Rejim esa
+DB `kernel_settings.active_mode` (yoki UI yuborgan `execution_mode`) dan olinadi — u "deepx" bo'lib
+qolgan edi. Shu sababli 17 ta agent kartasi mavjud bo'lsa ham amalda faqat bitta quvur ishlardi.
+
+Dalil: `task_33547100` (superagent) 199.56s va `task_b906b614` (sentinel) 154.41s — ikkalasi ham
+bir xil matn, 17 fayl; tuzatishdan oldingi `task_a7e1abf9` 447.16s ham quvur. Tuzatishdan keyin
+o'sha sentinel vazifasi `task_8a8bb579`: `doer` bosqichi 255s, dalil
+`workspaces/sentinel/evidence/task_8a8bb579/security_scan.json` 5248 B, 200 fayl skaner qilindi,
+15 topilma, `verdict` bilan.
+
+Tuzatish: `execute_task_lifecycle` (va mustahkamlik uchun `Kernel.dispatch_task`) da aniq tanlangan
+agent meta-agentlardan (`super_agent`, `swarm`, `brain`, `auto`) farqli bo'lsa, `deepx`/`deepsearch`/
+`eepx` rejimi ham bevosita agent ijrosiga (`cli_runner.run_agent_loop`) yo'naltiriladi. Yangi test:
+`backend/tests/test_dispatch_routing.py` (2 test: sentinel deepx'da agent loop, superagent swarm).
+
+Tekshiruv: `pytest tests/test_dispatch_routing.py tests/test_verdict_manifest.py tests/test_agent_timeout_budget.py`
+-> 19 passed; to'liq suite -> pastdagi TEST.md qatoriga qarang; `kernel_settings.active_mode`
+"standard" ga qaytarildi.
