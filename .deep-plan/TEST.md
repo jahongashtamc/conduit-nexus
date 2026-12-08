@@ -578,4 +578,11 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 
 | Haqiqiy loyiha (e2e) | prj_c7eea004 | 4/4 bosqich PASS, 300s, 232 073 token; dalillar: scout render 1 456 226 B, designer render 526 409 B, sentinel security_scan 2 214 B, inspector render+report |
 | 3D gate regressiyasi | `_is_3d` | render/report -> False; "3D model" / "Blender GLB" -> True; 28 passed |
+### Konfiguratsiya va server (2026-12-09, 49-bo'lim)
 
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Zaxira modellar saqlanishi | `pytest tests/test_model_quota_fallback.py tests/test_cli_runner.py` | 10 passed |
+| Engine fallback | `pytest tests/test_engine_fallback.py tests/test_project_runner.py` | 11 passed |
+| To'liq to'plam | `pytest -q -p no:cacheprovider --timeout=300` | 594 passed, 224.38s |
+| Server tirikligi | `GET /api/health` (supervisor ostida) | ok |

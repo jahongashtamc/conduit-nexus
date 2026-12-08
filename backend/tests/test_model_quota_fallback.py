@@ -46,3 +46,11 @@ def test_engine_declares_multiple_fallback_models():
     models = engine.get("fallback_models") or []
     assert len(models) >= 3, "zaxira model zanjiri juda qisqa"
     assert models[0] != engine["model"], "zaxira birinchi navbatda asosiy modelni takrorlamasin"
+
+def test_merged_config_keeps_fallback_models():
+    """agents.json ustuvor bo'lsa ham fallback_models yo'qolmasin (49-bo'lim)."""
+    from engine import cli_runner
+
+    engines = cli_runner.load_engine_config()["engines"]
+    assert len(engines["opencode"].get("fallback_models") or []) >= 3
+    assert len(engines["opencode_agent"].get("fallback_models") or []) >= 3

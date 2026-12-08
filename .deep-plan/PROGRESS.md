@@ -191,4 +191,10 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   sentinel, superagent, inst_video PASS (notion 3 bosqichda tuzatildi);
   cross-engine fallback 6 ta vazifada `agy` bilan ishladi; haqiqiy loyiha
   `prj_c7eea004` 300s da 4/4 bosqich PASS (232 073 token).
+## 25. Konfiguratsiya va server barqarorligi (2026-12-09)
 
+- [x] 25.1 `POST /api/engine/select` faqat `active_engine` yozadi (fallback_models saqlanadi).
+- [x] 25.2 `load_engine_config()` engine darajasida chuqur birlashadi.
+- [x] 25.3 `test_merged_config_keeps_fallback_models` regressiya testi.
+- [x] 25.4 `backend/serve.py` supervisor (WinError 64 o'limidan keyin avtomatik qayta ko'tarish).
+- [x] 25.5 To'liq to'plam: 594 passed (224.38s).

@@ -24,7 +24,7 @@
       "stream_json_extra_args": [
         "--verbose"
       ],
-      "mcp_free_note": "claude --strict-mcp-config + bo'sh mcp-config => MCP serverlar yuklanmaydi (~9s). Global sozlamaga tegilmaydi. DIQQAT: ~/.claude/settings.json ANTHROPIC_BASE_URL=127.0.0.1:8082 (OmniRoute) \u2014 gateway ishlamasa claude auth xatosini halol qaytaradi. Model: claude default sozlamasi."
+      "mcp_free_note": "claude --strict-mcp-config + bo'sh mcp-config => MCP serverlar yuklanmaydi (~9s). Global sozlamaga tegilmaydi. DIQQAT: ~/.claude/settings.json ANTHROPIC_BASE_URL=127.0.0.1:8082 (OmniRoute) — gateway ishlamasa claude auth xatosini halol qaytaradi. Model: claude default sozlamasi."
     },
     "agy": {
       "name": "Antigravity CLI (agy)",
@@ -72,7 +72,7 @@
       "timeout_seconds": 600,
       "output_heartbeat_timeout": 180,
       "mcp_free_args": [],
-      "mcp_free_note": "opencode o'z auth.json (foydalanuvchi login) orqali ishlaydi \u2014 tashqi gateway kerak emas. Model: foydalanuvchi config'dagi default (build/big-pickle). Ruxsatlar ~/.config/opencode/opencode.json da allow."
+      "mcp_free_note": "opencode o'z auth.json (foydalanuvchi login) orqali ishlaydi — tashqi gateway kerak emas. Model: foydalanuvchi config'dagi default (build/big-pickle). Ruxsatlar ~/.config/opencode/opencode.json da allow."
     },
     "crush": {
       "name": "Crush CLI (Charm)",
@@ -84,7 +84,7 @@
       "timeout_seconds": 600,
       "output_heartbeat_timeout": 180,
       "mcp_free_args": [],
-      "mcp_free_note": "crush Gemini free tier (GEMINI_API_KEY) orqali ishlaydi \u2014 free tier kvota tugasa halol xato qaytaradi (retry muddati bilan). Model backend: Google AI Studio."
+      "mcp_free_note": "crush Gemini free tier (GEMINI_API_KEY) orqali ishlaydi — free tier kvota tugasa halol xato qaytaradi (retry muddati bilan). Model backend: Google AI Studio."
     },
     "opencode_agent": {
       "name": "OpenCode CLI (agent)",

@@ -282,8 +282,16 @@ def load_engine_config() -> dict:
     registry = load_agents_registry()
     if registry:
         legacy = cfg.get("engines", {})
-        merged = dict(legacy)
-        merged.update(registry)
+        merged = {key: dict(value) if isinstance(value, dict) else value for key, value in legacy.items()}
+        for key, value in registry.items():
+            base = merged.get(key)
+            if isinstance(base, dict) and isinstance(value, dict):
+                # Per-enginel birlashtirish: agents.json'dagi qisqa yozuv
+                # engine.json'dagi `fallback_models`, `timeout_seconds` kabi
+                # maydonlarni o'chirib yubormasin (DEBUG.md 49-bo'lim).
+                merged[key] = {**base, **value}
+            else:
+                merged[key] = value
         cfg["engines"] = merged
         return cfg
     return cfg or {

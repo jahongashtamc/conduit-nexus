@@ -1106,4 +1106,28 @@ qayta ishga tushirildi va o'sha maqsad qayta yuborildi: `prj_c7eea004` 300s da
 4/4 bosqich PASS, 232 073 token (Tadqiqot render 1 456 226 B, Dizayn render
 526 409 B, Xavfsizlik report 2 214 B, Yakuniy tekshiruv render 486 412 B +
 report 2 542 B).
+## 49. 2026-12-09 - Zaxira modellar konfiguratsiyasi o'chib ketishi va server o'limi
 
+### 49.1 fallback_models yo'qolishi
+
+Alomat: CI'da `test_engine_declares_multiple_fallback_models` yiqilardi (`assert 0 >= 3`), lokal to'liq to'plamda ham vaqti-vaqti bilan.
+
+Ildiz sabab: `POST /api/engine/select` `cli_runner.load_engine_config()` natijasini butunlay `config/engine.json` ga qayta yozardi. Loader agents.json bilan birlashtirib, `fallback_models` kabi qo'shimcha kalitlarni saqlab qolmasdi — endpoint chaqirilgach konfiguratsiyadan zaxira modellar yo'q bo'lardi.
+
+Dalil: `git show HEAD:config/engine.json` 6/6 ko'rsatardi, CI esa 0; test `test_cli_runner.py` shu endpointni chaqiradi (izohida "this endpoint writes config/engine.json for real").
+
+Tuzatish: endpoint endi faylni xom JSON sifatida o'qiydi va faqat `active_engine` ni yozadi; `load_engine_config()` esa har bir engine uchun chuqur birlashtiradi (`{**base, **value}`), shuning uchun agents.json `fallback_models`/`timeout_seconds` ni o'chirmaydi. Regressiya testi `test_merged_config_keeps_fallback_models`.
+
+Tekshiruv: `pytest tests/test_model_quota_fallback.py tests/test_cli_runner.py` -> 10 passed; testdan keyin faylda 6 model qoladi; to'liq to'plam 594 passed.
+
+### 49.2 Windows'da backend butunlay o'lishi
+
+Alomat: `/api/health` javob bermaydi, vazifalar `ConnectionResetError (10054)` / `URLError (10061)` bilan ERROR bo'ladi, `uvicorn_err.log` da `OSError: [WinError 64] ... Accept failed on a socket laddr=('127.0.0.1', 8000)`.
+
+Ildiz sabab: Windows proactor accept halqasi yopilgan ulanishdan keyin butun processni yiqitadi; uvicorn `run()` qaytadi va serverni hech kim qayta ko'tarmaydi.
+
+Dalil: bench paytida superagent 2.0s da ERROR, `uvicorn_err.log` dagi takroriy WinError 64 stack.
+
+Tuzatish: yangi `backend/serve.py` supervisor — uvicorn'ni halqa ichida ishga tushiradi, yiqilsa 2s dan keyin qayta ko'taradi; startup tiklash (osilib qolgan vazifalar -> INTERRUPTED, loyihalar -> paused) tufayli resume ishlaydi.
+
+Tekshiruv: supervisor bilan server ko'tarildi (`/api/health` ok), 17 agentlik bench yakunlandi (13 PASS), qayta urinishlar davom etmoqda.

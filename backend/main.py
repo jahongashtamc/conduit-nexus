@@ -316,18 +316,24 @@ def get_legacy_agent_status():
 
 @app.post("/api/engine/select")
 def select_engine(req: EngineSelectRequest):
-    cfg = cli_runner.load_engine_config()
-    if req.engine not in cfg.get("engines", {}):
+    # DIQQAT: yozish uchun XOM faylni o'qiymiz. `load_engine_config()` agents.json
+    # bilan birlashtiradi va `fallback_models` kabi maydonlarni saqlab qolmaydi;
+    # natijada har select chaqiruvi zaxira model zanjirini o'chirib yuborardi
+    # (CI'da shu sabab test_model_quota_fallback yiqilgan — DEBUG.md 49-bo'lim).
+    with open(cli_runner.CONFIG_FILE, encoding="utf-8") as fh:
+        raw_cfg = json.load(fh)
+    if req.engine not in raw_cfg.get("engines", {}):
         # Avval noma'lum nom JIM 200 bilan qaytarilardi va foydalanuvchi
         # tanlovi saqlangan deb o'ylardi — hech narsa o'zgarmagan edi.
-        available = ", ".join(sorted(cfg.get("engines", {})))
+        available = ", ".join(sorted(raw_cfg.get("engines", {})))
         raise HTTPException(
             status_code=404,
             detail=f"Noma'lum dvigatel: '{req.engine}'. Mavjud: {available}",
         )
-    cfg["active_engine"] = req.engine
-    with open(cli_runner.CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
+    raw_cfg["active_engine"] = req.engine
+    with open(cli_runner.CONFIG_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(raw_cfg, f, ensure_ascii=False, indent=2)
+        f.write("\n")
     return cli_runner.get_engine_status()
 
 class AppCreateRequest(BaseModel):

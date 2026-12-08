@@ -40,13 +40,16 @@ PROMPTS: dict[str, str] = {
     ),
     "inspector": (
         "backend/ papkasini sifat va xavfsizlik bo'yicha tekshir: traversal, shell chaqiruvlari, "
-        "yutilgan xatolar. Natijani report.json ga yoz, VERDICT bilan yakunla."
+        "yutilgan xatolar. Tekshiruv dalili sifatida https://example.com skrinshotini ol, "
+        "report.json yoz va oxirida VERDICT JSON bilan yakunla."
     ),
     "scout": (
         "https://example.com sahifasini och, haqiqiy brauzer skrinshotini ol va sahifa sarlavhasini ayt."
     ),
     "sculptor": (
-        "3D kub modeli yarat va GLB sifatida saqla, so'ng 1280x720 render (PNG) chiqar."
+        "3D kub modeli yarat va GLB sifatida saqla, so'ng 1280x720 render (PNG) chiqar. "
+        "Yakunda aynan shu formatda yoz: VERDICT: {\"status\": \"PASS\", \"deliverables\": "
+        "[{\"path\": \"<glb yo'li>\", \"kind\": \"model\"}, {\"path\": \"<png yo'li>\", \"kind\": \"render\"}]}"
     ),
     "sentinel": (
         "backend/ kodini xavfsizlik skaneridan o'tkaz (traversal, subprocess, maxfiy qiymatlar) "
