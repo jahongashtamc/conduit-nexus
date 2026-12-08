@@ -161,4 +161,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 21.2 Tuzatish: aniq agent meta-agentlardan farqli bo'lsa bevosita `run_agent_loop` (main.py + kernel.dispatch_task).
 - [x] 21.3 Test: `tests/test_dispatch_routing.py` (sentinel deepx'da agent loop, superagent swarm).
 - [x] 21.4 Haqiqiy tekshiruv: sentinel `task_8a8bb579` 255s, `security_scan.json` 5248 B, 200 fayl, 15 topilma.
-- [ ] 21.5 CI natijasini kuzatish (pushdan keyin).
+- [x] 21.5 CI yashil: 3d1a841 → run 48097972981, 6/6 job success.
