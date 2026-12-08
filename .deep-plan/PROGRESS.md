@@ -128,3 +128,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 17.3 `test_agent_timeout_budget.py` ga sentinel/voice assertlari.
 - [x] 17.4 To'liq to'plam: 570 passed, 217.77s.
 - [x] 17.5 CI yashil: run 47908068031 (1a7eb3e) - 4/4 job success.
+
+
+## 18. UI navigatsiya tuzog'i (2026-12-08)
+
+- [x] 18.1 Muammoni o'lchash: Playwright bilan 60 tugma va 3 raundli tab ketma-ketligi.
+- [x] 18.2 Ildiz sabab: nav faqat workstation shoxobchasida; modal Escape'siz.
+- [x] 18.3 Tuzatish: doimiy bo'limlar strip'i + modal yopilish yo'llari + statik test.
+- [ ] 18.4 CI natijasini kuzatish (pushdan keyin).

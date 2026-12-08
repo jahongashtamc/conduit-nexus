@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Bot, Check, ArrowRight, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bot, Check, ArrowRight, Sparkles, X } from 'lucide-react';
 import { Language } from '@/lib/translations';
 
 export interface EngineInfo {
@@ -31,18 +31,45 @@ export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
   // "agy" tanlanishining oldini oladi va effect ichida setState qilmaydi.
   const [picked, setPicked] = useState('');
   const chosen = picked || current || engines[0] || '';
+
+  // Escape = "keyinroq sozlash". Ilgari modalda yagona chiqish yo'li pastdagi
+  // tugma edi: uni bosmasa butun studiya ustidan to'siq qolib, barcha
+  // bosishlar yutilardi (o'lchangan: 60/60 click timeout).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onSkip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onSkip]);
+
   if (!isOpen) return null;
 
   const selectedReady = engineInfo[chosen]?.available === true;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-6 bg-[#070a10]/95 backdrop-blur-md">
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center p-6 bg-[#070a10]/95 backdrop-blur-md"
+      onClick={onSkip}
+      role="presentation"
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={lang === 'uz' ? 'AI agentni tanlash' : 'Choose AI agent'}
-        className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#111720] shadow-2xl"
+        onClick={(ev) => ev.stopPropagation()}
+        className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#111720] shadow-2xl"
       >
+        <button
+          type="button"
+          onClick={onSkip}
+          aria-label={lang === 'uz' ? 'Yopish' : 'Close'}
+          title={lang === 'uz' ? 'Yopish (Esc)' : 'Close (Esc)'}
+          className="absolute right-3 top-3 z-10 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition"
+        >
+          <X className="w-4 h-4" />
+        </button>
         <div className="px-6 pt-6 pb-4 border-b border-white/10">
           <div className="flex items-center space-x-3">
             <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-center">

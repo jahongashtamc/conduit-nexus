@@ -651,7 +651,42 @@ export default function Home() {
         onToggleTheme={toggleTheme}
       />
 
-      {/* 2. Main Studio Viewport */}
+      {/* 2. Bo'limlar navigatsiyasi: stansiyadan tashqari ko'rinishlarda ham
+          tablar doim ko'rinadi. Ilgari navigatsiya faqat Studiya ustunida edi:
+          Agentlar/Miya kabi bo'limga kirilganda panel yo'qolib, boshqa
+          bo'limga o'tish imkoni qolmasdi (foydalanuvchi uchun "studiya
+          to'xtadi"). Endi strip barcha to'liq tablarda tepada turadi. */}
+      {activeTab !== 'workstation' && (
+        <nav
+          aria-label="Bo'limlar navigatsiyasi"
+          className="shrink-0 flex items-center gap-1.5 px-4 py-2 border-b border-white/10 bg-[#0a0e1a]/80 backdrop-blur-md overflow-x-auto z-20"
+        >
+          {([
+            ['evolution', lang === 'uz' ? 'Evolyusiya' : 'Evolution'],
+            ['workstation', lang === 'uz' ? 'Studiya' : 'Studio'],
+            ['agents', lang === 'uz' ? 'Agentlar' : 'Agents'],
+            ['brain', lang === 'uz' ? 'Miya' : 'Brain'],
+            ['memory', lang === 'uz' ? 'Xotira' : 'Memory'],
+            ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts'],
+            ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps'],
+          ] as const).map(([tabKey, label]) => (
+            <button
+              key={tabKey}
+              onClick={() => setActiveTab(tabKey)}
+              aria-pressed={activeTab === tabKey}
+              className={`px-3 py-1 rounded-lg text-xs font-medium border transition ${
+                activeTab === tabKey
+                  ? 'nav-active text-white'
+                  : 'bg-slate-900/60 text-slate-300 hover:text-white border-white/[0.06] hover:border-slate-500/40'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {/* 3. Main Studio Viewport */}
       {activeTab !== 'workstation' && (
         <button
           onClick={() => setActiveTab('workstation')}

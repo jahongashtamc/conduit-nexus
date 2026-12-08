@@ -1,0 +1,86 @@
+const { chromium } = require('playwright');
+
+const BASE = process.env.CONDUIT_UI || 'http://127.0.0.1:3000/';
+const OUT = process.env.OUT || 'ui_menu_probe_result.json';
+
+async function alive(page, ms = 4000) {
+  try {
+    return await Promise.race([
+      page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r('alive')))),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('raf-timeout')), ms)),
+    ]);
+  } catch (err) {
+    return 'freeze:' + err.message;
+  }
+}
+
+async function labels(page) {
+  return page.evaluate(() => {
+    const seen = [];
+    for (const el of document.querySelectorAll('button, [role="tab"]')) {
+      const t = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      if (!t) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      if (seen.some((s) => s.text === t)) continue;
+      seen.push({ text: t, y: Math.round(r.y), x: Math.round(r.x) });
+    }
+    return seen;
+  });
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const results = [];
+  const SEED = () => {
+    try {
+      localStorage.setItem('conduit-engine', 'opencode');
+      localStorage.setItem('conduit-launch-agent', 'opencode');
+    } catch (e) { /* private mode */ }
+  };
+  const page0 = await browser.newPage();
+  await page0.addInitScript(SEED);
+  await page0.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page0.waitForTimeout(3500);
+  const all = await labels(page0);
+  await page0.close();
+
+  const targets = all.slice(0, 60);
+  for (const t of targets) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctx.addInitScript(SEED);
+    const page = await ctx.newPage();
+    const errors = [];
+    let crashed = false;
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message.slice(0, 160)));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 160));
+    });
+    page.on('crash', () => { crashed = true; });
+    try {
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(2500);
+      const overlay = await page.evaluate(() => {
+        const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+        return el ? el.tagName + ':' + String(el.className).slice(0, 70) : null;
+      });
+      const before = await alive(page);
+      await page.getByRole('button', { name: t.text, exact: false }).first().click({ timeout: 5000 });
+      await page.waitForTimeout(1500);
+      const after = await alive(page);
+      let shot = null;
+      if (after !== 'alive' || crashed) {
+        shot = `workspaces/ui_menu_probe/${t.text.replace(/[^a-z0-9]+/gi, '_').slice(0, 30)}.png`;
+        await page.screenshot({ path: shot }).catch(() => {});
+      }
+      results.push({ label: t.text, overlay, before, after, crashed, errors, shot });
+    } catch (err) {
+      results.push({ label: t.text, clickError: String(err).slice(0, 200), errors, crashed });
+    }
+    await ctx.close();
+    process.stdout.write('.');
+  }
+  require('fs').writeFileSync(OUT, JSON.stringify({ targets: targets.length, results }, null, 2));
+  await browser.close();
+  console.log('\nwritten', OUT);
+})();

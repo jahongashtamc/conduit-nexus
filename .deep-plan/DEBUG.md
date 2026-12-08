@@ -929,3 +929,16 @@ Dalil: `backend/conduit.db` tasks jadvali (total_duration): sentinel 140.3s PASS
 Tuzatish: `subagents/sentinel/app.json` -> `"timeout_seconds": 1200` (versiya 2.0.1); `subagents/voice/app.json` -> `"timeout_seconds": 300` (versiya 1.0.1); `tests/test_agent_timeout_budget.py` ga `test_sentinel_and_voice_have_own_budget` qo'shildi.
 
 Tekshiruv: `pytest tests/test_agent_timeout_budget.py tests/test_verdict_manifest.py` -> 17 passed, 1.27s; to'liq to'plam -> 570 passed, 217.77s.
+
+
+## 40. 2026-12-08 - Bo'limlar navigatsiyasi yo'qolishi ("studiya to'xtadi")
+
+Alomat: "Agentlar" (yoki Miya/Xotira/Artefakt/Ilovalar) bo'limiga o'tilgandan keyin boshqa bo'lim tugmalari bosilmaydi, UI javob bermaydi. Birinchi kirishda esa AI agent tanlov modali butun ekranni to'sib, hech qanday bosish o'tmaydi.
+
+Ildiz sabab: bo'limlar navigatsiyasi (`page.tsx` dagi chap nav) faqat `activeTab === 'workstation'` shoxobchasi ichida chizilgan edi; to'liq bo'limlar (evolution, agents, brain, memory, gallery, apps) butun viewportni almashtirib, nav panelni DOM'dan olib tashlardi - natijada boshqa bo'limga o'tish uchun tugma qolmasdi. `AgentChoiceModal` da esa Escape va fon-bosish yo'q edi: yagona chiqish pastdagi "Keyinroq sozlash" tugmasi, u bosilmasa `fixed inset-0 z-[80]` to'siq barcha bosishlarni yutardi.
+
+Dalil: Playwright `backend/ui_menu_probe.js` (bo'sh localStorage): 60/60 tugma click timeout, sabab `<div class="fixed inset-0 z-[80] ..."> intercepts pointer events` (AgentChoiceModal). `backend/ui_sequence_probe.js` (localStorage seed): 1-raund Studiya ok 149ms, Agentlar ok 137ms, keyin Miya..Evolyusiya 11/11 click timeout, DOM node 913 -> 669; tuzatishdan keyin shu 6 bo'lim 3 raundda 18/18 ok (40-190ms, nodes barqaror). `backend/ui_modal_probe.js`: modal 1 -> Esc -> 0 -> Miya click ok.
+
+Tuzatish: (1) `frontend/src/app/page.tsx` - Studiyadan tashqari barcha ko'rinishlarda doimiy `Bo'limlar navigatsiyasi` strip'i (7 tab) chiziladi; (2) `frontend/src/components/AgentChoiceModal.tsx` - Escape, fon bosish va X tugmasi bilan yopiladi; (3) `backend/tests/test_ui_navigation_guard.py` - statik regressiya qo'riqchisi.
+
+Tekshiruv: `npx tsc --noEmit` exit 0; `npm run lint` -> "No ESLint warnings or errors"; `npm run build` -> compiled; `pytest tests/test_ui_navigation_guard.py` -> 2 passed; Playwright probe natijalari yuqorida.

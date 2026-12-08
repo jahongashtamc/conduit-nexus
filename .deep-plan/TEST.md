@@ -493,3 +493,16 @@ CI qayta yugurish (commit 45c218a, run 47848207529): **4/4 job success** - backe
 | Nishonli testlar | `pytest tests/test_agent_timeout_budget.py tests/test_verdict_manifest.py` | 17 passed, 1.27s |
 | To'liq to'plam | `pytest -q -p no:cacheprovider` | 570 passed, 4 warnings, 217.77s |
 | Byudjetlar | `agent_timeout_override` | sentinel=1200, voice=300, painter=900, designer=900 |
+
+
+### UI navigatsiya (2026-12-08, 40-bo'lim)
+
+| Tekshiruv | Buyruq / vosita | Natija |
+|---|---|---|
+| TypeScript | `npx tsc --noEmit` | exit 0 |
+| Lint | `npm run lint` | No ESLint warnings or errors |
+| Build | `npm run build` | compiled successfully |
+| Regressiya testi | `pytest tests/test_ui_navigation_guard.py` | 2 passed |
+| Modal (bo'sh storage) | `backend/ui_modal_probe.js` | modal 1 -> Esc -> 0 -> Miya click ok |
+| Tab ketma-ketligi | `backend/ui_sequence_probe.js` | 6 bo'lim x 3 raund = 18/18 ok, 40-190ms |
+| To'siq tekshiruvi | `backend/ui_menu_probe.js` | avval 60/60 timeout (modal), tuzatishdan keyin 55/60 (qolgan 5 - boshqa ko'rinishdagi tugmalar) |
