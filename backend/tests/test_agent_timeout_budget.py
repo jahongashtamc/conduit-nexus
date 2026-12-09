@@ -35,3 +35,19 @@ def test_contract_shows_exact_verdict_json():
     assert 'VERDICT: {"status": "PASS", "deliverables"' in contract
     assert '"kind": "render"' in contract
     assert 'VERDICT: {"status": "FAIL"' in contract
+
+
+def test_swarm_stage_honours_agent_budget(monkeypatch):
+    """Swarm bosqichi agentning o'z byudjetini qisqartirib qo'ymasligi shart.
+
+    Ildiz sabab: superagent ichida sentinel 600s da qirqilib, "VERDICT
+    qaytarmadi" degan soxta FAIL bergan edi (2026-12-09).
+    """
+    from engine import kernel
+
+    monkeypatch.delenv("NEXUS_SWARM_STAGE_TIMEOUT", raising=False)
+    assert kernel._swarm_stage_timeout("sentinel") == 1200
+    assert kernel._swarm_stage_timeout("painter") == 900
+    assert kernel._swarm_stage_timeout("scout") == 600
+    assert kernel._swarm_stage_timeout() == 600
+

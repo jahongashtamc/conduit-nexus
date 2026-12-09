@@ -15,7 +15,7 @@ def test_swarm_stage_timeout_returns_honest_fail(monkeypatch):
         await asyncio.sleep(2)
         return {"status": "PASS", "evidence": "kechikkan PASS"}
 
-    monkeypatch.setattr(kernel, "_swarm_stage_timeout", lambda: 0.05)
+    monkeypatch.setattr(kernel, "_swarm_stage_timeout", lambda agent=None: 0.05)
     monkeypatch.setattr(cli_runner, "run_agent_loop", stuck)
 
     started = time.monotonic()

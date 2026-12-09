@@ -215,3 +215,10 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 26.3 RST bo'roni sinovi: 40 uzilishdan keyin health 200.
 - [x] 26.4 Final benchmark: 14 PASS / 2 ERROR / 1 TIMEOUT (baseline 9 PASS / 4 BLOCKED / 4 ERROR).
 - [x] 26.5 CI yashil: 59f1a5a uchun 6/6 job success.
+
+## 27. Superagent swarm byudjeti (2026-12-09)
+
+- [x] 27.1 `_swarm_stage_timeout(agent)` — app.json byudjetini hisobga oladi.
+- [x] 27.2 Chaqiruv joyi agent bilan yangilandi (`_run_stage_attempt`).
+- [x] 27.3 Regressiya testi qo'shildi (sentinel 1200, painter 900, scout 600).
+- [x] 27.4 Superagent qayta benchmarki: PASS 1112.0s (bench10, `workspaces/bench/20261209T032012Z`). 17 agentning hammasi PASS. To'liq to'plam: 596 passed, 217.19s.

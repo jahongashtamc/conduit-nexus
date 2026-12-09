@@ -636,3 +636,13 @@ Yakuniy 17-agent yugurishida 14 PASS / 2 ERROR / 1 TIMEOUT bo'ldi; ikkala ERROR 
 TIMEOUT server o'limidan (WinError 64) kelib chiqqan edi. `install_accept_guard()`
 qo'llanilgach o'sha agentlar alohida yugurishda PASS berdi (12.5s va 173.7s),
 inst_web esa 694.8s da PASS. Ya'ni har 17 agent kamida bir marta PASS.
+
+### Superagent swarm byudjeti (2026-12-09, 52-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| Kompilyatsiya | `py_compile engine/kernel.py` | 0 |
+| Nishonli testlar | `pytest tests/test_agent_timeout_budget.py tests/test_dispatch_routing.py` | 7 passed, 0.92s |
+| Stage byudjeti | sentinel/painter/scout/() | 1200/900/600/600 |
+| Superagent (haqiqiy swarm) | `bench_subagents.py --agents superagent` | PASS, 1112.0s, report 1029 B |
+| To'liq backend to'plami (qayta) | `pytest -q -p no:cacheprovider` | 596 passed, 217.19s |

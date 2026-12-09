@@ -27,23 +27,30 @@ from enum import Enum
 LOGGER = logging.getLogger("nexus.kernel")
 
 
-def _swarm_stage_timeout() -> float:
+def _swarm_stage_timeout(agent: str = None) -> float:
     """Har bosqich uchun qattiq vaqt chegi (env bilan sozlanadi).
 
-    Standart 600s: brauzer skrinshoti, sahifa tekshiruvi va sekin bepul model
-    bilan ishlaydigan scout/inspector 300s ichida ham tugamay, superagent
-    missiyasi soxta FAIL bo'lardi. Inspector yakuniy hisobotni 300s atrofida
-    yozadi, lekin qo'shimcha tekshiruvlar uchun yana vaqt kerak bo'ladi.
+    Standart 600s. Muhim: agentning o'z byudjeti (`subagents/<id>/app.json`
+    `timeout_seconds`) global chegaradan katta bo'lsa, o'sha ishlatiladi —
+    aks holda sentinel (1200s) kabi sekin agentlar swarm ichida 600s da
+    qirqilib, "VERDICT qaytarmadi" degan soxta FAIL berardi.
     """
     raw = os.getenv("NEXUS_SWARM_STAGE_TIMEOUT", "600")
     try:
         value = float(raw)
     except (TypeError, ValueError) as exc:
         LOGGER.warning("NEXUS_SWARM_STAGE_TIMEOUT noto'g'ri (%r), 600 ishlatildi: %s", raw, exc)
-        return 600.0
-    limited = min(900.0, max(15.0, value))
+        value = 600.0
+    limited = min(1800.0, max(15.0, value))
     if limited != value:
         LOGGER.warning("NEXUS_SWARM_STAGE_TIMEOUT chegaralandi: %s -> %s", value, limited)
+    if agent:
+        try:
+            own = float(cli_runner.agent_timeout_override(agent) or 0)
+        except (TypeError, ValueError, OSError):
+            own = 0.0
+        if own > limited:
+            limited = own
     return limited
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -553,7 +560,7 @@ class ConduitKernel:
         attempt: int,
     ) -> Dict[str, Any]:
         """Bitta bosqich urinishini vaqt chegi bilan bajaradi (toshib ketmaydi)."""
-        timeout = _swarm_stage_timeout()
+        timeout = _swarm_stage_timeout(agent)
         try:
             return await asyncio.wait_for(
                 cli_runner.run_agent_loop(

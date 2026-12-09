@@ -1180,3 +1180,26 @@ Dalil: `supervisor_err.log` 218 qator `IocpProactor.accept ... OSError: [WinErro
 Tuzatish: `backend/serve.py` yangi `install_accept_guard()` — `_start_serving` nusxasi: winerror 64 da socket yopilmaydi, `_proactor.accept(sock)` qayta ro'yxatga olinadi va `loop` callback qayta qo'shiladi; boshqa OSError'lar avvalgidek yopiladi; kutilmagan xato `call_exception_handler` ga uzatiladi (halqa o'lmaydi). `main()` ichida `parse_args()` dan keyin chaqiriladi.
 
 Tekshiruv: `python -m py_compile serve.py` exit 0; supervisor qayta ishga tushirildi (`/api/health` -> ok); 40 ta RST ulanish (`SO_LINGER (1,0)`) yuborildi — keyin ham `health: 200`; logda yangi `Accept failed` yo'q; `inst_video` qayta yugurishda PASS 12.5s.
+
+## 52. 2026-12-09 - Superagent swarm bosqichi agent byudjetini mensimadi
+
+Alomat: 17 agentli toza benchmarkda faqat superagent FAIL bo'ldi (653.9s):
+"Swarm missiyasi yakunlandi. Holat: FAIL. Bajarilgan bosqichlar: 2." Stage 1
+(sentinel) "Agent VERDICT qatorini qaytarmadi (javob to'liq bo'lmagan)."
+
+Ildiz sabab: `_swarm_stage_timeout()` global 600s qaytarardi va
+`subagents/<id>/app.json` dagi `timeout_seconds` ni hisobga olmasdi. Sentinel
+o'z byudjeti 1200s, yakka holda 881s da PASS bo'ladi; swarm ichida esa roppa-rosa
+600s da o'ldirilgan — shuning uchun "VERDICT yo'q" degan yolg'on xulosa chiqqan.
+
+Dalil: stage loglari 08:02:40 da boshlandi, 08:12:40 da (aynan 600s)
+"[SWARM Self-Healing] sentinel xatolikka uchradi"; `swarm_stages` jadvalida
+sentinel `failed`, inspector `pending`; yakka sentinel benchmarki 881.1s PASS.
+
+Tuzatish: `_swarm_stage_timeout(agent: str = None)` — global qiymat 15..1800
+oralig'ida cheklanadi, so'ng `cli_runner.agent_timeout_override(agent)` dan
+kattaroq bo'lsa o'sha olinadi; `_run_stage_attempt` chaqiruvi agent bilan
+uzatiladi. Regressiya testi: `test_swarm_stage_honours_agent_budget`.
+
+Tekshiruv: `py_compile` 0; `pytest tests/test_agent_timeout_budget.py
+tests/test_dispatch_routing.py` -> 7 passed 0.92s.
