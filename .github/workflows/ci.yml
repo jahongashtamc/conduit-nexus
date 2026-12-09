@@ -154,6 +154,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Backend kutubxonalari
+        working-directory: backend
+        run: pip install -r requirements.txt
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -167,6 +174,23 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+      - name: Backend serverni ko'tarish
+        # Saytlar/Loyihalar bo'limlari real API'ga tayanadi: backend bo'lmasa
+        # Next proksisi 500 qaytaradi va probe ma'nosiz bo'ladi (2026-12-10,
+        # run 48382201496 shu sabab bilan yiqilgan).
+        working-directory: backend
+        run: |
+          nohup python -m uvicorn main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health > /dev/null; then
+              echo "backend tayyor: $i-urinish"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "backend ko'tarilmadi"
+          tail -n 80 "$RUNNER_TEMP/backend.log"
+          exit 1
       - name: Frontend serverni ko'tarish
         working-directory: frontend
         run: |
