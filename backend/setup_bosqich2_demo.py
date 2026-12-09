@@ -1,8 +1,9 @@
+import os
 import urllib.request
 import json
 import sys
 
-sys.path.insert(0, r"C:\Users\Kapitan\.gemini\antigravity\scratch\conduit\backend")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # 58-bo'lim: yo'l qotirilmagan
 import database
 
 # 1. Create skill

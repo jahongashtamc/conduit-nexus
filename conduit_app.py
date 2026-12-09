@@ -113,9 +113,10 @@ def wait_for(url: str, label: str, timeout: float) -> bool:
     return False
 
 
-VENV_PYTHON = (
-    r"C:\Users\user\WorkBuddy AI\2026-11-23-14-51-42\conduit"
-    r"\.venv\Scripts\python.exe"
+# .venv yo'li loyiha papkasiga nisbatan hisoblanadi: avval bu yerda begona
+# mashinaning mutlaq yo'li yozilgan edi (58-bo'lim, boshqa PC'ga ko'chirish).
+VENV_PYTHON = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), ".venv", "Scripts", "python.exe"
 )
 
 

@@ -1,13 +1,15 @@
-"""Haqiqiy PTY terminal sessiyasi (Windows, pywinpty).
+"""Haqiqiy PTY terminal sessiyasi (Windows: pywinpty/ConPTY, POSIX: pty).
 
 Avvalgi versiya subprocess+pipe ishlatardi — interaktiv CLI (agy, claude)
-kiritishni kutib osilib qolardi, chunki haqiqiy PTY yo'q edi. Endi
-winpty.PtyProcess bilan haqiqiy pseudo-terminal ochiladi:
+kiritishni kutib osilib qolardi, chunki haqiqiy PTY yo'q edi. Endi haqiqiy
+pseudo-terminal ochiladi:
 
-- powershell.exe PTY'da ishlaydi (cwd = ish papkasi)
+- Windows: winpty.PtyProcess + powershell.exe (ConPTY backend)
+- Linux/macOS: `pty.openpty()` + `$SHELL` (58-bo'lim: boshqa PC'ga ko'chirish)
 - PTY chiqishi baytma-bayt WebSocket orqali frontendga (xterm.js) uzatiladi
 - frontenddan kelgan hamma baytlar RAW holda PTY'ga yoziladi (Ctrl+C = "\\x03")
 - resize: {"type":"resize","cols":N,"rows":M} -> pty.setwinsize()
+- {"type":"restart"} -> eski PTY o'ldiriladi, toza prompt ochiladi
 - PTY sessiya WS uzilishida tirik qoladi, qayta ulanganda bufer qayta chiqadi
 - {"type":"close"} yoki "To'xtatish" -> PTY jarayon daraxti to'liq o'ldiriladi
 """
@@ -22,6 +24,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import time
 import uuid
 from typing import Any, Set
@@ -285,6 +288,78 @@ def _ensure_agent_docs() -> None:
         LOGGER.error("Native subagent definitsiyalari yaratilmadi: %s: %s", type(exc).__name__, exc)
 
 
+class _PosixPty:
+    """`winpty.PtyProcess` bilan bir xil interfeysli POSIX PTY (58-bo'lim).
+
+    Nega kerak: `terminal_session` faqat Windows/ConPTY'ga tayanardi, shuning
+    uchun loyiha boshqa PC'ga (Linux/macOS) ko'chirilganda terminal umuman
+    ochilmasdi. Bu yupqa adapter `pty.openpty()` ustida ishlaydi va qolgan
+    kod (`isalive/read/write/sendintr/setwinsize/terminate`) o'zgarmaydi.
+    """
+
+    def __init__(self, argv: list, cwd: str, env: dict, rows: int = 30, cols: int = 110) -> None:
+        import fcntl
+        import pty
+        import struct
+        import termios
+
+        self._fcntl = fcntl
+        self._termios = termios
+        self._master, slave = pty.openpty()
+        self._proc = subprocess.Popen(
+            argv,
+            cwd=cwd,
+            env=env,
+            stdin=slave,
+            stdout=slave,
+            stderr=slave,
+            start_new_session=True,
+            close_fds=True,
+        )
+        os.close(slave)
+        self.pid = self._proc.pid
+        self.setwinsize(rows, cols)
+        # Master fd non-blocking emas: read() executor'da blocking bo'lishi kerak.
+
+    def setwinsize(self, rows: int, cols: int) -> None:
+        import struct
+
+        winsize = struct.pack("HHHH", max(4, rows), max(10, cols), 0, 0)
+        try:
+            self._fcntl.ioctl(self._master, self._termios.TIOCSWINSZ, winsize)
+        except OSError as exc:
+            LOGGER.debug("POSIX PTY winsize o'rnatilmadi: %s", exc)
+
+    def isalive(self) -> bool:
+        return self._proc.poll() is None
+
+    def read(self, size: int = 2048) -> bytes:
+        return os.read(self._master, size)
+
+    def write(self, data: str) -> None:
+        os.write(self._master, data.encode("utf-8", errors="replace"))
+
+    def sendintr(self) -> None:
+        # POSIX'da Ctrl+C terminal drayveri orqali \x03 sifatida yetadi.
+        self.write("\x03")
+
+    def terminate(self, force: bool = True) -> None:
+        import signal
+
+        try:
+            os.killpg(os.getpgid(self.pid), signal.SIGKILL if force else signal.SIGTERM)
+        except (ProcessLookupError, PermissionError) as exc:
+            LOGGER.debug("POSIX PTY terminate: %s", exc)
+        try:
+            self._proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self._proc.kill()
+        try:
+            os.close(self._master)
+        except OSError as exc:
+            LOGGER.debug("POSIX PTY master fd yopilmadi: %s", exc)
+
+
 class TerminalSession:
     _instance: "TerminalSession | None" = None
 
@@ -328,7 +403,7 @@ class TerminalSession:
     # ------------------------------------------------------------------ PTY
 
     def _spawn_pty(self) -> None:
-        """Yangi powershell PTY ochadi (blocking — executor'da chaqiriladi)."""
+        """Yangi shell PTY ochadi (blocking — executor'da chaqiriladi)."""
         # ConPTY backend MAJBURIY: pywinpty 3.x avtomatik tanlashda WinPTY
         # backend'ga tushib qoladi va Ctrl+C umuman ishlamaydi (foydalanuvchi
         # `Start-Sleep` yoki `ping` ni to'xtata olmaydi; terminal osilib qoladi).
@@ -337,12 +412,6 @@ class TerminalSession:
         #   PYWINPTY_BACKEND=0 yoki env yo'q -> 0/4 (chiqish kelmaydi)
         # `spawn(backend=...)` ham ishlaydi, lekin pywinpty versiyalari orasida
         # argument nomi o'zgargan — env orqali berish barqarorroq.
-        os.environ.setdefault("PYWINPTY_BACKEND", "1")
-        from winpty import PtyProcess
-
-        shell = shutil.which("powershell.exe") or "powershell.exe"
-        # winpty spawn qavslarni qabul qilmaydi (not executable xatosi) —
-        # System32 yo'lida bo'shliq yo'q, shuning uchun yalang'ach yo'l ishlaydi.
         # Agent CLI env: CONDUIT_API + CONDUIT_SESSION + bin papka PATH'da.
         self.session_id = uuid.uuid4().hex[:8]
         self._alt_screen = False
@@ -360,14 +429,29 @@ class TerminalSession:
         env["CONDUIT_API"] = env.get("CONDUIT_API") or "http://127.0.0.1:8000"
         env["CONDUIT_SESSION"] = self.session_id
         env["PATH"] = os.path.join(ROOT_DIR, "bin") + os.pathsep + env.get("PATH", "")
-        self.pt = PtyProcess.spawn(
-            f"{shell} -NoLogo -NoProfile",
-            cwd=ROOT_DIR,
-            dimensions=(30, 110),
-            env=env,
-        )
+
+        if os.name == "nt":
+            os.environ.setdefault("PYWINPTY_BACKEND", "1")
+            from winpty import PtyProcess
+
+            shell = shutil.which("powershell.exe") or "powershell.exe"
+            # winpty spawn qavslarni qabul qilmaydi (not executable xatosi) —
+            # System32 yo'lida bo'shliq yo'q, shuning uchun yalang'ach yo'l ishlaydi.
+            self.pt = PtyProcess.spawn(
+                f"{shell} -NoLogo -NoProfile",
+                cwd=ROOT_DIR,
+                dimensions=(30, 110),
+                env=env,
+            )
+            shell_label = "PowerShell"
+        else:
+            # POSIX (Linux/macOS): foydalanuvchi shell'i interaktiv rejimda.
+            shell = os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"
+            self.pt = _PosixPty([shell, "-i"], cwd=ROOT_DIR, env=env)
+            shell_label = os.path.basename(shell)
+
         self._append_scrollback(
-            "\x1b[90m[Nexus PTY] PowerShell sessiyasi boshlandi "
+            "\x1b[90m[Nexus PTY] " + shell_label + " sessiyasi boshlandi "
             f"(pid {self.pt.pid}, sessiya {self.session_id}). "
             "'agy' yozib agent bilan ishlang; studiya buyruqlari: 'conduit list'.\x1b[0m\r\n"
         )
@@ -633,6 +717,20 @@ class TerminalSession:
                     # xabar bir vaqtda kelsa, ular bir-birining ustiga yozilmasin.
                     self._agent_busy = True
                     self._write_pty(text + "\r")
+                    return
+                if mtype == "restart":
+                    # Toza sessiya — TUI (opencode/agy/claude) ichida qolib ketgan
+                    # foydalanuvchi uchun yagona chiqish yo'li. Eski PTY butunlay
+                    # o'ldiriladi, yangi PowerShell prompti ochiladi (58-bo'lim).
+                    await self.shutdown()
+                    self._clear_scrollback()
+                    ok = self._ensure_pty()
+                    notice = (
+                        "\x1b[90m[Nexus PTY] Yangi sessiya: toza PowerShell prompti.\x1b[0m\r\n"
+                        if ok
+                        else "\x1b[31m[Nexus PTY] Yangi sessiya ochilmadi.\x1b[0m\r\n"
+                    )
+                    await self.broadcast(notice, record=False)
                     return
                 if mtype == "close":
                     await self.shutdown()

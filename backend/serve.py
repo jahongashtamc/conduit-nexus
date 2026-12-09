@@ -30,7 +30,12 @@ def install_accept_guard() -> None:
     server jarayoni tirik qoladi, lekin hech kimni qabul qilmaydi (health DOWN,
     agentlar "connection reset"). Shuning uchun shu holatda socketni yopmaymiz,
     faqat accept'ni qayta ro'yxatga olamiz.
+
+    POSIX'da `asyncio.proactor_events` umuman yo'q (epoll selector ishlaydi),
+    shuning uchun bu qo'riqchi faqat Windows'da o'rnatiladi (58-bo'lim).
     """
+    if sys.platform != "win32":
+        return
     from asyncio import proactor_events
 
     original = proactor_events.BaseProactorEventLoop._start_serving

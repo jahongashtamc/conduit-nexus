@@ -152,6 +152,11 @@ jobs:
     # haqiqiy Next server + Playwright bilan tekshiriladi.
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Bootstrap aniq bo'lsin: backend ham, Next proksisi ham bir xil tokenni
+      # ko'radi. Aks holda yangi checkout'da `config/api_token` yo'q va proksi
+      # 500 qaytaradi (58-bo'lim: CI'dagi saytlar bo'limi aynan shu sabab yiqilgan).
+      CONDUIT_API_TOKEN: conduit-ci-token-0123456789
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

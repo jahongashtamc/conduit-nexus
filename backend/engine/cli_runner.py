@@ -7,7 +7,9 @@ import time
 import asyncio
 import shlex
 import shutil
+import socket
 import subprocess
+import urllib.parse
 import psutil
 from typing import Dict, Any, Optional, Callable, Tuple
 
@@ -773,6 +775,30 @@ def resolve_engine(cfg: dict, engine_key: str = None) -> tuple:
     )
 
 
+def _loopback_url_dead(url: str) -> bool:
+    """`http://127.0.0.1:PORT` kabi manzil tirikligini tez tekshiradi.
+
+    Boshqa PC'dan ko'chirilganda global `~/.claude/settings.json` ichida
+    o'lgan OmniRoute gateway (`127.0.0.1:8082`) qolib ketishi mumkin; u holda
+    `claude` har chaqiruvda auth xatosi beradi. Bunday env o'zgaruvchini
+    bolaga uzatmaslik kerak (58-bo'lim).
+    """
+    try:
+        parsed = urllib.parse.urlparse(url)
+        host = (parsed.hostname or "").strip()
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError:
+        return False
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        return False
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(0.3)
+            return sock.connect_ex((host, port)) != 0
+    except OSError:
+        return True
+
+
 def build_agent_env(
     subagent: str,
     task_id: str,
@@ -812,6 +838,22 @@ def build_agent_env(
     proc_env["PATH"] = os.pathsep.join([p for p in path_parts + [existing_path] if p])
 
     proc_env.pop("CONDUIT_API_TOKEN", None)
+
+    # O'lgan loopback gateway manzillarini olib tashlaymiz: aks holda CLI
+    # (masalan `claude`) ishlamaydi, lekin sabab faqat auth xatosi bo'lib
+    # ko'rinadi. Faqat ota-env'dan meros bo'lgan qiymatlar tekshiriladi —
+    # engine_meta ichida ataylab berilgan manzil tegilmaydi.
+    own_env = {str(k) for k in (engine_meta.get("env") or {})}
+    for var in ("ANTHROPIC_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_BASE"):
+        value = proc_env.get(var)
+        if not value or var in own_env:
+            continue
+        if _loopback_url_dead(str(value)):
+            proc_env.pop(var, None)
+            LOGGER.warning(
+                "%s o'chirildi: %s manzili javob bermaydi (o'lgan gateway)", var, value
+            )
+
     return proc_env
 
 
@@ -2456,6 +2498,27 @@ def _is_engine_block(evidence: str) -> bool:
     return any(hint in text for hint in _QUOTA_HINTS)
 
 
+# Zaxira engine'lar tartibi: avval mustaqil provayder (agy), keyin claude,
+# keyin opencode variantlari. Faqat binary'si PATH'da borlari sinaladi.
+_ENGINE_FALLBACK_ORDER = ("agy", "claude_code", "opencode_agent", "opencode")
+
+
+def _fallback_candidates(cfg: dict, active: str) -> list:
+    """Faol engine'dan boshqa, binary'si mavjud engine'lar (tartib bilan)."""
+    engines = cfg.get("engines") or {}
+    seen = {active}
+    out: list = []
+    for key in list(_ENGINE_FALLBACK_ORDER) + list(engines.keys()):
+        if key in seen:
+            continue
+        meta = engines.get(key) or {}
+        binary = meta.get("binary")
+        if binary and shutil.which(binary):
+            seen.add(key)
+            out.append(key)
+    return out
+
+
 async def run_agent_loop(
     task_id: str,
     subagent: str,
@@ -2463,10 +2526,12 @@ async def run_agent_loop(
     engine_key: str = None,
     ws_broadcast: Optional[Callable] = None
 ) -> Dict[str, Any]:
-    """`_run_agent_loop_inner` + engine darajasidagi zaxira.
+    """`_run_agent_loop_inner` + engine darajasidagi zaxira zanjiri.
 
-    Kvota yoki model xatosi bilan BLOCKED bo'lsa va hozirgi engine `agy` bo'lmasa,
-    `agy` bilan bir marta qayta urinadi. `agy` ham bloklasa, asl natija qaytadi.
+    Kvota yoki model xatosi bilan BLOCKED bo'lsa, boshqa o'rnatilgan CLI
+    engine'lar ketma-ket sinaladi (`agy` -> `claude_code` -> `opencode_agent`
+    -> `opencode`). Ilgari faqat `agy` sinalardi va u ham bloklansa vazifa
+    o'lik qolardi (58-bo'lim).
     """
     result = await _run_agent_loop_inner(task_id, subagent, task_goal, engine_key, ws_broadcast)
     if (result.get("status") or "").upper() != "BLOCKED":
@@ -2476,18 +2541,36 @@ async def run_agent_loop(
 
     cfg = load_engine_config()
     active = (engine_key or cfg.get("active_engine") or "").strip().lower()
-    if active == "agy":
+    candidates = _fallback_candidates(cfg, active)
+    if not candidates:
         return result
 
-    database.add_log(
-        task_id,
-        subagent,
-        "WARN",
-        f"Engine zaxirasi: {active or 'aniqlanmagan'} kvotasi/modeli ishlamadi, `agy` bilan qayta urinish.",
-    )
-    retry = await _run_agent_loop_inner(task_id, subagent, task_goal, "agy", ws_broadcast)
-    if (retry.get("status") or "").upper() != "BLOCKED":
-        retry["engine_fallback"] = "agy"
-        database.add_log(task_id, subagent, "INFO", "Zaxira engine `agy` vazifani yakunladi.")
-    return retry
+    original_evidence = str(result.get("evidence") or "")
+    for key in candidates:
+        database.add_log(
+            task_id,
+            subagent,
+            "WARN",
+            f"Engine zaxirasi: {active or 'aniqlanmagan'} kvotasi/modeli ishlamadi, "
+            f"`{key}` bilan qayta urinish.",
+        )
+        retry = await _run_agent_loop_inner(task_id, subagent, task_goal, key, ws_broadcast)
+        if (retry.get("status") or "").upper() != "BLOCKED":
+            retry["engine_fallback"] = key
+            database.add_log(task_id, subagent, "INFO", f"Zaxira engine `{key}` vazifani yakunladi.")
+            return retry
+        database.add_log(
+            task_id,
+            subagent,
+            "WARN",
+            f"Zaxira engine `{key}` ham ishlamadi: {str(retry.get('evidence') or '')[:160]}",
+        )
+
+    # Hech biri ishlamadi: birinchi natijani saqlaymiz, lekin sinovlar izi qoladi.
+    # Natijani nusxalab ishlaymiz: `_run_agent_loop_inner` qaytargan dict
+    # chaqiruvchida qayta ishlatilishi mumkin, uni joyida o'zgartirmaymiz.
+    result = dict(result)
+    result["engine_fallbacks_tried"] = candidates
+    result["evidence"] = f"{original_evidence} (zaxira engine'lar sinaldi: {', '.join(candidates)})"
+    return result
 

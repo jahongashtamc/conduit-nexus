@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import '@xterm/xterm/css/xterm.css';
-import { Terminal as TerminalIcon, Play, Trash2, CornerDownLeft, Power, Sparkles } from 'lucide-react';
+import { Terminal as TerminalIcon, Play, Trash2, CornerDownLeft, Power, RefreshCw, Sparkles } from 'lucide-react';
 import { backendWsUrl, getWsTicket, messageType } from '@/lib/wsTicket';
 
 interface Window1TerminalProps {
@@ -78,6 +78,9 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
       launchedAgent = true;
       wsRef.current.send(JSON.stringify({ type: 'launch_agent', engine: key }));
     };
+    // Agent faqat foydalanuvchi engine chipini ATAYLAB tanlaganda ochiladi.
+    // Ulanishda avtomatik TUI ochish terminalni ishlatib bo'lmaydigan holga
+    // keltirardi (58-bo'lim): foydalanuvchi shell kutar, TUI chiqardi.
     const onEngineChosen = () => {
       launchedAgent = false;
       setTimeout(() => { if (!isDisposed) maybeLaunchAgent(); }, 600);
@@ -203,7 +206,6 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
                   ws.send('ping');
                 }
               }, 10000);
-              setTimeout(() => { if (!isDisposed) maybeLaunchAgent(); }, 700);
             }
             return;
           }
@@ -279,6 +281,16 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
       if (term) term.dispose();
     };
   }, []);
+
+  const handleNewSession = () => {
+    // Toza PTY: TUI ichida qolib ketgan bo'lsa ham PowerShell promptiga qaytadi.
+    if (xtermInstanceRef.current) {
+      xtermInstanceRef.current.reset();
+    }
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'restart' }));
+    }
+  };
 
   const handleClear = () => {
     if (xtermInstanceRef.current) {
@@ -367,12 +379,25 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
             <span>run scout</span>
           </button>
           <button
+            onClick={handleNewSession}
+            className="p-1.5 rounded hover:bg-slate-800 text-slate-300 hover:text-white transition"
+            aria-label={lang === 'uz' ? 'Yangi sessiya' : 'New session'}
+            title={
+              lang === 'uz'
+                ? 'Yangi sessiya (toza PowerShell prompti)'
+                : 'New session (clean PowerShell prompt)'
+            }
+          >
+            <RefreshCw className="w-3 h-3" />
+          </button>
+          <button
             onClick={() => {
               if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
                 wsRef.current.send(JSON.stringify({ type: 'close' }));
               }
             }}
             className="p-1.5 rounded hover:bg-rose-900/40 text-slate-400 hover:text-rose-300 transition"
+            aria-label={lang === 'uz' ? 'Terminal sessiyasini yopish' : 'Close terminal session'}
             title={lang === 'uz' ? 'Terminal sessiyasini to\u2018xtatish (PTY yopiladi)' : 'Stop terminal session (PTY closes)'}
           >
             <Power className="w-3 h-3" />
@@ -380,6 +405,7 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
           <button
             onClick={handleClear}
             className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition"
+            aria-label={lang === 'uz' ? 'Ekranni tozalash' : 'Clear screen'}
             title="Tozalash"
           >
             <Trash2 className="w-3 h-3" />

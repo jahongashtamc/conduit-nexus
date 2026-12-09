@@ -160,11 +160,15 @@ def load_token() -> str:
 
 
 def verify_token(candidate: Optional[str]) -> bool:
-    """Fail-closed: bo'sh token hech qachon o'tmaydi, taqqoslash vaqt-bardosh."""
-    if not candidate:
-        return False
+    """Fail-closed: bo'sh token hech qachon o'tmaydi, taqqoslash vaqt-bardosh.
+
+    `load_token()` ATAYLAB birinchi chaqiriladi: yangi nusxada (CI, boshqa PC)
+    `config/api_token` hali yo'q bo'lishi mumkin. Token fayli shu yerda
+    yaratilsa, frontend proksisi ham ishlaydi; aks holda to'liq bootstrap
+    halqasi yopilib, butun UI 500 qaytaradi (58-bo'lim).
+    """
     expected = load_token()
-    if not expected:
+    if not candidate or not expected:
         return False
     return hmac.compare_digest(str(candidate), expected)
 

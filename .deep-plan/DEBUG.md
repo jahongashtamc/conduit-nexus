@@ -1415,3 +1415,53 @@ Tuzatish:
 
 Tekshiruv:
 `pytest tests/test_no_silent_except.py tests/test_sites_api.py tests/test_ui_navigation_guard.py` -> 24 passed.
+
+## 58. 2026-12-10 - Terminal, API token, engine zaxirasi va boshqa PC'ga ko'chirish
+
+### 58.1 API token bootstrap: yangi checkout (CI, yangi PC) da barcha `/api/*` 500
+
+Alomat: CI `ui` jobida saytlar/loyihalar bo'limlari bo'sh, Next loglari `500 (Internal Server Error)`; yangi kompyuterda frontend umuman ma'lumot olmaydi.
+
+Ildiz sabab: `frontend/src/app/api/[...path]/route.ts` token faylini (`config/api_token`) o'qiydi, fayl yo'q bo'lsa backend `/api/memory` orqali uni yaratishini kutadi. Lekin `security.verify_token()` bo'sh tokenda `load_token()` ni chaqirmasdan `False` qaytarardi, natijada tokenni hech kim yaratmasdi va proxy har bir `/api/*` uchun 500 berardi.
+
+Dalil: `config/api_token` vaqtincha boshqa joyga ko'chirildi -> barcha `/api/*` 500; `security.verify_token` da `if not candidate: return False` qatori birinchi edi.
+
+Tuzatish: `verify_token` avval `expected = load_token()` (shu bilan fayl yaratiladi), keyin bo'sh tekshiruv va `hmac.compare_digest`; `main.py` lifespan `LOGGER.info("API token tayyor (%s): %s")` yozadi; proxy `tokenFile()` `CONDUIT_API_TOKEN_FILE` ni hurmat qiladi; CI `ui` jobiga `CONDUIT_API_TOKEN=conduit-ci-token-0123456789` berildi.
+
+Tekshiruv: token o'chirilib backend qayta ko'tarildi -> fayl qayta yaratildi, `/api/health` ok, `GET :3000/api/sites` 200 (418 B); `pytest tests/test_security_gate.py tests/test_sites_api.py` = 37 passed.
+
+### 58.2 Terminal: PTY ichida agent TUI qolib ketishi, kiritish yetib bormasligi
+
+Alomat: terminal oynasida PowerShell prompti o'rniga `opencode` TUI parchalari; yozilgan buyruq `echo` javob qaytarmaydi.
+
+Ildiz sabab: `Window1Terminal.tsx` har WS `auth_ok` da `launch_agent` yuborardi, `TerminalSession` esa singleton — TUI bir marta ochilsa, har qayta ulanishda qayta ishga tushib, shell promptini bosib ketardi; TUI'dan chiqish tugmasi ham yo'q edi.
+
+Dalil: `ui_terminal_probe.js` -> `echoSeen: false`, ikkala WS ochiq, skrinshotda `Opencode 2 support is limited...`, `Finishing startup...`.
+
+Tuzatish: avtomatik `launch_agent` olib tashlandi (agent faqat engine chipi tanlanganda ochiladi); terminal sarlavhasiga "Yangi sessiya" tugmasi qo'shildi (`{type:'restart'}` -> shutdown + bufer tozalash + `_ensure_pty()`); Power/Clear tugmalariga `aria-label`.
+
+Tekshiruv: `node ui_terminal_probe.js` (STRICT=1) -> `echoSeen: true`, xatolar yo'q, skrinshotda toza `PS ...>` prompt va `echo conduit-term-...` chiqishi.
+
+### 58.3 Boshqa CLI agentlar: zaxira faqat `agy` edi, `claude` o'lgan gateway'ga qarardi
+
+Alomat: opencode bepul kvotasi tugaganda vazifa BLOCKED bo'lib qolardi; `claude_code` mavjud bo'lsa ham ishlamasdi.
+
+Ildiz sabab: `run_agent_loop` faqat `agy` ni sinardi; `build_agent_env` ota-jarayon env'idagi `ANTHROPIC_BASE_URL` (o'lgan OmniRoute `127.0.0.1:8082`) ni meros qilib olardi.
+
+Dalil: `config/engine.json` da 5 engine bor, ammo zaxira zanjiri bitta engine edi; `~/.claude/settings.json` da `ANTHROPIC_BASE_URL=http://127.0.0.1:8082`.
+
+Tuzatish: `_ENGINE_FALLBACK_ORDER = (agy, claude_code, opencode_agent, opencode)` va `_fallback_candidates()` (binary PATH'da bo'lishi shart); `_loopback_url_dead()` o'lik localhost gateway env'ini o'chiradi; `/api/engine/select` tanlangan engine binary'si yo'q bo'lsa ogohlantirish qaytaradi; `agent_meta["env"]` bergan qiymatlar tegilmaydi.
+
+Tekshiruv: `pytest tests/test_engine_fallback.py` = 9 passed (agy -> claude_code zanjiri, barchasi bloklanganda `engine_fallbacks_tried`, o'lik `ANTHROPIC_BASE_URL` o'chirilishi, tirik URL saqlanishi).
+
+### 58.4 Boshqa PC'ga ko'chirish: qotirilgan `C:\Users\...` yo'llar va Windows-only PTY
+
+Alomat: yangi kompyuterda terminal ochilmaydi, `START_CONDUIT.bat` begona yo'lga ishora qiladi, skriptlar o'zini topmaydi.
+
+Ildiz sabab: runtime fayllarda mutlaq `C:\Users\Kapitan\...`/`C:\Users\user\...` yo'llar; PTY faqat `winpty` + `powershell.exe` bilan ishlardi.
+
+Dalil: grep `Users\\(Kapitan|user)` -> `conduit_app.py`, `START_CONDUIT.bat`, `backend/capture_elite_evidence.py`, `backend/setup_bosqich2_demo.py`, `Window7Profile.tsx` da mosliklar; `terminal_session._spawn_pty` da POSIX tarmog'i yo'q edi.
+
+Tuzatish: yo'llar `__file__`/`%~dp0` asosida; `capture_elite_evidence` `CONDUIT_EVIDENCE_DIR` env (standart `%TEMP%/conduit-evidence`); `Window7Profile` da `<loyiha>/workspaces` ko'rinishi; POSIX PTY adapteri `_PosixPty` (`pty.openpty` + `$SHELL -i`), `_spawn_pty` `os.name` bo'yicha tarmoqlanadi; `bin/conduit` bash shim (venv/.venv/python3); `serve.install_accept_guard()` POSIX'da hech narsa qilmaydi.
+
+Tekshiruv: `python -m py_compile` barcha o'zgargan fayllarda OK; grep mosliklari 0; `pytest tests/test_terminal_portability.py` = 3 passed, 1 skipped (POSIX testi Windows'da o'tkazib yuboriladi).

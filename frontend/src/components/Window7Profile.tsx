@@ -143,8 +143,10 @@ export const Window7Profile: React.FC<Window7ProfileProps> = ({
   };
 
   const [paths] = useState({
-    workspaceDir: 'C:\\Users\\Kapitan\\.gemini\\antigravity\\scratch\\conduit\\workspaces',
-    staticScreenshots: 'C:\\Users\\Kapitan\\.gemini\\antigravity\\scratch\\conduit\\backend\\static\\screenshots',
+    // Umumiy ko'rinish: aniq foydalanuvchi yo'li kodda saqlanmaydi (58-bo'lim,
+    // boshqa PC'ga ko'chirish). Haqiqiy yo'llar backend'dan olinadi.
+    workspaceDir: '<loyiha>/workspaces',
+    staticScreenshots: '<loyiha>/backend/static/screenshots',
     browserBinary: 'Default System Chromium / Playwright',
   });
 

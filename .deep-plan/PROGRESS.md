@@ -270,3 +270,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 31.6 `ui_sites_probe.js` + CI `ui` job qadami.
 - [x] 31.7 To'liq to'plam: 631 passed / 218.81 s; live API 3D sayt + probe OK.
 - [ ] 31.8 CI natijasini kuzatish (pushdan keyin).
+
+## 32. Barqarorlik, terminal va ko'chirish (2026-12-10)
+
+- [x] 32.1 API token bootstrap tuzatildi (yangi checkout/CI'da `/api/*` 500 yo'q); proxy `CONDUIT_API_TOKEN_FILE` ni hurmat qiladi; CI `ui` jobida token env.
+- [x] 32.2 Terminal: avtomatik agent TUI olib tashlandi, "Yangi sessiya" (`restart`) tugmasi qo'shildi, `ui_terminal_probe.js` yashil (`echoSeen: true`).
+- [x] 32.3 Engine zaxirasi: `agy -> claude_code -> opencode_agent -> opencode` zanjiri, o'lik localhost gateway env'i o'chiriladi, `/api/engine/select` ogohlantirishi (9 test).
+- [x] 32.4 Ko'chirish: qotirilgan `C:\Users\...` yo'llar olib tashlandi, POSIX PTY (`_PosixPty`), `bin/conduit` bash shim, `serve.py` accept-guard faqat Windows'da.
+- [x] 32.5 To'liq backend to'plami: 640 passed, 1 skipped, 232.13s; `tsc` 0; `lint` toza; `build` OK.
+- [ ] 32.6 CI natijasini kuzatish (pushdan keyin).

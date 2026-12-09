@@ -34,6 +34,10 @@ const STRIP_RESPONSE = new Set([
 let cachedToken: string | null = null;
 
 function tokenFile(): string {
+  // Env bilan boshqa joyga ko'chirish mumkin (testlar, CI, boshqa PC) — backend
+  // `security.token_path()` bilan bir xil qoidani ishlatadi (58-bo'lim).
+  const override = (process.env.CONDUIT_API_TOKEN_FILE || '').trim();
+  if (override) return override;
   return path.join(process.cwd(), '..', 'config', 'api_token');
 }
 

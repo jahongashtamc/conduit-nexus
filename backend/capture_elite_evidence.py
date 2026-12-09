@@ -1,10 +1,22 @@
+"""Elite evidence skrinshotlari (qo'lda ishga tushiriladigan dev skript).
+
+Artefakt papkasi endi kodda qotirilmagan: `CONDUIT_EVIDENCE_DIR` env yoki
+standart `%TEMP%/conduit-evidence` (58-bo'lim: boshqa PC'ga ko'chirish).
+"""
 import asyncio
 import os
+import tempfile
+
 from playwright.async_api import async_playwright
 
-ARTIFACT_DIR = r"C:\Users\Kapitan\.gemini\antigravity\brain\6ed15a26-c09c-400b-a0f3-a9aba6cdb3cd"
+ARTIFACT_DIR = os.environ.get(
+    "CONDUIT_EVIDENCE_DIR",
+    os.path.join(tempfile.gettempdir(), "conduit-evidence"),
+)
+
 
 async def capture_elite_evidence():
+    os.makedirs(ARTIFACT_DIR, exist_ok=True)
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         context = await browser.new_context(viewport={"width": 1600, "height": 950})
@@ -57,6 +69,7 @@ async def capture_elite_evidence():
 
         await browser.close()
         print("All screenshots successfully captured!")
+
 
 if __name__ == "__main__":
     asyncio.run(capture_elite_evidence())

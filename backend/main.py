@@ -139,6 +139,19 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         LOGGER.error("Saqlangan tokenlar yuklanmadi: %s: %s", type(exc).__name__, exc)
 
+    # API tokenini startupda tayyorlaymiz: fayl yo'q bo'lsa shu yerda yaratiladi.
+    # Aks holda frontend proksisi tokenni topmaydi va butun UI 500 bo'ladi
+    # (CI va boshqa PC'da aynan shu holat bo'lgan — 58-bo'lim). Qiymat chop
+    # etilmaydi, faqat yo'l va holat logga tushadi.
+    try:
+        ready = bool(security.load_token())
+        state = "ha" if ready else "yoq"
+        # LOGGER orqali: `print` faylga yo'naltirilganda blok-buferlanadi va
+        # startup qatorlari logda ko'rinmay qoladi.
+        LOGGER.info("API token tayyor (%s): %s", security.token_path(), state)
+    except Exception as exc:  # noqa: BLE001 - token yo'qligi startupni to'xtatmaydi
+        LOGGER.error("API token tayyorlanmadi: %s: %s", type(exc).__name__, exc)
+
     yield
     # Shutdown: clean up all background processes gracefully
     for task_id, task_coro in list(running_tasks.items()):
@@ -335,7 +348,17 @@ def select_engine(req: EngineSelectRequest):
     with open(cli_runner.CONFIG_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(raw_cfg, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    return cli_runner.get_engine_status()
+    status = cli_runner.get_engine_status()
+    # Tanlangan CLI o'rnatilmagan bo'lsa foydalanuvchi buni darhol bilishi shart:
+    # aks holda "tanladim, lekin ishlamayapti" degan shikoyat qaytadi (58-bo'lim).
+    meta = (raw_cfg.get("engines", {}) or {}).get(req.engine) or {}
+    binary = meta.get("binary")
+    if binary and not shutil.which(binary):
+        status["warning"] = (
+            f"'{binary}' tizimda topilmadi: '{req.engine}' tanlandi, lekin hozir "
+            "ishlaydigan zaxira engine ishlatiladi. Uni o'rnatish yoki PATH ga qo'shish kerak."
+        )
+    return status
 
 class AppCreateRequest(BaseModel):
     name: str

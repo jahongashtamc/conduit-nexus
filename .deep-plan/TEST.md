@@ -699,3 +699,16 @@ CI: run 48231139862 (`72efb09`) — success.
 | Publikatsiya | `GET /static/sites/<slug>/index.html` | 200, 13737 B, canvas + scene3d.js |
 | Brauzer probe | `node ui_sites_probe.js` (STRICT=1) | kartalar 2, iframe yuklandi, 3D badge 1, 0 xato |
 | Frontend | `npx tsc --noEmit`, `npm run lint`, `npm run build` | 0, toza, build OK (`/` 121 kB) |
+
+### Terminal, token, engine va ko'chirish (2026-12-10, 58-bo'lim)
+
+| Tekshiruv | Natija | Dalil |
+|---|---|---|
+| To'liq backend to'plami | 640 passed, 1 skipped, 232.13s | `pytest -q -p no:cacheprovider --timeout=300` |
+| Terminal probe (Playwright, STRICT) | OK | `echoSeen: true`, `errors: []`, skrinshot `workspaces/ui_sections_probe/09-terminal.png` |
+| Saytlar bo'limi probe | OK | `cards: 1`, `frameOk: true`, `errors: []` |
+| Engine zaxirasi | 9 passed | `tests/test_engine_fallback.py` |
+| Token bootstrap (security + sites API) | 37 passed | `tests/test_security_gate.py tests/test_sites_api.py` |
+| POSIX PTY adapteri | 3 passed, 1 skipped | `tests/test_terminal_portability.py` |
+| Hardcoded yo'llar | 0 moslik | grep `Users\\(Kapitan|user)` runtime fayllarda |
+| Frontend | tsc 0, lint toza, build OK | `npx tsc --noEmit`, `npm run lint`, `npm run build` |
