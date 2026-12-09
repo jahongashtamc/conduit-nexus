@@ -1,5 +1,5 @@
 /* Zafar Osh Markazi — dizayn tizimi.
-   Conduit sayt generatori tomonidan yaratildi (2026-12-02 13:25:13).
+   Conduit sayt generatori tomonidan yaratildi (2026-12-10 00:00:38).
    Tokenlar: rang, tipografiya, radius va masofa shkalasi. */
 
 :root {
@@ -423,4 +423,63 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   [data-reveal].is-visible { animation: none; }
 }
 
+/* ---------- 3D rejim (WebGL sahna) ----------
+   Canvas hero'ning o'ng ustunida turadi. WebGL bo'lmasa skript canvas'ni
+   yashiradi va .scene-fallback gradient ko'rinadi — sahna hech qachon
+   bo'sh qolmaydi. Tilt effekti faqat hover qurilmalarda yoqiladi. */
+.hero--immersive .visual-card { display: none; }
+.hero--immersive .hero-visual { min-height: clamp(300px, 44vh, 460px); display: grid; place-items: center; padding-bottom: 54px; }
+/* Immersiv hero'da raqam kartalari sahnani to'sib qo'ymasligi uchun pastki chetga tushadi. */
+.hero--immersive .float-a { top: auto; right: auto; left: 0; bottom: 0; }
+.hero--immersive .float-b { top: auto; left: auto; right: 0; bottom: 0; }
+.scene3d {
+  position: relative; z-index: 2;
+  width: 100%; height: clamp(300px, 44vh, 460px);
+  display: block; border: 0; background: transparent;
+  filter: drop-shadow(0 24px 48px var(--glow-1));
+}
+.scene3d.scene-off { display: none; }
+.scene-fallback {
+  position: absolute; inset: 6% 4%;
+  border-radius: 42% 58% 52% 48% / 48% 42% 58% 52%;
+  background:
+    radial-gradient(60% 60% at 30% 30%, var(--glow-1), transparent 70%),
+    radial-gradient(55% 55% at 70% 70%, var(--glow-2), transparent 72%),
+    conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent));
+  filter: blur(10px) saturate(115%);
+  opacity: 0.55;
+  pointer-events: none;
+  display: none;
+}
+.scene-fallback-on { display: block; }
+.tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@media (max-width: 720px) {
+  .hero--immersive .hero-visual { min-height: 260px; max-width: 100%; }
+  .scene3d { height: clamp(220px, 34vh, 320px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt { transform: none; }
+}
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* Tahrirlash rejimi (faqat ?edit=1): suzuvchi panel va matn belgisi. */
+.editor-bar {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 60; display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow); font-family: var(--font-body);
+  font-size: 0.86rem; color: var(--muted);
+}
+.editor-bar button {
+  border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  font: inherit; font-weight: 600;
+}
+[contenteditable="true"] { outline: 1px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
+[contenteditable="true"]:focus { outline: 2px solid var(--accent); background: var(--glow-1); }

@@ -685,3 +685,17 @@ CI: run 48231139862 (`72efb09`) — success.
 | WebGL yo'q | `getContext` bloklangan probe | canvas yashirildi, fallback ko'rindi, overflow 0 |
 | Vizual | `workspaces/pc3d/coffee3d-1440.png` | ikosaedr brend ranglarida, kartalar pastda |
 | CI | run 48374129694 (c6bc821) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+### Saytlar bo'limi (2026-12-10, 56-bo'lim)
+
+| Tekshiruv | Buyruq / usul | Natija |
+| --- | --- | --- |
+| Sayt ombori va API | `pytest tests/test_sites_api.py` | 14 passed |
+| UI qo'riqchisi | `pytest tests/test_ui_navigation_guard.py` | 8 passed |
+| Jim yutish qo'riqchisi | `pytest tests/test_no_silent_except.py` | 2 passed |
+| To'liq backend to'plami | `pytest -q --timeout=300` | 631 passed / 218.81 s |
+| Live API (3D) | `POST /api/sites` (measure=true) | layout immersive, three_d true, overflow 0, console [] |
+| 3D runtime | quality.three_d.runtime | canvas 1, webgl true, fps 51 |
+| Publikatsiya | `GET /static/sites/<slug>/index.html` | 200, 13737 B, canvas + scene3d.js |
+| Brauzer probe | `node ui_sites_probe.js` (STRICT=1) | kartalar 2, iframe yuklandi, 3D badge 1, 0 xato |
+| Frontend | `npx tsc --noEmit`, `npm run lint`, `npm run build` | 0, toza, build OK (`/` 121 kB) |

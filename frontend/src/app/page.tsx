@@ -11,6 +11,7 @@ import {
   Images,
   Blocks,
   FolderKanban,
+  Globe2,
   Check,
 } from 'lucide-react';
 import { StudioTopBar } from '@/components/DesktopTitlebar';
@@ -23,6 +24,7 @@ import { MemoryTab } from '@/components/MemoryTab';
 import { GalleryTab } from '@/components/GalleryTab';
 import { AppsTab } from '@/components/AppsTab';
 import ProjectsView from '@/components/ProjectsView';
+import SitesView from '@/components/SitesView';
 import { Language } from '@/lib/translations';
 import { soundEngine } from '@/lib/audio';
 
@@ -111,7 +113,7 @@ export default function Home() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>('scout');
   const [brainState, setBrainState] = useState<BrainState | null>(null);
   const [agentReports, setAgentReports] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'BLOCKED'; evidence?: string }>>({});
-  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects'>('workstation');
+  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites'>('workstation');
   const [isSectionsOpen, setIsSectionsOpen] = useState(false);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [composerAgent, setComposerAgent] = useState<string | null>(null);
@@ -671,6 +673,7 @@ export default function Home() {
                 ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts', Images],
                 ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps', Blocks],
                 ['projects', lang === 'uz' ? 'Loyihalar' : 'Projects', FolderKanban],
+                ['sites', lang === 'uz' ? 'Saytlar' : 'Sites', Globe2],
               ] as const).map(([tabKey, label, Icon]) => {
                 const isActive = activeTab === tabKey;
                 return (
@@ -759,6 +762,11 @@ export default function Home() {
         /* FULL TAB: KATTA LOYIHALAR — ko'p bosqichli, restartga chidamli. */
         <main className="flex-1 overflow-hidden flex flex-col">
           <ProjectsView lang={lang} />
+        </main>
+      ) : activeTab === 'sites' ? (
+        /* FULL TAB: SAYTLAR - sayt generatori (3D rejim bilan), 56-bo'lim. */
+        <main className="flex-1 overflow-hidden flex flex-col">
+          <SitesView lang={lang} />
         </main>
       ) : activeTab === 'network' ? (
         /* FULL TAB: AGENT TARMOG'I — ilgari o'ng ustunda terminal ostida edi;

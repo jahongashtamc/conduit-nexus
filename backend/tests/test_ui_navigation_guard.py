@@ -35,8 +35,17 @@ def test_topbar_has_sections_menu_button():
 def test_sections_menu_lists_every_view():
     source = _read(PAGE)
     assert "aria-label=\"Bo'limlar menyusi\"" in source, "≡ menyusi render qilinmaydi"
-    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'"):
+    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'", "'sites'"):
         assert key in source, f"menyuda bo'lim yo'q: {key}"
+
+
+def test_sites_section_uses_the_site_api():
+    """Saytlar bo'limi real API'ga ulangan bo'lishi shart (56-bo'lim)."""
+    view = _read(os.path.join(FRONTEND, "src", "components", "SitesView.tsx"))
+    assert "fetch('/api/sites'" in view, "saytlar ro'yxati API'dan olinmaydi"
+    assert "'/api/sites'" in view and "method: 'POST'" in view, "sayt yaratish API'ga yuborilmaydi"
+    assert "?edit=1" in view, "tahrirlash havolasi yo'q"
+    assert "aria-pressed={threeD}" in view, "3D chipida holat e'lon qilinmaydi"
 
 
 def test_studio_has_no_duplicate_panels():

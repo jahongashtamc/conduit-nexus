@@ -26,6 +26,7 @@ import security_guard
 import clone_manager
 import project_runner
 import security
+import site_store
 
 LOGGER = logging.getLogger("nexus.main")
 
@@ -1911,6 +1912,59 @@ async def resume_project_endpoint(project_id: str):
 
     bg.add_done_callback(_cleanup)
     return {"project_id": project_id, "status": "resumed"}
+
+
+# ---------------------------------------------------------------------------
+# Saytlar (site generatori) — 56-bo'lim
+# ---------------------------------------------------------------------------
+class SiteCreateRequest(BaseModel):
+    goal: str
+    measure: bool = True
+
+
+@app.get("/api/sites")
+async def list_sites_endpoint():
+    """Publikatsiya qilingan saytlar ro'yxati (static/sites)."""
+    return {"sites": site_store.list_sites()}
+
+
+@app.post("/api/sites")
+async def create_site_endpoint(req: SiteCreateRequest):
+    """Talabdan sayt yaratadi; `measure=True` bo'lsa brauzer o'lchovi ham olinadi.
+
+    Generatsiya sinxron va bir necha soniya oladi, shuning uchun threadpool'da
+    bajariladi — event loop bloklanmaydi (56-bo'lim).
+    """
+    try:
+        result = await asyncio.to_thread(site_store.generate_site, req.goal, None, "designer", req.measure)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:  # noqa: BLE001 - sabab foydalanuvchiga ko'rsatiladi
+        logging.exception("Sayt generatsiyasi yiqildi")
+        raise HTTPException(status_code=500, detail=f"Sayt yaratilmadi: {exc}") from exc
+    return result
+
+
+@app.get("/api/sites/{slug}")
+async def get_site_endpoint(slug: str):
+    try:
+        site = site_store.get_site(slug)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not site:
+        raise HTTPException(status_code=404, detail="Sayt topilmadi")
+    return site
+
+
+@app.delete("/api/sites/{slug}")
+async def delete_site_endpoint(slug: str):
+    try:
+        removed = site_store.delete_site(slug)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not removed:
+        raise HTTPException(status_code=404, detail="Sayt topilmadi")
+    return {"slug": slug, "deleted": True}
 
 
 @app.websocket("/ws/task/{task_id}")

@@ -4,6 +4,8 @@
 
 ## 1. Yo'nalish
 - Soha: **Restoran** (`restaurant`)
+- Tuzilma varianti: **classic** (bo'limlar tartibi)
+- Aniq taklif (talabdan): **—**
 - Uslub: zamonaviy, minimal, katta tipografiya, yumshoq soyalar
 - Tarmoq: bitta sahifa (`index.html`), tashqi JS kutubxonasi yo'q
 

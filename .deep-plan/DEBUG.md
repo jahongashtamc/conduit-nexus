@@ -1378,3 +1378,40 @@ Ildiz sabab: DEBUG/PROGRESS/TEST yangilanmagan.
 Dalil: `.deep-plan` fayllarida 55-bo'lim yo'q edi.
 Tuzatish: shu bo'limlar + `gate.py scan`/`verify` + commit + CI kuzatuvi.
 Tekshiruv: `gate.py verify` -> OK; CI run natijasi PROGRESS 30.7 da.
+
+## 56. Saytlar bo'limi: 3D saytni studiyadan yaratish (2026-12-10)
+
+Alomat:
+3D sayt generatori faqat CLI tool sifatida ishlaydi (`python tools.py build_site ...`); foydalanuvchi studiyadan talab yozib sayt yaratib, natijani darhol ko'ra olmaydi. `frontend`da `/api/sites` endpointi ham, saytlar galereyasi ham yo'q edi.
+
+Ildiz sabab:
+56-bo'limgacha sayt generatsiyasi faqat agent tool'i edi: `tool_build_site` natijani `static/sites/<slug>/` ga yozadi, lekin ro'yxatlash/o'chirish/o'lchash uchun API yo'q, UI umuman ulanmagan. Shuning uchun "yoz -> yarat -> ko'r" oqimi faqat terminalda mumkin edi.
+
+Dalil:
+`Select-String main.py -Pattern "api/sites"` -> 0 natija; `rg "sites" frontend/src` -> 0 natija; `backend/static/sites/` da faqat bitta demo sayt.
+
+Tuzatish:
+1) `backend/site_store.py` (yangi): `default_root()` (`static/sites`), `SLUG_RE = ^[a-z0-9][a-z0-9-]{0,63}$`, `list_sites(root=None)` (yangidan eskiga), `get_site(slug)`, `delete_site(slug)` (preview PNG bilan), `generate_site(goal, root=None, agent="designer", measure=False)` — `site_builder.write_site` + ixtiyoriy `tools.measure_site_layout` (overflow, JS xatolari, 3D FPS) + preview skrinshot.
+2) `backend/main.py`: `GET /api/sites`, `POST /api/sites {goal, measure}`, `GET/DELETE /api/sites/{slug}`; generatsiya `asyncio.to_thread` da (event loop bloklanmaydi); bo'sh goal -> 400, noma'lum slug -> 404, xavfli slug -> 400.
+3) `frontend/src/components/SitesView.tsx` (yangi): talab maydoni, 3D chipi (`aria-pressed`), yaratish, kartalar galereyasi (preview iframe + "Ochish"/"Tahrirlash ?edit=1"/"O'chirish"), layout/nish/3D badge, xato va muvaffaqiyat xabari.
+4) `page.tsx` + `DesktopTitlebar.tsx`: ≡ menyusida `sites` ("Saytlar", Globe2) va to'liq ekran branch.
+5) `backend/ui_sites_probe.js` + CI `ui` job qadami.
+
+Tekshiruv:
+`pytest tests/test_sites_api.py` -> 14 passed; `pytest tests/test_ui_navigation_guard.py` -> 8 passed; to'liq to'plam -> 631 passed / 218.81 s. Live: `POST /api/sites` (3D talab) -> `daryo-sayyohlik-agentligi`, layout `immersive`, three_d true, overflow 0, console_errors [], runtime {canvas 1, webgl true, fps 51}; `/static/sites/<slug>/index.html` -> 200 13737 B. `node ui_sites_probe.js` -> kartalar 2, iframe yuklandi, 3D badge 1, xato 0.
+
+### 56.1 `except OSError: pass` qo'riqchisi
+Alomat:
+To'liq to'plamda `test_no_silent_except` yiqildi: `site_store.py:117`.
+
+Ildiz sabab:
+`delete_site` da preview fayl o'chmasa jim o'tkazib yuborilgan (`except OSError: pass`) — loyiha qoidasi jim yutishni taqiqlaydi.
+
+Dalil:
+`AssertionError: Jim yutilgan xatolar: site_store.py:117`.
+
+Tuzatish:
+`LOGGER = logging.getLogger("site_store")` qo'shildi va preview fayli o'chmasa ogohlantirish yoziladigan qator qo'shildi.
+
+Tekshiruv:
+`pytest tests/test_no_silent_except.py tests/test_sites_api.py tests/test_ui_navigation_guard.py` -> 24 passed.

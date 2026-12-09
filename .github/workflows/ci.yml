@@ -196,3 +196,4 @@ jobs:
           node ui_sections_probe.js
           node ui_deepx_note_probe.js
           node ui_projects_probe.js
+          node ui_sites_probe.js

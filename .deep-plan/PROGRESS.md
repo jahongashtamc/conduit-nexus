@@ -259,3 +259,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 30.6 Jonli brauzer tekshiruvi: `site3d_probe.js` -> webgl true, frames 121, overflow 0, reduced statik, fallback ishlaydi.
 - [x] 30.7 CI natijasini kuzatish (pushdan keyin).
   - CI run 48374129694 (c6bc821): 5/5 job success (backend, backend-windows, frontend, voice, ui).
+
+## 31. Saytlar bo'limi: 3D saytni studiyadan yaratish (2026-12-10)
+
+- [x] 31.1 `site_store.py`: ro'yxat/o'qish/o'chirish, slug validatsiyasi (path traversal rad).
+- [x] 31.2 `generate_site`: `site_builder.write_site` + ixtiyoriy brauzer o'lchovi va preview PNG.
+- [x] 31.3 `/api/sites` endpointlari (GET/POST/GET{slug}/DELETE) — 400/404 bilan.
+- [x] 31.4 `SitesView.tsx` + ≡ menyusida "Saytlar" bo'limi (3D chipi, galereya, tahrirlash havolasi).
+- [x] 31.5 `test_sites_api.py` (14 test) va UI qo'riqchisi (8 test).
+- [x] 31.6 `ui_sites_probe.js` + CI `ui` job qadami.
+- [x] 31.7 To'liq to'plam: 631 passed / 218.81 s; live API 3D sayt + probe OK.
+- [ ] 31.8 CI natijasini kuzatish (pushdan keyin).

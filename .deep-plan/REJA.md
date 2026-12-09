@@ -449,3 +449,50 @@ Eng sodda variant: test natijalarini TEST.md ga yozish.
 
 TAKLIF (foydalanuvchi ma'qullamagan): GLB model yuklash (Webild'dagi kabi
 fayl biriktirish) — bu alohida bosqich, hozirgi rejaga kirmaydi.
+
+
+## 56. Saytlar bo'limi: 3D saytni studiyadan yaratish (2026-12-09)
+
+Muammo: 3D sayt generatori faqat CLI tool sifatida ishlaydi (`python tools.py build_site ...`).
+Foydalanuvchi studiya ichida talab yozib, 3D sayt yaratib, darhol ko'ra olmaydi —
+Webild'ning asosiy oqimi (yoz -> yarat -> ko'r) yo'q.
+
+### 56.1 Publikatsiya qilingan saytlar ombori
+Nima qilinadi: `backend/site_store.py` — `static/sites/*/site.json` dan ro'yxat
+(slug, brand, niche, label, layout, three_d, created_at, files soni, url).
+`list_sites()`, `get_site(slug)`, `delete_site(slug)`; slug faqat
+`^[a-z0-9][a-z0-9-]{0,63}$` (path traversal rad).
+Tugash sharti: yo'q papka -> bo'sh ro'yxat; noto'g'ri slug -> ValueError.
+Eng sodda variant: `os.scandir` + `json.load` har bir `site.json` uchun.
+
+### 56.2 Sayt generatsiyasi API
+Nima qilinadi: `main.py` ga `GET /api/sites`, `POST /api/sites {goal, measure}`,
+`GET /api/sites/{slug}`, `DELETE /api/sites/{slug}`. Generatsiya `site_store.generate_site(goal)`
+orqali: `site_builder.write_site` -> `static/sites/<slug>/`, preview PNG
+`static/screenshots/site_<slug>.png`, ixtiyoriy `measure` (Playwright: overflow, console, fps).
+Javob: slug, published_url, preview_url, layout, three_d, quality, fayllar.
+Tugash sharti: 200 + `site.json` diskda; bo'sh goal -> 400; noma'lum slug -> 404.
+Eng sodda variant: mavjud `tools.measure_site_layout` ni qayta ishlatish.
+
+### 56.3 "Saytlar" bo'limi (UI)
+Nima qilinadi: `frontend/src/components/SitesView.tsx` — talab yozish maydoni, "3D rejim"
+chipi (promptga "3D rejim, WebGL sahna" qo'shadi), yaratish tugmasi, kartalar galereyasi
+(iframe preview, brend, nish, layout/3D badge, "Ochish", "Tahrirlash (?edit=1)", "O'chirish").
+`page.tsx` naviga `sites` (Globe2 ikonkasi) + branch; `DesktopTitlebar` union'ga `sites`.
+Tugash sharti: tsc 0, lint toza, build OK; Playwright probe kartani ko'radi.
+Eng sodda variant: iframe `src={published_url}` (same-origin, /static allaqachon serve qilinadi).
+
+### 56.4 Testlar
+Nima qilinadi: `backend/tests/test_sites_api.py` — tmp root bilan: bo'sh ro'yxat, generatsiya
+(site.json + index.html + scene3d.js 3D bo'lsa), 3D talab -> three_d True, traversal slug
+ValueError, delete ishlaydi, API 404/400. UI guard testi (`test_ui_navigation_guard.py`) `'sites'` kaliti.
+Tugash sharti: barcha yangi testlar yashil; to'liq to'plam regressiyasiz.
+Eng sodda variant: `site_store.generate_site(goal, root=tmp_path)` — tarmoqsiz, Playwright'siz.
+
+### 56.5 Tekshiruv va hujjat
+Nima qilinadi: `npx tsc --noEmit`, `npm run lint`, `npm run build`; backend restart;
+live: `POST /api/sites` 3D talab bilan -> PASS, `/static/sites/<slug>/index.html` 200;
+Playwright probe `ui_sites_probe.js` (bo'lim ochiladi, karta bor, iframe yuklanadi);
+`gate.py scan` + `verify`; DEBUG/PROGRESS/TEST; commit + CI.
+Tugash sharti: probe exit 0, CI yashil, daraxt toza.
+Eng sodda variant: probe'da iframe `contentFrame` mavjudligini tekshirish.
