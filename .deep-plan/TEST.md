@@ -670,3 +670,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Jonli generatsiya | 3 sayt (`coffee`, `shop`, `portfolio`) | overflow 0, console_errors [], contrast 13.7-17.9:1 |
 | Vizual tekshiruv | `workspaces/pc/shots/*.png` | brend, taklif matni va tartib ko'rinadi; `$primary` qoldig'i tuzatildi |
 | Edit rejimi | `index.html?edit=1` | `contenteditable` + localStorage + HTML eksport |
+| CI | run 48366549161 (`e916fdd`) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |

@@ -247,4 +247,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 29.6 Testlar: `tests/test_site_builder_quality.py` (7 test) + mavjud
   `test_site_builder.py` (10) yashil; to'liq to'plam PASSED_PLACEHOLDER
   (SECONDS_PLACEHOLDER s).
-- [ ] 29.7 CI natijasini kuzatish (commit/pushdan keyin).
+- [x] 29.7 CI natijasini kuzatish (pushdan keyin) — run 48366549161, 5/5 job success (backend, backend-windows, frontend, voice, ui).
