@@ -369,7 +369,14 @@ NICHES: Dict[str, Dict[str, Any]] = {
 }
 
 _NICHE_KEYWORDS: List[Tuple[str, Tuple[str, ...]]] = [
-    ("restaurant", ("restoran", "kafe", "oshxona", "taom", "menyu", "choyxona", "fast food", "pitsa", "burger")),
+    # Restoran birinchi turadi: "kofe va nonushta" kabi iboralar "studio"
+    # so'zidan ustun bo'lishi kerak (aks holda kafe sayti agentlik bo'lib qoladi).
+    ("restaurant", (
+        "restoran", "kafe", "cafe", "café", "oshxona", "taom", "menyu", "choyxona",
+        "fast food", "pitsa", "burger", "kofe", "coffee", "qahva", "nonushta",
+        "breakfast", "brunch", "nonvoy", "bakery", "qandolat", "shirinlik", "desert",
+        "osh", "milliy taom",
+    )),
     ("fitness", ("fitnes", "sport zal", "trener", "yoga", "gym", "mashq")),
     ("education", ("kurs", "o'quv", "ta'lim", "maktab", "universitet", "repetitor", "o'qituvchi")),
     ("shop", ("do'kon", "dokon", "magazin", "shop", "store", "e-commerce", "onlayn savdo", "mahsulot sot")),
@@ -406,12 +413,32 @@ def detect_niche(goal: str) -> str:
     return "default"
 
 
+def _clean_brand_phrase(phrase: str) -> str:
+    """Brend iborasidan umumiy so'zlarni olib tashlaydi ("Bloom agentlik" -> "Bloom").
+
+    Katta harf bilan yozilgan so'z brendning bir qismi bo'lishi mumkin
+    ("Nexus Studio"), shuning uchun faqat kichik harfli umumiy so'zlar olinadi.
+    """
+    words = phrase.split()
+    while words and words[-1][:1].islower() and words[-1].lower().strip(".,-—:'\"") in _BRAND_TAIL_WORDS:
+        words.pop()
+    return " ".join(words).strip(" .,-—:")
+
+
 def _detect_brand(goal: str, niche: str) -> str:
-    """Brend nomini talabdan oladi: qo'shtirnoq, "nomli/nomlangan" yoki "ismim"."""
+    """Brend nomini talabdan oladi.
+
+    Eng ko'p uchraydigan shakl — "<Brend> uchun sayt": qo'shtirnoq ham,
+    "nomli" ham yo'q. Avval bu shakl olinadi, aks holda foydalanuvchi o'z
+    brendini yozsa ham soha standarti ("Nova Studio") chiqib qolardi.
+    """
     patterns = [
         r"[\"'«“]([^\"'»”]{2,40})[\"'»”]",
         # "Nexus nomli restoran" — nom "nomli" dan OLDIN turadi.
         r"([A-Za-z0-9'’\-]+(?:\s+[A-Za-z0-9'’\-]+)?)\s+(?:nomli|nomlangan|deb nomlangan)",
+        # "Kapitan Coffee uchun sayt", "Zafar osh markazi sayti" — tabiiy shakllar.
+        # Ibora katta harf bilan boshlanadi, keyingi so'zlar kichik bo'lishi mumkin.
+        r"([A-Z][\w'’\-]*(?:\s+[\w'’\-]+){0,3})\s+(?:uchun|sayti)\b",
         r"(?:nomi|brendi)\s*[:\-]\s*([A-Za-z0-9'’\- ]{2,40})",
         r"(?:ismim|men)\s+([A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+)?)",
         r"\bfor\s+([A-Z][A-Za-z0-9'’\- ]{2,30})",
@@ -419,10 +446,25 @@ def _detect_brand(goal: str, niche: str) -> str:
     for pattern in patterns:
         match = re.search(pattern, goal or "")
         if match:
-            value = match.group(1).strip(" .,-—:")
-            if value and value.lower() not in ("sayt", "website", "men", "menga"):
+            value = _clean_brand_phrase(match.group(1))
+            if value and value.lower() not in _BRAND_STOPWORDS:
                 return value[:40]
     return NICHES[niche]["brand"]
+
+
+# Brend iborasining oxirida qolib ketadigan umumiy so'zlar.
+_BRAND_TAIL_WORDS = frozenset({
+    "sayt", "sayti", "website", "web", "agentlik", "studiya", "studio",
+    "restoran", "kafe", "cafe", "dokon", "do'kon", "kompaniya", "brend",
+    "biznes", "loyiha", "klub", "salon", "markaz",
+})
+
+# "Menga sayt uchun ..." kabi shakllar brend emas — ular filtrlanadi.
+_BRAND_STOPWORDS = frozenset({
+    "sayt", "sayti", "website", "web", "men", "menga", "biz", "bizga", "siz",
+    "sizga", "kompaniya", "brend", "loyiha", "studio", "studiya", "agentlik",
+    "kafe", "restoran", "dokon", "do'kon", "kurs", "klub", "salon",
+})
 
 
 def _detect_accent(goal: str) -> Optional[str]:
@@ -461,6 +503,28 @@ def _detect_sections(goal: str) -> Dict[str, bool]:
     }
 
 
+_OFFER_STOPWORDS = (
+    "narx", "tarif", "faq", "savol", "bo'lim", "kerak", "sayt", "sayti", "rang",
+    "logo", "shrift", "aloqa", "telefon", "email", "manzil", "link", "havola",
+)
+
+
+def _detect_offer(goal: str) -> str:
+    """Talabning ikkinchi qismidan aniq taklifni oladi.
+
+    "Kapitan Coffee uchun sayt: kofe va nonushta" -> "kofe va nonushta".
+    Faqat texnik so'zlar (narx, FAQ, bo'lim) chiqarib tashlanadi — aks holda
+    saytda foydalanuvchi aytgan narsa umuman ko'rinmaydi.
+    """
+    match = re.search(r"(?:sayt|sayti|website)\s*[:\-—]\s*(.+)", goal or "", re.IGNORECASE)
+    if not match:
+        return ""
+    parts = [part.strip(" .;") for part in re.split(r"[,;]", match.group(1))]
+    keep = [part for part in parts if part and not any(word in part.lower() for word in _OFFER_STOPWORDS)]
+    offer = ", ".join(keep)[:120].strip(" .;")
+    return offer
+
+
 def parse_site_brief(goal: str) -> Dict[str, Any]:
     """Talab matnini sayt parametrlariga aylantiradi."""
     niche = detect_niche(goal)
@@ -477,6 +541,11 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         colors["accent2"] = _shade(accent, 0.62) if _luminance(colors["bg"]) > 0.55 else colors.get("accent2", accent)
         colors["glow1"] = _hex_to_rgba(accent, 0.22)
     brand = _detect_brand(goal, niche)
+    offer = _detect_offer(goal)
+    subhead = content["subhead"]
+    if offer:
+        # Talabda aytilgan aniq taklif sarlavha ostida birinchi o'rinda turadi.
+        subhead = f"{offer[0].upper()}{offer[1:]} — {subhead[0].lower()}{subhead[1:]}"
     return {
         "goal": (goal or "").strip(),
         "niche": niche,
@@ -484,7 +553,13 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         "brand": brand,
         "initial": (brand.strip()[:1] or "N").upper(),
         "headline": content["headline"],
-        "subhead": content["subhead"],
+        "subhead": subhead,
+        "offer": offer,
+        "overrides": {
+            "brand": brand != content["brand"],
+            "accent": accent,
+            "offer": bool(offer),
+        },
         "primary": content["primary"],
         "secondary": content["secondary"],
         "stats": content["stats"],
@@ -626,7 +701,35 @@ HTML_TEMPLATE = Template("""<!doctype html>
 </header>
 
 <main>
-  <section class="hero">
+$sections
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a class="brand" href="#top"><span class="brand-mark">$initial</span><span class="brand-text">$brand</span></a>
+      <p class="footer-note">$footer_note</p>
+    </div>
+    <nav class="footer-links" aria-label="Sayt bo'limlari">
+      $footer_links
+    </nav>
+  </div>
+  <div class="container footer-bottom">
+    <span>© <span id="year">2026</span> $brand. Barcha huquqlar himoyalangan.</span>
+    <a href="#top">Yuqoriga ↑</a>
+  </div>
+</footer>
+<script src="assets/app.js" defer></script>
+<script src="assets/editor.js" defer></script>
+</body>
+</html>
+""")
+
+# ---------------------------------------------------------------------------
+# 4b. Bo'lim shablonlari va tuzilma variantlari
+# ---------------------------------------------------------------------------
+
+HERO_SECTION = Template("""  <section class="hero">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div class="hero-copy">
@@ -653,12 +756,14 @@ HTML_TEMPLATE = Template("""<!doctype html>
       </div>
     </div>
   </section>
+""")
 
-  <section class="stats-band" aria-label="Asosiy raqamlar">
+STATS_SECTION = Template("""  <section class="stats-band" aria-label="Asosiy raqamlar">
     <div class="container stats">$stats</div>
   </section>
+""")
 
-  <section class="section" id="imkoniyatlar">
+FEATURES_SECTION = Template("""  <section class="section" id="imkoniyatlar">
     <div class="container">
       <div class="section-head" data-reveal>
         <p class="eyebrow"><span class="dot"></span>Nima uchun biz</p>
@@ -668,11 +773,9 @@ HTML_TEMPLATE = Template("""<!doctype html>
       <div class="cards">$feature_cards</div>
     </div>
   </section>
+""")
 
-  $showcase_section
-  $pricing_section
-
-  <section class="section quote-section">
+QUOTE_SECTION = Template("""  <section class="section quote-section">
     <div class="container">
       <figure class="quote" data-reveal>
         <div class="quote-mark" aria-hidden="true">“</div>
@@ -681,10 +784,9 @@ HTML_TEMPLATE = Template("""<!doctype html>
       </figure>
     </div>
   </section>
+""")
 
-  $faq_section
-
-  <section class="section cta-section" id="aloqa">
+CTA_SECTION = Template("""  <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
         <div>
@@ -699,27 +801,43 @@ HTML_TEMPLATE = Template("""<!doctype html>
       </div>
     </div>
   </section>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-grid">
-    <div>
-      <a class="brand" href="#top"><span class="brand-mark">$initial</span><span class="brand-text">$brand</span></a>
-      <p class="footer-note">$footer_note</p>
-    </div>
-    <nav class="footer-links" aria-label="Sayt bo'limlari">
-      $footer_links
-    </nav>
-  </div>
-  <div class="container footer-bottom">
-    <span>© <span id="year">2026</span> $brand. Barcha huquqlar himoyalangan.</span>
-    <a href="#top">Yuqoriga ↑</a>
-  </div>
-</footer>
-<script src="assets/app.js" defer></script>
-</body>
-</html>
 """)
+
+# Tuzilma variantlari: bo'lim tartibi sahifa tuzilishini o'zgartiradi.
+# Har bir variant `index.html` da bo'limlar boshqa tartibda turadi — shu bilan
+# bir xil sohadagi ikki sayt ham bir xil ko'rinmaydi.
+LAYOUTS: Dict[str, Tuple[str, ...]] = {
+    "classic": ("hero", "stats", "features", "showcase", "pricing", "quote", "faq", "cta"),
+    "split": ("hero", "features", "stats", "showcase", "quote", "pricing", "faq", "cta"),
+    "editorial": ("hero", "quote", "features", "stats", "showcase", "pricing", "faq", "cta"),
+    "catalog": ("hero", "pricing", "showcase", "features", "stats", "quote", "faq", "cta"),
+}
+
+_LAYOUT_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+    ("catalog", ("narx birinchi", "narxlar birinchi", "katalog", "mahsulot birinchi", "catalog")),
+    ("editorial", ("matnli", "jurnal", "editorial", "hikoya", "intervyu")),
+    ("split", ("ikki ustun", "split", "portfel birinchi")),
+)
+
+
+def _pick_layout(goal: str, niche: str) -> str:
+    """Tuzilma variantini tanlaydi: kalit so'z ustun, keyin soha standarti."""
+    low = (goal or "").lower()
+    for layout, keys in _LAYOUT_KEYWORDS:
+        if any(key in low for key in keys):
+            return layout
+    return {
+        "shop": "catalog",
+        "portfolio": "editorial",
+        "agency": "split",
+    }.get(niche, "classic")
+
+
+def _build_sections(brief: Dict[str, Any], parts: Dict[str, str]) -> str:
+    """Tanlangan tuzilma bo'yicha bo'limlarni ketma-ket ulaydi."""
+    order = LAYOUTS.get(brief.get("layout", "classic"), LAYOUTS["classic"])
+    return "\n".join(parts[name] for name in order if parts.get(name))
+
 
 CSS_TEMPLATE = Template("""/* $brand — dizayn tizimi.
    Conduit sayt generatori tomonidan yaratildi ($created_at).
@@ -1147,6 +1265,23 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* Tahrirlash rejimi (faqat ?edit=1): suzuvchi panel va matn belgisi. */
+.editor-bar {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  z-index: 60; display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow); font-family: var(--font-body);
+  font-size: 0.86rem; color: var(--muted);
+}
+.editor-bar button {
+  border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  font: inherit; font-weight: 600;
+}
+[contenteditable="true"] { outline: 1px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
+[contenteditable="true"]:focus { outline: 2px solid var(--accent); background: var(--glow-1); }
 """)
 
 JS_TEMPLATE = Template("""// $brand — sahifa xatti-harakati (qo'shimcha kutubxonasiz).
@@ -1300,8 +1435,61 @@ def _build_contact_rows(brief: Dict[str, Any]) -> str:
     return "".join(rows)
 
 
+EDITOR_JS = r"""/* Conduit sayt muharriri — faqat ?edit=1 bilan ishlaydi.
+   Oddiy tashrifda hech narsa qilmaydi: sahifa statik qoladi. */
+(function () {
+  if (!/[?&]edit=1(?:&|$)/.test(window.location.search)) return;
+  var KEY = 'conduit-site-edit:' + window.location.pathname;
+  var saved = {};
+  try { saved = JSON.parse(window.localStorage.getItem(KEY) || '{}') || {}; } catch (err) { saved = {}; }
+
+  var targets = document.querySelectorAll(
+    'h1, h2, h3, p.lede, .section-lede, .stat span, .plan h3, .plan-price, summary, blockquote, figcaption strong'
+  );
+
+  Array.prototype.forEach.call(targets, function (el, index) {
+    var key = 'e' + index;
+    el.setAttribute('contenteditable', 'true');
+    el.setAttribute('data-edit-key', key);
+    if (saved[key]) el.textContent = saved[key];
+    el.addEventListener('blur', function () {
+      saved[key] = el.textContent;
+      try { window.localStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) {}
+    });
+  });
+
+  var bar = document.createElement('div');
+  bar.className = 'editor-bar';
+  var hint = document.createElement('span');
+  hint.textContent = 'Tahrirlash rejimi — matn ustiga bosing';
+  var save = document.createElement('button');
+  save.type = 'button';
+  save.textContent = 'HTML yuklab olish';
+  save.addEventListener('click', function () {
+    var clone = document.documentElement.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll('[contenteditable]'), function (el) {
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('data-edit-key');
+    });
+    var barClone = clone.querySelector('.editor-bar');
+    if (barClone) barClone.parentNode.removeChild(barClone);
+    var blob = new Blob(['<!doctype html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'index.html';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  });
+  bar.appendChild(hint);
+  bar.appendChild(save);
+  document.body.appendChild(bar);
+})();
+"""
+
+
 def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
-    """Brifdan uch faylni (HTML, CSS, JS) va dizayn specni qaytaradi."""
+    """Brifdan HTML, CSS, JS, tahrirlash skripti va dizayn specni qaytaradi."""
     theme = brief["theme"]
     colors = theme["colors"]
     display_font, body_font = theme["fonts"]
@@ -1313,6 +1501,46 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
     description = re.sub(r"<[^>]+>", "", brief["subhead"])[:155]
     stats = brief["stats"]
 
+    # Tuzilma varianti: `brief` ichida bo'lmasa, kalit so'z/soha bo'yicha tanlanadi.
+    brief["layout"] = brief.get("layout") or _pick_layout(brief.get("goal", ""), brief["niche"])
+
+    shared = {
+        "label": html.escape(brief["label"]),
+        "brand": html.escape(brief["brand"]),
+        "headline": brief["headline"],
+        "subhead": html.escape(brief["subhead"]),
+        "primary": html.escape(brief["primary"]),
+        "secondary": html.escape(brief["secondary"]),
+        "arrow": _icon("arrow", 18),
+        "stat0_value": stats[0][0], "stat0_label": stats[0][1],
+        "stat3_value": stats[3][0], "stat3_label": stats[3][1],
+        "icon_star": _icon("star", 16),
+        "stats": _build_stats(brief),
+        "features_title": "Ishonch bilan tanlash uchun uchta sabab",
+        "features_lede": "Har bir detal sizga vaqt va natija tejash uchun qurilgan.",
+        "feature_cards": _build_feature_cards(brief),
+        "quote_text": html.escape(brief["quote"][0]),
+        "quote_author": html.escape(brief["quote"][1]),
+        "quote_role": html.escape(brief["quote"][2]),
+        "cta_title": "Boshlashga tayyormisiz?",
+        "cta_text": "Bir xabar yuboring — 24 soat ichida reja va aniq taklif bilan javob beramiz.",
+        "contact_href": html.escape(contact_href),
+        "contact_label": html.escape(contact_label),
+        "contact_rows": _build_contact_rows(brief),
+        "note": "Birinchi qadam bepul — 24 soat ichida javob beramiz.",
+    }
+
+    parts = {
+        "hero": HERO_SECTION.safe_substitute(shared),
+        "stats": STATS_SECTION.safe_substitute(shared),
+        "features": FEATURES_SECTION.safe_substitute(shared),
+        "showcase": _build_showcase(brief),
+        "pricing": _build_pricing(brief),
+        "quote": QUOTE_SECTION.safe_substitute(shared),
+        "faq": _build_faq(brief),
+        "cta": CTA_SECTION.safe_substitute(shared),
+    }
+
     html_out = HTML_TEMPLATE.safe_substitute(
         title=html.escape(title),
         description=html.escape(description),
@@ -1323,29 +1551,8 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         footer_links=footer_links,
         contact_href=html.escape(contact_href),
         contact_label=html.escape(contact_label),
-        label=html.escape(brief["label"]),
-        headline=brief["headline"],
-        subhead=html.escape(brief["subhead"]),
         primary=html.escape(brief["primary"]),
-        secondary=html.escape(brief["secondary"]),
-        note="Birinchi qadam bepul — 24 soat ichida javob beramiz.",
-        arrow=_icon("arrow", 18),
-        stat0_value=stats[0][0], stat0_label=stats[0][1],
-        stat3_value=stats[3][0], stat3_label=stats[3][1],
-        icon_star=_icon("star", 16),
-        stats=_build_stats(brief),
-        features_title="Ishonch bilan tanlash uchun uchta sabab",
-        features_lede="Har bir detal sizga vaqt va natija tejash uchun qurilgan.",
-        feature_cards=_build_feature_cards(brief),
-        showcase_section=_build_showcase(brief),
-        pricing_section=_build_pricing(brief),
-        quote_text=html.escape(brief["quote"][0]),
-        quote_author=html.escape(brief["quote"][1]),
-        quote_role=html.escape(brief["quote"][2]),
-        faq_section=_build_faq(brief),
-        cta_title="Boshlashga tayyormisiz?",
-        cta_text="Bir xabar yuboring — 24 soat ichida reja va aniq taklif bilan javob beramiz.",
-        contact_rows=_build_contact_rows(brief),
+        sections=_build_sections(brief, parts),
         footer_note=f'{brief["label"]} — sifat va aniqlik ustuvor.',
         display_font=display_font.replace(" ", "+"),
         body_font=body_font.replace(" ", "+"),
@@ -1365,11 +1572,12 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
 
     spec = _design_spec(brief)
     meta = {k: v for k, v in brief.items() if k != "theme"}
-    meta.update({"tokens": colors, "fonts": theme["fonts"], "radius": theme["radius"]})
+    meta.update({"tokens": colors, "fonts": theme["fonts"], "radius": theme["radius"], "editable": True})
     return {
         "index.html": html_out,
         "assets/styles.css": css_out,
         "assets/app.js": js_out,
+        "assets/editor.js": EDITOR_JS,
         "design-spec.md": spec,
         "site.json": json.dumps(meta, ensure_ascii=False, indent=2),
     }
@@ -1387,6 +1595,8 @@ def _design_spec(brief: Dict[str, Any]) -> str:
 
 ## 1. Yo'nalish
 - Soha: **{brief['label']}** (`{brief['niche']}`)
+- Tuzilma varianti: **{brief.get('layout', 'classic')}** (bo'limlar tartibi)
+- Aniq taklif (talabdan): **{brief.get('offer') or '—'}**
 - Uslub: zamonaviy, minimal, katta tipografiya, yumshoq soyalar
 - Tarmoq: bitta sahifa (`index.html`), tashqi JS kutubxonasi yo'q
 
@@ -1421,6 +1631,67 @@ def _design_spec(brief: Dict[str, Any]) -> str:
 """
 
 
+def _contrast_ratio(first: str, second: str) -> float:
+    """Ikki rang orasidagi WCAG kontrast nisbati (1..21)."""
+    lum_a, lum_b = _luminance(first), _luminance(second)
+    lighter, darker = max(lum_a, lum_b), min(lum_a, lum_b)
+    return round((lighter + 0.05) / (darker + 0.05), 2)
+
+
+def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]:
+    """Yaratilgan saytning o'lchanadigan sifati (deterministik, brauzersiz).
+
+    Tekshiriladi: matn kontrasti (WCAG AA 4.5:1), barcha ichki fayllar
+    mavjudligi, sarlavha/meta/lang, va ogohlantirishlar ro'yxati. Brauzer
+    o'lchovi (`overflow`) `tools.tool_build_site` da Playwright orqali
+    qo'shiladi — bu funksiya faqat fayl tarkibini biladi.
+    """
+    colors = brief["theme"]["colors"]
+    html_text = files.get("index.html", "")
+    css_text = files.get("assets/styles.css", "")
+    warnings: List[str] = []
+
+    ink_ratio = _contrast_ratio(colors["ink"], colors["bg"])
+    muted_ratio = _contrast_ratio(colors["muted"], colors["bg"])
+    if ink_ratio < 4.5:
+        warnings.append(f"Asosiy matn kontrasti past: {ink_ratio}:1")
+    if muted_ratio < 3.0:
+        warnings.append(f"Ikkinchi matn kontrasti past: {muted_ratio}:1")
+
+    missing = [
+        ref for ref in re.findall(r'(?:href|src)="(assets/[^"]+)"', html_text)
+        if ref not in files
+    ]
+    if missing:
+        warnings.append("Yetishmayotgan fayl: " + ", ".join(sorted(set(missing))))
+
+    tokens = ("--bg", "--ink", "--muted", "--accent", "--radius")
+    absent_tokens = [token for token in tokens if f"{token}:" not in css_text]
+    if absent_tokens:
+        warnings.append("CSS tokenlari yo'q: " + ", ".join(absent_tokens))
+
+    structure = {
+        "title": "<title>" in html_text,
+        "description": 'name="description"' in html_text,
+        "lang": 'lang="uz"' in html_text,
+        "h1": "<h1>" in html_text,
+        "sections": html_text.count("<section") >= 4,
+    }
+    if not all(structure.values()):
+        warnings.append("Tuzilma to'liq emas: " + ", ".join(k for k, ok in structure.items() if not ok))
+
+    return {
+        "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 3.0,
+        "ink_ratio": ink_ratio,
+        "muted_ratio": muted_ratio,
+        "assets_ok": not missing,
+        "tokens_ok": not absent_tokens,
+        "structure": structure,
+        "layout": brief.get("layout", "classic"),
+        "warnings": warnings,
+    }
+
+
 def write_site(goal: str, out_dir: str, agent_id: str = "designer") -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi."""
     brief = parse_site_brief(goal)
@@ -1439,6 +1710,9 @@ def write_site(goal: str, out_dir: str, agent_id: str = "designer") -> Dict[str,
         "agent": agent_id,
         "brand": brief["brand"],
         "niche": brief["niche"],
+        "layout": brief.get("layout", "classic"),
+        "offer": brief.get("offer", ""),
+        "quality": site_quality(brief, files),
         "sections": [name for name, enabled in brief["sections"].items() if enabled],
         "site_dir": out_dir,
         "index_path": os.path.join(out_dir, "index.html"),

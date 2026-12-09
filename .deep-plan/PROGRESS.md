@@ -231,3 +231,20 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 28.4 `tests/test_swarm_parallel.py` — 4 regressiya testi.
 - [x] 28.5 To'liq to'plam 600 passed / 222.34s; jonli superagent 91.2s.
 - [x] 28.6 CI yashil (run 48231139862, 5/5 job).
+
+## 29. Sayt generatori sifati (2026-12-09)
+
+- [x] 29.1 Brend va soha aniqlash: "<Brend> uchun sayt" shakli, kofe/nonushta
+  kalit so'zlari; 7/7 probe talabi to'g'ri.
+- [x] 29.2 Talabdagi taklif (`_detect_offer`) sarlavha ostiga chiqadi
+  (`brief["offer"]`, `overrides`).
+- [x] 29.3 Tuzilma variantlari: `LAYOUTS` classic/split/editorial/catalog,
+  `_pick_layout`, bo'limlar alohida shablonlarga ajratildi.
+- [x] 29.4 Tahrirlash rejimi: `assets/editor.js` (`?edit=1`, localStorage,
+  HTML yuklab olish), `site.json.editable`.
+- [x] 29.5 O'lchanadigan sifat: `site_quality` + Playwright `measure_site_layout`
+  (`quality.overflow`, `console_errors`, `warnings`).
+- [x] 29.6 Testlar: `tests/test_site_builder_quality.py` (7 test) + mavjud
+  `test_site_builder.py` (10) yashil; to'liq to'plam PASSED_PLACEHOLDER
+  (SECONDS_PLACEHOLDER s).
+- [ ] 29.7 CI natijasini kuzatish (commit/pushdan keyin).

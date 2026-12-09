@@ -297,3 +297,82 @@ Nima qilinadi: to'liq pytest, backend restart, jonli superagent missiyasi,
 `gate.py scan`/`verify`, commit+push, CI.
 Tugash sharti: to'plam yashil va superagent vaqti sezilarli qisqargan.
 Eng sodda variant: bitta superagent benchmark yugurishi.
+
+## 54. Sayt generatori: Webild darajasidagi sifat (2026-12-09)
+
+Manba: foydalanuvchi "shunaqa sayt yaratadigan qila olamizmi Nexus studio ni" ->
+"mayli qilib kor" (ichki vosita varianti tanlandi).
+
+Hozirgi holat o'lchandi: `backend/site_builder.py` (1454 satr) — qoida + shablon
+asosida ishlaydi: soha aniqlanadi -> tayyor kontent bloklari -> bitta CSS tizimi.
+Yetti agentli LLM yozmaydi. Asosiy kamchiliklar o'lchandi (probe bilan tasdiqlandi):
+
+1. Brend nomi noto'g'ri: "Kapitan Coffee uchun sayt..." -> `Nova Studio`
+   (`_detect_brand` "X uchun" shaklini bilmaydi).
+2. Soha noto'g'ri: kofe/nonushta -> `agency` ("studio" kalit so'zi yutadi;
+   kofe so'zi umuman yo'q).
+3. Bir xil tuzilma: 8 soha uchun bir xil HTML tartibi (hero -> stats ->
+   features -> showcase -> pricing -> quote -> faq -> cta). Webild esa har
+   safar yangi tartib yozadi.
+4. Tarkib qat'iy: sarlavha/taklif/narx matnlari `NICHES` da qotib qolgan, talab
+   matnidan olinmaydi (faqat brend/rang/aloqa olinadi).
+5. Vizual tahrirlash yo'q: foydalanuvchi saytni ochib matnni o'zgartira olmaydi.
+
+Reja: generatorni "aniq o'qish + tanlanadigan tuzilma + tahrirlanadigan sayt"
+darajasiga chiqarish. Har qadam deterministik test bilan.
+
+### 54.1 Brend va soha aniqlashni tuzatish
+Nima qilinadi: `_detect_brand` ga "<Brend> uchun", "<Brend> sayti", "<Brend> -
+sayt" shakllari; `_NICHE_KEYWORDS` ga kofe/nonushta/bakery/coffee/qandolat,
+shuningdek "studio" ni faqat agency ichida va boshqa kuchli so'z bo'lmasa
+ishlatish (ustuvorlik: restaurant > coffee > agency).
+Tugash sharti: "Kapitan Coffee uchun sayt: kofe va nonushta" -> brand
+"Kapitan Coffee", niche "restaurant"; "Nexus Studio uchun AI agentlar studiyasi"
+-> brand "Nexus Studio", niche "agency"; mavjud 6 test o'zgarmaydi.
+Eng sodda variant: 2 regex + kalit so'zlar ro'yxatini kengaytirish.
+
+### 54.2 Talab matnidan tarkib olish
+Nima qilinadi: `_detect_tagline(goal)` va `_detect_offer(goal)` — "kofe va
+nonushta", "24/7 yetkazib berish" kabi iboralarni sarlavha osti va taklif
+matniga ko'chiradi; topilmasa soha standarti qoladi. `parse_site_brief`
+natijasiga `overrides` bo'limi qo'shiladi (qaysi maydon talabdan olinganini
+ko'rsatadi).
+Tugash sharti: "kofe va nonushta, ertalab 7 dan" iborasi `subhead` yoki
+`offer` da aynan uchraydi; umumiylashtirilgan matn yo'qolmaydi.
+Eng sodda variant: 2 marker ro'yxati + `", "` bilan bo'lish.
+
+### 54.3 Tuzilma variantlari (layout)
+Nima qilinadi: `LAYOUTS` lug'ati — `classic` (hozirgi), `split` (hero ikki
+ustun, showcase oldinda), `editorial` (katta tipografiya, quote erta),
+`catalog` (narx/mahsulot birinchi). `_pick_layout(goal, niche)` kalit so'z
+bilan tanlaydi ("narxlar birinchi" -> catalog). `build_site_files` tartibni
+shu ro'yxatdan oladi, HTML bo'laklari qayta ishlatiladi.
+Tugash sharti: 3 xil layout uchun `index.html` dagi bo'lim tartibi haqiqatan
+farq qiladi (test tartibni tekshiradi), har biri valid HTML.
+Eng sodda variant: bo'limlar ro'yxatini almashtirish, yangi HTML yozmaslik.
+
+### 54.4 Tahrirlanadigan sayt (inline editor)
+Nima qilinadi: `assets/editor.js` — sahifa `?edit=1` bilan ochilsa, matn
+elementlari `contenteditable` bo'ladi, `localStorage` ga saqlanadi va
+"Yuklab olish" tugmasi tahrirlangan `index.html` ni beradi; `site.json` ga
+`editable: true` qo'shiladi.
+Tugash sharti: `?edit=1` da `contenteditable="true"` elementlar mavjud,
+tahrir localStorage'ga yoziladi, oddiy ochilishda hech qanday skript
+ishlamaydi.
+Eng sodda variant: 60 satrli skript, server talab qilinmaydi.
+
+### 54.5 Sifat darvozasi va ko'rish
+Nima qilinadi: `scene` tekshiruvi — sayt skrinshotida (Playwright) matn
+kontrasti, gorizontal toshib ketish yo'qligi, hero sarlavhasi ko'rinishi
+tekshiriladi; `tool_build_site` natijasiga `quality` bloki qo'shiladi.
+Tugash sharti: yaratilgan har sayt uchun `quality.overflow == 0` va
+`quality.contrast_ok is True`; muvaffaqiyatsiz bo'lsa halol `warnings`.
+Eng sodda variant: mavjud Playwright probe'ini qayta ishlatish.
+
+### 54.6 Testlar, hujjat, CI
+Nima qilinadi: `backend/tests/test_site_builder_quality.py` — brend/soha,
+tarkib, layout tartibi, editor skripti, sifat bloki; mavjud
+`test_site_builder.py` saqlanadi. So'ng to'liq pytest, `gate.py scan`/`verify`,
+commit+push, CI kuzatish.
+Tugash sharti: yangi testlar yashil, to'liq to'plam yashil, CI 6/6 yashil.
+Eng sodda variant: 5-6 test, har biri 20 satrdan kam.

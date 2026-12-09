@@ -1226,3 +1226,76 @@ bosqichlar 0.2s ichida boshlanadi, to'lqin <0.75s, xato mission FAIL);
 `tests/test_kernel_eepx_superagent.py` 6 test; to'liq to'plam 600
 passed / 222.34s; jonli superagent benchmark 91.2s (PASS)
 avvalgi 1112.0s o'rniga.
+
+## 54. 2026-12-09 - Sayt generatori talabni noto'g'ri o'qishi va bir xil tuzilma
+
+### 54.1 Brend va soha yo'qolishi
+Alomat: "Kapitan Coffee uchun sayt: kofe va nonushta" talabiga generator
+"Nova Studio" agentlik saytini qaytardi — brend ham, soha ham noto'g'ri.
+Ildiz sabab: `_detect_brand` faqat qo'shtirnoq/"nomli"/"ismim" shakllarini
+bilardi, tabiiy "<Brend> uchun sayt" shaklini emas; `_NICHE_KEYWORDS` da
+kofe/nonushta so'zlari yo'q edi va "studio" so'zi agency'ni yutardi.
+Dalil: probe — `parse_site_brief` 7 ta talabda 5 tasida brend/soha xato edi
+(`%TEMP%/opencode/sb_probe2.py`).
+Tuzatish: `_detect_brand` ga "uchun/sayti" shakli va `_clean_brand_phrase`
+(kichik harfli umumiy so'zlar olib tashlanadi, "Nexus Studio" saqlanadi);
+restaurant kalit so'zlariga kofe/coffee/qahva/nonushta/brunch/nonvoy/bakery/
+qandolat/desert/osh qo'shildi.
+Tekshiruv: `tests/test_site_builder_quality.py::test_brand_and_niche_from_natural_phrase`
+va `::test_brand_keeps_capitalised_second_word`; 7 talabning 7 tasi to'g'ri.
+
+### 54.2 Talabdagi taklif saytda ko'rinmasligi
+Alomat: foydalanuvchi "kofe va nonushta" deb yozsa ham saytda bu ibora
+umuman chiqmasdi — faqat soha shabloni ko'rinardi.
+Ildiz sabab: `parse_site_brief` talab matnidan faqat brend/rang/aloqa
+olardi, mazmun qismi `NICHES` da qotib qolgan edi.
+Dalil: brauzer skrinshoti (`workspaces/pc/shots/coffee.png`) — taklif matni yo'q.
+Tuzatish: `_detect_offer` (":" dan keyingi qismdan texnik so'zlarni chiqarib
+tashlaydi) + `subhead` boshiga qo'shiladi + `brief["offer"]/["overrides"]`.
+Tekshiruv: `::test_offer_from_request_reaches_subhead_and_html`.
+
+### 54.3 Hamma sayt bir xil tuzilma
+Alomat: 8 xil soha uchun ham bo'limlar tartibi bir xil edi (hero, stats,
+features, showcase, pricing, quote, faq, cta) — ikki sayt bir-biridan farq qilmasdi.
+Ildiz sabab: `HTML_TEMPLATE` da tartib qotib yozilgan edi.
+Dalil: 3 xil talabdan yasalgan HTML da bo'lim indekslari bir xil chiqdi.
+Tuzatish: bo'limlar `HERO/STATS/FEATURES/QUOTE/CTA` shablonlariga ajratildi,
+`LAYOUTS` (classic/split/editorial/catalog) + `_pick_layout` (kalit so'z,
+keyin soha standarti: shop->catalog, portfolio->editorial, agency->split),
+`_build_sections` tartib bo'yicha ulaydi.
+Tekshiruv: `::test_layout_changes_section_order` — katalogda narxlar
+imkoniyatlardan oldin, portfolio'da iqtibos oldin.
+
+### 54.4 Shablon joyi to'ldirilmay qolishi
+Alomat: sarlavhadagi tugmada literal `$primary` matni chiqdi (brauzer
+skrinshoti bilan topildi).
+Ildiz sabab: bo'limlar ajratilganda `$primary` faqat hero bo'limiga uzatildi,
+`HTML_TEMPLATE` sarlavhasidagi tugma esa bo'sh qoldi.
+Dalil: `workspaces/pc/shots/coffee.png` birinchi versiyasi.
+Tuzatish: `primary` yana yuqori darajadagi `safe_substitute` ga qo'shildi.
+Tekshiruv: `::test_no_unresolved_placeholders` — HTML da `$nom` qolmaganini tekshiradi.
+
+### 54.5 Sayt sifatini o'lchash yo'qligi
+Alomat: sayt yaratilgach uning kontrasti, toshib ketishi yoki bo'sh
+sarlavhasi haqida hech qanday ma'lumot yo'q edi — nuqson faqat ko'z bilan
+ko'rilganda bilinardi.
+Ildiz sabab: `write_site` faqat fayl yo'llarini qaytarardi.
+Dalil: `tool_build_site` natijasida `quality` maydoni yo'q edi.
+Tuzatish: `site_quality` (WCAG kontrasti, ichki fayllar mavjudligi, tokenlar,
+title/description/lang/h1, ogohlantirishlar) + `tools.measure_site_layout`
+(Playwright, 1440px, `overflow`, `pageerror`) -> `quality.overflow`;
+brauzer bo'lmasa halol `overflow: None` + `layout_error`.
+Tekshiruv: `::test_quality_block_is_measured_not_guessed` (contrast 13.7:1,
+warnings bo'sh), jonli probe: uchala saytda `overflow: 0`, `console_errors: []`.
+
+### 54.6 Tahrirlash imkoniyati yo'qligi
+Alomat: foydalanuvchi yaratilgan saytdagi matnni o'zgartira olmasdi.
+Ildiz sabab: generator faqat statik fayl yozardi.
+Dalil: `assets/` ichida faqat `styles.css` va `app.js` bor edi, `site.json` da
+`editable` maydoni yo'q.
+Tuzatish: `EDITOR_JS` — `?edit=1` bilan ochilganda matn elementlari
+`contenteditable`, tahrir `localStorage` ga saqlanadi, "HTML yuklab olish"
+tugmasi tozalangan `index.html` beradi; oddiy tashrifda skript hech narsa
+qilmaydi; CSS da `.editor-bar` va tahrir konturi.
+Tekshiruv: `::test_editor_script_is_opt_in` (edit=1 guard, contenteditable,
+`site.json.editable is True`).

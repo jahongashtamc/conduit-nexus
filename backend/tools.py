@@ -197,15 +197,19 @@ def run_node_eval(script_code: str, args: list = None) -> dict:
         return {"success": False, "error": str(e)}
 
 
-def run_node_script(script_code: str, args: list | None = None, timeout: int = 30) -> dict:
+def run_node_script(script_code: str, args: list | None = None, timeout: int = 30, base_dir: str = None) -> dict:
     """Node skriptini vaqtinchalik FAYL sifatida ishga tushiradi (argv bilan).
 
     Nega `-e` emas: avval URL va yo'l kod matniga f-string bilan qo'shilardi,
     ya'ni `'` yoki `;` bo'lgan qiymat JS in'yeksiyasiga aylanardi. Endi
     qiymatlar faqat `process.argv` orqali uzatiladi, kod matni esa
     o'zgarmas.
+
+    `base_dir` berilsa, vaqtinchalik skript o'sha papka ostida yaratiladi —
+    `require('playwright')` kabi modullar `node_modules` dan topilishi uchun
+    (aks holda skript %TEMP% da turadi va modul ko'rinmaydi).
     """
-    tmp_dir = tempfile.mkdtemp(prefix="conduit-node-")
+    tmp_dir = tempfile.mkdtemp(prefix="conduit-node-", dir=base_dir)
     try:
         script_path = os.path.join(tmp_dir, "script.js")
         with open(script_path, "w", encoding="utf-8") as handle:
@@ -3407,6 +3411,54 @@ def tool_web_search(query: str, limit: int = 5) -> dict:
         "query": query[:120],
     }
 
+SITE_METRICS_JS = r"""
+const { chromium } = require('playwright');
+
+(async () => {
+  const url = process.argv[2];
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(String(err).slice(0, 200)));
+    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+    const metrics = await page.evaluate(() => {
+      const root = document.documentElement;
+      const h1 = document.querySelector('h1');
+      return {
+        overflow: root.scrollWidth - root.clientWidth,
+        scrollWidth: root.scrollWidth,
+        clientWidth: root.clientWidth,
+        h1: h1 ? (h1.textContent || '').trim().slice(0, 120) : '',
+        title: document.title,
+      };
+    });
+    console.log(JSON.stringify(Object.assign({ success: true }, metrics, { errors })));
+  } finally {
+    await browser.close();
+  }
+})().catch((err) => {
+  console.log(JSON.stringify({ success: false, error: String(err).slice(0, 300) }));
+  process.exit(1);
+});
+"""
+
+
+def measure_site_layout(index_path: str) -> dict:
+    """Saytni 1440px da ochib, gorizontal toshib ketishni o'lchaydi.
+
+    Brauzer bo'lmasa (CI'da Playwright yo'q) halol `success: False` qaytadi —
+    sayt yaratilishi bekor qilinmaydi, faqat `quality.overflow` o'lchanmaydi.
+    """
+    file_url = "file:///" + os.path.abspath(index_path).replace("\\", "/")
+    return run_node_script(
+        SITE_METRICS_JS,
+        [file_url],
+        timeout=60,
+        base_dir=os.path.dirname(os.path.abspath(__file__)),
+    )
+
+
 def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dict:
     """Talab matnidan to'liq sayt yaratadi: HTML + CSS + JS + dizayn spec.
 
@@ -3448,6 +3500,24 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
     preview_png = os.path.join(get_static_screenshots_dir(), "site_preview.png")
     file_url = "file:///" + os.path.abspath(result["index_path"]).replace("\\", "/")
     shot = tool_screenshot(file_url, preview_png)
+
+    # Sifat: gorizontal toshib ketish va JS xatolari (brauzer mavjud bo'lsa).
+    layout = measure_site_layout(result["index_path"])
+    quality = result.setdefault("quality", {})
+    if layout.get("success"):
+        quality["overflow"] = layout.get("overflow", 0)
+        quality["viewport"] = {"width": layout.get("clientWidth"), "height": None}
+        quality["console_errors"] = layout.get("errors", [])
+        if layout.get("overflow"):
+            quality.setdefault("warnings", []).append(
+                f"Gorizontal toshib ketish: {layout['overflow']}px (1440px oynada)"
+            )
+        if not layout.get("h1"):
+            quality.setdefault("warnings", []).append("Hero sarlavhasi bo'sh")
+    else:
+        quality["overflow"] = None
+        quality["layout_error"] = (layout.get("error") or "brauzer o'lchovi olinmadi")[:200]
+
     if shot.get("success") and os.path.isfile(preview_png):
         result["screenshot_path"] = preview_png
         result["web_preview_url"] = "/static/screenshots/site_preview.png"

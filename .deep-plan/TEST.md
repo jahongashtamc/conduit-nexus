@@ -657,3 +657,16 @@ inst_web esa 694.8s da PASS. Ya'ni har 17 agent kamida bir marta PASS.
 | Jonli superagent missiyasi | 91.2s (PASS), avval 1112.0s |
 
 CI: run 48231139862 (`72efb09`) — success.
+
+### Sayt generatori sifati (2026-12-09, 54-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+| --- | --- | --- |
+| Yangi sifat testlari | `pytest tests/test_site_builder_quality.py` | 7 passed |
+| Eski generator testlari | `pytest tests/test_site_builder.py` | 10 passed |
+| To'liq backend to'plami | `pytest -q -p no:cacheprovider --timeout=300` | 607 passed, 246.42 s |
+| Brend/soha probe | 7 ta tabiiy talab | 7/7 to'g'ri (kofe->restaurant, "Nexus Studio" saqlanadi) |
+| Tuzilma farqi | shop vs portfolio HTML | catalog: narxlar oldin; editorial: iqtibos oldin |
+| Jonli generatsiya | 3 sayt (`coffee`, `shop`, `portfolio`) | overflow 0, console_errors [], contrast 13.7-17.9:1 |
+| Vizual tekshiruv | `workspaces/pc/shots/*.png` | brend, taklif matni va tartib ko'rinadi; `$primary` qoldig'i tuzatildi |
+| Edit rejimi | `index.html?edit=1` | `contenteditable` + localStorage + HTML eksport |
