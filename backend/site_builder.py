@@ -503,6 +503,25 @@ def _detect_sections(goal: str) -> Dict[str, bool]:
     }
 
 
+_THREE_PHRASES: Tuple[str, ...] = (
+    "uch o'lcham", "uch olcham", "uch o'lchov", "volumetrik",
+    "webgl", "3d mode", "3d rejim", "immersiv", "immersive",
+)
+
+
+def _detect_three(goal: str) -> bool:
+    """3D rejim so'ralganini aniqlaydi.
+
+    "3d" so'zi faqat so'z chegarasida hisoblanadi: aks holda "gen3d"
+    yoki "3-daraja" kabi tasodifiy moslik 3D rejimni yoqib yuborardi.
+    """
+    low = (goal or "").lower()
+    if re.search(r"(?<![a-z0-9])3\s*-?\s*d(?![a-z0-9])", low):
+        return True
+    return any(phrase in low for phrase in _THREE_PHRASES)
+
+
+
 _OFFER_STOPWORDS = (
     "narx", "tarif", "faq", "savol", "bo'lim", "kerak", "sayt", "sayti", "rang",
     "logo", "shrift", "aloqa", "telefon", "email", "manzil", "link", "havola",
@@ -528,6 +547,7 @@ def _detect_offer(goal: str) -> str:
 def parse_site_brief(goal: str) -> Dict[str, Any]:
     """Talab matnini sayt parametrlariga aylantiradi."""
     niche = detect_niche(goal)
+    three_d = _detect_three(goal)
     content = NICHES[niche]
     theme = json.loads(json.dumps(THEMES[niche]))  # chuqur nusxa
     accent = _detect_accent(goal)
@@ -549,6 +569,8 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
     return {
         "goal": (goal or "").strip(),
         "niche": niche,
+        "three_d": three_d,
+        "layout": _pick_layout(goal, niche, three_d),
         "label": content["label"],
         "brand": brand,
         "initial": (brand.strip()[:1] or "N").upper(),
@@ -721,7 +743,7 @@ $sections
 </footer>
 <script src="assets/app.js" defer></script>
 <script src="assets/editor.js" defer></script>
-</body>
+$extra_scripts</body>
 </html>
 """)
 
@@ -729,7 +751,7 @@ $sections
 # 4b. Bo'lim shablonlari va tuzilma variantlari
 # ---------------------------------------------------------------------------
 
-HERO_SECTION = Template("""  <section class="hero">
+HERO_SECTION = Template("""  <section class="hero$hero_modifier">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div class="hero-copy">
@@ -743,6 +765,7 @@ HERO_SECTION = Template("""  <section class="hero">
         <p class="hero-note">$note</p>
       </div>
       <div class="hero-visual" aria-hidden="true">
+        $scene
         <div class="visual-card">
           <div class="visual-top"><span></span><span></span><span></span></div>
           <div class="visual-body">
@@ -811,6 +834,9 @@ LAYOUTS: Dict[str, Tuple[str, ...]] = {
     "split": ("hero", "features", "stats", "showcase", "quote", "pricing", "faq", "cta"),
     "editorial": ("hero", "quote", "features", "stats", "showcase", "pricing", "faq", "cta"),
     "catalog": ("hero", "pricing", "showcase", "features", "stats", "quote", "faq", "cta"),
+    # 3D rejim: hero'dan keyin darhol ko'rgazma — chuqurlik effekti birinchi
+    # ekranda ko'rinishi kerak, raqamlar keyin.
+    "immersive": ("hero", "showcase", "features", "stats", "quote", "pricing", "faq", "cta"),
 }
 
 _LAYOUT_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
@@ -820,12 +846,14 @@ _LAYOUT_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
 )
 
 
-def _pick_layout(goal: str, niche: str) -> str:
-    """Tuzilma variantini tanlaydi: kalit so'z ustun, keyin soha standarti."""
+def _pick_layout(goal: str, niche: str, three_d: bool = False) -> str:
+    """Tuzilma variantini tanlaydi: kalit so'z ustun, keyin 3D, keyin soha."""
     low = (goal or "").lower()
     for layout, keys in _LAYOUT_KEYWORDS:
         if any(key in low for key in keys):
             return layout
+    if three_d:
+        return "immersive"
     return {
         "shop": "catalog",
         "portfolio": "editorial",
@@ -1264,6 +1292,48 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   [data-reveal].is-visible { animation: none; }
 }
 
+/* ---------- 3D rejim (WebGL sahna) ----------
+   Canvas hero'ning o'ng ustunida turadi. WebGL bo'lmasa skript canvas'ni
+   yashiradi va .scene-fallback gradient ko'rinadi — sahna hech qachon
+   bo'sh qolmaydi. Tilt effekti faqat hover qurilmalarda yoqiladi. */
+.hero--immersive .visual-card { display: none; }
+.hero--immersive .hero-visual { min-height: clamp(300px, 44vh, 460px); display: grid; place-items: center; padding-bottom: 54px; }
+/* Immersiv hero'da raqam kartalari sahnani to'sib qo'ymasligi uchun pastki chetga tushadi. */
+.hero--immersive .float-a { top: auto; right: auto; left: 0; bottom: 0; }
+.hero--immersive .float-b { top: auto; left: auto; right: 0; bottom: 0; }
+.scene3d {
+  position: relative; z-index: 2;
+  width: 100%; height: clamp(300px, 44vh, 460px);
+  display: block; border: 0; background: transparent;
+  filter: drop-shadow(0 24px 48px var(--glow-1));
+}
+.scene3d.scene-off { display: none; }
+.scene-fallback {
+  position: absolute; inset: 6% 4%;
+  border-radius: 42% 58% 52% 48% / 48% 42% 58% 52%;
+  background:
+    radial-gradient(60% 60% at 30% 30%, var(--glow-1), transparent 70%),
+    radial-gradient(55% 55% at 70% 70%, var(--glow-2), transparent 72%),
+    conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent));
+  filter: blur(10px) saturate(115%);
+  opacity: 0.55;
+  pointer-events: none;
+  display: none;
+}
+.scene-fallback-on { display: block; }
+.tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@media (max-width: 720px) {
+  .hero--immersive .hero-visual { min-height: 260px; max-width: 100%; }
+  .scene3d { height: clamp(220px, 34vh, 320px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt { transform: none; }
+}
+
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
 /* Tahrirlash rejimi (faqat ?edit=1): suzuvchi panel va matn belgisi. */
@@ -1283,6 +1353,350 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 [contenteditable="true"] { outline: 1px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
 [contenteditable="true"]:focus { outline: 2px solid var(--accent); background: var(--glow-1); }
 """)
+
+# ---------------------------------------------------------------------------
+# 4c. 3D sahna (WebGL, tashqi kutubxonasiz)
+# ---------------------------------------------------------------------------
+
+SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
+   Canvas: <canvas class="scene3d" data-scene="hero">.
+   WebGL bo'lmasa: canvas yashiriladi, .scene-fallback ko'rsatiladi.
+   prefers-reduced-motion: bitta statik kadr, aylanish yo'q. */
+(function () {
+  'use strict';
+
+  function hexToRgb(value) {
+    var text = (value || '').trim().replace('#', '');
+    if (text.length === 3) {
+      text = text[0] + text[0] + text[1] + text[1] + text[2] + text[2];
+    }
+    if (text.length !== 6) { return [0.4, 0.7, 1.0]; }
+    return [
+      parseInt(text.slice(0, 2), 16) / 255,
+      parseInt(text.slice(2, 4), 16) / 255,
+      parseInt(text.slice(4, 6), 16) / 255
+    ];
+  }
+
+  function mat4Identity() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+
+  function mat4Multiply(a, b) {
+    var out = new Float32Array(16);
+    for (var i = 0; i < 4; i++) {
+      for (var j = 0; j < 4; j++) {
+        out[i * 4 + j] =
+          a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] +
+          a[i * 4 + 2] * b[8 + j] + a[i * 4 + 3] * b[12 + j];
+      }
+    }
+    return out;
+  }
+
+  function mat4Perspective(fov, aspect, near, far) {
+    var f = 1 / Math.tan(fov / 2);
+    var nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+
+  function mat4Rotation(rx, ry) {
+    var cx = Math.cos(rx), sx = Math.sin(rx);
+    var cy = Math.cos(ry), sy = Math.sin(ry);
+    // X keyin Y: R = Ry * Rx
+    return new Float32Array([
+      cy, sy * sx, sy * cx, 0,
+      0, cx, -sx, 0,
+      -sy, cy * sx, cy * cx, 0,
+      0, 0, 0, 1
+    ]);
+  }
+
+  function mat4Translation(x, y, z) {
+    var m = mat4Identity();
+    m[12] = x; m[13] = y; m[14] = z;
+    return m;
+  }
+
+  // Ikosaedr: 12 uchi, 20 yuzi (flat shading uchun har yuz alohida uchburchak).
+  function buildIcosahedron() {
+    var t = (1 + Math.sqrt(5)) / 2;
+    var v = [
+      [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
+      [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+      [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]
+    ];
+    var f = [
+      [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+      [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+      [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+      [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+    ];
+    var positions = new Float32Array(f.length * 9);
+    var normals = new Float32Array(f.length * 9);
+    var offset = 0;
+    for (var i = 0; i < f.length; i++) {
+      var a = v[f[i][0]], b = v[f[i][1]], c = v[f[i][2]];
+      var ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      var ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      var n = [
+        ab[1] * ac[2] - ab[2] * ac[1],
+        ab[2] * ac[0] - ab[0] * ac[2],
+        ab[0] * ac[1] - ab[1] * ac[0]
+      ];
+      var len = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+      n = [n[0] / len, n[1] / len, n[2] / len];
+      var tri = [a, b, c];
+      for (var k = 0; k < 3; k++) {
+        positions[offset] = tri[k][0];
+        positions[offset + 1] = tri[k][1];
+        positions[offset + 2] = tri[k][2];
+        normals[offset] = n[0];
+        normals[offset + 1] = n[1];
+        normals[offset + 2] = n[2];
+        offset += 3;
+      }
+    }
+    return { positions: positions, normals: normals, count: f.length * 3 };
+  }
+
+  var VERTEX_SHADER = [
+    'attribute vec3 aPos;',
+    'attribute vec3 aNormal;',
+    'uniform mat4 uProj;',
+    'uniform mat4 uView;',
+    'uniform mat4 uModel;',
+    'varying vec3 vNormal;',
+    'varying vec3 vViewPos;',
+    'void main() {',
+    '  vec4 world = uModel * vec4(aPos, 1.0);',
+    '  vNormal = mat3(uModel) * aNormal;',
+    '  vViewPos = (uView * world).xyz;',
+    '  gl_Position = uProj * uView * world;',
+    '}'
+  ].join('\n');
+
+  var FRAGMENT_SHADER = [
+    'precision mediump float;',
+    'uniform vec3 uColorA;',
+    'uniform vec3 uColorB;',
+    'uniform float uPulse;',
+    'varying vec3 vNormal;',
+    'varying vec3 vViewPos;',
+    'void main() {',
+    '  vec3 n = normalize(vNormal);',
+    '  vec3 lightDir = normalize(vec3(0.45, 0.8, 0.55));',
+    '  float diff = max(dot(n, lightDir), 0.0);',
+    '  float rim = pow(1.0 - abs(n.z), 2.0);',
+    '  vec3 color = mix(uColorA, uColorB, n.y * 0.5 + 0.5);',
+    '  color = color * (0.32 + 0.68 * diff) + uColorB * rim * 0.55;',
+    '  float alpha = 0.72 + 0.24 * diff + uPulse * 0.04;',
+    '  gl_FragColor = vec4(color, alpha);',
+    '}'
+  ].join('\n');
+
+  function compile(gl, type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function createScene(canvas) {
+    var gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+    if (!gl) { return null; }
+
+    var vs = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+    var fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    if (!vs || !fs) { return null; }
+    var program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { return null; }
+    gl.useProgram(program);
+
+    var mesh = buildIcosahedron();
+    var posBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
+    var posLoc = gl.getAttribLocation(program, 'aPos');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+
+    var normBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.STATIC_DRAW);
+    var normLoc = gl.getAttribLocation(program, 'aNormal');
+    gl.enableVertexAttribArray(normLoc);
+    gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+
+    var styles = getComputedStyle(document.documentElement);
+    var colorA = hexToRgb(styles.getPropertyValue('--accent'));
+    var colorB = hexToRgb(styles.getPropertyValue('--accent-2'));
+
+    var uniforms = {
+      proj: gl.getUniformLocation(program, 'uProj'),
+      view: gl.getUniformLocation(program, 'uView'),
+      model: gl.getUniformLocation(program, 'uModel'),
+      colorA: gl.getUniformLocation(program, 'uColorA'),
+      colorB: gl.getUniformLocation(program, 'uColorB'),
+      pulse: gl.getUniformLocation(program, 'uPulse')
+    };
+    gl.uniform3fv(uniforms.colorA, new Float32Array(colorA));
+    gl.uniform3fv(uniforms.colorB, new Float32Array(colorB));
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST);
+
+    var pointer = { x: 0, y: 0 };
+    var scrollTurn = 0;
+    var start = performance.now();
+    var frames = 0;
+
+    function resize() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      var height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+
+    function draw(time) {
+      resize();
+      var elapsed = (time - start) / 1000;
+      var rx = -0.35 + pointer.y * 0.35 + Math.sin(elapsed * 0.4) * 0.12;
+      var ry = elapsed * 0.5 + pointer.x * 0.6 + scrollTurn;
+      var proj = mat4Perspective(Math.PI / 4, canvas.width / Math.max(1, canvas.height), 0.1, 100);
+      var view = mat4Translation(0, 0, -4.2);
+      var model = mat4Multiply(mat4Rotation(rx, ry), mat4Identity());
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(uniforms.proj, false, proj);
+      gl.uniformMatrix4fv(uniforms.view, false, view);
+      gl.uniformMatrix4fv(uniforms.model, false, model);
+      gl.uniform1f(uniforms.pulse, 0.5 + Math.sin(elapsed * 1.4) * 0.5);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      frames++;
+      canvas.dataset.frames = String(frames);
+    }
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      draw(performance.now());
+      return { resize: resize, reduce: true };
+    }
+
+    var running = false;
+    var rafId = 0;
+    function loop(time) {
+      if (!running) { return; }
+      draw(time);
+      rafId = window.requestAnimationFrame(loop);
+    }
+    function play() {
+      if (running) { return; }
+      running = true;
+      rafId = window.requestAnimationFrame(loop);
+    }
+    function pause() {
+      running = false;
+      window.cancelAnimationFrame(rafId);
+    }
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { play(); } else { pause(); }
+        });
+      }, { threshold: 0.05 }).observe(canvas);
+    } else {
+      play();
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { pause(); } else { play(); }
+    });
+
+    window.addEventListener('pointermove', function (event) {
+      var rect = canvas.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+      pointer.y = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+    }, { passive: true });
+
+    window.addEventListener('scroll', function () {
+      scrollTurn = (window.scrollY || 0) * 0.0016;
+    }, { passive: true });
+
+    return { resize: resize, play: play };
+  }
+
+  function markFallback(canvas) {
+    canvas.setAttribute('hidden', '');
+    canvas.classList.add('scene-off');
+    var fallback = canvas.parentElement && canvas.parentElement.querySelector('.scene-fallback');
+    if (fallback) { fallback.classList.add('scene-fallback-on'); }
+  }
+
+  function init() {
+    var scenes = Array.prototype.slice.call(document.querySelectorAll('canvas.scene3d'));
+    scenes.forEach(function (canvas) {
+      var handle = null;
+      try {
+        handle = createScene(canvas);
+      } catch (error) {
+        handle = null;
+      }
+      if (!handle) {
+        markFallback(canvas);
+        return;
+      }
+      canvas.dataset.webgl = '1';
+      window.addEventListener('resize', handle.resize, { passive: true });
+    });
+    initTilt();
+  }
+
+  // Kartalarda chuqurlik: sichqoncha ostida yengil 3D burilish.
+  function initTilt() {
+    if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) { return; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var nodes = document.querySelectorAll('.card, .work, .plan');
+    Array.prototype.forEach.call(nodes, function (node) {
+      node.classList.add('tilt');
+      node.addEventListener('pointermove', function (event) {
+        var rect = node.getBoundingClientRect();
+        var px = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+        var py = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+        node.style.setProperty('--tilt-x', (py * -7).toFixed(2) + 'deg');
+        node.style.setProperty('--tilt-y', (px * 9).toFixed(2) + 'deg');
+      }, { passive: true });
+      node.addEventListener('pointerleave', function () {
+        node.style.setProperty('--tilt-x', '0deg');
+        node.style.setProperty('--tilt-y', '0deg');
+      }, { passive: true });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+"""
+
 
 JS_TEMPLATE = Template("""// $brand — sahifa xatti-harakati (qo'shimcha kutubxonasiz).
 (function () {
@@ -1502,9 +1916,27 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
     stats = brief["stats"]
 
     # Tuzilma varianti: `brief` ichida bo'lmasa, kalit so'z/soha bo'yicha tanlanadi.
-    brief["layout"] = brief.get("layout") or _pick_layout(brief.get("goal", ""), brief["niche"])
+    three_d = bool(brief.get("three_d"))
+    brief["layout"] = brief.get("layout") or _pick_layout(
+        brief.get("goal", ""), brief["niche"], three_d
+    )
+
+    if three_d:
+        # 3D rejim: hero'da haqiqiy WebGL canvas, mock karta yashiriladi.
+        scene_markup = (
+            '<canvas class="scene3d" data-scene="hero" aria-hidden="true"></canvas>\n'
+            '        <div class="scene-fallback" aria-hidden="true"></div>'
+        )
+        hero_modifier = " hero--immersive"
+        extra_scripts = '<script src="assets/scene3d.js" defer></script>\n'
+    else:
+        scene_markup = ""
+        hero_modifier = ""
+        extra_scripts = ""
 
     shared = {
+        "scene": scene_markup,
+        "hero_modifier": hero_modifier,
         "label": html.escape(brief["label"]),
         "brand": html.escape(brief["brand"]),
         "headline": brief["headline"],
@@ -1554,6 +1986,7 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         primary=html.escape(brief["primary"]),
         sections=_build_sections(brief, parts),
         footer_note=f'{brief["label"]} — sifat va aniqlik ustuvor.',
+        extra_scripts=extra_scripts,
         display_font=display_font.replace(" ", "+"),
         body_font=body_font.replace(" ", "+"),
     )
@@ -1573,7 +2006,7 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
     spec = _design_spec(brief)
     meta = {k: v for k, v in brief.items() if k != "theme"}
     meta.update({"tokens": colors, "fonts": theme["fonts"], "radius": theme["radius"], "editable": True})
-    return {
+    files = {
         "index.html": html_out,
         "assets/styles.css": css_out,
         "assets/app.js": js_out,
@@ -1581,6 +2014,9 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         "design-spec.md": spec,
         "site.json": json.dumps(meta, ensure_ascii=False, indent=2),
     }
+    if three_d:
+        files["assets/scene3d.js"] = SCENE3D_JS
+    return files
 
 
 def _design_spec(brief: Dict[str, Any]) -> str:
@@ -1589,6 +2025,18 @@ def _design_spec(brief: Dict[str, Any]) -> str:
     display_font, body_font = brief["theme"]["fonts"]
     rows = "\n".join(f"| `{name}` | `{value}` | `var(--{name})` |" for name, value in colors.items())
     features = "\n".join(f"- **{title}** — {text}" for _icon_name, title, text in brief["features"])
+    three_block = ""
+    if brief.get("three_d"):
+        three_block = """
+## 8. 3D qatlam
+- Hero: `<canvas class="scene3d">` — raw WebGL (tashqi kutubxona yo'q), `assets/scene3d.js`
+- Geometriya: ikosaedr (20 uchburchak, flat shading), 60 FPS maqsad
+- Yorug'lik: `--accent` va `--accent-2` aralashmasi + rim yorug'lik
+- Xatti-harakat: sekin aylanish, sichqoncha parallaksi, scroll burilishi
+- To'xtatish: `IntersectionObserver` (ko'rinmasa pauza) + `visibilitychange`
+- Fallback: WebGL yo'q bo'lsa CSS gradient (`.scene-fallback`); `prefers-reduced-motion` da bitta statik kadr
+- Kartalar: `--tilt-x/--tilt-y` bilan yengil 3D burilish (faqat `hover: hover`)
+"""
     return f"""# Dizayn spec — {brief['brand']}
 
 > Conduit sayt generatori yaratdi. Manba: `{brief['goal'][:160]}`
@@ -1628,7 +2076,7 @@ def _design_spec(brief: Dict[str, Any]) -> str:
 - Semantik teglar, `aria-label`, `:focus-visible` konturi
 - `prefers-reduced-motion` qo'llab-quvvatlanadi
 - Kontrast: matn `--muted` fonda 4.5:1 dan yuqori
-"""
+{three_block}"""
 
 
 def _contrast_ratio(first: str, second: str) -> float:
@@ -1680,6 +2128,23 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
     if not all(structure.values()):
         warnings.append("Tuzilma to'liq emas: " + ", ".join(k for k, ok in structure.items() if not ok))
 
+    requested_3d = bool(brief.get("three_d"))
+    canvas_present = 'class="scene3d"' in html_text
+    scene_script = "assets/scene3d.js" in files
+    scene_linked = 'assets/scene3d.js' in html_text
+    if requested_3d:
+        if not canvas_present:
+            warnings.append("3D rejim so'ralgan, lekin hero'da canvas yo'q")
+        if not scene_script or not scene_linked:
+            warnings.append("3D skript (assets/scene3d.js) ulanmagan")
+    elif canvas_present:
+        warnings.append("3D so'ralmagan, lekin canvas qoldirilgan")
+    three_d = {
+        "requested": requested_3d,
+        "canvas": canvas_present,
+        "script": scene_script and scene_linked,
+    }
+
     return {
         "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 3.0,
         "ink_ratio": ink_ratio,
@@ -1688,6 +2153,7 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
         "tokens_ok": not absent_tokens,
         "structure": structure,
         "layout": brief.get("layout", "classic"),
+        "three_d": three_d,
         "warnings": warnings,
     }
 
@@ -1711,6 +2177,7 @@ def write_site(goal: str, out_dir: str, agent_id: str = "designer") -> Dict[str,
         "brand": brief["brand"],
         "niche": brief["niche"],
         "layout": brief.get("layout", "classic"),
+        "three_d": bool(brief.get("three_d")),
         "offer": brief.get("offer", ""),
         "quality": site_quality(brief, files),
         "sections": [name for name, enabled in brief["sections"].items() if enabled],

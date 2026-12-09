@@ -104,3 +104,38 @@ untime_verified=false).
 pm install/pip install (sekin, tarmoqqa bog'liq), MCP to'liq ulash (hozir faqat scout/inspector — yolg'on bo'ladi), conduit ni allowlist tool ro'yxatiga qo'shish (testlar va semantika buziladi).
 - **Ataylab o'zgartirildi:** agent CONDUIT_API_TOKEN env olmaydi (avval meros bo'lib o'tardi); LAN emas, loopback.
 - **Ochiq savol:** read-only agent tokeni kerakmi? Hozir bitta token kill-all huquqini beradi — kelgusi tsikl.
+
+## Multi-miya: 3D sayt rejasi (2026-12-09)
+
+**Arxitektor.** Raw WebGL to'g'ri tanlov: repo'da three.js yo'q, CDN esa
+offline kafolatini buzadi. 20 uchburchakli ikosaedr + bitta shader yetarli;
+geometriya va shader bitta faylda, shuning uchun sayt og'irligi +6 KB.
+Xavf: WebGL konteksti ochilmasa sahna bo'sh qoladi — shuning uchun CSS
+fallback majburiy.
+
+**Skeptik.** "3D" so'zi reklama bo'lib qolmasligi kerak: agar canvas bor-u
+ichida hech narsa aylanmasa, bu soxta 3D. Shuning uchun FPS o'lchovi
+majburiy, `webgl:true` va `fps > 0` bo'lmasa `site_quality` ogohlantiradi.
+Yana bir xavf: `prefers-reduced-motion` foydalanuvchisi uchun aylanma
+harakat o'chirilishi shart — bitta statik kadr.
+
+**Xavfsizlik.** Shader matni qat'iy yozilgan (foydalanuvchi matni shaderga
+tushmaydi), `innerHTML` ishlatilmaydi, canvas `aria-hidden`, sahna
+ma'lumotlari faqat sonlar. Tashqi skript yo'q -> CSP va SRI muammosi yo'q.
+
+**UX.** 3D hero matnni bosib ketmasligi kerak: canvas o'ng ustunda, matn
+chapda; mobil 375px'da canvas pastga tushadi va balandligi cheklanadi.
+Kartalar tilt effekti faqat `hover: hover` qurilmalarda.
+
+**Tester.** Testlar deterministik: `parse_site_brief` bayrog'i, fayl
+mavjudligi, canvas markup, CDN yo'qligi, fallback/reduced-motion matni.
+Brauzer o'lchovi (FPS, WebGL) alohida Playwright tekshiruvi sifatida —
+CI'da headless Chromium WebGL bermasligi mumkin, shuning uchun CI'da
+`webgl` natijasi `null` bo'lsa test yiqilmaydi, faqat qayd etiladi.
+
+### Qaror
+- Kiritildi: `three_d` bayrog'i, `immersive` layout, raw WebGL renderer,
+  CSS fallback, tilt, FPS o'lchovi, reduced-motion.
+- Rad etildi: three.js/CDN (offline kafolati), GLB yuklash (alohida
+  bosqich — TAKLIF sifatida qoldirildi), WebGPU (brauzer qamrovi past).
+- Ochiq savol: yo'q — foydalanuvchi "tek qil" dedi, qamrov ichki vosita.

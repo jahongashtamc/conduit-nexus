@@ -376,3 +376,76 @@ tarkib, layout tartibi, editor skripti, sifat bloki; mavjud
 commit+push, CI kuzatish.
 Tugash sharti: yangi testlar yashil, to'liq to'plam yashil, CI 6/6 yashil.
 Eng sodda variant: 5-6 test, har biri 20 satrdan kam.
+
+## 55. 3D sayt: WebGL hero, chuqurlik va o'lchangan sifat (2026-12-09)
+
+Maqsad: matndan yasalgan sayt 3D rejimda ham chiqadi — hero'da haqiqiy WebGL
+sahna (kutubxonasiz), kartalarda chuqurlik, scroll parallaks, va bularning
+hammasi o'lchangan (canvas bor, WebGL ishlaydi, FPS > 0, overflow 0).
+
+Aniqlangan cheklov: repo'da three.js yo'q va tashqi CDN'ga bog'lanish
+"qo'shimcha kutubxonasiz" kafolatini buzadi. Shuning uchun 3D WebGL
+renderer o'zimizniki (raw WebGL, ~6 KB) bo'ladi.
+
+### 55.1 3D rejimini aniqlash
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` — `_THREE_KEYWORDS`
+("3d", "3-d", "uch o'lcham", "uch olcham", "volumetrik", "webgl", "3d mode",
+"3d sayt"), `_detect_three(goal)`, `parse_site_brief` ga `three_d` maydoni,
+`LAYOUTS` ga `immersive` varianti (hero -> showcase -> features -> stats ->
+quote -> pricing -> faq -> cta), `_pick_layout` 3D bo'lsa `immersive` beradi
+(aniq kalit so'z ustun). `site.json` va `design-spec.md` 3D bo'limini yozadi.
+Tugash sharti: "3D sayt yasa" -> `three_d=True`, layout `immersive`;
+"sayt yasa" -> `three_d=False`.
+Eng sodda variant: bayroq + layout, renderersiz.
+
+### 55.2 `assets/scene3d.js` — WebGL renderer
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` — yangi `SCENE3D_JS`
+(matn shabloni) `assets/scene3d.js` sifatida yoziladi. Ichida: WebGL1 kontekst
+(`alpha:true`, `antialias:true`), ikosaedr geometriyasi (20 uchburchak, flat
+shading), vertex/fragment shader (accent -> accent2 aralashmasi + rim), DPR
+clamp 2, `ResizeObserver`, `IntersectionObserver` bilan to'xtatish,
+`prefers-reduced-motion` da bitta statik kadr, sichqoncha parallaksi,
+`gl.getContext` bo'lmasa `scene-fallback` klassi (CSS gradient).
+Tugash sharti: fayl yoziladi, tashqi URL yo'q, `webgl` konteksti olinadi.
+Eng sodda variant: bitta aylanuvchi kub, shadersiz rang.
+
+### 55.3 Hero/section markup va CSS
+Nima qilinadi va qaysi fayllar: `site_builder.py` — `HERO_SECTION` ichida
+`<canvas class="scene3d" data-scene="hero" aria-hidden="true">` + `noscript`
+uchun `scene-fallback` div; `CSS_TEMPLATE` da `.scene3d`, `.scene-fallback`,
+`.hero--immersive` (canvas o'ngda, matn ustida), `.tilt` kartalar uchun
+`transform: perspective() rotateX() rotateY()`, `will-change`, mobil uchun
+canvas balandligi `clamp(260px, 46vh, 460px)`.
+Tugash sharti: HTML'da canvas faqat 3D rejimda, CSS'da `.scene3d` qoidalari,
+mobil 375px'da gorizontal overflow yo'q.
+Eng sodda variant: canvas + oddiy fon rangi, tiltsiz.
+
+### 55.4 O'lchov: canvas, WebGL, FPS
+Nima qilinadi va qaysi fayllar: `backend/tools.py` — `SITE_METRICS_JS` ga
+`canvas3d` (`.scene3d` soni), `webgl` (kontekst olinadimi), `fps` (1 soniya
+ichida `requestAnimationFrame` kadrlari), `reduced` qo'shiladi;
+`tool_build_site` natijasidagi `quality` ga `three_d` bloki qo'shiladi;
+`site_builder.site_quality` 3D so'ralgan-u canvas yo'q bo'lsa ogohlantiradi.
+Tugash sharti: 3D saytda `three_d: {canvas:1, webgl:true, fps>0}`,
+oddiy saytda `canvas:0` va ogohlantirish yo'q.
+Eng sodda variant: faqat canvas sonini sanash.
+
+### 55.5 Testlar va vizual tekshiruv
+Nima qilinadi va qaysi fayllar: yangi `backend/tests/test_site_3d.py`
+(aniqlash, fayl borligi, canvas markup, tashqi CDN yo'qligi, fallback va
+reduced-motion mavjudligi, `site_quality` bayrog'i, oddiy saytga ta'sir
+qilmasligi). Playwright bilan jonli tekshiruv: `scene3d.js` xatosiz
+yuklanadi, WebGL konteksti bor, FPS > 0, overflow 0.
+Tugash sharti: yangi testlar yashil, to'liq to'plam yashil, vizual kadr
+skrinshot bilan tasdiqlangan.
+Eng sodda variant: faqat statik matn testlari.
+
+### 55.6 Hujjat, darvoza, CI
+Nima qilinadi va qaysi fayllar: `.deep-plan/DEBUG.md` (55-bo'lim),
+`PROGRESS.md` (30-bo'lim), `TEST.md` jadvali; `gate.py scan` + `verify`;
+commit + push; CI kuzatuvi.
+Tugash sharti: `gate.py verify` OK, CI 5/5 yashil.
+Eng sodda variant: test natijalarini TEST.md ga yozish.
+
+TAKLIF (foydalanuvchi ma'qullamagan): GLB model yuklash (Webild'dagi kabi
+fayl biriktirish) — bu alohida bosqich, hozirgi rejaga kirmaydi.

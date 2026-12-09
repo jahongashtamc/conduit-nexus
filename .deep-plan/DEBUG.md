@@ -1299,3 +1299,82 @@ tugmasi tozalangan `index.html` beradi; oddiy tashrifda skript hech narsa
 qilmaydi; CSS da `.editor-bar` va tahrir konturi.
 Tekshiruv: `::test_editor_script_is_opt_in` (edit=1 guard, contenteditable,
 `site.json.editable is True`).
+
+## 55. 2026-12-09 - 3D rejim: canvas bor edi, lekin sahna yo'q edi
+
+Alomat: "3D sayt" so'ralganda sayt oddiy bir ustunli sahifa bo'lib chiqardi;
+3D faqat matndagi so'z edi. Foydalanuvchi "3D sayt yaratishga tek qil" dedi.
+
+Ildiz sabab: `site_builder` da 3D tushunchasi umuman yo'q edi — `parse_site_brief`
+faqat soha/brend/taklifni o'qirdi, `LAYOUTS` da 3D uchun tuzilma yo'q edi,
+`assets/` ichida faqat `app.js` va `editor.js` bor edi. Ya'ni so'z talabda
+qolib ketardi, kodga aylanmasdi.
+
+Dalil: `parse_site_brief("Kapitan Coffee uchun 3D sayt: ...")` -> `layout: classic`,
+fayllar ro'yxatida `scene3d.js` yo'q, `index.html` da `<canvas>` yo'q.
+
+Tuzatish: `_detect_three()` (so'z chegarasi bilan "3d", "uch o'lcham", "webgl",
+"volumetrik"), yangi `immersive` layout, `SCENE3D_JS` (raw WebGL, 11.7 KB,
+ikosaedr + flat shading + rim yorug'lik, DPR clamp, IntersectionObserver pauza,
+`prefers-reduced-motion` statik kadr, CSS `.scene-fallback`), hero markup va
+CSS, `.tilt` kartalar, `site_quality.three_d`.
+
+Tekshiruv: `pytest tests/test_site_3d.py` 9 passed; `site3d_probe.js` ->
+`webgl: true, frames: 121, overflow: 0, tiltCards: 9, errors: []`;
+reduced-motion `1 -> 1` kadr (statik); WebGL bloklanganda `canvasHidden: true,
+fallbackVisible: true`.
+
+## 55.1 3D aniqlash va tuzilma
+Alomat: "3D" so'zi talabda bor, lekin natijada hech qanday 3D yo'q.
+Ildiz sabab: talab matni faqat soha/brend uchun o'qilardi.
+Dalil: `_detect_three` mavjud emas edi; `LAYOUTS` da 3D varianti yo'q edi.
+Tuzatish: `_THREE_PHRASES` + regex `(?<![a-z0-9])3\s*-?\s*d(?![a-z0-9])`
+("gen3d" va "3-daraja" mos kelmaydi), `three_d` maydoni, `immersive` layout,
+`_pick_layout(goal, niche, three_d)`.
+Tekshiruv: `test_three_intent_detected`, `test_three_words_do_not_match_inside_other_words`,
+`test_three_d_switches_to_immersive_layout` — yashil.
+
+## 55.2 WebGL renderer (kutubxonasiz)
+Alomat: 3D uchun tayyor kutubxona yo'q, CDN esa offline kafolatini buzadi.
+Ildiz sabab: repo'da three.js yo'q; tashqi skript qo'shilsa sayt internetsiz ochilmaydi.
+Dalil: `Get-ChildItem -Recurse -Filter "three*.js"` -> 0 natija.
+Tuzatish: `SCENE3D_JS` — WebGL1, 20 uchburchakli ikosaedr, vertex/fragment
+shader (accent -> accent-2 + rim), `devicePixelRatio` clamp 2, `IntersectionObserver`
+pauza, `visibilitychange`, `prefers-reduced-motion` da bitta kadr, WebGL
+bo'lmasa `.scene-fallback`.
+Tekshiruv: `test_scene_has_no_external_library`, `test_scene_implements_fallback_and_accessibility`;
+jonli probe `webgl: true, frames: 121`.
+
+## 55.3 Hero markup va CSS
+Alomat: canvas qo'shilsa ham matn ustiga tushib, raqam kartalari sahna ustida turardi.
+Ildiz sabab: `.float-card` absolute joylashuvi oddiy mock karta uchun yozilgan edi.
+Dalil: birinchi skrinshotda `24 Yillik tajriba` va `3 Filial` ikosaedr ustida.
+Tuzatish: `HERO_SECTION` ga `$scene`/`$hero_modifier`, CSS `.hero--immersive`
+(canvas o'ngda, mock karta yashirin, float kartalar pastki chetga), mobil uchun
+`clamp(220px, 34vh, 320px)`, shader alfa 0.72+ (yorug' fonda obyekt o'qiladi).
+Tekshiruv: 1440px va 375px skrinshotlar; `overflow 0` ikkalasida ham.
+
+## 55.4 O'lchangan 3D sifati
+Alomat: "3D ishlayapti" degan da'vo faqat ko'z bilan tekshirilardi.
+Ildiz sabab: `measure_site_layout` faqat overflow va h1 ni o'lchardi.
+Dalil: eski `SITE_METRICS_JS` da canvas/webgl/fps yo'q edi.
+Tuzatish: `SITE_METRICS_JS` ga `canvas3d`, `webgl`, `fps` (1 soniya rAF),
+`scene_frames`; `tool_build_site` `quality.three_d.runtime` ni to'ldiradi va
+canvas yo'q / WebGL yo'q / fps < 10 bo'lsa ogohlantiradi.
+Tekshiruv: `python tools.py build_site "... 3D ..."` ->
+`runtime {canvas: 1, webgl: true, fps: 58, frames: 82}`, `overflow 0`, xato 0.
+
+## 55.5 Testlar
+Alomat: 3D uchun birorta regressiya testi yo'q edi.
+Ildiz sabab: yangi funksiya test bilan birga yozilmagan.
+Dalil: `tests/` da `scene3d` bo'yicha 0 moslik.
+Tuzatish: `backend/tests/test_site_3d.py` (9 test) + `backend/site3d_probe.js`
+(qayta ishlatiladigan brauzer probe'i: live/reduced/fallback + STRICT).
+Tekshiruv: 26 passed (3D + sifat + generator), probe `OK`.
+
+## 55.6 Hujjat, darvoza, CI
+Alomat: o'zgarish hujjatsiz qolsa, keyingi sessiya 3D ni qayta kashf qiladi.
+Ildiz sabab: DEBUG/PROGRESS/TEST yangilanmagan.
+Dalil: `.deep-plan` fayllarida 55-bo'lim yo'q edi.
+Tuzatish: shu bo'limlar + `gate.py scan`/`verify` + commit + CI kuzatuvi.
+Tekshiruv: `gate.py verify` -> OK; CI run natijasi PROGRESS 30.7 da.

@@ -248,3 +248,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   `test_site_builder.py` (10) yashil; to'liq to'plam PASSED_PLACEHOLDER
   (SECONDS_PLACEHOLDER s).
 - [x] 29.7 CI natijasini kuzatish (pushdan keyin) — run 48366549161, 5/5 job success (backend, backend-windows, frontend, voice, ui).
+
+## 30. 3D sayt rejimi (2026-12-09)
+
+- [x] 30.1 3D ni aniqlash: `_detect_three`, `three_d` maydoni, `immersive` layout (9 test).
+- [x] 30.2 WebGL renderer: `assets/scene3d.js` (ikosaedr, shader, rim, kutubxonasiz).
+- [x] 30.3 Hero markup/CSS: canvas, `.hero--immersive`, fallback, tilt, mobil.
+- [x] 30.4 O'lchov: `canvas3d`/`webgl`/`fps` + `quality.three_d.runtime` + ogohlantirishlar.
+- [x] 30.5 Testlar: `test_site_3d.py` 9 ta; to'liq to'plam 616 passed, 203.44s.
+- [x] 30.6 Jonli brauzer tekshiruvi: `site3d_probe.js` -> webgl true, frames 121, overflow 0, reduced statik, fallback ishlaydi.
+- [ ] 30.7 CI natijasini kuzatish (pushdan keyin).

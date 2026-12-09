@@ -3422,15 +3422,32 @@ const { chromium } = require('playwright');
     const errors = [];
     page.on('pageerror', (err) => errors.push(String(err).slice(0, 200)));
     await page.goto(url, { waitUntil: 'load', timeout: 30000 });
-    const metrics = await page.evaluate(() => {
+    const metrics = await page.evaluate(async () => {
       const root = document.documentElement;
       const h1 = document.querySelector('h1');
+      const canvas = document.querySelector('canvas.scene3d');
+      let frames = 0;
+      if (canvas) {
+        const start = performance.now();
+        await new Promise((resolve) => {
+          function step() {
+            frames += 1;
+            if (performance.now() - start >= 1000) { resolve(); return; }
+            requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+      }
       return {
         overflow: root.scrollWidth - root.clientWidth,
         scrollWidth: root.scrollWidth,
         clientWidth: root.clientWidth,
         h1: h1 ? (h1.textContent || '').trim().slice(0, 120) : '',
         title: document.title,
+        canvas3d: document.querySelectorAll('canvas.scene3d').length,
+        webgl: canvas ? canvas.dataset.webgl === '1' : null,
+        scene_frames: canvas ? Number(canvas.dataset.frames || 0) : null,
+        fps: canvas ? frames : null,
       };
     });
     console.log(JSON.stringify(Object.assign({ success: true }, metrics, { errors })));
@@ -3514,6 +3531,24 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
             )
         if not layout.get("h1"):
             quality.setdefault("warnings", []).append("Hero sarlavhasi bo'sh")
+        # 3D: canvas bor-u WebGL ishlamasa yoki kadrlar to'xtab qolsa — soxta 3D.
+        three = quality.get("three_d") or {}
+        three["runtime"] = {
+            "canvas": layout.get("canvas3d", 0),
+            "webgl": layout.get("webgl"),
+            "fps": layout.get("fps"),
+            "frames": layout.get("scene_frames"),
+        }
+        quality["three_d"] = three
+        if three.get("requested"):
+            if not layout.get("canvas3d"):
+                quality.setdefault("warnings", []).append("3D so'ralgan, canvas topilmadi")
+            elif not layout.get("webgl"):
+                quality.setdefault("warnings", []).append("WebGL konteksti olinmadi (fallback ishladi)")
+            elif layout.get("fps") is not None and layout.get("fps") < 10:
+                quality.setdefault("warnings", []).append(
+                    f"3D sahna kadrlari juda kam: {layout.get('fps')} fps"
+                )
     else:
         quality["overflow"] = None
         quality["layout_error"] = (layout.get("error") or "brauzer o'lchovi olinmadi")[:200]

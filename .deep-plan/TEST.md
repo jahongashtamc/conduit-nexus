@@ -671,3 +671,16 @@ CI: run 48231139862 (`72efb09`) — success.
 | Vizual tekshiruv | `workspaces/pc/shots/*.png` | brend, taklif matni va tartib ko'rinadi; `$primary` qoldig'i tuzatildi |
 | Edit rejimi | `index.html?edit=1` | `contenteditable` + localStorage + HTML eksport |
 | CI | run 48366549161 (`e916fdd`) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+### 3D sayt rejimi (2026-12-09, 55-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+| --- | --- | --- |
+| 3D testlari | `pytest tests/test_site_3d.py` | 9 passed |
+| Generator + sifat | `pytest tests/test_site_builder.py tests/test_site_builder_quality.py` | 17 passed |
+| To'liq backend to'plami | `pytest -q -p no:cacheprovider --timeout=300` | 616 passed, 203.44 s |
+| Jonli generatsiya | `tools.py build_site "... 3D ..."` | layout `immersive`, `three_d.runtime {canvas: 1, webgl: true, fps: 58}`, overflow 0 |
+| Brauzer probe | `node site3d_probe.js <index>` | webgl true, frames 121, tilt 9, errors [] |
+| Reduced motion | `site3d_probe.js` (reducedMotion) | 1 -> 1 kadr (statik) |
+| WebGL yo'q | `getContext` bloklangan probe | canvas yashirildi, fallback ko'rindi, overflow 0 |
+| Vizual | `workspaces/pc3d/coffee3d-1440.png` | ikosaedr brend ranglarida, kartalar pastda |
