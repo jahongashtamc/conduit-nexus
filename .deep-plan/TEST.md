@@ -684,3 +684,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Reduced motion | `site3d_probe.js` (reducedMotion) | 1 -> 1 kadr (statik) |
 | WebGL yo'q | `getContext` bloklangan probe | canvas yashirildi, fallback ko'rindi, overflow 0 |
 | Vizual | `workspaces/pc3d/coffee3d-1440.png` | ikosaedr brend ranglarida, kartalar pastda |
+| CI | run 48374129694 (c6bc821) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |

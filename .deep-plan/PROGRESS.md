@@ -257,4 +257,5 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 30.4 O'lchov: `canvas3d`/`webgl`/`fps` + `quality.three_d.runtime` + ogohlantirishlar.
 - [x] 30.5 Testlar: `test_site_3d.py` 9 ta; to'liq to'plam 616 passed, 203.44s.
 - [x] 30.6 Jonli brauzer tekshiruvi: `site3d_probe.js` -> webgl true, frames 121, overflow 0, reduced statik, fallback ishlaydi.
-- [ ] 30.7 CI natijasini kuzatish (pushdan keyin).
+- [x] 30.7 CI natijasini kuzatish (pushdan keyin).
+  - CI run 48374129694 (c6bc821): 5/5 job success (backend, backend-windows, frontend, voice, ui).
