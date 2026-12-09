@@ -230,3 +230,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 28.3 Xatolik bo'lgan to'lqinda mission FAIL, hisobot halol `o'tgan/jami`.
 - [x] 28.4 `tests/test_swarm_parallel.py` — 4 regressiya testi.
 - [x] 28.5 To'liq to'plam 600 passed / 222.34s; jonli superagent 91.2s.
+- [x] 28.6 CI yashil (run 48231139862, 5/5 job).
