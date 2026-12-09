@@ -1203,3 +1203,26 @@ uzatiladi. Regressiya testi: `test_swarm_stage_honours_agent_budget`.
 
 Tekshiruv: `py_compile` 0; `pytest tests/test_agent_timeout_budget.py
 tests/test_dispatch_routing.py` -> 7 passed 0.92s.
+
+## 53. 2026-12-09 - Superagent swarm bosqichlari ketma-ket ijro etilardi
+
+Alomat: bitta superagent missiyasi 1112s davom etardi (sentinel bosqichi
+881s + inspector 131s). Foydalanuvchi swarm bosqichlarini parallel qilishni
+so'radi.
+Ildiz sabab: `run_super_agent_swarm` `swarm_stages` ro'yxati bo'ylab oddiy
+`for` sikli bilan yurardi. Har bosqich oldingi bosqich tugashini kutardi,
+holbuki dekompozitsiya (designer/scout/sculptor/sentinel) mustaqil ishlar
+beradi — ular orasida haqiqiy ma'lumot bog'liqligi yo'q, `[KIRUVCHI
+ARTEFAKT]` esa faqat qo'shimcha kontekst.
+Dalil: `run_super_agent_swarm` dagi `for st in stages_db:` sikli; bench10
+`workspaces/bench/20261209T032012Z` `superagent PASS 1112.0s`.
+Tuzatish: yangi `_stage_waves()` barcha bosqichlarni bitta parallel
+to'lqinga yig'adi; sikl tanasi `_execute_stage()` ga ajratildi va
+`asyncio.gather` bilan birga yuritiladi. Xatolik bo'lgan to'lqinda mission
+FAIL bo'ladi, qolgan parallel bosqichlar baribir yakunlanadi. FAIL xulosasi
+endi `Bajarilgan bosqichlar: <o'tgan>/<jami>` deb halol sanaydi.
+Tekshiruv: `tests/test_swarm_parallel.py` 4 test (bitta to'lqin, barcha
+bosqichlar 0.2s ichida boshlanadi, to'lqin <0.75s, xato mission FAIL);
+`tests/test_kernel_eepx_superagent.py` 6 test; to'liq to'plam 600
+passed / 222.34s; jonli superagent benchmark 91.2s (PASS)
+avvalgi 1112.0s o'rniga.

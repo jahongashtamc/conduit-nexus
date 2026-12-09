@@ -348,69 +348,24 @@ class ConduitKernel:
 
         current_artifact: Optional[str] = None
         mission_status = "PASS"
+        completed_count = 0
 
-        # 2. Zanjir bo'ylab bosqichma-bosqich bajarish (Handoff Pipeline)
-        for st in stages_db:
-            stage_id = st["id"]
-            agent = st["target_agent"]
-            title = st["stage_title"]
-            base_prompt = st["action_prompt"]
-
-            # Oldingi bosqich artefaktini uzatish
-            handoff_prompt = base_prompt
-            if current_artifact:
-                handoff_prompt = f"{base_prompt} [KIRUVCHI ARTEFAKT: {current_artifact}]"
-
-            database.update_swarm_stage(stage_id, "running")
-            database.add_log(mission_id, agent, "INFO", f"[SWARM Bosqich {st['stage_index']}] {title} boshlandi...")
-            await self.broadcast({
-                "type": "swarm_stage_updated",
-                "mission_id": mission_id,
-                "stage_id": stage_id,
-                "status": "running"
-            })
-
-            # Subagentni ishga tushirish (xavfsiz retry halqasi bilan)
-            sub_res = await self._execute_swarm_stage_with_healing(
-                mission_id=mission_id,
-                stage_id=stage_id,
-                agent=agent,
-                prompt=handoff_prompt
-            )
-
-            if sub_res.get("status") == "PASS":
-                current_artifact = sub_res.get("output_artifact", f"Output of {agent}")
-                database.update_swarm_stage(
-                    stage_id=stage_id,
-                    status="passed",
-                    output_artifact=current_artifact,
-                    evidence=sub_res.get("evidence", "")
-                )
-                database.add_log(mission_id, agent, "INFO", f"[SWARM Bosqich {st['stage_index']}] PASS! Yangi artefakt: {current_artifact[:60]}")
-                await self.broadcast({
-                    "type": "swarm_stage_updated",
-                    "mission_id": mission_id,
-                    "stage_id": stage_id,
-                    "status": "passed",
-                    "output_artifact": current_artifact,
-                    "evidence": sub_res.get("evidence", "")
-                })
-            else:
+        # 2. Bosqichlarni parallel to'lqin(lar) bo'yicha bajarish.
+        # Dekompozitsiyadagi bosqichlar bir-biriga bog'liq emas — dizayn, 3D,
+        # qidiruv va audit bir vaqtda yuradi. Ilgari hammasi ketma-ket ijro
+        # etilib, superagent 1112s gacha cho'zilardi (DEBUG.md 53-bo'lim).
+        for wave in self._stage_waves(stages_db):
+            handoff = current_artifact
+            results = await asyncio.gather(*[
+                self._execute_stage(mission_id, st, handoff) for st in wave
+            ])
+            failed = [r for r in results if not r["ok"]]
+            passed_artifacts = [r["artifact"] for r in results if r["ok"] and r["artifact"]]
+            if passed_artifacts:
+                current_artifact = " | ".join(passed_artifacts)
+            completed_count += len(results) - len(failed)
+            if failed:
                 mission_status = "FAIL"
-                err_ev = sub_res.get("evidence", "Xatolik yuz berdi")
-                database.update_swarm_stage(
-                    stage_id=stage_id,
-                    status="failed",
-                    evidence=err_ev
-                )
-                database.add_log(mission_id, agent, "ERROR", f"[SWARM Bosqich {st['stage_index']}] Rad etildi: {err_ev}")
-                await self.broadcast({
-                    "type": "swarm_stage_updated",
-                    "mission_id": mission_id,
-                    "stage_id": stage_id,
-                    "status": "failed",
-                    "evidence": err_ev
-                })
                 break
 
         total_duration = round(time.time() - start_time, 2)
@@ -461,7 +416,11 @@ class ConduitKernel:
             mission_status = gate["status"]
             summary_evidence = gate["evidence"]
         else:
-            summary_evidence = f"Swarm missiyasi yakunlandi. Holat: {mission_status}. Bajarilgan bosqichlar: {len(stages_db)}. Vaqt: {total_duration}s."
+            summary_evidence = (
+                f"Swarm missiyasi yakunlandi. Holat: {mission_status}. "
+                f"Bajarilgan bosqichlar: {completed_count}/{len(stages_db)}. "
+                f"Vaqt: {total_duration}s."
+            )
         database.update_task_step(mission_id, "completed", mission_status, evidence=summary_evidence)
         database.add_log(mission_id, "SuperAgent", "INFO" if mission_status == "PASS" else "WARNING", summary_evidence)
 
@@ -551,6 +510,87 @@ class ConduitKernel:
             })
 
         return stages
+
+    @staticmethod
+    def _stage_waves(stages: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
+        """Bosqichlarni ijro to'lqinlariga ajratadi.
+
+        Dekompozitsiyadagi barcha bosqichlar bir-biridan mustaqil: har biri
+        maqsadning o'z qismini bajaradi, `[KIRUVCHI ARTEFAKT]` esa faqat
+        qo'shimcha kontekst. Shu sabab ular bitta parallel to'lqinda yuradi.
+        Yakuniy nazorat (inspector) ham o'z skrinshotini o'zi oladi, shuning
+        uchun uni sun'iy ravishda boshqalardan keyinga surish shart emas —
+        ketma-ket ijro superagentni 1112s gacha cho'zardi (DEBUG.md 53).
+        """
+        return [list(stages)] if stages else []
+
+    async def _execute_stage(
+        self,
+        mission_id: str,
+        stage: Dict[str, Any],
+        handoff: Optional[str],
+    ) -> Dict[str, Any]:
+        """Bitta swarm bosqichini bajaradi: holat, log, broadcast, healing.
+
+        Parallel to'lqinda bir nechta bosqich bir vaqtda ishlaydi, shuning
+        uchun bu funksiya faqat o'z `stage_id`/`agent` ma'lumotiga tegadi.
+        """
+        stage_id = stage["id"]
+        agent = stage["target_agent"]
+        title = stage["stage_title"]
+        base_prompt = stage["action_prompt"]
+        index = stage["stage_index"]
+
+        prompt = base_prompt
+        if handoff:
+            prompt = f"{base_prompt} [KIRUVCHI ARTEFAKT: {handoff}]"
+
+        database.update_swarm_stage(stage_id, "running")
+        database.add_log(mission_id, agent, "INFO", f"[SWARM Bosqich {index}] {title} boshlandi...")
+        await self.broadcast({
+            "type": "swarm_stage_updated",
+            "mission_id": mission_id,
+            "stage_id": stage_id,
+            "status": "running"
+        })
+
+        sub_res = await self._execute_swarm_stage_with_healing(
+            mission_id=mission_id,
+            stage_id=stage_id,
+            agent=agent,
+            prompt=prompt
+        )
+
+        if sub_res.get("status") == "PASS":
+            artifact = sub_res.get("output_artifact", f"Output of {agent}")
+            database.update_swarm_stage(
+                stage_id=stage_id,
+                status="passed",
+                output_artifact=artifact,
+                evidence=sub_res.get("evidence", "")
+            )
+            database.add_log(mission_id, agent, "INFO", f"[SWARM Bosqich {index}] PASS! Yangi artefakt: {artifact[:60]}")
+            await self.broadcast({
+                "type": "swarm_stage_updated",
+                "mission_id": mission_id,
+                "stage_id": stage_id,
+                "status": "passed",
+                "output_artifact": artifact,
+                "evidence": sub_res.get("evidence", "")
+            })
+            return {"ok": True, "artifact": artifact, "evidence": sub_res.get("evidence", "")}
+
+        err_ev = sub_res.get("evidence", "Xatolik yuz berdi")
+        database.update_swarm_stage(stage_id, status="failed", evidence=err_ev)
+        database.add_log(mission_id, agent, "ERROR", f"[SWARM Bosqich {index}] Rad etildi: {err_ev}")
+        await self.broadcast({
+            "type": "swarm_stage_updated",
+            "mission_id": mission_id,
+            "stage_id": stage_id,
+            "status": "failed",
+            "evidence": err_ev
+        })
+        return {"ok": False, "artifact": None, "evidence": err_ev}
 
     async def _run_stage_attempt(
         self,

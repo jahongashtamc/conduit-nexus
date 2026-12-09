@@ -222,3 +222,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 27.2 Chaqiruv joyi agent bilan yangilandi (`_run_stage_attempt`).
 - [x] 27.3 Regressiya testi qo'shildi (sentinel 1200, painter 900, scout 600).
 - [x] 27.4 Superagent qayta benchmarki: PASS 1112.0s (bench10, `workspaces/bench/20261209T032012Z`). 17 agentning hammasi PASS. To'liq to'plam: 596 passed, 217.19s.
+
+## 28. Superagent swarm parallelligi (2026-12-09)
+
+- [x] 28.1 `_stage_waves()` — barcha mustaqil bosqichlar bitta to'lqinda.
+- [x] 28.2 `_execute_stage()` — bosqich holati/log/broadcast/healing alohida funksiyada.
+- [x] 28.3 Xatolik bo'lgan to'lqinda mission FAIL, hisobot halol `o'tgan/jami`.
+- [x] 28.4 `tests/test_swarm_parallel.py` — 4 regressiya testi.
+- [x] 28.5 To'liq to'plam 600 passed / 222.34s; jonli superagent 91.2s.

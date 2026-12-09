@@ -261,3 +261,39 @@ Jonli E2E (task_4734e68b, task_9a3cf13d, task_04feb59b) uchta aniq kamchilikni k
 **Eng sodda variant:** superagentni butunlay bevosita rejimga o'tkazish — lekin vizual/murakkab missiyalar uchun swarm qiymatli, shuning uchun shartli ajratish.
 
 **Taxmin:** 1-1.5 soat. Eng uzoq: jonli E2E (LLM javobi).
+
+## 53. Superagent swarm: mustaqil bosqichlarni parallel ijro (2026-12-09)
+
+Maqsad: superagent missiyasi 1112s dan ~600s ga tushsin. `run_super_agent_swarm`
+barcha bosqichlarni ketma-ket yuritardi, holbuki designer/scout/sculptor
+bir-biriga bog'liq emas.
+
+### 53.1 To'lqinlarga ajratish
+Nima qilinadi: `ConduitKernel._stage_waves()` — `inspector` (yakuniy nazorat)
+oxirgi to'lqinga, qolganlari bitta parallel to'lqinga.
+Tugash sharti: designer+scout+sculptor bir vaqtda boshlanadi, inspector
+ulardan keyin.
+Eng sodda variant: bitta `asyncio.gather`, alohida vosita yo'q.
+
+### 53.2 Bosqich ijrosini ajratish
+Nima qilinadi: `_execute_stage(mission_id, stage, handoff)` — DB holati, log,
+broadcast, healing; `run_super_agent_swarm` faqat to'lqinlarni boshqaradi.
+Tugash sharti: xatolik bo'lgan to'lqindan keyingi to'lqin boshlanmaydi.
+Eng sodda variant: mavjud sikl tanasini funksiyaga ko'chirish.
+
+### 53.3 Halol hisobot
+Nima qilinadi: FAIL xulosasi `Bajarilgan bosqichlar: <o'tgan>/<jami>`.
+Tugash sharti: bajarilmagan bosqichlar sanalmaydi.
+Eng sodda variant: `completed_count` hisoblagichi.
+
+### 53.4 Regressiya testlari
+Nima qilinadi: `backend/tests/test_swarm_parallel.py` — to'lqin tartibi,
+parallel vaqt oralig'i, xatolik yakuniy nazoratni to'xtatishi.
+Tugash sharti: 4 test yashil.
+Eng sodda variant: mock `run_agent_loop` + `asyncio.sleep(0.35)`.
+
+### 53.5 Tekshirish
+Nima qilinadi: to'liq pytest, backend restart, jonli superagent missiyasi,
+`gate.py scan`/`verify`, commit+push, CI.
+Tugash sharti: to'plam yashil va superagent vaqti sezilarli qisqargan.
+Eng sodda variant: bitta superagent benchmark yugurishi.

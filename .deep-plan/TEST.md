@@ -646,3 +646,12 @@ inst_web esa 694.8s da PASS. Ya'ni har 17 agent kamida bir marta PASS.
 | Stage byudjeti | sentinel/painter/scout/() | 1200/900/600/600 |
 | Superagent (haqiqiy swarm) | `bench_subagents.py --agents superagent` | PASS, 1112.0s, report 1029 B |
 | To'liq backend to'plami (qayta) | `pytest -q -p no:cacheprovider` | 596 passed, 217.19s |
+
+### Swarm parallelligi (2026-12-09, 53-bo'lim)
+
+| Tekshiruv | Natija |
+| --- | --- |
+| `tests/test_swarm_parallel.py` | 4 passed |
+| `tests/test_kernel_eepx_superagent.py` | 6 passed |
+| To'liq backend to'plami | 600 passed, 222.34s |
+| Jonli superagent missiyasi | 91.2s (PASS), avval 1112.0s |
