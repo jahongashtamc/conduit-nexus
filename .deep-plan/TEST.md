@@ -701,6 +701,8 @@ CI: run 48231139862 (`72efb09`) — success.
 | Frontend | `npx tsc --noEmit`, `npm run lint`, `npm run build` | 0, toza, build OK (`/` 121 kB) |
 
 ### Terminal, token, engine va ko'chirish (2026-12-10, 58-bo'lim)
+| CI | run 48396354693 (4c20a7d) | 5/5 job success |
+
 
 | Tekshiruv | Natija | Dalil |
 |---|---|---|

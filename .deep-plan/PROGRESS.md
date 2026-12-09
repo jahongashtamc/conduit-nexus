@@ -269,7 +269,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 31.5 `test_sites_api.py` (14 test) va UI qo'riqchisi (8 test).
 - [x] 31.6 `ui_sites_probe.js` + CI `ui` job qadami.
 - [x] 31.7 To'liq to'plam: 631 passed / 218.81 s; live API 3D sayt + probe OK.
-- [ ] 31.8 CI natijasini kuzatish (pushdan keyin).
+- [x] 31.8 CI: run 48384233277 (20e96f6) `ui` jobida token yo'qligi sabab yiqildi; ildiz sabab 58.1 da tuzatildi (token bootstrap + CI `CONDUIT_API_TOKEN`). Keyingi yashil run 48396354693 (4c20a7d) `ui` jobini (saytlar probe) ham qamrab oldi.
 
 ## 32. Barqarorlik, terminal va ko'chirish (2026-12-10)
 
@@ -278,4 +278,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 32.3 Engine zaxirasi: `agy -> claude_code -> opencode_agent -> opencode` zanjiri, o'lik localhost gateway env'i o'chiriladi, `/api/engine/select` ogohlantirishi (9 test).
 - [x] 32.4 Ko'chirish: qotirilgan `C:\Users\...` yo'llar olib tashlandi, POSIX PTY (`_PosixPty`), `bin/conduit` bash shim, `serve.py` accept-guard faqat Windows'da.
 - [x] 32.5 To'liq backend to'plami: 640 passed, 1 skipped, 232.13s; `tsc` 0; `lint` toza; `build` OK.
-- [ ] 32.6 CI natijasini kuzatish (pushdan keyin).
+- [x] 32.6 CI natijasini kuzatish: run 48396354693 (4c20a7d) - 5/5 job success.

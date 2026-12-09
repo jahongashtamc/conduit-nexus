@@ -12,7 +12,7 @@ Avtomatik faktlar `gate.py scan` dan olinadi; pastdagi xulosalar kodni o'qib yoz
 - Eng katta fayllar: clones\rea\src\ghidra\GhidraProvider.behavior.test.ts (7642), clones\rea\bridge\ghidra\ReaGhidraBridge.java (6825), clones\rea\src\artifacts\ReleaseExposureReader.test.ts (6033), clones\rea\tests\boundary\providers\GdbSessionManagerCoverage.test.ts (4224), clones\rea\src\application\javascript\JavaScriptArtifactPathResolution.test.ts (3869)
 - Test fayllari: 4811
 - CI (.github/workflows): bor
-- Git: oxirgi commit: 20e96f6 fix(ci): ui job backend bilan ishlaydi (saytlar/loyihalar API 500); o'zgartirilgan fayllar: 22
+- Git: oxirgi commit: 4c20a7d fix(terminal): yangi sessiya, POSIX PTY, token bootstrap, engine zaxirasi va kochirish; o'zgartirilgan fayllar: 2
 - TODO/FIXME/HACK/XXX belgilari: 0
 - MAXFIY QIYMAT GUMONI: 343 ta (qiymat ko'rsatilmaydi):
   - API kalit (sk-...): backend\inspector_executor.py:82
