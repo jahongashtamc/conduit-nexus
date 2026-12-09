@@ -1465,3 +1465,27 @@ Dalil: grep `Users\\(Kapitan|user)` -> `conduit_app.py`, `START_CONDUIT.bat`, `b
 Tuzatish: yo'llar `__file__`/`%~dp0` asosida; `capture_elite_evidence` `CONDUIT_EVIDENCE_DIR` env (standart `%TEMP%/conduit-evidence`); `Window7Profile` da `<loyiha>/workspaces` ko'rinishi; POSIX PTY adapteri `_PosixPty` (`pty.openpty` + `$SHELL -i`), `_spawn_pty` `os.name` bo'yicha tarmoqlanadi; `bin/conduit` bash shim (venv/.venv/python3); `serve.install_accept_guard()` POSIX'da hech narsa qilmaydi.
 
 Tekshiruv: `python -m py_compile` barcha o'zgargan fayllarda OK; grep mosliklari 0; `pytest tests/test_terminal_portability.py` = 3 passed, 1 skipped (POSIX testi Windows'da o'tkazib yuboriladi).
+
+### 58.5 Engine almashtirish va Blender yo'li: jonli isbot
+
+Alomat: foydalanuvchi "boshqa CLI AI agentlarga o'tib bo'lmayapti" dedi; `doctor` Blender'ni faqat Windows standart papkasidan qidirardi.
+
+Ildiz sabab: engine tanlash ishlayotganiga jonli dalil yo'q edi (faqat unit testlar); `doctor.check_blender()` da `C:\Program Files\...` glob qotirilgan, `CONDUIT_BLENDER` env va PATH hisobga olinmasdi.
+
+Dalil: `POST /api/engine/select {"engine":"opencode_agent"}` -> 200, warning yo'q; keyingi `slack` vazifasi `task_525b7796` DB'da `engine='opencode_agent'`, PASS 38.31s, dalil `draft 828 B`; `POST /api/engine/select {"engine":"codex_cli"}` -> ogohlantirish matni qaytdi (`'codex' tizimda topilmadi ... zaxira engine ishlatiladi`).
+
+Tuzatish: `doctor.check_blender()` endi `CONDUIT_BLENDER` env -> `shutil.which("blender")` -> Windows/Linux/macOS standart yo'llari tartibida qidiradi; topilmasa WARN matni env havolasini beradi.
+
+Tekshiruv: `python -c "import doctor; print(doctor.check_blender())"` -> `('Blender', 'OK', 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe')`; `pytest tests/test_doctor.py` = 6 passed; engine E2E PASS 38.31s, engine maydoni DB'da tasdiqlandi, `opencode` ga qaytarildi.
+
+### 58.6 Beqaror test: `test_all_stages_run_in_parallel` vaqt oynasi
+
+Alomat: to'liq to'plamda `tests/test_swarm_parallel.py::test_all_stages_run_in_parallel` tasodifan yiqildi (1 failed, 639 passed), alohida yurgizilganda o'tdi.
+
+Ildiz sabab: test qat'iy devor-vaqt chegaralariga tayangan (`start spread < 0.2s`, `wave < 0.75s`); to'liq to'plam yuklangan mashinada event loop scheduling kechikishi bu oynaga sig'may qoladi. Ya'ni test mahsulot xatosini emas, mashina yukini o'lchagan.
+
+Dalil: bitta o'tishda `AssertionError` faqat shu testda; qayta yurgizilganda 4 passed 2.72s.
+
+Tuzatish: parallelizm endi mantiqiy isbot bilan tekshiriladi — barcha bosqichlar birinchi bosqich TUGASHIDAN oldin boshlanishi shart (`max(first_starts) < min(finished.values())`); vaqt chegaralari kengaytirildi (wave < 1.2s, elapsed < 6.0s) va izohda maqsad yozildi.
+
+Tekshiruv: `pytest tests/test_swarm_parallel.py` = 4 passed (2.72s), to'liq to'plam qayta yurgizildi.

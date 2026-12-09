@@ -279,3 +279,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 32.4 Ko'chirish: qotirilgan `C:\Users\...` yo'llar olib tashlandi, POSIX PTY (`_PosixPty`), `bin/conduit` bash shim, `serve.py` accept-guard faqat Windows'da.
 - [x] 32.5 To'liq backend to'plami: 640 passed, 1 skipped, 232.13s; `tsc` 0; `lint` toza; `build` OK.
 - [x] 32.6 CI natijasini kuzatish: run 48396354693 (4c20a7d) - 5/5 job success.
+
+- [x] 32.7 Engine almashtirish jonli isbot: `opencode_agent` tanlandi -> `slack` vazifasi PASS 38.31s (DB `engine=opencode_agent`); `codex_cli` tanlanganda ogohlantirish qaytadi; `doctor` Blender'ni env/PATH/standart yo'llardan topadi.
+
+- [x] 32.8 `test_swarm_parallel` devor-vaqtga bog'liq beqarorligi tuzatildi: o'rniga "barcha startlar birinchi finish'dan oldin" mantiqiy sharti.

@@ -73,12 +73,16 @@ async def test_all_stages_run_in_parallel(monkeypatch):
 
     # Barcha bosqichlar bir vaqtda boshlanishi shart (ketma-ket emas).
     first_starts = [started[a] for a in expected]
-    assert max(first_starts) - min(first_starts) < 0.2, started
+    # Barcha bosqichlar birinchi bosqich TUGASHIDAN oldin boshlangan bo'lishi shart —
+    # bu ketma-ket ijroni aniq rad etadi va yuklangan mashinada ham barqaror
+    # (avval qat'iy 0.2s oyna ishlatilgan edi -> sekin mashinada beqaror test).
+    assert max(first_starts) < min(finished.values()), (started, finished)
 
-    # To'lqin davomiyligi ~0.35s; ketma-ket bo'lsa 1.4s bo'lardi.
+    # To'lqin davomiyligi ~0.35s; ketma-ket bo'lsa 1.4s bo'lardi. Chegara keng:
+    # maqsad "parallel" faktini isbotlash, aniq vaqtni o'lchash emas.
     wave_duration = max(finished.values()) - min(first_starts)
-    assert wave_duration < 0.75, f"bosqichlar parallel ishlamadi: {wave_duration:.2f}s"
-    assert elapsed < 4.0, f"swarm kutilmagan darajada sekin: {elapsed:.2f}s"
+    assert wave_duration < 1.2, f"bosqichlar parallel ishlamadi: {wave_duration:.2f}s"
+    assert elapsed < 6.0, f"swarm kutilmagan darajada sekin: {elapsed:.2f}s"
 
 
 @pytest.mark.anyio

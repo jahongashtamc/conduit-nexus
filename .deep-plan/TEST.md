@@ -706,7 +706,7 @@ CI: run 48231139862 (`72efb09`) — success.
 
 | Tekshiruv | Natija | Dalil |
 |---|---|---|
-| To'liq backend to'plami | 640 passed, 1 skipped, 232.13s | `pytest -q -p no:cacheprovider --timeout=300` |
+| To'liq backend to'plami | 640 passed, 1 skipped, 221.83s | `pytest -q -p no:cacheprovider --timeout=300` (58.6 dan keyin qayta yurgizilgan) |
 | Terminal probe (Playwright, STRICT) | OK | `echoSeen: true`, `errors: []`, skrinshot `workspaces/ui_sections_probe/09-terminal.png` |
 | Saytlar bo'limi probe | OK | `cards: 1`, `frameOk: true`, `errors: []` |
 | Engine zaxirasi | 9 passed | `tests/test_engine_fallback.py` |
@@ -714,3 +714,7 @@ CI: run 48231139862 (`72efb09`) — success.
 | POSIX PTY adapteri | 3 passed, 1 skipped | `tests/test_terminal_portability.py` |
 | Hardcoded yo'llar | 0 moslik | grep `Users\\(Kapitan|user)` runtime fayllarda |
 | Frontend | tsc 0, lint toza, build OK | `npx tsc --noEmit`, `npm run lint`, `npm run build` |
+
+| Engine almashtirish (jonli) | PASS 38.31s | `task_525b7796`, DB `engine=opencode_agent`, dalil draft 828 B |
+| Mavjud bo'lmagan engine ogohlantirishi | OK | `select codex_cli` -> `'codex' tizimda topilmadi ... zaxira engine ishlatiladi` |
+| Doctor Blender yo'li | OK | `('Blender','OK','C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe')`, 6 test |

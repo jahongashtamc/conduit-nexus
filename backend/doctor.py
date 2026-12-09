@@ -91,12 +91,27 @@ def check_ffmpeg() -> Check:
 
 
 def check_blender() -> Check:
+    # Blender yo'li env bilan ham berilishi mumkin (CONDUIT_BLENDER), keyin
+    # PATH, keyin Windows/Linux standart joylari (58-bo'lim: boshqa PC).
     import glob
-    cands = glob.glob(r"C:\Program Files\Blender Foundation\Blender *\blender.exe")
-    exe = next((c for c in cands if os.path.exists(c)), None)
-    if not exe:
-        return ("Blender", "WARN", "topilmadi — sculptor simulyatsiya rejimida ishlaydi")
-    return ("Blender", "OK", exe)
+    env_exe = os.environ.get("CONDUIT_BLENDER")
+    if env_exe and os.path.exists(env_exe):
+        return ("Blender", "OK", env_exe)
+    which = shutil.which("blender")
+    if which:
+        return ("Blender", "OK", which)
+    patterns = [
+        r"C:\Program Files\Blender Foundation\Blender *\blender.exe",
+        "/usr/bin/blender",
+        "/usr/local/bin/blender",
+        "/Applications/Blender.app/Contents/MacOS/Blender",
+    ]
+    for pattern in patterns:
+        exe = next((c for c in glob.glob(pattern) if os.path.exists(c)), None)
+        if exe:
+            return ("Blender", "OK", exe)
+    return ("Blender", "WARN", "topilmadi — sculptor simulyatsiya rejimida ishlaydi "
+                               "(CONDUIT_BLENDER env bilan yo'l bering)")
 
 
 def check_cli_engines() -> List[Check]:
