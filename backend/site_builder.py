@@ -27,6 +27,9 @@ import time
 from string import Template
 from typing import Any, Dict, List, Optional, Tuple
 
+# 62-bo'lim: rasm qatlami — kod bilan generatsiya qilingan SVG art.
+import site_art
+
 # ---------------------------------------------------------------------------
 # 1. Dizayn tizimlari (soha bo'yicha tayyor tema)
 # ---------------------------------------------------------------------------
@@ -723,6 +726,7 @@ HTML_TEMPLATE = Template("""<!doctype html>
 <meta name="description" content="$description">
 <meta property="og:title" content="$title">
 <meta property="og:description" content="$description">
+<meta property="og:image" content="assets/art/hero.svg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="$bg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -840,6 +844,7 @@ QUOTE_SECTION = Template("""  <section class="section quote-section">
 CTA_SECTION = Template("""  <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
+        <img class="cta-art" src="assets/art/backdrop.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow"><span class="dot"></span>Aloqa</p>
           <h2>$cta_title</h2>
@@ -1171,6 +1176,18 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   box-shadow: 0 14px 0 -3px color-mix(in srgb, var(--surface) 70%, var(--ink) 8%);
 }
 .work:nth-child(2) .work-thumb::before { left: 22%; right: 10%; top: 26%; }
+/* 62-bo'lim: kod bilan generatsiya qilingan vektor rasm (o'rinbosar thumb emas).
+   Nisbat konteynerdan olinadi (img atribut bo'yicha cho'zilib ketmasin). */
+.work-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--surface);
+}
+.work:hover .work-img { transform: scale(1.03); transition: transform 0.4s ease; }
 .work-body { padding: 22px; }
 .work-body p { color: var(--muted); font-size: 0.92rem; margin-top: 8px; }
 
@@ -1242,11 +1259,26 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   padding: clamp(32px, 5vw, 56px);
   border-radius: calc(var(--radius) + 8px);
   border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background:
     radial-gradient(100% 120% at 100% 0%, var(--glow-1), transparent 62%),
     radial-gradient(80% 120% at 0% 100%, var(--glow-2), transparent 60%),
     var(--surface);
 }
+/* 62-bo'lim: CTA orqasida generatsiya qilingan vektor art (matn ustida qoladi). */
+.cta-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.32;
+  z-index: 0;
+  pointer-events: none;
+}
+.cta > div { position: relative; z-index: 1; }
 .cta h2 { margin-bottom: 12px; }
 .cta-actions { display: grid; gap: 12px; justify-items: start; }
 .contact-row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--muted); }
@@ -2102,14 +2134,28 @@ def _build_feature_cards(brief: Dict[str, Any]) -> str:
     )
 
 
-def _build_showcase(brief: Dict[str, Any]) -> str:
+def _build_showcase(brief: Dict[str, Any], art_paths: Optional[list] = None) -> str:
     if not brief["sections"]["showcase"]:
         return ""
-    items = "".join(
-        f'<article class="work" data-reveal><div class="work-thumb" aria-hidden="true"></div>'
-        f'<div class="work-body"><h3>{title}</h3><p>{text}</p></div></article>'
-        for title, text in brief["showcase"]
-    )
+    paths = art_paths or []
+
+    def card(index: int, title: str, text: str) -> str:
+        if index < len(paths):
+            # 62-bo'lim: CSS bilan chizilgan soxta "thumb" o'rniga kod bilan
+            # generatsiya qilingan vektor rasm (brend palitrasida). Rasm
+            # `.work-thumb` konteynerini to'liq qoplaydi (nisbat konteynerdan).
+            visual = (
+                f'<div class="work-thumb"><img class="work-img" src="{paths[index]}" '
+                f'alt="{html.escape(title)}" width="900" height="620" loading="lazy" decoding="async"></div>'
+            )
+        else:
+            visual = '<div class="work-thumb" aria-hidden="true"></div>'
+        return (
+            f'<article class="work" data-reveal>{visual}'
+            f'<div class="work-body"><h3>{title}</h3><p>{text}</p></div></article>'
+        )
+
+    items = "".join(card(i, title, text) for i, (title, text) in enumerate(brief["showcase"]))
     is_portfolio = brief["niche"] in ("portfolio", "agency")
     heading = "Tanlangan ishlar" if is_portfolio else "Tarkib"
     lede = (
@@ -2306,11 +2352,18 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         "note": "Birinchi qadam bepul — 24 soat ichida javob beramiz.",
     }
 
+    art = site_art.build_art_files(brief)
+    showcase_art = (
+        [f"assets/art/work-{i}.svg" for i in range(1, len(brief["showcase"]) + 1)]
+        if brief["sections"]["showcase"]
+        else []
+    )
+
     parts = {
         "hero": HERO_SECTION.safe_substitute(shared),
         "stats": STATS_SECTION.safe_substitute(shared),
         "features": FEATURES_SECTION.safe_substitute(shared),
-        "showcase": _build_showcase(brief),
+        "showcase": _build_showcase(brief, showcase_art),
         "pricing": _build_pricing(brief),
         "quote": QUOTE_SECTION.safe_substitute(shared),
         "faq": _build_faq(brief),
@@ -2363,6 +2416,9 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
     }
     if three_d:
         files["assets/scene3d.js"] = SCENE3D_JS
+
+    # 62-bo'lim: kod bilan generatsiya qilingan rasm qatlami (vektor SVG).
+    files.update(art)
     return files
 
 
@@ -2507,6 +2563,20 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
     elif canvas_present:
         warnings.append("3D so'ralmagan, lekin canvas qoldirilgan")
     reveal_ok = ".reveal {" in css_text and "initReveal" in scene_js
+    # 62-bo'lim: rasm qatlami — kod bilan generatsiya qilingan SVG art.
+    image_tags = html_text.count("<img")
+    art_files = sorted(name for name in files if name.startswith("assets/art/"))
+    if image_tags < 3:
+        warnings.append(f"Rasm qatlami kam: {image_tags} ta <img> (kamida 3 kutilgan)")
+    if not art_files:
+        warnings.append("Generatsiya qilingan rasm fayllari yo'q (assets/art/*.svg)")
+    images = {
+        "count": image_tags,
+        "files": art_files,
+        "generated_by": "code",
+        "lazy": 'loading="lazy"' in html_text,
+        "alt": f'<img class="work-img"' in html_text and "alt=" in html_text,
+    }
     layers = ["icosahedron", "orbit_ring", "starfield", "tilt", "scroll_dolly"]
     if "buildRing" not in scene_js or "gl.LINE_LOOP" not in scene_js:
         layers = ["icosahedron"]
@@ -2534,6 +2604,7 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
         "structure": structure,
         "layout": brief.get("layout", "classic"),
         "premium": premium,
+        "images": images,
         "three_d": three_d,
         "warnings": warnings,
     }

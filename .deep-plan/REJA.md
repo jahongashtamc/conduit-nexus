@@ -605,3 +605,23 @@ Tugash sharti: barcha testlar yashil, probe OK, skrinshot ko'rilgan.
 Nima qilinadi: DEBUG/PROGRESS/TEST yangilanadi, `gate.py scan`+`verify`,
 commit + push, CI kuzatiladi.
 Tugash sharti: CI 5/5 yashil.
+
+## 62. Sayt rasmlari: kod bilan generatsiya (2026-12-10)
+
+Muammo: Webild saytlari bilan asosiy farq — rasmlar. Bizning saytlarda 0 ta
+`<img>` bor edi, `work-thumb` CSS bilan chizilgan soxta to'rtburchak edi.
+
+1. **62.1** `backend/site_art.py` — deterministik SVG art generatori (gradient,
+   blur dog'lar, halqalar, nuqta to'r, grain, sohaga mos motiv). Tashqi model,
+   tarmoq va litsenziya kerak emas.
+2. **62.2** `build_site_files` har bir saytga `assets/art/hero.svg`,
+   `assets/art/backdrop.svg`, `assets/art/work-N.svg` yozadi.
+3. **62.3** Showcase kartochkalari haqiqiy `<img>` (alt, lazy, width/height);
+   CTA orqasida motivsiz `backdrop.svg`; `og:image` — hero art.
+4. **62.4** Sifat bloki: `images` (count, files, generated_by=code, lazy, alt)
+   + ogohlantirishlar (kam rasm / art fayl yo'q).
+5. **62.5** Testlar: `tests/test_site_art.py` (6) — determinizm, XML yaroqlilik,
+   tashqi havola yo'qligi, motiv nisha bo'yicha, HTML'da alt/lazy.
+6. **62.6** Jonli tekshiruv: `site_art_probe.js` (4 rasm yuklandi, overflow 0,
+   xato 0) + skrinshotlar; to'liq backend to'plami.
+7. **62.7** Hujjat, gate, commit, CI.

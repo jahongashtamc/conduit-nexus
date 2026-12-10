@@ -758,3 +758,13 @@ CI: run 48231139862 (`72efb09`) — success.
 | Scroll-kamera | progress 0.000 -> 0.552 -> 1.000, frames 174 -> 387 | probe |
 | UI oqimi | yaratilgan sayt canvas=1, webgl=true, frames>0, overflow 0 | `ui_sites_create_probe.js` |
 | CI | run 48574848561 (8e42c6b) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+### Kod bilan rasmlar (2026-12-10, 62-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| `tests/test_site_art.py` | 6 passed |
+| Sayt generatori to'plami (3d, quality, builder, api) | 42 passed |
+| To'liq backend to'plami | 653 passed, 279.60s |
+| `site_art_probe.js` (1440x950) | 4 rasm yuklandi, buzilgan 0, overflow 0, xato 0 |
+| Skrinshotlar | `62-art-showcase.png`, `62-art-cta.png` |

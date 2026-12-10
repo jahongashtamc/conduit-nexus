@@ -316,3 +316,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 35.6 Testlar (46 targeted) + `site3d_world_probe.js` + UI yaratish probe'i canvas/WebGL/kadrlarni tekshiradi.
 - [x] 35.7 To'liq to'plam: 647 passed, 216.02 s.
 - [x] 35.8 CI natijasini kuzatish: run 48574848561 (8e42c6b) - 5/5 job success.
+
+## 36. Kod bilan generatsiya qilingan rasmlar (2026-12-10)
+
+- [x] 36.1 `backend/site_art.py`: deterministik SVG art (gradient, blur, halqa, nuqta to'r, grain, nisha motivi).
+- [x] 36.2 Har bir saytga `assets/art/hero.svg`, `backdrop.svg`, `work-N.svg` yoziladi.
+- [x] 36.3 Showcase'da haqiqiy `<img>` (alt, lazy, width/height); CTA foni — motivsiz backdrop; `og:image` — hero.
+- [x] 36.4 Sifat bloki `images` (count/files/generated_by/lazy/alt) + ogohlantirishlar.
+- [x] 36.5 `tests/test_site_art.py` 6 test; `site_art_probe.js` jonli tekshiruv (4 rasm, overflow 0).
+- [x] 36.6 To'liq backend to'plami: **653 passed, 279.60s**.

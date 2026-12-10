@@ -1626,3 +1626,11 @@ Tekshiruv: 647 test yashil (216.02s); `site3d_world_probe.js` STRICT OK
 UI orqali yaratilgan saytni ochib canvas/WebGL/kadrlarni tekshiradi;
 skrinshotlar `61-world-hero/mid/footer.png` - sarlavha toza, o'ng tomonda
 chuqurlikli 3D obyektlar, bo'limlarda dunyo ko'rinadi.
+
+## 62. 2026-12-10 - Saytlarda rasm yo'q edi (CSS bilan chizilgan soxta thumb)
+
+Alomat: Webild kabi saytlar bilan solishtirganda chiqadigan sahifa "quruq" ko'rinardi; generatsiya qilingan HTML'da 0 ta `<img>` bor edi, showcase kartochkalari CSS gradient bilan chizilgan bo'sh to'rtburchak edi.
+Ildiz sabab: sayt generatori matn+CSS shabloniga tayangan, rasm qatlami umuman yo'q edi; tashqi rasm modeli esa oflayn/CI sharoitida ishonchsiz va sekin bo'lardi.
+Dalil: `build_site_files(...)["index.html"].count("<img")` -> 0 (tuzatishdan oldin); `site_art_probe.js` hozir 4 ta rasm yuklanishini ko'rsatadi (work-1..3 900x620, backdrop 1600x900), overflow 0, konsol xatosi 0.
+Tuzatish: yangi `backend/site_art.py` — deterministik SVG art generatori (brend palitrasida gradient, blur dog'lar, halqalar, nuqta to'r, grain va sohaga mos motiv); `build_site_files` `assets/art/*.svg` yozadi; showcase'da haqiqiy `<img alt loading width height>`, CTA orqasida motivsiz `backdrop.svg`, `og:image` — hero art; sifat bloki `images` maydonini qaytaradi.
+Tekshiruv: `tests/test_site_art.py` 6 passed (determinizm, XML yaroqlilik, tashqi havola yo'qligi, motiv nisha bo'yicha, alt/lazy); sayt generatori testlari 42 passed; to'liq backend to'plami 653 passed (279.60s); `site_art_probe.js` — 4 rasm, 0 buzilgan, 0 overflow, 0 xato; `62-art-showcase.png` va `62-art-cta.png` vizual tekshirildi.
