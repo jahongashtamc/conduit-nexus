@@ -226,3 +226,11 @@ jobs:
           node ui_deepx_note_probe.js
           node ui_projects_probe.js
           node ui_sites_probe.js
+      - name: Terminal probe (POSIX PTY, diagnostika)
+        working-directory: backend
+        # 58-bo'lim: terminal endi Linux'da ham PTY ochadi. Runner'da bir marta
+        # tasdiqlanmaguncha bu qadam job'ni yiqitmaydi — natija logda ko'rinadi.
+        continue-on-error: true
+        env:
+          CONDUIT_UI: http://127.0.0.1:3000/
+        run: node ui_terminal_probe.js
