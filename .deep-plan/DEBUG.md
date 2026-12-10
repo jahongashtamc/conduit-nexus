@@ -1489,3 +1489,15 @@ Dalil: bitta o'tishda `AssertionError` faqat shu testda; qayta yurgizilganda 4 p
 Tuzatish: parallelizm endi mantiqiy isbot bilan tekshiriladi — barcha bosqichlar birinchi bosqich TUGASHIDAN oldin boshlanishi shart (`max(first_starts) < min(finished.values())`); vaqt chegaralari kengaytirildi (wave < 1.2s, elapsed < 6.0s) va izohda maqsad yozildi.
 
 Tekshiruv: `pytest tests/test_swarm_parallel.py` = 4 passed (2.72s), to'liq to'plam qayta yurgizildi.
+
+### 58.7 POSIX PTY Linux runner'da tasdiqlandi, CI'ga qattiq (STRICT) qo'shildi
+
+Alomat: oldingi hisobotda "POSIX PTY faqat unit-test bilan qoplandi, haqiqiy Linux mashinada sinalmadi" degan ochiq chegara bor edi; terminal regressiyasi CI'da ushlanmasdi.
+
+Ildiz sabab: `ui_terminal_probe.js` faqat lokal (Windows) yurgizilardi; CI `ui` jobida terminal qadami yo'q edi.
+
+Dalil: run 48460817910 `ui` jobi "Terminal probe (POSIX PTY, diagnostika)" qadamida Linux runner'da `echoSeen: true`, `ws` ikkalasi `open`, `errors: []`, `OK: terminal buyruq qabul qildi va chiqish qaytdi` (Python 3.12, Ubuntu).
+
+Tuzatish: qadam endi `STRICT: "1"` bilan ishlaydi va `continue-on-error` olib tashlandi — ya'ni terminal sinasa CI qizil bo'ladi.
+
+Tekshiruv: keyingi push CI run'i (qattiq rejim) yashil bo'lishi kutiladi; lokalda ham `STRICT=1 node ui_terminal_probe.js` -> `echoSeen: true`.

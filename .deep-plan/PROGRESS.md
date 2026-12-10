@@ -283,3 +283,5 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 32.7 Engine almashtirish jonli isbot: `opencode_agent` tanlandi -> `slack` vazifasi PASS 38.31s (DB `engine=opencode_agent`); `codex_cli` tanlanganda ogohlantirish qaytadi; `doctor` Blender'ni env/PATH/standart yo'llardan topadi.
 
 - [x] 32.8 `test_swarm_parallel` devor-vaqtga bog'liq beqarorligi tuzatildi: o'rniga "barcha startlar birinchi finish'dan oldin" mantiqiy sharti.
+
+- [x] 32.9 POSIX PTY Linux runner'da tasdiqlandi (run 48460817910, `echoSeen: true`); terminal probe CI `ui` jobiga `STRICT=1` bilan qo'shildi.

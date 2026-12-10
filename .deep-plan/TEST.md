@@ -718,3 +718,5 @@ CI: run 48231139862 (`72efb09`) — success.
 | Engine almashtirish (jonli) | PASS 38.31s | `task_525b7796`, DB `engine=opencode_agent`, dalil draft 828 B |
 | Mavjud bo'lmagan engine ogohlantirishi | OK | `select codex_cli` -> `'codex' tizimda topilmadi ... zaxira engine ishlatiladi` |
 | Doctor Blender yo'li | OK | `('Blender','OK','C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe')`, 6 test |
+
+| Terminal probe (Linux CI) | OK | run 48460817910 `ui` jobi: `echoSeen: true`, `errors: []`, `OK: terminal buyruq qabul qildi` |
