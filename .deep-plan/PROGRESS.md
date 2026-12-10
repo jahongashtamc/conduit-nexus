@@ -78,7 +78,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] To'liq pytest: **519 passed, 0 failed** (221.56s, 2026-12-07).
 - [x] 10.7 build + tsc OK; backend/frontend restart; E2E 12/12; gate.py scan; TEST.md yangilandi; verify + commit qoldi.
 ## 11. Generatsiya, evolyutsiya va agent ulanishi (2026-12-07)
-- [x] 11.1 `backend/project_scaffolder.py`: 17 fayllik real minimal loyiha (Next + FastAPI + schema.sql + smoke test + README), manifest halol (`written_unverified`, `runtime_verified=false`), `scaffold_status=pending`, `update_mvp_blueprint_status`; 3 API endpoint (project/file/archive) + UI yuklab olish.
+- [x] 11.1 `backend/project_scaffolder.py`: 17 fayllik real minimal loyiha (Next + FastAPI + schema.sql + smoke test + README), manifest halol (`written_unverified`, `runtime_verified=false`), `scaffold_status=643`, `update_mvp_blueprint_status`; 3 API endpoint (project/file/archive) + UI yuklab olish.
 - [x] 11.2 Evolyutsiya halqasi: dalilga asoslangan saboq (PASS/FAIL), idempotentlik, konflikt-xavfsiz approve -> skill, `build_skills_block` prompt in'ektsiyasi (maks 4), yolg'on skill "PASS" olib tashlandi, `/api/skills/from-task` PASS+dalil talab qiladi.
 - [x] 11.3 Agent ulanishi: `build_agent_env` (CONDUIT_API, PATH `<root>/bin`, token scrub), `## Studio API` kontrakti, superagent role, `_mirror_to_backend` token bilan, `conduit.py` token fayli.
 - [x] 11.4 Testlar: 3 yangi fayl (25 test), 2 tavtologik test almashtirildi; to'liq to'plam **544 passed, 0 failed** (210.53s).
@@ -294,3 +294,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 33.4 O'lgan gateway manzillari PTY muhitidan olib tashlanadi.
 - [x] 33.5 `ui_engine_launch_probe.js` STRICT yashil; to'liq pytest 641 passed (224.91s).
 - [x] 33.6 CI `ui` jobida yangi probe yashil (run 48477227909, 5/5 job success; commit 477e111).
+
+## 34. Standart "super sayt" (2026-12-10)
+
+- [x] 34.1 Standart 3D: `three_d = not plain`, `three_d_source`, `premium` bayrog'i.
+- [x] 34.2 Sahnaga orbit halqa, yulduz maydoni va scroll dolly qo'shildi.
+- [x] 34.3 Scroll-reveal (IntersectionObserver) + `prefers-reduced-motion` istisnosi.
+- [x] 34.4 `site_quality` premium/qatlamlar/revealni o'lchaydi; API premium qaytaradi.
+- [x] 34.5 UI chipi standart "Super sayt (3D)"; oddiy sayt faqat opt-out bilan.
+- [x] 34.6 Testlar va probe'lar: 42 targeted, `site3d_probe` (dolly+reveal),
+  `ui_sites_create_probe` (chip default/toggle), 643 to'liq to'plam.
+- [ ] 34.7 CI natijasini kuzatish (pushdan keyin).

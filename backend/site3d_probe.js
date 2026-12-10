@@ -1,12 +1,13 @@
-/* 3D sayt regressiya probe'i (55-bo'lim).
+/* 3D sayt regressiya probe'i (55/60-bo'lim).
  *
  * Ishlatish:  node site3d_probe.js <index.html yo'li>
  * Ixtiyoriy:  STRICT=1  -> muammo bo'lsa exit code 1
  *
- * Tekshiradi: WebGL konteksti, kadrlar harakati, FPS, gorizontal overflow,
- * console xatolar, prefers-reduced-motion (statik kadr) va WebGL yo'q
- * holatdagi fallback. Playwright `backend/node_modules` dan olinadi, shuning
- * uchun skript `backend` papkasidan ishga tushirilishi kerak.
+ * Tekshiradi: WebGL konteksti, kadrlar harakati, gorizontal overflow,
+ * console xatolar, scroll-reveal, scroll dolly (kadrlar to'xtamaydi),
+ * prefers-reduced-motion (statik kadr) va WebGL yo'q holatdagi fallback.
+ * Playwright `backend/node_modules` dan olinadi, shuning uchun skript
+ * `backend` papkasidan ishga tushirilishi kerak.
  */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -32,7 +33,7 @@ const url = 'file:///' + path.resolve(target).replace(/\\/g, '/');
     return page;
   }
 
-  // 1) Oddiy rejim
+  // 1) Oddiy rejim: kadrlar, overflow, scroll-reveal va scroll dolly
   {
     const page = await open();
     out.live = await page.evaluate(() => {
@@ -43,8 +44,23 @@ const url = 'file:///' + path.resolve(target).replace(/\\/g, '/');
         frames: canvas ? Number(canvas.dataset.frames || 0) : 0,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         tiltCards: document.querySelectorAll('.tilt').length,
+        revealTotal: document.querySelectorAll('.reveal').length,
+        revealVisible: document.querySelectorAll('.reveal.is-visible').length,
+        revealFlag: document.documentElement.dataset.reveal || '',
       };
     });
+    // Scroll: dolly harakatlanishi kerak (kadrlar va scroll dolly birga)
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.waitForTimeout(700);
+    const after = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas.scene3d');
+      return {
+        frames: canvas ? Number(canvas.dataset.frames || 0) : 0,
+        revealVisible: document.querySelectorAll('.reveal.is-visible').length,
+      };
+    });
+    out.live.framesAfterScroll = after.frames;
+    out.live.revealVisibleAfterScroll = after.revealVisible;
     await page.close();
   }
 
@@ -89,7 +105,10 @@ const url = 'file:///' + path.resolve(target).replace(/\\/g, '/');
   if (!out.live.canvas) { problems.push('canvas yo\'q'); }
   if (!out.live.webgl) { problems.push('WebGL ishlamadi'); }
   if (out.live.frames < 2) { problems.push('kadrlar harakatlanmadi'); }
+  if (out.live.framesAfterScroll <= out.live.frames) { problems.push('scroll dolly kadrlari to\'xtadi'); }
   if (out.live.overflow !== 0) { problems.push('gorizontal overflow: ' + out.live.overflow); }
+  // Scroll-reveal faqat 3D (super sayt) sahifalarda kutiladi; oddiy saytda 0 bo'lishi mumkin.
+  if (out.live.revealTotal && out.live.revealVisibleAfterScroll < 1) { problems.push('scroll-reveal ishlamadi'); }
   if (!out.reduced.static) { problems.push('reduced-motion statik emas'); }
   if (!out.fallback.canvasHidden || !out.fallback.fallbackVisible) { problems.push('fallback ishlamadi'); }
   if (out.errors.length) { problems.push('xatolar: ' + out.errors.length); }

@@ -14,7 +14,7 @@ const path = require('path');
 const BASE = process.env.CONDUIT_UI || 'http://127.0.0.1:3000/';
 const STRICT = process.env.STRICT === '1';
 const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
-const GOAL = "Saytlar sinov gul do'koni uchun 3D sayt: buketlar va yetkazib berish";
+const GOAL = "Saytlar sinov gul do'koni uchun buketlar va yetkazib berish, narxlar";
 
 (async () => {
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -45,8 +45,18 @@ const GOAL = "Saytlar sinov gul do'koni uchun 3D sayt: buketlar va yetkazib beri
 
   await page.getByRole('button', { name: /Yangi sayt/ }).click({ timeout: 5000 });
   await page.locator('#site-goal').fill(GOAL);
-  await page.getByRole('button', { name: /^3D rejim$/ }).click({ timeout: 4000 });
-  const chipPressed = await page.getByRole('button', { name: /^3D rejim$/ }).getAttribute('aria-pressed');
+  // 60-bo'lim: chip standart holatda YOQILGAN ("Super sayt (3D)"), ya'ni oddiy
+  // sayt faqat ongli opt-out bilan yaratiladi. Shuning uchun avval bosilganini
+  // tekshiramiz, keyin o'chirib-yoqib toggle ishlashini tasdiqlaymiz.
+  const chip = page.getByRole('button', { name: /^Super sayt/ });
+  const chipDefault = await chip.getAttribute('aria-pressed');
+  await chip.click({ timeout: 4000 });
+  const chipOff = await chip.getAttribute('aria-pressed');
+  await chip.click({ timeout: 4000 });
+  const chipPressed = await chip.getAttribute('aria-pressed');
+  if (chipDefault !== 'true' || chipOff !== 'false' || chipPressed !== 'true') {
+    throw new Error(`chip holati noto'g'ri: default=${chipDefault} off=${chipOff} on=${chipPressed}`);
+  }
 
   await page.getByRole('button', { name: /^Yaratish$/ }).click({ timeout: 5000 });
 

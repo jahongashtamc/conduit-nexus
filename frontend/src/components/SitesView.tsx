@@ -35,7 +35,8 @@ export default function SitesView({ lang }: { lang: Language }) {
   const [error, setError] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [goal, setGoal] = useState('');
-  const [threeD, setThreeD] = useState(false);
+  // 60-bo'lim: standart — super sayt (3D). Chip faqat opt-out uchun.
+  const [threeD, setThreeD] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -64,9 +65,13 @@ export default function SitesView({ lang }: { lang: Language }) {
     setError(null);
     setNotice(null);
     try {
-      // 3D chipi talabga aniq ko'rsatma qo'shadi: generator shu so'zdan
-      // immersive layout va WebGL sahnani tanlaydi (site_builder._detect_three).
-      const request = threeD && !/3d|uch o'lcham|webgl/i.test(text) ? `${text} 3D rejim, WebGL sahna bilan.` : text;
+      // 60-bo'lim: standart super sayt — 3D har doim yoqilgan. Chip o'chirilsa
+      // talabga aniq "oddiy sayt" qo'shiladi (site_builder._detect_plain).
+      const has3d = /3d|uch o'lcham|webgl|super sayt/i.test(text);
+      const hasPlain = /oddiy sayt|sodda sayt|statik|3dsiz/i.test(text);
+      const request = threeD
+        ? has3d || hasPlain ? text : `${text} Super sayt: 3D rejim, WebGL sahna bilan.`
+        : hasPlain ? text : `${text} Oddiy sayt (3D siz).`;
       const res = await fetch('/api/sites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -85,7 +90,7 @@ export default function SitesView({ lang }: { lang: Language }) {
       ].filter(Boolean);
       setNotice(`${data.brand} — ${t.created}${bits.length ? ` · ${bits.join(' · ')}` : ''}`);
       setGoal('');
-      setThreeD(false);
+      setThreeD(true);
       setIsFormOpen(false);
       await load();
     } catch (e) {
@@ -113,16 +118,19 @@ export default function SitesView({ lang }: { lang: Language }) {
     title: lang === 'uz' ? 'Saytlar' : 'Sites',
     subtitle:
       lang === 'uz'
-        ? "Talab yozing — studiya bir sahifali sayt yaratadi: brend, rang, bo'limlar va 3D rejim. Tayyor saytni shu yerda ko'rish, tahrirlash va yuklab olish mumkin."
-        : 'Describe it and the studio builds a one-page site: brand, colours, sections, optional 3D. Preview, edit and download it right here.',
+        ? "Talab yozing — studiya super sayt yaratadi: brend, rang, boy bo'limlar va haqiqiy 3D sahna. Tayyor saytni shu yerda ko'rish, tahrirlash va yuklab olish mumkin."
+        : 'Describe it and the studio builds a super site: brand, colours, rich sections and a real 3D scene. Preview, edit and download it right here.',
     newSite: lang === 'uz' ? 'Yangi sayt' : 'New site',
     goal: lang === 'uz' ? 'Sayt talabi' : 'Site brief',
     goalPlaceholder:
       lang === 'uz'
         ? "Masalan: Bahor gullar do'koni uchun sayt: buketlar, yetkazib berish, narxlar. Brend rangi #C99A47."
         : 'e.g. A site for Bahor flower shop: bouquets, delivery, pricing. Brand colour #C99A47.',
-    threeD: lang === 'uz' ? '3D rejim' : '3D mode',
-    threeDHint: lang === 'uz' ? 'WebGL sahna va immersive layout' : 'WebGL scene and immersive layout',
+    threeD: lang === 'uz' ? 'Super sayt (3D)' : 'Super site (3D)',
+    threeDHint:
+      lang === 'uz'
+        ? "Har doim 3D sahna, scroll-reveal va boy tarkib. O'chirsangiz oddiy sayt."
+        : 'Always 3D scene, scroll reveals and rich sections. Turn off for a plain site.',
     create: lang === 'uz' ? 'Yaratish' : 'Create',
     creating: lang === 'uz' ? 'Yaratilmoqda…' : 'Creating…',
     cancel: lang === 'uz' ? 'Bekor qilish' : 'Cancel',

@@ -530,3 +530,35 @@ probe STRICT; to'liq pytest yashil.
 Faqat xabarlarni broadcast qilish va prompt regexini bo'shashtirish; reader
 cancel va gateway tozalash keyingi bosqichga qoldiriladi (lekin agent
 almashish yana osilib qolishi mumkin).
+
+## 60. Sayt generatori: standart "super sayt" (3D + boy tarkib) (2026-12-10)
+
+Talab: "3d sayt yaratishni kuchaytir, oddiy sayt yaratmasin, har doim super sayt qilsin".
+
+### Nima qilinadi
+60.1 Standart rejim: har qanday sayt so'rovida `three_d` avtomatik yoqiladi (immersive
+     layout + WebGL sahna). Faqat foydalanuvchi aniq "oddiy / sodda / statik / plain /
+     minimal / 3dsiz" deb so'rasa o'chadi (`_detect_plain`, `three_d_source`).
+60.2 3D sahna kuchaytiriladi: orbital halqa (LINE_LOOP) + yulduz maydoni (gl.POINTS,
+     alohida kichik shader) + scroll bilan kamera yaqinlashuvi (dolly) — hozirgi
+     ikosaedr, parallax va tilt saqlanadi. Hammasi raw WebGL, kutubxonasiz.
+60.3 Scroll-reveal: bo'limlar paydo bo'lish animatsiyasi (`.reveal` + IntersectionObserver,
+     `prefers-reduced-motion` hurmat qilinadi) — faqat premium (3D) saytlarda.
+60.4 Sifat bloki: `site_quality` ichida `premium` {requested, source, canvas, script} va
+     ogohlantirishlar: premium so'ralgan (standart), lekin canvas/skript yo'q bo'lsa.
+60.5 UI: "Saytlar" formasidagi 3D chipi standart yoqilgan "Super sayt (3D)" bo'ladi;
+     o'chirilsa talabga "oddiy sayt" qo'shiladi. Klaviatura/aria holati saqlanadi.
+60.6 Testlar va jonli dalil: standart 3D, opt-out, sahna qatlamlari, reveal, sifat bloki
+     testlari; `site3d_probe.js` bilan jonli render (scroll dolly), skrinshotlar.
+60.7 Hujjat + gate + CI: DEBUG/PROGRESS/TEST, `gate.py scan/verify`, commit, CI kuzatuvi.
+
+### Tugash sharti
+- "Kapitan Coffee uchun sayt: kofe va nonushta" -> `three_d: true`, immersive, sahna
+  ishlaydi (canvas, webgl, frames > 0), scroll'da kamera yaqinlashadi, reveal bo'limlar.
+- "... oddiy sayt" -> `three_d: false`, sahna skripti yo'q, layout klassik.
+- Sifat bloki yolg'on gapirmaydi: canvas/WebGL yo'q bo'lsa ogohlantirish chiqadi.
+- Barcha testlar yashil, CI 5/5 yashil.
+
+### Eng sodda variant
+3D skriptga bitta qo'shimcha chizish qatlami (halqa) + CSS reveal qo'shish; sahna kodini
+qayta yozmaslik.

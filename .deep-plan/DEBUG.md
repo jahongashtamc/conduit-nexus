@@ -1540,3 +1540,47 @@ bekor qilinmagan.
 Tuzatish: barcha `launch_agent` xabarlari broadcast orqali; reader task
 cancel + qayta yaratish.
 Tekshiruv: WS darajasida har uch holat (missing/TUI/restart) kadrlari olindi.
+
+## 60. 2026-12-10 - Sayt generatori standart holatda oddiy sayt yaratardi
+
+Alomat:
+Foydalanuvchi "3D sayt yaratishni kuchaytir, oddiy sayt yaratmasin" dedi: har bir
+generatsiya 3D bo'lishi kerak edi, lekin `parse_site_brief` 3D'ni faqat talabda
+"3d" so'zi bo'lsa yoqardi, aks holda klassik 2D sahifa chiqardi.
+
+Ildiz sabab:
+1. `three_d` ni faqat `_detect_three(goal)` belgilardi; standart qiymat `False` edi.
+2. 3D sahna bitta ikosaedr bilan cheklangan edi (orbit halqa, yulduzlar, scroll
+   dolly yo'q) - shuning uchun "super sayt" hissi bermasdi.
+3. Bo'limlar scroll paytida paydo bo'lishi (reveal) umuman yo'q edi.
+4. `site_quality` premium holatni o'lchamasdi; UI'da 3D chip standart o'chiq edi.
+
+Dalil:
+`parse_site_brief('Kapitan Coffee uchun sayt: kofe va nonushta')` avval
+`three_d=False` qaytargan; `site_builder.SCENE3D_JS` da `buildRing`/`buildStars`
+yo'q edi; `quality.three_d` da `premium`/`layers`/`reveal` maydonlari yo'q edi.
+
+Tuzatish:
+1. `_detect_plain(goal)` + `three_d = not plain`: standart - super sayt; "oddiy
+   sayt/sodda sayt/statik sayt/3dsiz..." yozilsa ongli opt-out. `three_d_source`
+   (default/requested/plain) va `premium` bayrog'i brief'da saqlanadi.
+2. `SCENE3D_JS` kuchaytirildi: orbit halqa (`buildRing`, LINE_LOOP), yulduz maydoni
+   (`buildStars`, gl.POINTS, uDpr), scroll dolly (`window.scrollY` view siljishi)
+   va `initReveal()` IntersectionObserver bilan bo'limlarni ochadi.
+3. `CSS_TEMPLATE` da `.reveal`/`.is-visible` uslublari + reduced-motion istisnosi.
+4. `site_quality` endi `premium`, `three_d.source`, `three_d.layers`,
+   `three_d.reveal` ni o'lchaydi; premium kutilgan-u canvas yo'q bo'lsa ogohlantiradi.
+5. `site_store._summarize` premium/manbani API'ga uzatadi; `SitesView` chipi
+   standart "Super sayt (3D)" (aria-pressed=true), o'chirilsa "Oddiy sayt (3D siz)".
+
+Tekshiruv:
+- `pytest tests/test_site_3d.py tests/test_site_builder_quality.py
+  tests/test_site_builder.py tests/test_sites_api.py` -> 42 passed.
+- Jonli generatsiya: "Kapitan Coffee..." -> layout immersive, premium True,
+  source default, layers [icosahedron, orbit_ring, starfield, tilt, scroll_dolly],
+  reveal True, overflow 0, console xatosi 0, runtime canvas 1 / webgl True / fps 54.
+- "Oddiy sayt: yangi gullar..." -> layout classic, premium False, canvas 0.
+- `node site3d_probe.js` -> scroll dolly kadrlari o'sdi (107 -> 116), reveal 2 ta
+  ko'rindi, reduced-motion statik, fallback ishladi, xato yo'q.
+- `node ui_sites_create_probe.js` -> chip default true, toggle ishladi, karta yaratildi.
+- To'liq backend to'plami: 643 passed, 223.46s.

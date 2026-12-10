@@ -734,3 +734,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | Unit testlar | `pytest tests/test_terminal_portability.py` | 5 passed, 1 skipped |
 | To'liq to'plam | `pytest -q --timeout=300` | 641 passed, 224.91s |
 | CI (terminal agent probe) | run 48477227909 (477e111) | 5/5 job success, `ui` jobida `ui_engine_launch_probe.js` STRICT |
+
+### Super sayt standarti (2026-12-10, 60-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| `tests/test_site_3d.py` + sayt testlari | 42 passed (10.92s) |
+| Jonli super sayt (`kapitan-coffee`) | layout immersive, premium True, source default, layers 5 ta, reveal True, fps 54, overflow 0, console 0 |
+| Ongli opt-out (`yangi-brend`) | layout classic, premium False, canvas 0, source plain |
+| `site3d_probe.js` (STRICT) | dolly 107 -> 116 kadr, reveal 2, reduced-motion statik, fallback OK |
+| `ui_sites_create_probe.js` (STRICT) | chip default true, toggle true/false/true, karta yaratildi |
+| To'liq backend to'plami | 643 passed, 223.46s |

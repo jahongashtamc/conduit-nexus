@@ -52,9 +52,13 @@ def test_3d_request_produces_scene_script(tmp_path):
     assert "scene3d.js" in html and "<canvas" in html
 
 
-def test_non_3d_request_has_no_scene_script(tmp_path):
-    result = site_store.generate_site("Advokatlar byurosi uchun sayt: xizmatlar", root=str(tmp_path))
+def test_plain_opt_out_has_no_scene_script(tmp_path):
+    # 60-bo'lim: standart super sayt; 3D faqat aniq opt-out so'zida o'chadi.
+    result = site_store.generate_site(
+        "Oddiy sayt: Advokatlar byurosi uchun xizmatlar", root=str(tmp_path)
+    )
     assert result["three_d"] is False
+    assert result["premium"] is False
     assert not (tmp_path / result["slug"] / "assets" / "scene3d.js").exists()
 
 

@@ -544,10 +544,35 @@ def _detect_offer(goal: str) -> str:
     return offer
 
 
+_PLAIN_PHRASES: Tuple[str, ...] = (
+    "oddiy sayt", "sodda sayt", "statik sayt", "plain site", "simple site",
+    "minimal sayt", "3dsiz", "3d siz", "3d kerak emas", "3d shart emas",
+)
+
+
+def _detect_plain(goal: str) -> bool:
+    """Foydalanuvchi ATAYLAB oddiy (3D'siz) sayt so'raganini aniqlaydi.
+
+    60-bo'lim: standart rejim — "super sayt" (3D sahna + boy tarkib). Faqat
+    aniq opt-out so'zlari 3D'ni o'chiradi; aks holda har bir sayt premium.
+    """
+    low = (goal or "").lower()
+    return any(phrase in low for phrase in _PLAIN_PHRASES)
+
+
 def parse_site_brief(goal: str) -> Dict[str, Any]:
     """Talab matnini sayt parametrlariga aylantiradi."""
     niche = detect_niche(goal)
-    three_d = _detect_three(goal)
+    plain = _detect_plain(goal)
+    requested = _detect_three(goal)
+    # 60-bo'lim: super sayt — standart. 3D faqat aniq "oddiy/3dsiz" so'zida o'chadi.
+    three_d = not plain
+    if plain:
+        three_d_source = "plain"
+    elif requested:
+        three_d_source = "requested"
+    else:
+        three_d_source = "default"
     content = NICHES[niche]
     theme = json.loads(json.dumps(THEMES[niche]))  # chuqur nusxa
     accent = _detect_accent(goal)
@@ -570,6 +595,9 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         "goal": (goal or "").strip(),
         "niche": niche,
         "three_d": three_d,
+        # 60-bo'lim: premium = super sayt (standart). `plain` faqat opt-out.
+        "premium": not plain,
+        "three_d_source": three_d_source,
         "layout": _pick_layout(goal, niche, three_d),
         "label": content["label"],
         "brand": brand,
@@ -1326,12 +1354,23 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
+/* 60-bo'lim: super saytda bo'limlar scroll'da yumshoq paydo bo'ladi. */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 600ms ease, transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
 @media (max-width: 720px) {
   .hero--immersive .hero-visual { min-height: 260px; max-width: 100%; }
   .scene3d { height: clamp(220px, 34vh, 320px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tilt { transform: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
@@ -1465,6 +1504,37 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
     return { positions: positions, normals: normals, count: f.length * 3 };
   }
 
+  // Orbital halqa: hero atrofida sekin aylanadigan yupqa chiziq (60-bo'lim).
+  function buildRing(segments, radius) {
+    var positions = new Float32Array((segments + 1) * 3);
+    var normals = new Float32Array((segments + 1) * 3);
+    for (var i = 0; i <= segments; i++) {
+      var angle = (i / segments) * Math.PI * 2;
+      positions[i * 3] = Math.cos(angle) * radius;
+      positions[i * 3 + 1] = Math.sin(angle * 3) * 0.14;
+      positions[i * 3 + 2] = Math.sin(angle) * radius;
+      normals[i * 3] = Math.cos(angle);
+      normals[i * 3 + 1] = 0.3;
+      normals[i * 3 + 2] = Math.sin(angle);
+    }
+    return { positions: positions, normals: normals, count: segments + 1 };
+  }
+
+  // Yulduz maydoni: chuqurlik hissi uchun nuqtalar (gl.POINTS).
+  function buildStars(count) {
+    var positions = new Float32Array(count * 3);
+    var sizes = new Float32Array(count);
+    for (var i = 0; i < count; i++) {
+      var angle = i * 2.399963;
+      var radius = 4.4 + ((i * 37) % 100) / 100 * 4.6;
+      positions[i * 3] = Math.cos(angle) * radius;
+      positions[i * 3 + 1] = Math.sin(i * 1.7) * 3.1;
+      positions[i * 3 + 2] = Math.sin(angle) * radius - 1.6;
+      sizes[i] = 1.4 + ((i * 53) % 100) / 100 * 3.1;
+    }
+    return { positions: positions, sizes: sizes, count: count };
+  }
+
   var VERTEX_SHADER = [
     'attribute vec3 aPos;',
     'attribute vec3 aNormal;',
@@ -1497,6 +1567,36 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
     '  color = color * (0.32 + 0.68 * diff) + uColorB * rim * 0.55;',
     '  float alpha = 0.72 + 0.24 * diff + uPulse * 0.04;',
     '  gl_FragColor = vec4(color, alpha);',
+    '}'
+  ].join('\n');
+
+  var STAR_VERTEX = [
+    'attribute vec3 aPos;',
+    'attribute float aSize;',
+    'uniform mat4 uProj;',
+    'uniform mat4 uView;',
+    'uniform float uTime;',
+    'uniform float uDpr;',
+    'varying float vFade;',
+    'void main() {',
+    '  vec3 p = aPos;',
+    '  p.y += sin(uTime * 0.6 + aPos.x * 0.9) * 0.15;',
+    '  gl_Position = uProj * uView * vec4(p, 1.0);',
+    '  gl_PointSize = aSize * uDpr;',
+    '  vFade = clamp(0.35 + 0.65 * sin(uTime * 1.3 + aPos.z * 1.7), 0.15, 1.0);',
+    '}'
+  ].join('\n');
+
+  var STAR_FRAGMENT = [
+    'precision mediump float;',
+    'uniform vec3 uColor;',
+    'varying float vFade;',
+    'void main() {',
+    '  vec2 d = gl_PointCoord - vec2(0.5);',
+    '  float r = length(d);',
+    '  if (r > 0.5) { discard; }',
+    '  float glow = smoothstep(0.5, 0.0, r);',
+    '  gl_FragColor = vec4(uColor, glow * 0.55 * vFade);',
     '}'
   ].join('\n');
 
@@ -1540,6 +1640,46 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
     gl.enableVertexAttribArray(normLoc);
     gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
 
+    // 60-bo'lim: qo'shimcha qatlamlar — orbital halqa va yulduz maydoni.
+    var ring = buildRing(120, 2.15);
+    var ringPosBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, ringPosBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, ring.positions, gl.STATIC_DRAW);
+    var ringNormBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, ringNormBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, ring.normals, gl.STATIC_DRAW);
+
+    var stars = buildStars(110);
+    var starProgram = null;
+    var starUniforms = null;
+    var starPosBuffer = null;
+    var starSizeBuffer = null;
+    var starVS = compile(gl, gl.VERTEX_SHADER, STAR_VERTEX);
+    var starFS = compile(gl, gl.FRAGMENT_SHADER, STAR_FRAGMENT);
+    if (starVS && starFS) {
+      starProgram = gl.createProgram();
+      gl.attachShader(starProgram, starVS);
+      gl.attachShader(starProgram, starFS);
+      gl.linkProgram(starProgram);
+      if (gl.getProgramParameter(starProgram, gl.LINK_STATUS)) {
+        starPosBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, starPosBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, stars.positions, gl.STATIC_DRAW);
+        starSizeBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, starSizeBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, stars.sizes, gl.STATIC_DRAW);
+        starUniforms = {
+          proj: gl.getUniformLocation(starProgram, 'uProj'),
+          view: gl.getUniformLocation(starProgram, 'uView'),
+          time: gl.getUniformLocation(starProgram, 'uTime'),
+          dpr: gl.getUniformLocation(starProgram, 'uDpr'),
+          color: gl.getUniformLocation(starProgram, 'uColor')
+        };
+      } else {
+        starProgram = null;
+      }
+    }
+
     var styles = getComputedStyle(document.documentElement);
     var colorA = hexToRgb(styles.getPropertyValue('--accent'));
     var colorB = hexToRgb(styles.getPropertyValue('--accent-2'));
@@ -1580,15 +1720,61 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
       var rx = -0.35 + pointer.y * 0.35 + Math.sin(elapsed * 0.4) * 0.12;
       var ry = elapsed * 0.5 + pointer.x * 0.6 + scrollTurn;
       var proj = mat4Perspective(Math.PI / 4, canvas.width / Math.max(1, canvas.height), 0.1, 100);
-      var view = mat4Translation(0, 0, -4.2);
+      // 60-bo'lim: scroll'da kamera yaqinlashadi (dolly) — chuqurlik hissi kuchayadi.
+      var dolly = Math.min(0.95, (window.scrollY || 0) * 0.0011);
+      var view = mat4Translation(0, 0, -4.2 + dolly);
       var model = mat4Multiply(mat4Rotation(rx, ry), mat4Identity());
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      if (starProgram) {
+        gl.useProgram(starProgram);
+        gl.uniformMatrix4fv(starUniforms.proj, false, proj);
+        gl.uniformMatrix4fv(starUniforms.view, false, view);
+        gl.uniform1f(starUniforms.time, elapsed);
+        gl.uniform1f(starUniforms.dpr, Math.min(window.devicePixelRatio || 1, 2));
+        gl.uniform3f(starUniforms.color, colorB[0], colorB[1], colorB[2]);
+        var starPosLoc = gl.getAttribLocation(starProgram, 'aPos');
+        var starSizeLoc = gl.getAttribLocation(starProgram, 'aSize');
+        gl.bindBuffer(gl.ARRAY_BUFFER, starPosBuffer);
+        gl.enableVertexAttribArray(starPosLoc);
+        gl.vertexAttribPointer(starPosLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, starSizeBuffer);
+        gl.enableVertexAttribArray(starSizeLoc);
+        gl.vertexAttribPointer(starSizeLoc, 1, gl.FLOAT, false, 0, 0);
+        gl.disable(gl.DEPTH_TEST);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.drawArrays(gl.POINTS, 0, stars.count);
+        gl.enable(gl.DEPTH_TEST);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(program);
+        // Asosiy programmaning atributlarini qayta bog'laymiz (nuqta programmasi
+        // ularni o'zgartirib qo'ygan bo'lishi mumkin).
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer);
+        gl.enableVertexAttribArray(normLoc);
+        gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+      }
+
       gl.uniformMatrix4fv(uniforms.proj, false, proj);
       gl.uniformMatrix4fv(uniforms.view, false, view);
       gl.uniformMatrix4fv(uniforms.model, false, model);
       gl.uniform1f(uniforms.pulse, 0.5 + Math.sin(elapsed * 1.4) * 0.5);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+
+      // Orbital halqa: teskari yo'nalishda sekin aylanadi.
+      var ringModel = mat4Multiply(mat4Rotation(1.35, -elapsed * 0.32), mat4Identity());
+      gl.uniformMatrix4fv(uniforms.model, false, ringModel);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ringPosBuffer);
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ringNormBuffer);
+      gl.enableVertexAttribArray(normLoc);
+      gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINE_LOOP, 0, ring.count);
+
       frames++;
       canvas.dataset.frames = String(frames);
     }
@@ -1666,6 +1852,33 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
       window.addEventListener('resize', handle.resize, { passive: true });
     });
     initTilt();
+    initReveal();
+  }
+
+  // 60-bo'lim: bo'limlar scroll'da paydo bo'ladi (faqat premium/3D sahifada).
+  function initReveal() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var targets = document.querySelectorAll('main > section');
+    if (!targets.length) { return; }
+    if (!('IntersectionObserver' in window)) {
+      Array.prototype.forEach.call(targets, function (node) {
+        node.classList.add('reveal', 'is-visible');
+      });
+      return;
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { return; }
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' });
+    Array.prototype.forEach.call(targets, function (node, index) {
+      if (index === 0) { return; } // Hero darhol ko'rinadi.
+      node.classList.add('reveal');
+      observer.observe(node);
+    });
+    document.documentElement.dataset.reveal = String(targets.length - 1);
   }
 
   // Kartalarda chuqurlik: sichqoncha ostida yengil 3D burilish.
@@ -2028,11 +2241,12 @@ def _design_spec(brief: Dict[str, Any]) -> str:
     three_block = ""
     if brief.get("three_d"):
         three_block = """
-## 8. 3D qatlam
+## 8. 3D qatlam (super sayt)
 - Hero: `<canvas class="scene3d">` — raw WebGL (tashqi kutubxona yo'q), `assets/scene3d.js`
-- Geometriya: ikosaedr (20 uchburchak, flat shading), 60 FPS maqsad
+- Qatlamlar: ikosaedr (20 uchburchak), orbital halqa (`LINE_LOOP`), yulduz maydoni (`gl.POINTS`)
 - Yorug'lik: `--accent` va `--accent-2` aralashmasi + rim yorug'lik
-- Xatti-harakat: sekin aylanish, sichqoncha parallaksi, scroll burilishi
+- Xatti-harakat: sekin aylanish, sichqoncha parallaksi, scroll'da kamera yaqinlashuvi (dolly)
+- Scroll-reveal: bo'limlar `.reveal` bilan yumshoq paydo bo'ladi (`IntersectionObserver`)
 - To'xtatish: `IntersectionObserver` (ko'rinmasa pauza) + `visibilitychange`
 - Fallback: WebGL yo'q bo'lsa CSS gradient (`.scene-fallback`); `prefers-reduced-motion` da bitta statik kadr
 - Kartalar: `--tilt-x/--tilt-y` bilan yengil 3D burilish (faqat `hover: hover`)
@@ -2132,17 +2346,28 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
     canvas_present = 'class="scene3d"' in html_text
     scene_script = "assets/scene3d.js" in files
     scene_linked = 'assets/scene3d.js' in html_text
+    premium = bool(brief.get("premium", requested_3d))
     if requested_3d:
         if not canvas_present:
             warnings.append("3D rejim so'ralgan, lekin hero'da canvas yo'q")
         if not scene_script or not scene_linked:
             warnings.append("3D skript (assets/scene3d.js) ulanmagan")
+    elif premium:
+        warnings.append("Super sayt (premium) kutilgan, lekin 3D sahna o'chirilgan")
     elif canvas_present:
         warnings.append("3D so'ralmagan, lekin canvas qoldirilgan")
+    reveal_ok = ".reveal {" in css_text and "initReveal" in files.get("assets/scene3d.js", "")
     three_d = {
         "requested": requested_3d,
         "canvas": canvas_present,
         "script": scene_script and scene_linked,
+        "premium": premium,
+        "source": brief.get("three_d_source", "requested" if requested_3d else "plain"),
+        "layers": ["icosahedron", "orbit_ring", "starfield", "tilt", "scroll_dolly"]
+        if "buildRing" in files.get("assets/scene3d.js", "")
+        and "gl.LINE_LOOP" in files.get("assets/scene3d.js", "")
+        else ["icosahedron"],
+        "reveal": reveal_ok,
     }
 
     return {
@@ -2153,6 +2378,7 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
         "tokens_ok": not absent_tokens,
         "structure": structure,
         "layout": brief.get("layout", "classic"),
+        "premium": premium,
         "three_d": three_d,
         "warnings": warnings,
     }
@@ -2178,6 +2404,8 @@ def write_site(goal: str, out_dir: str, agent_id: str = "designer") -> Dict[str,
         "niche": brief["niche"],
         "layout": brief.get("layout", "classic"),
         "three_d": bool(brief.get("three_d")),
+        "premium": bool(brief.get("premium")),
+        "three_d_source": brief.get("three_d_source", ""),
         "offer": brief.get("offer", ""),
         "quality": site_quality(brief, files),
         "sections": [name for name, enabled in brief["sections"].items() if enabled],

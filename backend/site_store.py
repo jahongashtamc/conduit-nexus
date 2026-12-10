@@ -72,6 +72,9 @@ def _summarize(site_dir: str, slug: str) -> Dict[str, Any]:
         "niche": meta.get("niche", ""),
         "layout": meta.get("layout", "classic"),
         "three_d": bool(meta.get("three_d")),
+        # 60-bo'lim: premium = super sayt; manba: default/requested/plain.
+        "premium": bool(meta.get("premium", meta.get("three_d"))),
+        "three_d_source": meta.get("three_d_source", ""),
         "goal": meta.get("goal", ""),
         "created_at": meta.get("created_at", ""),
         "url": f"/static/sites/{slug}/index.html",

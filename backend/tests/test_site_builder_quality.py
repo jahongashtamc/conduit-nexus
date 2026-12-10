@@ -43,11 +43,17 @@ def test_offer_from_request_reaches_subhead_and_html():
 
 
 def test_layout_changes_section_order():
+    # 60-bo'lim: standart super sayt immersive layout beradi; tuzilma
+    # variantlarini tekshirish uchun ataylab "oddiy sayt" (opt-out).
     shop = site_builder.build_site_files(
-        site_builder.parse_site_brief("menga onlayn do'kon sayti kerak, mahsulot va narxlar bilan")
+        site_builder.parse_site_brief(
+            "menga oddiy sayt kerak: onlayn do'kon, katalog, mahsulot va narxlar bilan"
+        )
     )["index.html"]
     portfolio = site_builder.build_site_files(
-        site_builder.parse_site_brief("menga portfolio sayt kerak, frontend dasturchiman")
+        site_builder.parse_site_brief(
+            "menga oddiy sayt kerak: portfolio, frontend dasturchiman"
+        )
     )["index.html"]
 
     # Katalog: narxlar imkoniyatlardan OLDIN. Portfolio: iqtibos imkoniyatlardan oldin.
