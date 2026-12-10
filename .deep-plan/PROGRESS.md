@@ -315,4 +315,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 35.5 `site_quality`: `mode`, `viewport_cover`, `camera_journey`, qatlamlar; ogohlantirishlar.
 - [x] 35.6 Testlar (46 targeted) + `site3d_world_probe.js` + UI yaratish probe'i canvas/WebGL/kadrlarni tekshiradi.
 - [x] 35.7 To'liq to'plam: 647 passed, 216.02 s.
-- [ ] 35.8 CI natijasini kuzatish (pushdan keyin).
+- [x] 35.8 CI natijasini kuzatish: run 48574848561 (8e42c6b) - 5/5 job success.

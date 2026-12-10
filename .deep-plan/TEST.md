@@ -757,3 +757,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Chuqurlik qatlamlari | `objects 19` (asosiy + 7 sat + 12 shard) | probe |
 | Scroll-kamera | progress 0.000 -> 0.552 -> 1.000, frames 174 -> 387 | probe |
 | UI oqimi | yaratilgan sayt canvas=1, webgl=true, frames>0, overflow 0 | `ui_sites_create_probe.js` |
+| CI | run 48574848561 (8e42c6b) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
