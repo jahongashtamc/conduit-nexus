@@ -745,3 +745,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | `site3d_probe.js` (STRICT) | dolly 107 -> 116 kadr, reveal 2, reduced-motion statik, fallback OK |
 | `ui_sites_create_probe.js` (STRICT) | chip default true, toggle true/false/true, karta yaratildi |
 | To'liq backend to'plami | 643 passed, 223.46s |
+| CI | run 48483448666 (351c1c1) | 5/5 job success: backend, backend-windows, frontend, voice, ui |

@@ -304,4 +304,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 34.5 UI chipi standart "Super sayt (3D)"; oddiy sayt faqat opt-out bilan.
 - [x] 34.6 Testlar va probe'lar: 42 targeted, `site3d_probe` (dolly+reveal),
   `ui_sites_create_probe` (chip default/toggle), 643 to'liq to'plam.
-- [ ] 34.7 CI natijasini kuzatish (pushdan keyin).
+- [x] 34.7 CI kuzatish: run 48483448666 (351c1c1) - 5/5 job yashil (backend, backend-windows, frontend, voice, ui).
