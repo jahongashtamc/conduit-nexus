@@ -720,3 +720,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Doctor Blender yo'li | OK | `('Blender','OK','C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe')`, 6 test |
 
 | Terminal probe (Linux CI) | OK | run 48460817910 `ui` jobi: `echoSeen: true`, `errors: []`, `OK: terminal buyruq qabul qildi` |
+| Terminal probe (STRICT, yashil) | OK | run 48463009632 (eb073c9) - 5/5 job success |
