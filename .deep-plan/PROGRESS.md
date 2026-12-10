@@ -285,3 +285,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 32.8 `test_swarm_parallel` devor-vaqtga bog'liq beqarorligi tuzatildi: o'rniga "barcha startlar birinchi finish'dan oldin" mantiqiy sharti.
 
 - [x] 32.9 POSIX PTY Linux runner'da tasdiqlandi (run 48460817910, `echoSeen: true`); terminal probe CI `ui` jobiga `STRICT=1` bilan qo'shildi.
+
+## 33. Terminalda boshqa CLI agentlar (2026-12-10)
+
+- [x] 33.1 Prompt aniqlash ANSI va POSIX promptini qabul qiladi.
+- [x] 33.2 `launch_agent` xabarlari ulangan mijozga yetadi (broadcast).
+- [x] 33.3 Agent almashishda reader cancel + yangi PTY + toza prompt.
+- [x] 33.4 O'lgan gateway manzillari PTY muhitidan olib tashlanadi.
+- [x] 33.5 `ui_engine_launch_probe.js` STRICT yashil; to'liq pytest 641 passed (224.91s).
+- [ ] 33.6 CI `ui` jobida yangi probe yashil (pushdan keyin).

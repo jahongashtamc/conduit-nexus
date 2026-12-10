@@ -40,6 +40,15 @@ def test_posix_pty_spawns_shell_and_echoes(tmp_path):
     assert not pty.isalive()
 
 
+def test_prompt_detection_tolerates_ansi_after_prompt():
+    """PowerShell promptidan keyin ANSI keladi — aniqlash baribir ishlashi kerak."""
+    assert terminal_session._looks_like_shell_prompt("PS C:\\work>\x1b[0K\x1b[60G") is True
+    assert terminal_session._looks_like_shell_prompt("user@host:~/x$ \x1b[0K") is True
+    assert terminal_session._looks_like_shell_prompt("# ") is True
+    assert terminal_session._looks_like_shell_prompt("Building project... 42%") is False
+    assert terminal_session._looks_like_shell_prompt("") is False
+
+
 def test_restart_recreates_clean_session(monkeypatch):
     """`restart` eski PTY'ni yopadi, buferni tozalaydi va yangisini ochadi."""
     session = terminal_session.TerminalSession()

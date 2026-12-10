@@ -721,3 +721,15 @@ CI: run 48231139862 (`72efb09`) — success.
 
 | Terminal probe (Linux CI) | OK | run 48460817910 `ui` jobi: `echoSeen: true`, `errors: []`, `OK: terminal buyruq qabul qildi` |
 | Terminal probe (STRICT, yashil) | OK | run 48463009632 (eb073c9) - 5/5 job success |
+
+### Terminal: boshqa CLI agentlar (2026-12-10, 59-bo'lim)
+
+| Tekshiruv | Buyruq | Natija |
+|---|---|---|
+| O'rnatilmagan CLI xabari | `node ui_engine_launch_probe.js` (STRICT) | `missingMessage: true` |
+| opencode TUI | shu probe | `launched: true`, `promptTimeout: false` |
+| Yangi sessiya + echo | shu probe | `echoSeen: true`, `errors: []` |
+| agy TUI | jonli WS (`ws_launch_agy.py`) | "Gemini 4 Hydrogen · medium" |
+| claude TUI | jonli WS (`ws_launch_engine.py claude_code`) | trust prompt ko'rindi |
+| Unit testlar | `pytest tests/test_terminal_portability.py` | 5 passed, 1 skipped |
+| To'liq to'plam | `pytest -q --timeout=300` | 641 passed, 224.91s |

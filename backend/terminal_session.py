@@ -70,6 +70,28 @@ _TERMINAL_QUERY_RE = re.compile(r"\x1b\[6n|\x1b\[0?c|\x1b\[>[0-9]*c")
 _ALT_SCREEN_ENTER_RE = re.compile(r"\x1b\[\?(?:1049|1047|47)h")
 _ALT_SCREEN_EXIT_RE = re.compile(r"\x1b\[\?(?:1049|1047|47)l")
 
+# Shell prompti: Windows'da `PS C:\...>`, POSIX'da `user@host:~/x$` yoki `#`.
+# Faqat PowerShell'ni bilish Linux'da agent ishga tushirishni imkonsiz qilardi
+# (58-bo'lim): `_prompt_ready` hech qachon o'rnatilmasdi.
+# ANSI CSI ketma-ketliklari (`\x1b[0K`, `\x1b[60G`, ranglar) — promptni
+# tekshirishdan oldin olib tashlanadi.
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_SHELL_PROMPT_RE = re.compile(r"(?m)(?:^|[\r\n])[^\r\n]{0,200}[$#]\s*$")
+
+
+def _looks_like_shell_prompt(text: str) -> bool:
+    """Shell prompti ko'rindimi? Windows `PS C:\\...>` va POSIX `$`/`#` uchun.
+
+    MUHIM (2026-12-10 topilgan bug): PowerShell promptidan keyin ANSI
+    ketma-ketliklari (`\\x1b[0K`, `\\x1b[60G`) keladi, shuning uchun `>` ni
+    satr oxirida qidirish Windows'da HECH QACHON mos kelmasdi va agent ishga
+    tushmasdi. Avval ANSI tozalanadi, keyin prompt belgisi qidiriladi.
+    """
+    if "PS " in text and ">" in text:
+        return True
+    clean = _ANSI_CSI_RE.sub("", text)
+    return bool(_SHELL_PROMPT_RE.search(clean))
+
 # agy/CLI spinner kadrlari ba'zan `\r<spinner> matin\n\n` shaklida keladi.
 # xterm.js bularni har safar YANGI satr sifatida chizadi -> terminal zinapoya
 # shaklida to'lib ketadi (`Runni / Runin / Running c / ...`). Bunday ketma-ket
@@ -415,6 +437,10 @@ class TerminalSession:
         # Agent CLI env: CONDUIT_API + CONDUIT_SESSION + bin papka PATH'da.
         self.session_id = uuid.uuid4().hex[:8]
         self._alt_screen = False
+        # Yangi PTY'da prompt hali kelmagan: eski sessiyaning "tayyor" belgisi
+        # qolib ketsa, agent buyrug'i promptdan OLDIN yozilardi va TUI ichida
+        # CommandNotFound bo'lardi (58-bo'lim).
+        self._prompt_ready.clear()
         self._query_seen_until = 0.0
         self._agent_busy = False
         self._agent_last_output_at = time.monotonic()
@@ -429,6 +455,19 @@ class TerminalSession:
         env["CONDUIT_API"] = env.get("CONDUIT_API") or "http://127.0.0.1:8000"
         env["CONDUIT_SESSION"] = self.session_id
         env["PATH"] = os.path.join(ROOT_DIR, "bin") + os.pathsep + env.get("PATH", "")
+        # O'lgan gateway manzillari (masalan `~/.claude/settings.json` dagi
+        # 127.0.0.1:8082 OmniRoute) boshqa PC'da agent CLI'ni sindirardi:
+        # javob bermayotgan loopback URL'ni terminal muhitidan ham olib tashlaymiz.
+        try:
+            from engine import cli_runner as _cli_runner
+
+            for var in ("ANTHROPIC_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_BASE"):
+                value = env.get(var)
+                if value and _cli_runner._loopback_url_dead(value):
+                    env.pop(var, None)
+                    LOGGER.warning("%s o'chirildi (o'lgan gateway): %s", var, value)
+        except ImportError as exc:
+            LOGGER.debug("cli_runner import qilinmadi (gateway tekshiruvi o'tkazib yuborildi): %s", exc)
 
         if os.name == "nt":
             os.environ.setdefault("PYWINPTY_BACKEND", "1")
@@ -472,6 +511,11 @@ class TerminalSession:
                 self._start_reader()
             return True
         try:
+            # O'lgan PTY'dan o'qiyotgan eski reader qolib ketmasin (aks holda
+            # `_start_reader` yangi vazifa ochmaydi va prompt aniqlanmaydi).
+            stale, self.reader_task = self.reader_task, None
+            if stale is not None and not stale.done():
+                stale.cancel()
             self._spawn_pty()
             # Yangi sessiya - eski buffer chalkashmasligi uchun tozalaymiz.
             self._clear_scrollback()
@@ -549,9 +593,9 @@ class TerminalSession:
                 self._agent_busy = True
             elif "ready for input" in text or "Antigravity CLI is ready" in text:
                 self._agent_busy = False
-            if "PS " in text and ">" in text:
+            if _looks_like_shell_prompt(text):
                 self._prompt_ready.set()
-                # PowerShell prompti qaytdi — agent TUI yopilgan yoki umuman
+                # Shell prompti qaytdi — agent TUI yopilgan yoki umuman
                 # ochilmagan. Bandlik holati eskirgan bo'lishi mumkin.
                 self._agent_busy = False
             await self.broadcast(text, record=False)
@@ -645,11 +689,11 @@ class TerminalSession:
                         with open(os.path.join(ROOT_DIR, "agents.json"), encoding="utf-8") as _f:
                             registry = json.load(_f).get("agents", {})
                     except (OSError, json.JSONDecodeError) as exc:
-                        self._append_scrollback(f"\x1b[31m[Nexus PTY] agents.json o'qilmadi: {exc}\x1b[0m\r\n")
+                        await self.broadcast(f"\x1b[31m[Nexus PTY] agents.json o'qilmadi: {exc}\x1b[0m\r\n")
                     meta = registry.get(engine_key) or {}
                     binary = str(meta.get("binary") or engine_key).strip()
                     if not re.fullmatch(r"[A-Za-z0-9_.-]+", binary):
-                        self._append_scrollback(
+                        await self.broadcast(
                             f"\x1b[31m[Nexus PTY] Noto'g'ri agent buyrug'i: {binary!r}\x1b[0m\r\n"
                         )
                         return
@@ -659,25 +703,41 @@ class TerminalSession:
                     try:
                         parts = shlex.split(launch, posix=False)
                     except ValueError as exc:
-                        self._append_scrollback(f"\x1b[31m[Nexus PTY] Buyruq parchalanmadi: {exc}\x1b[0m\r\n")
+                        await self.broadcast(f"\x1b[31m[Nexus PTY] Buyruq parchalanmadi: {exc}\x1b[0m\r\n")
                         return
                     # Shell inyeksiyasiga yo'l yo'q: faqat oddiy tokenlar.
                     if any(any(ch in token for ch in ';&|`$()<>\n\r') for token in parts):
-                        self._append_scrollback(
+                        await self.broadcast(
                             "\x1b[31m[Nexus PTY] Agent buyrug'ida taqiqlangan belgilar bor.\x1b[0m\r\n"
                         )
                         return
                     name = str(meta.get("name") or engine_key)
+                    # CLI o'rnatilmagan bo'lsa PTY'ga umidsiz buyruq yozmaymiz:
+                    # foydalanuvchi PowerShell xatosini emas, aniq sababni ko'rsin.
+                    if not shutil.which(binary):
+                        await self.broadcast(
+                            f"\x1b[31m[Nexus PTY] '{binary}' CLI topilmadi — '{name}' ishlatish uchun "
+                            "uni o'rnating yoki PATH ga qo'shing.\x1b[0m\r\n"
+                        )
+                        return
                     # Eski agent ishlab turgan bo'lsa, PTY ni qayta yaratamiz —
                     # aks holda buyruq uning TUI ichiga tushib ketadi.
                     if self._agent_launched:
                         await self.shutdown()
-                    # Faqat PowerShell prompti ko'ringanda yozamiz (aks holda buyruq
+                    # MUHIM: shutdown PTY'ni o'ldiradi. Yangisini ochmasak prompt
+                    # hech qachon kelmaydi va agent almashish "Prompt kutilmadi"
+                    # bilan tugaydi (58-bo'lim: boshqa agentga o'tib bo'lmaydi).
+                    if not self._ensure_pty():
+                        await self.broadcast(
+                            "\x1b[31m[Nexus PTY] Yangi PTY ochilmadi — agent ishga tushirilmadi.\x1b[0m\r\n"
+                        )
+                        return
+                    # Faqat shell prompti ko'ringanda yozamiz (aks holda buyruq
                     # chiqish oqimiga aralashib CommandNotFoundError beradi).
                     try:
                         await asyncio.wait_for(self._prompt_ready.wait(), timeout=10)
                     except asyncio.TimeoutError:
-                        self._append_scrollback(
+                        await self.broadcast(
                             "\x1b[33m[Conduit PTY] Prompt kutilmadi — agent ishga tushirilmadi.\x1b[0m\r\n"
                         )
                         return
@@ -685,7 +745,6 @@ class TerminalSession:
                     self._write_pty(" ".join(parts) + "\r")
                     await self.broadcast(
                         f"\x1b[90m[Nexus] {name} ishga tushirildi (tanlangan agent).\x1b[0m\r\n",
-                        record=False,
                     )
                     return
                 if mtype == "agent_prompt":
@@ -799,6 +858,13 @@ class TerminalSession:
         self._agent_launched = False
         self._agent_busy = False
         self._prompt_ready.clear()
+        # Reader'ni ham to'xtatamiz. Aks holda u eski (o'lgan) PTY'dan o'qishda
+        # qotib qoladi, `_start_reader` esa "task hali tugamagan" deb yangi
+        # reader ochmaydi — prompt hech qachon aniqlanmaydi va agent almashish
+        # "Prompt kutilmadi" bilan tugaydi (2026-12-10, o'lchangan bug).
+        reader, self.reader_task = self.reader_task, None
+        if reader is not None and not reader.done():
+            reader.cancel()
         # Yangi sessiyada bandlik vaqti ham yangilanadi — aks holda eski
         # vaqt bilan solishtirib, yangi agent darhol "eskirgan" bo'lardi.
         self._agent_last_output_at = time.monotonic()

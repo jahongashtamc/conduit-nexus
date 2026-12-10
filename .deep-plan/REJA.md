@@ -496,3 +496,37 @@ Playwright probe `ui_sites_probe.js` (bo'lim ochiladi, karta bor, iframe yuklana
 `gate.py scan` + `verify`; DEBUG/PROGRESS/TEST; commit + CI.
 Tugash sharti: probe exit 0, CI yashil, daraxt toza.
 Eng sodda variant: probe'da iframe `contentFrame` mavjudligini tekshirish.
+
+## 59. Terminalda boshqa CLI agentlar bilan ishlash (2026-12-10)
+
+Foydalanuvchi: "boshqa ai agentlar bilan ham terminal qismida ishlatib bolmayaptiku".
+O'lchangan holat: chip bosilganda `launch_agent` yuboriladi, lekin
+
+1. agent almashishda `shutdown()` PTY'ni o'ldirardi va yangisi ochilmasdi ->
+   10s kutishdan keyin "Prompt kutilmadi";
+2. prompt aniqlash `PS ... >` ni satr OXIRIDA qidirardi, PowerShell esa
+   promptdan keyin ANSI (`\x1b[0K`, `\x1b[60G`) yuboradi -> hech qachon mos
+   kelmasdi; POSIX `$`/`#` prompti umuman tanilmasdi;
+3. o'rnatilmagan CLI, PTY ochilmagani va prompt kutish xabarlari faqat
+   scrollback'ga yozilardi (`_append_scrollback`), ulangan mijozga
+   yuborilmasdi -> foydalanuvchi "hech narsa bo'lmadi" ko'rardi;
+4. `shutdown()` eski reader taskni bekor qilmasdi; u o'lgan PTY'dan o'qishda
+   qotib qolardi va `_start_reader` yangi reader ochmasdi.
+
+### 59.1 Nima qilinadi
+- `_looks_like_shell_prompt()`: ANSI tozalanadi, `PS ...>` fuzzy va POSIX
+  `$`/`#` prompti aniqlanadi; `_spawn_pty`da `_prompt_ready` tozalanadi.
+- `launch_agent` tarmog'idagi barcha xabarlar `await self.broadcast(...)`;
+  muvaffaqiyat xabari scrollback'da ham qoladi.
+- `shutdown()` va `_ensure_pty()` eski reader taskni cancel qiladi.
+- PTY muhitidan o'lgan loopback gateway manzillari
+  (`ANTHROPIC_BASE_URL`/`OPENAI_BASE_URL`/`OPENAI_API_BASE`) olib tashlanadi.
+### 59.2 Tugash sharti
+`ui_engine_launch_probe.js` STRICT: o'rnatilmagan CLI uchun aniq xabar,
+opencode TUI ishga tushishi, "Prompt kutilmadi" yo'q, "Yangi sessiya" va
+`echo` ishlashi; agy va claude TUI jonli WS'da tasdiqlanadi; CI `ui` jobida
+probe STRICT; to'liq pytest yashil.
+### 59.3 Eng sodda variant
+Faqat xabarlarni broadcast qilish va prompt regexini bo'shashtirish; reader
+cancel va gateway tozalash keyingi bosqichga qoldiriladi (lekin agent
+almashish yana osilib qolishi mumkin).

@@ -1501,3 +1501,42 @@ Dalil: run 48460817910 `ui` jobi "Terminal probe (POSIX PTY, diagnostika)" qadam
 Tuzatish: qadam endi `STRICT: "1"` bilan ishlaydi va `continue-on-error` olib tashlandi — ya'ni terminal sinasa CI qizil bo'ladi.
 
 Tekshiruv: keyingi push CI run'i (qattiq rejim) yashil bo'lishi kutiladi; lokalda ham `STRICT=1 node ui_terminal_probe.js` -> `echoSeen: true`.
+
+## 59. 2026-12-10 - Terminalda boshqa CLI agentlarga o'tib bo'lmaydi
+
+Alomat: AI Dvigatel chipidan `codex_cli`/`opencode` tanlansa terminalda hech
+narsa bo'lmasdi; ba'zan "Prompt kutilmadi" chiqardi; `agy`/`claude` ham
+ochilmasdi. Foydalanuvchi izohi: "boshqa ai agentlar bilan ham terminal
+qismida ishlatib bolmayaptiku".
+
+Ildiz sabab: (1) agent almashishda `shutdown()` PTY'ni o'ldirardi, yangisi
+ochilmasdi; (2) prompt aniqlash ANSI ketma-ketliklari sababli Windows'da ham,
+POSIX'da ham ishlamasdi; (3) xato/muvaffaqiyat xabarlari faqat scrollback'ga
+yozilib, ulangan WebSocket mijozga yuborilmasdi; (4) `shutdown()` eski reader
+taskni bekor qilmasdi, u o'lgan PTY'da qotib qolib yangi reader ochilishiga
+to'sqinlik qilardi.
+
+Dalil: `node ui_engine_launch_probe.js` birinchi yurishida
+`missingMessage:false, launched:false`; `ws_launch_test.py` xom kadrlari
+"CLI topilmadi" xabari faqat scrollback'da qolganini, `opencode` TUI esa
+umuman boshlanmaganini ko'rsatdi.
+
+Tuzatish: `_looks_like_shell_prompt()` (ANSI tozalash + POSIX prompt),
+`launch_agent` tarmog'ida `await self.broadcast(...)`, `shutdown()`/
+`_ensure_pty()`da reader cancel, `_spawn_pty`da `_prompt_ready.clear()`,
+PTY muhitidan o'lgan loopback gateway manzillarini olib tashlash.
+
+Tekshiruv: `ui_engine_launch_probe.js` STRICT -> missingMessage true,
+launched true, promptTimeout false, echoSeen true, errors []; agy TUI
+("Gemini 4 Hydrogen · medium") va claude TUI (trust prompt) jonli WS'da
+tasdiqlandi; `tests/test_terminal_portability.py` 5 passed; to'liq pytest
+641 passed (224.91s).
+
+### 59.1 Xabar yetkazish va reader umri
+Alomat: xato bo'lsa ham terminal jim.
+Ildiz sabab: `_append_scrollback` buferga yozadi, `broadcast` esa yuboradi;
+xato yo'llari faqat birinchisini ishlatgan. Reader esa `shutdown`dan keyin
+bekor qilinmagan.
+Tuzatish: barcha `launch_agent` xabarlari broadcast orqali; reader task
+cancel + qayta yaratish.
+Tekshiruv: WS darajasida har uch holat (missing/TUI/restart) kadrlari olindi.
