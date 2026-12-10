@@ -305,3 +305,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 34.6 Testlar va probe'lar: 42 targeted, `site3d_probe` (dolly+reveal),
   `ui_sites_create_probe` (chip default/toggle), 643 to'liq to'plam.
 - [x] 34.7 CI kuzatish: run 48483448666 (351c1c1) - 5/5 job yashil (backend, backend-windows, frontend, voice, ui).
+
+## 35. Haqiqiy 3D dunyo (2026-12-10)
+
+- [x] 35.1 Canvas body boshiga (hero'dan tashqari), `position: fixed`, 100vw/100dvh.
+- [x] 35.2 Kontent qatlami: `z-index: 2`, bo'limlarda `--veil` fon, matn o'qiladi.
+- [x] 35.3 Chuqurlik: 7 sun'iy yo'ldosh, 12 bo'lak, orbita halqasi, yulduzlar.
+- [x] 35.4 Scroll-kamera: `worldProgress`, camZ/camY/burilish, `dataset.scrollProgress`.
+- [x] 35.5 `site_quality`: `mode`, `viewport_cover`, `camera_journey`, qatlamlar; ogohlantirishlar.
+- [x] 35.6 Testlar (46 targeted) + `site3d_world_probe.js` + UI yaratish probe'i canvas/WebGL/kadrlarni tekshiradi.
+- [x] 35.7 To'liq to'plam: 647 passed, 216.02 s.
+- [ ] 35.8 CI natijasini kuzatish (pushdan keyin).

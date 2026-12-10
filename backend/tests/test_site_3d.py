@@ -63,13 +63,13 @@ def test_default_is_super_and_plain_is_opt_out():
 def test_scene_assets_only_for_super():
     files_super = site_builder.build_site_files(site_builder.parse_site_brief(GOAL_SUPER))
     assert "assets/scene3d.js" in files_super
-    assert 'class="scene3d"' in files_super["index.html"]
+    assert 'class="scene3d scene3d--world"' in files_super["index.html"]
     assert "assets/scene3d.js" in files_super["index.html"]
     assert "hero hero--immersive" in files_super["index.html"]
 
     files_plain = site_builder.build_site_files(site_builder.parse_site_brief(GOAL_PLAIN))
     assert "assets/scene3d.js" not in files_plain
-    assert 'class="scene3d"' not in files_plain["index.html"]
+    assert 'class="scene3d' not in files_plain["index.html"]
     assert "hero--immersive" not in files_plain["index.html"]
 
 
@@ -128,7 +128,9 @@ def test_quality_warns_when_canvas_missing():
     brief = site_builder.parse_site_brief(GOAL_3D)
     files = site_builder.build_site_files(brief)
     broken = dict(files)
-    broken["index.html"] = files["index.html"].replace('class="scene3d"', 'class="scene-missing"')
+    broken["index.html"] = files["index.html"].replace(
+        'class="scene3d scene3d--world"', 'class="scene-missing"'
+    )
     quality = site_builder.site_quality(brief, broken)
     assert quality["three_d"]["canvas"] is False
     assert any("canvas yo'q" in warning for warning in quality["warnings"])
@@ -142,3 +144,51 @@ def test_design_spec_and_site_json_document_3d_layer():
     assert meta["three_d"] is True
     assert meta["premium"] is True
     assert meta["layout"] == "immersive"
+
+def test_world_canvas_covers_viewport_and_sits_outside_hero():
+    """61-bo'lim: canvas body boshida, fixed va butun ekran."""
+    files = site_builder.build_site_files(site_builder.parse_site_brief(GOAL_SUPER))
+    html_text = files["index.html"]
+    css = files["assets/styles.css"]
+    body_index = html_text.index("<body")
+    canvas_index = html_text.index('data-scene="world"')
+    hero_index = html_text.index('class="hero')
+    assert body_index < canvas_index < hero_index, "canvas body ichida, hero'dan oldin bo'lishi kerak"
+    assert '.scene3d--world' in css
+    world_block = css.split('.scene3d--world', 1)[1].split('}', 1)[0]
+    assert 'position: fixed' in world_block
+    assert '100vw' in world_block and '100vh' in world_block
+    assert 'body.has-3d-world' in css and '--veil' in css
+
+
+def test_world_scene_has_satellites_shards_and_camera_journey():
+    script = site_builder.SCENE3D_JS
+    assert 'satellites' in script and 'shards' in script
+    assert 'mat4Scale' in script
+    assert 'worldProgress' in script and 'scrollProgress' in script
+    assert 'updateProgress' in script
+    assert 'data-scene' in script
+
+
+def test_quality_reports_world_mode_and_viewport():
+    brief = site_builder.parse_site_brief(GOAL_SUPER)
+    files = site_builder.build_site_files(brief)
+    quality = site_builder.site_quality(brief, files)
+    three_d = quality["three_d"]
+    assert three_d["mode"] == "world"
+    assert three_d["viewport_cover"] is True
+    assert three_d["camera_journey"] is True
+    assert "satellites" in three_d["layers"] and "shards" in three_d["layers"]
+    assert quality["warnings"] == []
+
+
+def test_quality_warns_when_world_is_not_fixed():
+    brief = site_builder.parse_site_brief(GOAL_SUPER)
+    files = site_builder.build_site_files(brief)
+    broken = dict(files)
+    broken["assets/styles.css"] = files["assets/styles.css"].replace(
+        "position: fixed; inset: 0; z-index: 0;", "position: relative;"
+    )
+    quality = site_builder.site_quality(brief, broken)
+    assert quality["three_d"]["viewport_cover"] is False
+    assert any("viewportni qoplamaydi" in warning for warning in quality["warnings"])

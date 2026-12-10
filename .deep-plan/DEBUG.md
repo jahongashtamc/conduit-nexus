@@ -1584,3 +1584,45 @@ Tekshiruv:
   ko'rindi, reduced-motion statik, fallback ishladi, xato yo'q.
 - `node ui_sites_create_probe.js` -> chip default true, toggle ishladi, karta yaratildi.
 - To'liq backend to'plami: 643 passed, 223.46s.
+
+## 61. 2026-12-10 - "3D sayt" aslida bitta hero poligon edi
+
+Alomat: foydalanuvchi yaratilgan saytni ochib "BU HECH QANAQASIGA 3D SAYT EMAS" dedi.
+Sayt 2D sahifa edi: hero ichida kichik WebGL ikosaedr, sahifa skroll qilinganda
+3D dunyo yo'q, bo'limlar oddiy oq fonga tushardi.
+
+Ildiz sabab:
+1. Canvas hero ichida edi (`<canvas class="scene3d" data-scene="hero">` ichida
+   `.hero-visual`), ya'ni sahifaning 44vh qismida qolib ketardi.
+2. Sahnada bitta obyekt bor edi (ikosaedr + halqa + yulduzlar), chuqurlik
+   qatlamlari (sun'iy yo'ldoshlar, bo'laklar) yo'q edi.
+3. Kamera skrollga bog'lanmagan: `dolly` 0.95 bilan cheklangan, obyekt
+   markazi qimirlamasdi - "dunyo" hissi yo'q.
+4. `mat4Multiply(a, b)` ichida ko'paytirish tartibi tufayli `T * R * S`
+   zanjirida `mat4Scale` siljishga ham ta'sir qilardi: obyekt markazi 2.75
+   o'rniga ~1.37 birlikka chiqardi va sarlavha ustiga tushardi.
+
+Dalil: `site3d_world_probe.js` eski holatda canvas hero ichida, `position:
+static`, `data-scene="hero"`, skrollda `frames` o'smasdi; yangi holatda
+`position: fixed`, `rect 1440x900`, `data-scene="world"`, `objects 19`,
+skroll bo'yicha `progress 0.000 -> 0.552 -> 1.000` va `frames 174 -> 289 -> 387`.
+
+Tuzatish:
+- `HTML_TEMPLATE` ga `$body_class` va `$world` qo'shildi: canvas body boshida,
+  hero'dan tashqarida (`body.has-3d-world`).
+- `.scene3d--world` - `position: fixed; inset: 0; 100vw/100dvh; z-index: 0;
+  pointer-events: none`; kontent `position: relative; z-index: 2`; bo'limlar
+  `background: var(--veil)` (bg 82% shaffof) - matn o'qiladi, dunyo ko'rinadi.
+- Sahnaga qatlamlar qo'shildi: 7 sun'iy yo'ldosh, 12 bo'lak, orbita halqasi,
+  yulduz maydoni; obyekt markazi va siljish matritsaga to'g'ridan-to'g'ri
+  yoziladi (`model[12..14]`) - ko'paytirish tartibiga bog'liq emas.
+- Scroll-kamera: `worldProgress` -> `camZ = -6.3 + p*3.4`, `camY = p*1.25`,
+  burilish `+p*1.6`; `canvas.dataset.scrollProgress` o'lchanadi.
+- `site_quality` endi `mode`, `viewport_cover`, `camera_journey`, qatlamlar
+  ro'yxatini qaytaradi va 3D dunyo viewportni qoplamasa ogohlantiradi.
+
+Tekshiruv: 647 test yashil (216.02s); `site3d_world_probe.js` STRICT OK
+(fixed 1440x900, world, objects 19, kamera yo'li); `ui_sites_create_probe.js`
+UI orqali yaratilgan saytni ochib canvas/WebGL/kadrlarni tekshiradi;
+skrinshotlar `61-world-hero/mid/footer.png` - sarlavha toza, o'ng tomonda
+chuqurlikli 3D obyektlar, bo'limlarda dunyo ko'rinadi.

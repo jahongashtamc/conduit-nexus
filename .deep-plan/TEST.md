@@ -746,3 +746,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | `ui_sites_create_probe.js` (STRICT) | chip default true, toggle true/false/true, karta yaratildi |
 | To'liq backend to'plami | 643 passed, 223.46s |
 | CI | run 48483448666 (351c1c1) | 5/5 job success: backend, backend-windows, frontend, voice, ui |
+
+### Haqiqiy 3D dunyo (2026-12-10, 61-bo'lim)
+
+| Tekshiruv | Natija | Dalil |
+|---|---|---|
+| 3D sayt testlari | 46 passed | `test_site_3d.py` (16), quality, builder, API |
+| To'liq backend to'plami | 647 passed, 1 skipped (216.02 s) | `backend/full61.log` |
+| Canvas joyi | `position: fixed`, rect 1440x900, `data-scene="world"` | `site3d_world_probe.js` |
+| Chuqurlik qatlamlari | `objects 19` (asosiy + 7 sat + 12 shard) | probe |
+| Scroll-kamera | progress 0.000 -> 0.552 -> 1.000, frames 174 -> 387 | probe |
+| UI oqimi | yaratilgan sayt canvas=1, webgl=true, frames>0, overflow 0 | `ui_sites_create_probe.js` |

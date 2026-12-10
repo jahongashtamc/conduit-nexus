@@ -71,6 +71,33 @@ const GOAL = "Saytlar sinov gul do'koni uchun buketlar va yetkazib berish, narxl
 
   const notice = await page.locator('div', { hasText: /sayt yaratildi/ }).first().textContent().catch(() => '');
   const badge3d = await page.getByText('3D', { exact: true }).count();
+
+  // 61-bo'lim: yaratilgan sayt HAQIQIY 3D dunyo bo'lishi shart — to'liq ekran
+  // canvas, WebGL kadrlar va kamera yo'li. Aks holda "3D" yorlig'i yolg'on.
+  const slug = await page.evaluate(async () => {
+    const list = await fetch('/api/sites').then((r) => r.json());
+    const premium = (list.sites || []).filter((s) => s.premium || s.three_d);
+    premium.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    return premium[0] ? premium[0].slug : null;
+  });
+  const world = { slug, canvas: 0, webgl: false, frames: 0, overflow: 0 };
+  if (slug) {
+    const apiBase = (process.env.CONDUIT_API || 'http://127.0.0.1:8000').replace(/\/$/, '');
+    const site = await context.newPage();
+    await site.goto(`${apiBase}/static/sites/${slug}/index.html`, { waitUntil: 'load' });
+    await site.waitForTimeout(2500);
+    Object.assign(world, await site.evaluate(() => {
+      const c = document.querySelector('canvas.scene3d--world');
+      return {
+        canvas: c ? 1 : 0,
+        webgl: c ? c.dataset.webgl === '1' : false,
+        frames: c ? Number(c.dataset.frames || 0) : 0,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    }));
+    await site.close();
+  }
+
   const shot = path.join(OUT_DIR, '08-sites-created.png');
   await page.screenshot({ path: shot });
 
@@ -81,6 +108,7 @@ const GOAL = "Saytlar sinov gul do'koni uchun buketlar va yetkazib berish, narxl
     created: after > before,
     notice: (notice || '').trim().slice(0, 160),
     badge3d,
+    world,
     screenshot: shot,
     errors,
   };
@@ -100,12 +128,13 @@ const GOAL = "Saytlar sinov gul do'koni uchun buketlar va yetkazib berish, narxl
   console.log('tozalash:', JSON.stringify(cleanup));
 
   await browser.close();
-  const failed = !result.created || chipPressed !== 'true' || badge3d < 1;
+  const failed = !result.created || chipPressed !== 'true' || badge3d < 1
+    || world.canvas !== 1 || world.frames < 1 || world.overflow !== 0;
   if (failed) {
-    console.error("YIQILDI: UI orqali sayt yaratilmadi");
+    console.error("YIQILDI: UI orqali yaratilgan sayt haqiqiy 3D dunyo emas");
     if (STRICT) process.exit(1);
   } else {
-    console.log("OK: UI orqali 3D sayt yaratildi va kartada ko'rindi");
+    console.log("OK: UI orqali 3D dunyo sayti yaratildi (canvas, WebGL, kamera yo'li)");
   }
 })().catch((e) => {
   console.error(e);

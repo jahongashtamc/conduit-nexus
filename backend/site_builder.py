@@ -730,8 +730,8 @@ HTML_TEMPLATE = Template("""<!doctype html>
 <link href="https://fonts.googleapis.com/css2?family=$display_font:wght@400;500;600;700&family=$body_font:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
-<body>
-<header class="site-header" id="top">
+<body$body_class>
+$world<header class="site-header" id="top">
   <div class="container nav">
     <a class="brand" href="#top" aria-label="$brand — bosh sahifa">
       <span class="brand-mark">$initial</span>
@@ -910,6 +910,7 @@ CSS_TEMPLATE = Template("""/* $brand — dizayn tizimi.
   --accent-ink: $accent_ink;
   --glow-1: $glow1;
   --glow-2: $glow2;
+  --veil: $veil;
   --radius: $radius;
   --font-display: "$display_font", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "$body_font", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1349,6 +1350,41 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   display: none;
 }
 .scene-fallback-on { display: block; }
+/* ---------- 61-bo'lim: to'liq ekran 3D dunyo ----------
+   Canvas body boshida turadi va butun viewportni qoplaydi (`fixed`).
+   Kontent ustida yarim shaffof parda (--veil) — matn o'qilishi kafolatlanadi,
+   ildiz orqasida esa chuqurlikdagi 3D dunyo ko'rinib turadi. */
+body.has-3d-world { background: var(--bg); }
+.scene3d--world {
+  position: fixed; inset: 0; z-index: 0;
+  width: 100vw; height: 100vh; height: 100dvh;
+  filter: none; pointer-events: none;
+}
+.scene-fallback--world {
+  position: fixed; inset: 0; z-index: 0; border-radius: 0;
+  filter: blur(42px) saturate(120%); opacity: 0.34;
+}
+body.has-3d-world .site-header,
+body.has-3d-world main,
+body.has-3d-world .site-footer { position: relative; z-index: 2; }
+body.has-3d-world .site-header { background: var(--veil); backdrop-filter: blur(14px); }
+body.has-3d-world main > section { background: var(--veil); }
+body.has-3d-world .site-footer { background: var(--veil); }
+body.has-3d-world .hero {
+  min-height: 100vh; min-height: 100svh; display: flex; align-items: center;
+  background: transparent;
+}
+body.has-3d-world .hero .hero-glow { display: none; }
+body.has-3d-world .hero-grid { grid-template-columns: minmax(0, 1fr); }
+body.has-3d-world .hero-visual { display: none; }
+body.has-3d-world .hero-copy { max-width: 760px; }
+/* 61.4: bo'limlar chuqurlikdan (perspective) chiqadi. */
+body.has-3d-world .reveal {
+  transform: perspective(1200px) translate3d(0, 28px, -70px) rotateX(3deg);
+}
+body.has-3d-world .reveal.is-visible {
+  transform: perspective(1200px) translate3d(0, 0, 0) rotateX(0deg);
+}
 .tilt {
   transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1397,8 +1433,11 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 # 4c. 3D sahna (WebGL, tashqi kutubxonasiz)
 # ---------------------------------------------------------------------------
 
-SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
-   Canvas: <canvas class="scene3d" data-scene="hero">.
+SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
+   Canvas: <canvas class="scene3d scene3d--world" data-scene="world"> —
+   butun ekranni qoplaydi (fixed), kontent uning ustida turadi.
+   61-bo'lim: ko'p obyektli chuqurlik (asosiy ko'pburchak, sun'iy yo'ldoshlar,
+   bo'laklar, orbit halqa, yulduzlar) va scroll-kamera yo'li.
    WebGL bo'lmasa: canvas yashiriladi, .scene-fallback ko'rsatiladi.
    prefers-reduced-motion: bitta statik kadr, aylanish yo'q. */
 (function () {
@@ -1459,6 +1498,12 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
   function mat4Translation(x, y, z) {
     var m = mat4Identity();
     m[12] = x; m[13] = y; m[14] = z;
+    return m;
+  }
+
+  function mat4Scale(size) {
+    var m = mat4Identity();
+    m[0] = size; m[5] = size; m[10] = size;
     return m;
   }
 
@@ -1698,10 +1743,43 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.DEPTH_TEST);
 
+    // 61-bo'lim: dunyo rejimida chuqurlik obyektlari.
+    var isWorld = canvas.dataset.scene === 'world';
+    var satellites = [];
+    var shards = [];
+    if (isWorld) {
+      for (var s = 0; s < 7; s++) {
+        satellites.push({
+          radius: 2.35 + (s % 3) * 0.62,
+          speed: 0.13 + s * 0.028,
+          phase: s * 0.92,
+          size: 0.12 + (s % 4) * 0.036,
+          yOff: Math.sin(s * 2.1) * 1.05
+        });
+      }
+      for (var h = 0; h < 12; h++) {
+        shards.push({
+          x: Math.cos(h * 2.399) * (1.9 + (h % 5) * 0.5),
+          y: Math.sin(h * 1.7) * 2.4,
+          z: Math.sin(h * 2.399) * (1.9 + (h % 5) * 0.5),
+          size: 0.045 + (h % 4) * 0.022,
+          speed: 0.18 + (h % 6) * 0.05
+        });
+      }
+    }
+
     var pointer = { x: 0, y: 0 };
     var scrollTurn = 0;
+    var worldProgress = 0;
     var start = performance.now();
     var frames = 0;
+
+    function updateProgress() {
+      var doc = document.documentElement;
+      var max = Math.max(1, (doc.scrollHeight || 0) - window.innerHeight);
+      worldProgress = Math.min(1, Math.max(0, (window.scrollY || 0) / max));
+      canvas.dataset.scrollProgress = worldProgress.toFixed(3);
+    }
 
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1717,13 +1795,28 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
     function draw(time) {
       resize();
       var elapsed = (time - start) / 1000;
+      if (isWorld) { updateProgress(); }
       var rx = -0.35 + pointer.y * 0.35 + Math.sin(elapsed * 0.4) * 0.12;
       var ry = elapsed * 0.5 + pointer.x * 0.6 + scrollTurn;
       var proj = mat4Perspective(Math.PI / 4, canvas.width / Math.max(1, canvas.height), 0.1, 100);
-      // 60-bo'lim: scroll'da kamera yaqinlashadi (dolly) — chuqurlik hissi kuchayadi.
+      // 60/61-bo'lim: scroll — kamera yo'li (dolly + ko'tarilish + burilish).
       var dolly = Math.min(0.95, (window.scrollY || 0) * 0.0011);
       var view = mat4Translation(0, 0, -4.2 + dolly);
       var model = mat4Multiply(mat4Rotation(rx, ry), mat4Identity());
+      if (isWorld) {
+        var camZ = -6.3 + worldProgress * 3.4;
+        var camY = worldProgress * 1.25;
+        view = mat4Translation(0, -camY, camZ);
+        rx = -0.22 + pointer.y * 0.26 - worldProgress * 0.32;
+        ry = elapsed * 0.24 + pointer.x * 0.5 + worldProgress * 1.6;
+        // Siljishni to'g'ridan-to'g'ri matritsaga yozamiz: mat4Multiply ichida
+        // ko'paytirish tartibi tufayli T*R*S zanjirida scale siljishga ham
+        // ta'sir qilardi (obyekt markazi 2.75 o'rniga ~1.37 bo'lardi).
+        model = mat4Multiply(mat4Rotation(rx, ry), mat4Scale(0.55));
+        model[12] = 2.75;
+        model[13] = 0.1 + Math.sin(elapsed * 0.5) * 0.12;
+        model[14] = 0;
+      }
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -1763,6 +1856,37 @@ SCENE3D_JS = r"""/* Conduit 3D sahna - raw WebGL, tashqi kutubxona yo'q.
       gl.uniformMatrix4fv(uniforms.model, false, model);
       gl.uniform1f(uniforms.pulse, 0.5 + Math.sin(elapsed * 1.4) * 0.5);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+
+      // 61-bo'lim: sun'iy yo'ldoshlar va bo'laklar — chuqurlik qatlamlari.
+      if (isWorld) {
+        for (var si = 0; si < satellites.length; si++) {
+          var sat = satellites[si];
+          var ang = elapsed * sat.speed + sat.phase + worldProgress * 1.4;
+          // 61-bo'lim: sun'iy yo'ldoshlar asosiy obyekt atrofida o'ng tomonda
+          // aylanadi (markaz matritsaga to'g'ridan-to'g'ri yoziladi).
+          var satModel = mat4Multiply(
+            mat4Rotation(elapsed * 0.8 + sat.phase, elapsed * 1.1 + sat.phase),
+            mat4Scale(sat.size)
+          );
+          satModel[12] = 3.55 + Math.cos(ang) * (0.5 + sat.radius * 0.28);
+          satModel[13] = sat.yOff + Math.sin(elapsed * 0.6 + sat.phase) * 0.22;
+          satModel[14] = Math.sin(ang) * (0.5 + sat.radius * 0.28) - 0.4;
+          gl.uniformMatrix4fv(uniforms.model, false, satModel);
+          gl.uniform1f(uniforms.pulse, 0.35);
+          gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+        }
+        for (var hi = 0; hi < shards.length; hi++) {
+          var sh = shards[hi];
+          var drift = elapsed * sh.speed + worldProgress * 1.2;
+          var shModel = mat4Multiply(mat4Rotation(drift, drift * 0.7), mat4Scale(sh.size));
+          shModel[12] = 3.2 + sh.x * 0.55;
+          shModel[13] = sh.y + Math.sin(drift) * 0.3;
+          shModel[14] = sh.z;
+          gl.uniformMatrix4fv(uniforms.model, false, shModel);
+          gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+        }
+        canvas.dataset.objects = String(satellites.length + shards.length);
+      }
 
       // Orbital halqa: teskari yo'nalishda sekin aylanadi.
       var ringModel = mat4Multiply(mat4Rotation(1.35, -elapsed * 0.32), mat4Identity());
@@ -2135,17 +2259,24 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
     )
 
     if three_d:
-        # 3D rejim: hero'da haqiqiy WebGL canvas, mock karta yashiriladi.
-        scene_markup = (
-            '<canvas class="scene3d" data-scene="hero" aria-hidden="true"></canvas>\n'
-            '        <div class="scene-fallback" aria-hidden="true"></div>'
+        # 61-bo'lim: 3D — hero ichida emas, butun ekran "dunyo" sifatida.
+        # Canvas body boshida (fixed, viewportni qoplaydi), kontent ustida parda.
+        scene_markup = ""
+        world_markup = (
+            '<canvas class="scene3d scene3d--world" data-scene="world" aria-hidden="true"></canvas>\n'
+            '<div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>\n'
         )
+        body_class = ' class="has-3d-world"'
         hero_modifier = " hero--immersive"
         extra_scripts = '<script src="assets/scene3d.js" defer></script>\n'
+        veil = _hex_to_rgba(colors["bg"], 0.82)
     else:
         scene_markup = ""
+        world_markup = ""
+        body_class = ""
         hero_modifier = ""
         extra_scripts = ""
+        veil = "transparent"
 
     shared = {
         "scene": scene_markup,
@@ -2190,6 +2321,8 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         title=html.escape(title),
         description=html.escape(description),
         bg=colors["bg"],
+        body_class=body_class,
+        world=world_markup,
         brand=html.escape(brief["brand"]),
         initial=html.escape(brief["initial"]),
         nav_links=nav_links,
@@ -2211,6 +2344,7 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         line=colors["line"], accent=colors["accent"], accent_ink=colors["accent_ink"],
         accent2=colors["accent2"],
         glow1=colors["glow1"], glow2=colors["glow2"], radius=theme["radius"],
+        veil=veil,
         display_font=display_font, body_font=body_font,
     )
 
@@ -2343,30 +2477,51 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
         warnings.append("Tuzilma to'liq emas: " + ", ".join(k for k, ok in structure.items() if not ok))
 
     requested_3d = bool(brief.get("three_d"))
-    canvas_present = 'class="scene3d"' in html_text
+    canvas_present = 'class="scene3d' in html_text
     scene_script = "assets/scene3d.js" in files
     scene_linked = 'assets/scene3d.js' in html_text
+    scene_js = files.get("assets/scene3d.js", "")
     premium = bool(brief.get("premium", requested_3d))
+    # 61-bo'lim: dunyo rejimi — canvas butun viewportni qoplaydi, kontent ustida.
+    world_mode = 'data-scene="world"' in html_text
+    world_block = ""
+    if ".scene3d--world" in css_text:
+        world_block = css_text.split(".scene3d--world", 1)[1].split("}", 1)[0]
+    viewport_cover = (
+        world_mode
+        and "position: fixed" in world_block
+        and "100vw" in world_block
+    )
+    camera_journey = "worldProgress" in scene_js and "scrollProgress" in scene_js
     if requested_3d:
         if not canvas_present:
-            warnings.append("3D rejim so'ralgan, lekin hero'da canvas yo'q")
+            warnings.append("3D rejim so'ralgan, lekin canvas yo'q")
         if not scene_script or not scene_linked:
             warnings.append("3D skript (assets/scene3d.js) ulanmagan")
+        if world_mode and not viewport_cover:
+            warnings.append("3D dunyo viewportni qoplamaydi (fixed/100vw yo'q)")
+        if world_mode and not camera_journey:
+            warnings.append("Scroll-kamera yo'li ulanmagan (worldProgress yo'q)")
     elif premium:
         warnings.append("Super sayt (premium) kutilgan, lekin 3D sahna o'chirilgan")
     elif canvas_present:
         warnings.append("3D so'ralmagan, lekin canvas qoldirilgan")
-    reveal_ok = ".reveal {" in css_text and "initReveal" in files.get("assets/scene3d.js", "")
+    reveal_ok = ".reveal {" in css_text and "initReveal" in scene_js
+    layers = ["icosahedron", "orbit_ring", "starfield", "tilt", "scroll_dolly"]
+    if "buildRing" not in scene_js or "gl.LINE_LOOP" not in scene_js:
+        layers = ["icosahedron"]
+    elif world_mode and "satellites" in scene_js and "shards" in scene_js:
+        layers = ["world", "satellites", "shards", "orbit_ring", "starfield", "tilt", "scroll_journey"]
     three_d = {
         "requested": requested_3d,
         "canvas": canvas_present,
         "script": scene_script and scene_linked,
         "premium": premium,
         "source": brief.get("three_d_source", "requested" if requested_3d else "plain"),
-        "layers": ["icosahedron", "orbit_ring", "starfield", "tilt", "scroll_dolly"]
-        if "buildRing" in files.get("assets/scene3d.js", "")
-        and "gl.LINE_LOOP" in files.get("assets/scene3d.js", "")
-        else ["icosahedron"],
+        "mode": "world" if world_mode else ("hero" if canvas_present else "none"),
+        "viewport_cover": viewport_cover,
+        "camera_journey": camera_journey,
+        "layers": layers,
         "reveal": reveal_ok,
     }
 

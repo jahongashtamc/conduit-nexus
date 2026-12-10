@@ -562,3 +562,46 @@ Talab: "3d sayt yaratishni kuchaytir, oddiy sayt yaratmasin, har doim super sayt
 ### Eng sodda variant
 3D skriptga bitta qo'shimcha chizish qatlami (halqa) + CSS reveal qo'shish; sahna kodini
 qayta yozmaslik.
+
+## 61. Haqiqiy 3D sayt: to'liq ekran 3D dunyo, scroll-kamera (2026-12-10)
+
+Muammo: yaratilgan sayt 2D sahifa + hero ichida bitta dekorativ ko'pburchak.
+Foydalanuvchi: "BU HECH QANAQASIGA 3D SAYT EMAS". Webild darajasidagi 3D rejim kerak.
+
+### 61.1 Butun ekran 3D dunyo
+Nima qilinadi: canvas hero ichidan `body` boshiga chiqariladi —
+`position: fixed; inset: 0; width:100vw; height:100vh; z-index:0`,
+`main/header/footer` ustida (`.site-content` konteyneri, yarim shaffof fon).
+Tugash sharti: `site_quality.three_d.mode == "world"`, canvas viewportni qoplaydi
+(js: `getBoundingClientRect` = oyna o'lchami), kontent o'qiladi (kontrast).
+
+### 61.2 Ko'p obyektli chuqurlik
+Nima qilinadi: asosiy ikosaedr + 5-7 sun'iy yo'ldosh (kichik ko'pburchaklar,
+turli chuqurlikda) + orbit halqa + yulduzlar + shards (siljiydigan bo'laklar).
+Tugash sharti: `layers` ro'yxatida `world, satellites, orbit_ring, starfield, shards`.
+
+### 61.3 Scroll-kamera yo'li
+Nima qilinadi: scroll progress (0..1) kamerani harakatlantiradi: z dolly,
+y ko'tarilish, obyektlar sekin aylanishi; `dataset.scrollProgress` yoziladi.
+Tugash sharti: scroll 0 va 100% da kamera holati farq qiladi (probe o'lchaydi).
+
+### 61.4 Bo'limlar ustida 3D-reveal
+Nima qilinadi: bo'limlar `perspective` bilan `translateZ` reveal; hero matni
+3D qatlamdan ajralib turadi (fon plyonka).
+Tugash sharti: reveal CSS'da `perspective`/`translateZ`, reduced-motion'da o'chadi.
+
+### 61.5 Sifat nazorati
+Nima qilinadi: `site_quality` yangi maydonlar: mode, viewport_cover,
+camera_journey, warnings (masalan "3D dunyo viewportni qoplamaydi").
+Tugash sharti: testlar va jonli o'lchov 0 warning beradi.
+
+### 61.6 Testlar va jonli tekshiruv
+Nima qilinadi: `test_site_3d.py` yangilanadi (world mode, layers, camera),
+`site3d_probe.js` viewport qoplashi va scroll-kamera farqini o'lchaydi;
+jonli brauzerda skrinshot (hero + scroll + footer), to'liq pytest.
+Tugash sharti: barcha testlar yashil, probe OK, skrinshot ko'rilgan.
+
+### 61.7 Hujjat, gate, CI
+Nima qilinadi: DEBUG/PROGRESS/TEST yangilanadi, `gate.py scan`+`verify`,
+commit + push, CI kuzatiladi.
+Tugash sharti: CI 5/5 yashil.
