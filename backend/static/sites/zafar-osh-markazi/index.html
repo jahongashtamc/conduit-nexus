@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zafar Osh Markazi — Restoran</title>
-<meta name="description" content="Ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.">
+<meta name="description" content="Milliy taomlar, osh, yetkazib berish — ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham ">
 <meta property="og:title" content="Zafar Osh Markazi — Restoran">
-<meta property="og:description" content="Ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.">
+<meta property="og:description" content="Milliy taomlar, osh, yetkazib berish — ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham ">
+<meta property="og:image" content="assets/art/hero.svg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#FAF5EC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +15,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
-<body>
+<body class="has-3d-world">
+<canvas class="scene3d scene3d--world" data-scene="world" aria-hidden="true"></canvas>
+<div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>
 <header class="site-header" id="top">
   <div class="container nav">
     <a class="brand" href="#top" aria-label="Zafar Osh Markazi — bosh sahifa">
@@ -22,7 +25,7 @@
       <span class="brand-text">Zafar Osh Markazi</span>
     </a>
     <nav class="nav-links" id="navLinks" aria-label="Asosiy menyu">
-      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#savollar">Savollar</a><a href="#aloqa">Aloqa</a>
+      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#narxlar">Narxlar</a><a href="#savollar">Savollar</a><a href="#aloqa">Aloqa</a>
       <a class="nav-cta" href="#aloqa">Bog&#x27;lanish</a>
     </nav>
     <div class="nav-actions">
@@ -35,13 +38,13 @@
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero hero--immersive">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span>Restoran · Zafar Osh Markazi</p>
         <h1>Har bir taom — <span class="grad">an'ana va yangilik</span> uyg'unligi</h1>
-        <p class="lede">Ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.</p>
+        <p class="lede">Milliy taomlar, osh, yetkazib berish — ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#aloqa">Stol band qilish <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
           <a class="btn btn-ghost" href="#imkoniyatlar">Menyuni ko&#x27;rish</a>
@@ -64,10 +67,7 @@
     </div>
   </section>
 
-  <section class="stats-band" aria-label="Asosiy raqamlar">
-    <div class="container stats"><div class="stat"><strong>24</strong><span>Yillik tajriba</span></div><div class="stat"><strong>80+</strong><span>Taomlar</span></div><div class="stat"><strong>4.9</strong><span>Mehmon bahosi</span></div><div class="stat"><strong>3</strong><span>Filial</span></div></div>
-  </section>
-
+<section class="section" id="ishlar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Tarkib</p><h2>Nimalar bor</h2><p class="section-lede">Asosiy yo'nalishlar va tarkib haqida qisqacha ma'lumot.</p></div><div class="showcase"><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-1.svg" alt="Tandir oshi" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Tandir oshi</h3><p>An'anaviy usulda, 4 soat davomida pishiriladi.</p></div></article><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-2.svg" alt="Qo&#x27;zi qovurma" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Qo'zi qovurma</h3><p>Ochiq o'tinda, mavsumiy ko'katlar bilan.</p></div></article><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-3.svg" alt="Uy shirinliklari" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Uy shirinliklari</h3><p>Har kuni yangi tayyorlanadi, konservantsiz.</p></div></article></div></div></section>
   <section class="section" id="imkoniyatlar">
     <div class="container">
       <div class="section-head" data-reveal>
@@ -79,7 +79,10 @@
     </div>
   </section>
 
-<section class="section" id="ishlar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Tarkib</p><h2>Nimalar bor</h2><p class="section-lede">Asosiy yo'nalishlar va tarkib haqida qisqacha ma'lumot.</p></div><div class="showcase"><article class="work" data-reveal><div class="work-thumb" aria-hidden="true"></div><div class="work-body"><h3>Tandir oshi</h3><p>An'anaviy usulda, 4 soat davomida pishiriladi.</p></div></article><article class="work" data-reveal><div class="work-thumb" aria-hidden="true"></div><div class="work-body"><h3>Qo'zi qovurma</h3><p>Ochiq o'tinda, mavsumiy ko'katlar bilan.</p></div></article><article class="work" data-reveal><div class="work-thumb" aria-hidden="true"></div><div class="work-body"><h3>Uy shirinliklari</h3><p>Har kuni yangi tayyorlanadi, konservantsiz.</p></div></article></div></div></section>
+  <section class="stats-band" aria-label="Asosiy raqamlar">
+    <div class="container stats"><div class="stat"><strong>24</strong><span>Yillik tajriba</span></div><div class="stat"><strong>80+</strong><span>Taomlar</span></div><div class="stat"><strong>4.9</strong><span>Mehmon bahosi</span></div><div class="stat"><strong>3</strong><span>Filial</span></div></div>
+  </section>
+
   <section class="section quote-section">
     <div class="container">
       <figure class="quote" data-reveal>
@@ -90,10 +93,12 @@
     </div>
   </section>
 
+<section class="section" id="narxlar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Narxlar</p><h2>Shaffof tariflar</h2><p class="section-lede">Yashirin to'lov yo'q. Istalgan vaqtda o'zgartirish mumkin.</p></div><div class="pricing"><div class="plan" data-reveal><h3>Boshlang'ich</h3><p class="plan-price">490 000 <span>so'm / oy</span></p><ul><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Asosiy imkoniyatlar</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>1 foydalanuvchi</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Email yordam</span></li></ul><a class="btn btn-ghost" href="#aloqa">Tanlash</a></div><div class="plan featured" data-reveal><span class="plan-badge">Tanlangan</span><h3>Standart</h3><p class="plan-price">990 000 <span>so'm / oy</span></p><ul><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Barcha imkoniyatlar</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>5 foydalanuvchi</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Tezkor yordam</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Hisobotlar</span></li></ul><a class="btn btn-primary" href="#aloqa">Tanlash</a></div><div class="plan" data-reveal><h3>Biznes</h3><p class="plan-price">Kelishiladi </p><ul><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Cheksiz foydalanuvchi</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Shaxsiy menejer</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>Integratsiyalar</span></li><li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg><span>SLA kafolati</span></li></ul><a class="btn btn-ghost" href="#aloqa">Tanlash</a></div></div></div></section>
 <section class="section" id="savollar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Savollar</p><h2>Ko'p so'raladigan savollar</h2></div><div class="faq"><details data-reveal><summary>Stolni oldindan band qilsa bo'ladimi?</summary><p>Ha, telefon yoki sayt orqali. Dam olish kunlari 2 kun oldin band qilishni tavsiya qilamiz.</p></details><details data-reveal><summary>Yetkazib berish bormi?</summary><p>Ha, shahar markazi bo'ylab 45 daqiqa ichida.</p></details><details data-reveal><summary>To'y uchun zal bormi?</summary><p>Ha, 120 kishigacha. Menyu va bezatishni birgalikda tanlaymiz.</p></details></div></div></section>
   <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
+        <img class="cta-art" src="assets/art/backdrop.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow"><span class="dot"></span>Aloqa</p>
           <h2>Boshlashga tayyormisiz?</h2>
@@ -116,7 +121,7 @@
       <p class="footer-note">Restoran — sifat va aniqlik ustuvor.</p>
     </div>
     <nav class="footer-links" aria-label="Sayt bo'limlari">
-      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#savollar">Savollar</a><a href="#aloqa">Aloqa</a>
+      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#narxlar">Narxlar</a><a href="#savollar">Savollar</a><a href="#aloqa">Aloqa</a>
     </nav>
   </div>
   <div class="container footer-bottom">
@@ -126,5 +131,6 @@
 </footer>
 <script src="assets/app.js" defer></script>
 <script src="assets/editor.js" defer></script>
+<script src="assets/scene3d.js" defer></script>
 </body>
 </html>

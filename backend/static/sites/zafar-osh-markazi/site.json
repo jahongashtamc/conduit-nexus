@@ -1,18 +1,20 @@
 {
-  "goal": "menga kafe uchun sayt yarat, menyu bilan",
+  "goal": "Zafar Osh Markazi uchun sayt: milliy taomlar, osh, narxlar, yetkazib berish",
   "niche": "restaurant",
-  "three_d": false,
-  "layout": "classic",
+  "three_d": true,
+  "premium": true,
+  "three_d_source": "default",
+  "layout": "immersive",
   "label": "Restoran",
   "brand": "Zafar Osh Markazi",
   "initial": "Z",
   "headline": "Har bir taom — <span class=\"grad\">an'ana va yangilik</span> uyg'unligi",
-  "subhead": "Ochiq o'tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo'stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.",
-  "offer": "",
+  "subhead": "Milliy taomlar, osh, yetkazib berish — ochiq o'tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo'stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.",
+  "offer": "milliy taomlar, osh, yetkazib berish",
   "overrides": {
     "brand": false,
     "accent": null,
-    "offer": false
+    "offer": true
   },
   "primary": "Stol band qilish",
   "secondary": "Menyuni ko'rish",
@@ -85,7 +87,7 @@
     ]
   ],
   "sections": {
-    "pricing": false,
+    "pricing": true,
     "faq": true,
     "showcase": true
   },
@@ -94,7 +96,7 @@
     "phone": "",
     "telegram": ""
   },
-  "created_at": "2026-12-10 00:00:38",
+  "created_at": "2026-12-10 20:53:22",
   "tokens": {
     "bg": "#FAF5EC",
     "surface": "#FFFDF8",

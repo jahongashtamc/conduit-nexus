@@ -1,11 +1,11 @@
 # Dizayn spec — Zafar Osh Markazi
 
-> Conduit sayt generatori yaratdi. Manba: `menga kafe uchun sayt yarat, menyu bilan`
+> Conduit sayt generatori yaratdi. Manba: `Zafar Osh Markazi uchun sayt: milliy taomlar, osh, narxlar, yetkazib berish`
 
 ## 1. Yo'nalish
 - Soha: **Restoran** (`restaurant`)
-- Tuzilma varianti: **classic** (bo'limlar tartibi)
-- Aniq taklif (talabdan): **—**
+- Tuzilma varianti: **immersive** (bo'limlar tartibi)
+- Aniq taklif (talabdan): **milliy taomlar, osh, yetkazib berish**
 - Uslub: zamonaviy, minimal, katta tipografiya, yumshoq soyalar
 - Tarmoq: bitta sahifa (`index.html`), tashqi JS kutubxonasi yo'q
 
@@ -48,3 +48,13 @@
 - Semantik teglar, `aria-label`, `:focus-visible` konturi
 - `prefers-reduced-motion` qo'llab-quvvatlanadi
 - Kontrast: matn `--muted` fonda 4.5:1 dan yuqori
+
+## 8. 3D qatlam (super sayt)
+- Hero: `<canvas class="scene3d">` — raw WebGL (tashqi kutubxona yo'q), `assets/scene3d.js`
+- Qatlamlar: ikosaedr (20 uchburchak), orbital halqa (`LINE_LOOP`), yulduz maydoni (`gl.POINTS`)
+- Yorug'lik: `--accent` va `--accent-2` aralashmasi + rim yorug'lik
+- Xatti-harakat: sekin aylanish, sichqoncha parallaksi, scroll'da kamera yaqinlashuvi (dolly)
+- Scroll-reveal: bo'limlar `.reveal` bilan yumshoq paydo bo'ladi (`IntersectionObserver`)
+- To'xtatish: `IntersectionObserver` (ko'rinmasa pauza) + `visibilitychange`
+- Fallback: WebGL yo'q bo'lsa CSS gradient (`.scene-fallback`); `prefers-reduced-motion` da bitta statik kadr
+- Kartalar: `--tilt-x/--tilt-y` bilan yengil 3D burilish (faqat `hover: hover`)
