@@ -733,3 +733,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | claude TUI | jonli WS (`ws_launch_engine.py claude_code`) | trust prompt ko'rindi |
 | Unit testlar | `pytest tests/test_terminal_portability.py` | 5 passed, 1 skipped |
 | To'liq to'plam | `pytest -q --timeout=300` | 641 passed, 224.91s |
+| CI (terminal agent probe) | run 48477227909 (477e111) | 5/5 job success, `ui` jobida `ui_engine_launch_probe.js` STRICT |

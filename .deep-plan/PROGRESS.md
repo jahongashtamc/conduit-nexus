@@ -293,4 +293,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 33.3 Agent almashishda reader cancel + yangi PTY + toza prompt.
 - [x] 33.4 O'lgan gateway manzillari PTY muhitidan olib tashlanadi.
 - [x] 33.5 `ui_engine_launch_probe.js` STRICT yashil; to'liq pytest 641 passed (224.91s).
-- [ ] 33.6 CI `ui` jobida yangi probe yashil (pushdan keyin).
+- [x] 33.6 CI `ui` jobida yangi probe yashil (run 48477227909, 5/5 job success; commit 477e111).
