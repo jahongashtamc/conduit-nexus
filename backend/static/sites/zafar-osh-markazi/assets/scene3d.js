@@ -378,7 +378,7 @@
         // ko'paytirish tartibi tufayli T*R*S zanjirida scale siljishga ham
         // ta'sir qilardi (obyekt markazi 2.75 o'rniga ~1.37 bo'lardi).
         model = mat4Multiply(mat4Rotation(rx, ry), mat4Scale(0.55));
-        model[12] = 2.75;
+        model[12] = 3.2;
         model[13] = 0.1 + Math.sin(elapsed * 0.5) * 0.12;
         model[14] = 0;
       }
@@ -433,7 +433,7 @@
             mat4Rotation(elapsed * 0.8 + sat.phase, elapsed * 1.1 + sat.phase),
             mat4Scale(sat.size)
           );
-          satModel[12] = 3.55 + Math.cos(ang) * (0.5 + sat.radius * 0.28);
+          satModel[12] = 4.0 + Math.cos(ang) * (0.5 + sat.radius * 0.28);
           satModel[13] = sat.yOff + Math.sin(elapsed * 0.6 + sat.phase) * 0.22;
           satModel[14] = Math.sin(ang) * (0.5 + sat.radius * 0.28) - 0.4;
           gl.uniformMatrix4fv(uniforms.model, false, satModel);
@@ -444,7 +444,7 @@
           var sh = shards[hi];
           var drift = elapsed * sh.speed + worldProgress * 1.2;
           var shModel = mat4Multiply(mat4Rotation(drift, drift * 0.7), mat4Scale(sh.size));
-          shModel[12] = 3.2 + sh.x * 0.55;
+          shModel[12] = 3.75 + sh.x * 0.55;
           shModel[13] = sh.y + Math.sin(drift) * 0.3;
           shModel[14] = sh.z;
           gl.uniformMatrix4fv(uniforms.model, false, shModel);
@@ -547,6 +547,9 @@
   // 60-bo'lim: bo'limlar scroll'da paydo bo'ladi (faqat premium/3D sahifada).
   function initReveal() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    // 64-bo'lim: `?static=1` — to'liq sahifa skrinshoti/chop etish uchun
+    // barcha bo'limlar darhol ko'rinadi (scroll-reveal o'chadi).
+    if (location.search.indexOf('static=1') !== -1) { return; }
     var targets = document.querySelectorAll('main > section');
     if (!targets.length) { return; }
     if (!('IntersectionObserver' in window)) {
@@ -567,6 +570,9 @@
       node.classList.add('reveal');
       observer.observe(node);
     });
+    // 64-bo'lim: yashirish faqat JS kuzatuvchi tayyor bo'lgach yoqiladi —
+    // aks holda JS xatosida/chop etishda sahifa bo'sh ko'rinardi.
+    document.documentElement.dataset.revealReady = '1';
     document.documentElement.dataset.reveal = String(targets.length - 1);
   }
 

@@ -632,7 +632,7 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
     if offer:
         # Talabda aytilgan aniq taklif sarlavha ostida birinchi o'rinda turadi.
         subhead = f"{offer[0].upper()}{offer[1:]} — {subhead[0].lower()}{subhead[1:]}"
-    return {
+    brief = {
         "goal": (goal or "").strip(),
         "niche": niche,
         "three_d": three_d,
@@ -663,6 +663,9 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         "theme": theme,
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+    # 66-bo'lim: hero tuzilmasi brend/nisha bo'yicha deterministik tanlanadi.
+    brief["hero_variant"] = _pick_hero(brief)
+    return brief
 
 
 def _luminance(hex_color: str) -> float:
@@ -851,6 +854,89 @@ HERO_SECTION = Template("""  <section class="hero$hero_modifier">
     </div>
   </section>
 """)
+
+HERO_CENTER_SECTION = Template("""  <section class="hero$hero_modifier">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="container hero-center">
+      <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+      <h1>$headline</h1>
+      <p class="lede">$subhead</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#aloqa">$primary $arrow</a>
+        <a class="btn btn-ghost" href="#imkoniyatlar">$secondary</a>
+      </div>
+      <p class="hero-note">$note</p>
+      <div class="hero-stats-inline">
+        <div class="float-card float-a"><strong>$stat0_value</strong><span>$stat0_label</span></div>
+        <div class="float-card float-b">$icon_star<strong>$stat3_value</strong><span>$stat3_label</span></div>
+      </div>
+    </div>
+  </section>
+""")
+
+HERO_EDITORIAL_SECTION = Template("""  <section class="hero$hero_modifier">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="container hero-editorial">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+        <h1>$headline</h1>
+        <p class="lede">$subhead</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#aloqa">$primary $arrow</a>
+          <a class="btn btn-ghost" href="#imkoniyatlar">$secondary</a>
+        </div>
+        <p class="hero-note">$note</p>
+      </div>
+      <div class="hero-aside">
+        <img class="hero-art" src="assets/art/hero.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <div class="aside-stats">
+          <div class="aside-stat"><strong>$stat0_value</strong><span>$stat0_label</span></div>
+          <div class="aside-stat"><strong>$stat3_value</strong><span>$stat3_label</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+""")
+
+HERO_BAND_SECTION = Template("""  <section class="hero$hero_modifier">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="container hero-band">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+        <h1>$headline</h1>
+        <p class="lede">$subhead</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#aloqa">$primary $arrow</a>
+          <a class="btn btn-ghost" href="#imkoniyatlar">$secondary</a>
+        </div>
+      </div>
+      <figure class="hero-band-art" aria-hidden="true">
+        <img src="assets/art/hero.svg" alt="" loading="lazy" decoding="async">
+      </figure>
+      <div class="hero-band-stats">
+        <div><strong>$stat0_value</strong><span>$stat0_label</span></div>
+        <div><strong>$stat3_value</strong><span>$stat3_label</span></div>
+        <p class="hero-note">$note</p>
+      </div>
+    </div>
+  </section>
+""")
+
+# 66-bo'lim: bir xil qolipdagi saytlar bir-biriga o'xshamasin — hero tuzilmasi
+# brend/nisha bo'yicha deterministik tanlanadi (bir brif -> doim bir xil natija).
+HERO_VARIANTS = ("split", "center", "editorial", "band")
+HERO_TEMPLATES = {
+    "split": HERO_SECTION,
+    "center": HERO_CENTER_SECTION,
+    "editorial": HERO_EDITORIAL_SECTION,
+    "band": HERO_BAND_SECTION,
+}
+
+
+def _pick_hero(brief: Dict[str, Any]) -> str:
+    key = f"{brief.get('brand', '')}|{brief.get('niche', '')}".lower()
+    return HERO_VARIANTS[sum(ord(ch) for ch in key) % len(HERO_VARIANTS)]
+
 
 STATS_SECTION = Template("""  <section class="stats-band" aria-label="Asosiy raqamlar">
     <div class="container stats">$stats</div>
@@ -1404,6 +1490,61 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   [data-reveal].is-visible { animation: none; }
 }
 
+/* ---------- 66-bo'lim: hero variantlari ----------
+   Bir xil qolipdagi saytlar bir-biriga o'xshamasin: `split` (matn chap,
+   vizual o'ng — asosiy), `center` (markazlashgan), `editorial` (katta
+   tipografika + o'ngda art va raqamlar), `band` (matn + keng art chiziq).
+   Variant `_pick_hero()` orqali brend/nisha hashidan tanlanadi. */
+.hero--center .hero-center {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; gap: 18px;
+  max-width: 700px; margin-left: auto; margin-right: auto;
+  padding: clamp(64px, 11vh, 132px) 0 clamp(48px, 8vh, 96px);
+}
+.hero--center .hero-copy { max-width: 760px; }
+.hero--center h1 { max-width: 20ch; }
+.hero--center .lede { max-width: 58ch; }
+.hero--center .hero-actions { justify-content: center; }
+.hero--center .hero-stats-inline {
+  display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px;
+}
+.hero--center .float-card { position: static; }
+.hero--editorial .hero-editorial {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(28px, 4vw, 56px); align-items: center;
+  padding: clamp(56px, 9vh, 110px) 0;
+}
+.hero--editorial h1 { font-size: clamp(2.4rem, 5.4vw, 4.3rem); line-height: 1.03; }
+.hero-aside { display: flex; flex-direction: column; gap: 14px; }
+.hero-art { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border-subtle); }
+.aside-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aside-stat {
+  background: var(--surface-1); border: 1px solid var(--border-subtle);
+  border-radius: calc(var(--radius) - 4px); padding: 14px 16px;
+}
+.aside-stat strong { display: block; font-size: 1.5rem; line-height: 1.1; }
+.aside-stat span { color: var(--text-secondary); font-size: 0.8rem; }
+.hero--band .hero-band {
+  display: flex; flex-direction: column; gap: 26px;
+  padding: clamp(48px, 8vh, 96px) 0 40px;
+}
+.hero--band .hero-band-art { margin: 0; }
+.hero--band .hero-band-art img {
+  width: 100%; height: clamp(170px, 24vh, 260px);
+  object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border-subtle);
+}
+.hero--band .hero-band-stats {
+  display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline;
+  padding-top: 16px; border-top: 1px solid var(--border-subtle);
+}
+.hero--band .hero-band-stats > div > strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+.hero--band .hero-band-stats > div > span { color: var(--text-secondary); font-size: 0.8rem; }
+.hero--band .hero-note { margin: 0 0 0 auto; }
+@media (max-width: 720px) {
+  .hero--editorial .hero-editorial { grid-template-columns: 1fr; }
+  .hero--editorial .hero-aside { order: -1; }
+}
+
 /* ---------- 3D rejim (WebGL sahna) ----------
    Canvas hero'ning o'ng ustunida turadi. WebGL bo'lmasa skript canvas'ni
    yashiradi va .scene-fallback gradient ko'rinadi — sahna hech qachon
@@ -1450,6 +1591,10 @@ body.has-3d-world { background: var(--bg); }
 body.has-3d-world .site-header,
 body.has-3d-world main,
 body.has-3d-world .site-footer { position: relative; z-index: 2; }
+/* 3D dunyo fonida dekorativ SVG takrorlanmasin (66-bo'lim). */
+body.has-3d-world .hero-visual,
+body.has-3d-world .hero-band-art,
+body.has-3d-world .hero-art { display: none; }
 body.has-3d-world .site-header { background: var(--veil); backdrop-filter: blur(14px); }
 body.has-3d-world main > section { background: var(--veil); }
 body.has-3d-world .site-footer { background: var(--veil); }
@@ -1899,7 +2044,7 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
         // ko'paytirish tartibi tufayli T*R*S zanjirida scale siljishga ham
         // ta'sir qilardi (obyekt markazi 2.75 o'rniga ~1.37 bo'lardi).
         model = mat4Multiply(mat4Rotation(rx, ry), mat4Scale(0.55));
-        model[12] = 2.75;
+        model[12] = 3.2;
         model[13] = 0.1 + Math.sin(elapsed * 0.5) * 0.12;
         model[14] = 0;
       }
@@ -1954,7 +2099,7 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
             mat4Rotation(elapsed * 0.8 + sat.phase, elapsed * 1.1 + sat.phase),
             mat4Scale(sat.size)
           );
-          satModel[12] = 3.55 + Math.cos(ang) * (0.5 + sat.radius * 0.28);
+          satModel[12] = 4.0 + Math.cos(ang) * (0.5 + sat.radius * 0.28);
           satModel[13] = sat.yOff + Math.sin(elapsed * 0.6 + sat.phase) * 0.22;
           satModel[14] = Math.sin(ang) * (0.5 + sat.radius * 0.28) - 0.4;
           gl.uniformMatrix4fv(uniforms.model, false, satModel);
@@ -1965,7 +2110,7 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
           var sh = shards[hi];
           var drift = elapsed * sh.speed + worldProgress * 1.2;
           var shModel = mat4Multiply(mat4Rotation(drift, drift * 0.7), mat4Scale(sh.size));
-          shModel[12] = 3.2 + sh.x * 0.55;
+          shModel[12] = 3.75 + sh.x * 0.55;
           shModel[13] = sh.y + Math.sin(drift) * 0.3;
           shModel[14] = sh.z;
           gl.uniformMatrix4fv(uniforms.model, false, shModel);
@@ -2428,6 +2573,9 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         brief.get("goal", ""), brief["niche"], three_d
     )
 
+    variant = brief.get("hero_variant") or _pick_hero(brief)
+    variant_class = f" hero--{variant if variant in HERO_TEMPLATES else 'split'}"
+
     if three_d:
         # 61-bo'lim: 3D — hero ichida emas, butun ekran "dunyo" sifatida.
         # Canvas body boshida (fixed, viewportni qoplaydi), kontent ustida parda.
@@ -2437,20 +2585,21 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
             '<div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>\n'
         )
         body_class = ' class="has-3d-world"'
-        hero_modifier = " hero--immersive"
+        hero_modifier = variant_class + " hero--immersive"
         extra_scripts = '<script src="assets/scene3d.js" defer></script>\n'
         veil = _hex_to_rgba(colors["bg"], 0.82)
     else:
         scene_markup = ""
         world_markup = ""
         body_class = ""
-        hero_modifier = ""
+        hero_modifier = variant_class
         extra_scripts = ""
         veil = "transparent"
 
     shared = {
         "scene": scene_markup,
         "hero_modifier": hero_modifier,
+        "hero_art": "assets/art/hero.svg",
         "label": html.escape(brief["label"]),
         "brand": html.escape(brief["brand"]),
         "headline": brief["headline"],
@@ -2495,7 +2644,7 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
             shared["credits"] = ""
 
     parts = {
-        "hero": HERO_SECTION.safe_substitute(shared),
+        "hero": HERO_TEMPLATES.get(variant, HERO_SECTION).safe_substitute(shared),
         "stats": STATS_SECTION.safe_substitute(shared),
         "features": FEATURES_SECTION.safe_substitute(shared),
         "showcase": _build_showcase(brief, showcase_art, showcase_photos),
@@ -2744,6 +2893,10 @@ def site_quality(
         "reveal": reveal_ok,
     }
 
+    hero_variant = brief.get("hero_variant", "split")
+    if hero_variant not in HERO_TEMPLATES:
+        warnings.append(f"Noma'lum hero varianti: {hero_variant}")
+
     return {
         "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 3.0,
         "ink_ratio": ink_ratio,
@@ -2755,6 +2908,7 @@ def site_quality(
         "premium": premium,
         "images": images,
         "three_d": three_d,
+        "hero": {"variant": hero_variant},
         "warnings": warnings,
     }
 

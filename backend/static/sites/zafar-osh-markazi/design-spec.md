@@ -1,11 +1,11 @@
 # Dizayn spec — Zafar Osh Markazi
 
-> Conduit sayt generatori yaratdi. Manba: `Zafar Osh Markazi uchun sayt: milliy taomlar, osh, narxlar, yetkazib berish`
+> Conduit sayt generatori yaratdi. Manba: `menga kafe uchun sayt yarat, menyu bilan`
 
 ## 1. Yo'nalish
 - Soha: **Restoran** (`restaurant`)
 - Tuzilma varianti: **immersive** (bo'limlar tartibi)
-- Aniq taklif (talabdan): **milliy taomlar, osh, yetkazib berish**
+- Aniq taklif (talabdan): **—**
 - Uslub: zamonaviy, minimal, katta tipografiya, yumshoq soyalar
 - Tarmoq: bitta sahifa (`index.html`), tashqi JS kutubxonasi yo'q
 

@@ -357,3 +357,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 39.5 Reveal faqat JS tayyor bo'lganda; `?static=1` skrinshot rejimi.
 - [x] 39.6 Testlar: 2 yangi test + 20 targeted; to'liq to'plam 674 passed (256.09s).
 - [x] 39.7 CI natijasini kuzatish: run 48705666779 (225401f) - 5/5 job success.
+
+
+## 40. Hero variantlari: saytlar bir xil ko'rinmaydi (2026-12-11)
+
+- [x] 40.1 Uchta yangi hero qolipi: center, editorial, band.
+- [x] 40.2 Deterministik tanlov: `_pick_hero()` brend+nisha hash'i bo'yicha.
+- [x] 40.3 CSS: har variant uchun tuzilish, 720px da moslashish, 3D dunyo bilan moslik.
+- [x] 40.4 `site_quality` da `hero.variant` va noma'lum variant ogohlantirishi.
+- [x] 40.5 9 ta test (har variant, determinizm, xilma-xillik, quality).
+- [x] 40.6 Jonli 4 variant + skrinshotlar; to'liq to'plam 683 passed (238.88s).
+- [ ] 40.7 CI natijasini kuzatish.

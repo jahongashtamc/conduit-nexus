@@ -1,5 +1,5 @@
 /* Zafar Osh Markazi — dizayn tizimi.
-   Conduit sayt generatori tomonidan yaratildi (2026-12-10 20:53:22).
+   Conduit sayt generatori tomonidan yaratildi (2026-12-11 09:07:56).
    Tokenlar: rang, tipografiya, radius va masofa shkalasi. */
 
 :root {
@@ -211,8 +211,8 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .stat span { font-size: 0.84rem; color: var(--muted); }
 
 /* ---------- Bo'limlar ---------- */
-.section { padding: clamp(56px, 7vw, 88px) 0; }
-.section-head { max-width: 640px; margin-bottom: clamp(32px, 4vw, 52px); }
+.section { padding: clamp(44px, 5vw, 68px) 0; }
+.section-head { max-width: 640px; margin-bottom: clamp(24px, 3vw, 38px); }
 .section-head h2 { margin-bottom: 14px; }
 .section-lede { color: var(--muted); font-size: 1.02rem; }
 
@@ -365,16 +365,27 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
     radial-gradient(80% 120% at 0% 100%, var(--glow-2), transparent 60%),
     var(--surface);
 }
-/* 62-bo'lim: CTA orqasida generatsiya qilingan vektor art (matn ustida qoladi). */
+/* 62/64-bo'lim: CTA orqasida foto/art; matn o'qilishi uchun qoraytiruvchi
+   qatlam (scrim) ustiga qo'yiladi — faqat opacity yetarli emas edi. */
 .cta-art {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.32;
+  opacity: 0.42;
   z-index: 0;
   pointer-events: none;
+}
+.cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Fon rangi bilan boshlanadi: matn qaysi mavzuda bo'lsa ham o'qiladi,
+     foto esa o'ng tomonda ko'rinadi (64-bo'lim). */
+  background: linear-gradient(96deg, var(--surface) 10%, rgba(0, 0, 0, 0) 78%);
 }
 .cta > div { position: relative; z-index: 1; }
 .cta h2 { margin-bottom: 12px; }
@@ -386,6 +397,7 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .site-footer { border-top: 1px solid var(--line); padding: 48px 0 28px; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: start; }
 .footer-note { color: var(--muted); font-size: 0.9rem; margin-top: 14px; max-width: 38ch; }
+.photo-credits { color: var(--muted); font-size: 0.76rem; line-height: 1.5; margin: 18px auto 0; max-width: 92ch; opacity: 0.85; }
 .footer-links { display: grid; gap: 10px; justify-items: start; }
 .footer-links a { color: var(--muted); font-size: 0.92rem; }
 .footer-links a:hover { color: var(--ink); }
@@ -451,6 +463,61 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   [data-reveal].is-visible { animation: none; }
 }
 
+/* ---------- 66-bo'lim: hero variantlari ----------
+   Bir xil qolipdagi saytlar bir-biriga o'xshamasin: `split` (matn chap,
+   vizual o'ng — asosiy), `center` (markazlashgan), `editorial` (katta
+   tipografika + o'ngda art va raqamlar), `band` (matn + keng art chiziq).
+   Variant `_pick_hero()` orqali brend/nisha hashidan tanlanadi. */
+.hero--center .hero-center {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; gap: 18px;
+  max-width: 700px; margin-left: auto; margin-right: auto;
+  padding: clamp(64px, 11vh, 132px) 0 clamp(48px, 8vh, 96px);
+}
+.hero--center .hero-copy { max-width: 760px; }
+.hero--center h1 { max-width: 20ch; }
+.hero--center .lede { max-width: 58ch; }
+.hero--center .hero-actions { justify-content: center; }
+.hero--center .hero-stats-inline {
+  display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px;
+}
+.hero--center .float-card { position: static; }
+.hero--editorial .hero-editorial {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(28px, 4vw, 56px); align-items: center;
+  padding: clamp(56px, 9vh, 110px) 0;
+}
+.hero--editorial h1 { font-size: clamp(2.4rem, 5.4vw, 4.3rem); line-height: 1.03; }
+.hero-aside { display: flex; flex-direction: column; gap: 14px; }
+.hero-art { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border-subtle); }
+.aside-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aside-stat {
+  background: var(--surface-1); border: 1px solid var(--border-subtle);
+  border-radius: calc(var(--radius) - 4px); padding: 14px 16px;
+}
+.aside-stat strong { display: block; font-size: 1.5rem; line-height: 1.1; }
+.aside-stat span { color: var(--text-secondary); font-size: 0.8rem; }
+.hero--band .hero-band {
+  display: flex; flex-direction: column; gap: 26px;
+  padding: clamp(48px, 8vh, 96px) 0 40px;
+}
+.hero--band .hero-band-art { margin: 0; }
+.hero--band .hero-band-art img {
+  width: 100%; height: clamp(170px, 24vh, 260px);
+  object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border-subtle);
+}
+.hero--band .hero-band-stats {
+  display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline;
+  padding-top: 16px; border-top: 1px solid var(--border-subtle);
+}
+.hero--band .hero-band-stats > div > strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+.hero--band .hero-band-stats > div > span { color: var(--text-secondary); font-size: 0.8rem; }
+.hero--band .hero-note { margin: 0 0 0 auto; }
+@media (max-width: 720px) {
+  .hero--editorial .hero-editorial { grid-template-columns: 1fr; }
+  .hero--editorial .hero-aside { order: -1; }
+}
+
 /* ---------- 3D rejim (WebGL sahna) ----------
    Canvas hero'ning o'ng ustunida turadi. WebGL bo'lmasa skript canvas'ni
    yashiradi va .scene-fallback gradient ko'rinadi — sahna hech qachon
@@ -497,11 +564,15 @@ body.has-3d-world { background: var(--bg); }
 body.has-3d-world .site-header,
 body.has-3d-world main,
 body.has-3d-world .site-footer { position: relative; z-index: 2; }
+/* 3D dunyo fonida dekorativ SVG takrorlanmasin (66-bo'lim). */
+body.has-3d-world .hero-visual,
+body.has-3d-world .hero-band-art,
+body.has-3d-world .hero-art { display: none; }
 body.has-3d-world .site-header { background: var(--veil); backdrop-filter: blur(14px); }
 body.has-3d-world main > section { background: var(--veil); }
 body.has-3d-world .site-footer { background: var(--veil); }
 body.has-3d-world .hero {
-  min-height: 100vh; min-height: 100svh; display: flex; align-items: center;
+  min-height: 88vh; min-height: 88svh; display: flex; align-items: center;
   background: transparent;
 }
 body.has-3d-world .hero .hero-glow { display: none; }
@@ -521,12 +592,15 @@ body.has-3d-world .reveal.is-visible {
   will-change: transform;
 }
 /* 60-bo'lim: super saytda bo'limlar scroll'da yumshoq paydo bo'ladi. */
-.reveal {
+/* Scroll-reveal faqat JS tayyor bo'lganda yoqiladi: JS o'chirilgan/o'lgan
+   brauzerda, chop etishda va to'liq sahifa skrinshotida kontent ko'rinib
+   turishi shart (64-bo'lim: "bo'sh sahifa" muammosi). */
+html[data-reveal-ready] .reveal {
   opacity: 0;
   transform: translateY(24px);
   transition: opacity 600ms ease, transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.reveal.is-visible {
+html[data-reveal-ready] .reveal.is-visible {
   opacity: 1;
   transform: none;
 }

@@ -668,3 +668,16 @@ Maqsad: generatsiya qilingan sayt "yaxshi" ko'rinishi uchun brendga mos nisha, m
 - 65.5 Reveal gating: yashirish faqat `data-reveal-ready` bilan; `?static=1` (preview/chop etish) o'chiradi.
 - 65.6 Testlar: barber nishasi, tarif preseti, foto so'rovlari; targeted + to'liq to'plam.
 - 65.7 Hujjat, gate, commit, CI.
+
+
+## 66. Sayt kompozitsiyasi: hero variantlari (2026-12-11)
+
+Maqsad: bir xil qolipdagi saytlar bir-biriga o'xshamasin — brifga qarab har xil hero tuzilmasi.
+
+- 66.1 To'rt hero varianti: `split` (matn chap + vizual o'ng), `center` (markazlashgan, fon art), `editorial` (katta tipografika + o'ngda art/stats), `band` (matn + keng art chiziq).
+- 66.2 Deterministik tanlov: brend/nisha hash bo'yicha, `brief["hero_variant"]` ga yoziladi.
+- 66.3 CSS: har variant uchun grid/alignment/qatorlar; mobil (<=720px) bitta ustunga tushadi; world 3D bilan birga ishlaydi.
+- 66.4 `site_quality`: `hero.variant` qaytaradi, noma'lum variantga ogohlantirish.
+- 66.5 Testlar: har variant h1 beradi, deterministik, 8 brendda kamida 3 xil variant, `$` qoldiqlari yo'q.
+- 66.6 Jonli: 4 nisha uchun qurib, skrinshotlarda farqni tekshirish.
+- 66.7 Hujjat, gate, commit, CI.

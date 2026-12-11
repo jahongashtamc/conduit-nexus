@@ -804,3 +804,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam | 674 passed, 256.09s |
 | Jonli preview | `site_preview.png`: mos foto, "Xizmat narxlari", to'liq sahifa ko'rinadi |
 | CI | run 48705666779 (225401f) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+
+### Hero variantlari (2026-12-11, 66-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| `test_site_hero_variants.py` | 9 passed |
+| split | `hero--split`, balandlik 792, overflow 0 |
+| center | `hero--center`, 917, overflow 0, matn poligondan xoli |
+| editorial | `hero--editorial`, 831, overflow 0 |
+| band | `hero--band`, 792, overflow 0, art faqat 2D rejimda |
+| To'liq to'plam | 683 passed, 238.88s |

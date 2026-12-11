@@ -8,6 +8,7 @@ shartnomani qulflaydi.
 
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -65,7 +66,10 @@ def test_scene_assets_only_for_super():
     assert "assets/scene3d.js" in files_super
     assert 'class="scene3d scene3d--world"' in files_super["index.html"]
     assert "assets/scene3d.js" in files_super["index.html"]
-    assert "hero hero--immersive" in files_super["index.html"]
+    # 66-bo'lim: hero sinfida variant ham bor (hero--split/center/editorial/band).
+    assert re.search(r'class="hero hero--[a-z]+ hero--immersive"', files_super["index.html"]), (
+        "hero sinfida variant + immersive kutilgan"
+    )
 
     files_plain = site_builder.build_site_files(site_builder.parse_site_brief(GOAL_PLAIN))
     assert "assets/scene3d.js" not in files_plain
