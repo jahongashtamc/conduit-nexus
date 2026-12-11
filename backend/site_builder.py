@@ -950,7 +950,7 @@ FEATURES_SECTION = Template("""  <section class="section" id="imkoniyatlar">
         <h2>$features_title</h2>
         <p class="section-lede">$features_lede</p>
       </div>
-      <div class="cards">$feature_cards</div>
+      <div class="$feature_class">$feature_cards</div>
     </div>
   </section>
 """)
@@ -1540,6 +1540,54 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .hero--band .hero-band-stats > div > strong { display: block; font-size: 1.6rem; line-height: 1.1; }
 .hero--band .hero-band-stats > div > span { color: var(--text-secondary); font-size: 0.8rem; }
 .hero--band .hero-note { margin: 0 0 0 auto; }
+/* 67-bo'lim: bo'lim tuzilmalari hero variantiga moslashadi. */
+.feature-rows { display: flex; flex-direction: column; }
+.feature-row {
+  display: grid; grid-template-columns: 54px 52px minmax(0, 1fr); gap: 18px;
+  align-items: start; padding: 22px 0; border-top: 1px solid var(--border-subtle);
+}
+.feature-row:last-child { border-bottom: 1px solid var(--border-subtle); }
+.feature-index {
+  font-family: var(--font-mono-jb); font-size: .82rem; color: var(--text-secondary);
+  padding-top: 6px;
+}
+.feature-icon {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-1);
+}
+.feature-body h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.feature-body p { margin: 0; color: var(--text-secondary); max-width: 60ch; }
+.feature-list { display: flex; flex-direction: column; }
+.feature-list-item {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px;
+  padding: 26px 0; border-top: 1px solid var(--border-subtle);
+}
+.feature-list-item:last-child { border-bottom: 1px solid var(--border-subtle); }
+.feature-num { font-size: 2rem; line-height: 1; color: var(--accent); font-family: var(--font-display); }
+.feature-list-item h3 { margin: 0 0 8px; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.feature-list-item p { margin: 0; color: var(--text-secondary); max-width: 68ch; }
+.feature-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.feature-cell { padding: 22px 22px 6px 0; border-top: 2px solid var(--accent); margin-right: 22px; }
+.feature-cell:last-child { margin-right: 0; }
+.feature-cell .card-icon { margin-bottom: 10px; }
+.feature-cell h3 { margin: 0 0 6px; }
+.feature-cell p { margin: 0; color: var(--text-secondary); }
+.showcase--stack { display: flex; flex-direction: column; gap: 20px; }
+.showcase--stack .work { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+.showcase--stack .work-thumb { aspect-ratio: auto; height: 100%; min-height: 240px; }
+.showcase--stack .work-body {
+  padding: clamp(20px, 3vw, 34px); display: flex; flex-direction: column; justify-content: center;
+}
+.showcase--strip { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+.showcase--strip .work { flex: 0 0 clamp(260px, 32vw, 380px); scroll-snap-align: start; }
+body[data-hero="center"] .stats { justify-items: center; text-align: center; }
+body[data-hero="center"] .stat strong { font-size: 2.6rem; }
+@media (max-width: 720px) {
+  .feature-band { grid-template-columns: 1fr; }
+  .feature-cell { margin-right: 0; padding-right: 0; }
+  .showcase--stack .work { grid-template-columns: 1fr; }
+  .showcase--stack .work-thumb { min-height: 200px; }
+}
 @media (max-width: 720px) {
   .hero--editorial .hero-editorial { grid-template-columns: 1fr; }
   .hero--editorial .hero-aside { order: -1; }
@@ -2339,10 +2387,51 @@ def _build_feature_cards(brief: Dict[str, Any]) -> str:
     )
 
 
+def _build_features(brief: Dict[str, Any], variant: str = "split") -> str:
+    """Feature bloklari hero variantiga mos tuzilma beradi (67-bo'lim).
+
+    split -> kartalar, center -> indeksli qatorlar, editorial -> raqamlangan
+    ro'yxat, band -> gorizontal ustunlar. Mazmun bir xil, tuzilma boshqa.
+    """
+    if variant == "center":
+        return "".join(
+            f'<article class="feature-row" data-reveal>'
+            f'<span class="feature-index">{index:02d}</span>'
+            f'<div class="feature-icon">{_icon(icon)}</div>'
+            f"<div class=\"feature-body\"><h3>{title}</h3><p>{text}</p></div></article>"
+            for index, (icon, title, text) in enumerate(brief["features"], 1)
+        )
+    if variant == "editorial":
+        return "".join(
+            f'<article class="feature-list-item" data-reveal>'
+            f'<span class="feature-num">{index:02d}</span>'
+            f'<div><h3>{title}</h3><p>{text}</p></div></article>'
+            for index, (icon, title, text) in enumerate(brief["features"], 1)
+        )
+    if variant == "band":
+        return "".join(
+            f'<article class="feature-cell" data-reveal>'
+            f'<span class="feature-index">{index:02d}</span>'
+            f'<div class="card-icon">{_icon(icon)}</div>'
+            f"<h3>{title}</h3><p>{text}</p></article>"
+            for index, (icon, title, text) in enumerate(brief["features"], 1)
+        )
+    return _build_feature_cards(brief)
+
+
+FEATURE_CLASSES = {
+    "split": "cards",
+    "center": "feature-rows",
+    "editorial": "feature-list",
+    "band": "feature-band",
+}
+
+
 def _build_showcase(
     brief: Dict[str, Any],
     art_paths: Optional[list] = None,
     photo_paths: Optional[list] = None,
+    variant: str = "split",
 ) -> str:
     if not brief["sections"]["showcase"]:
         return ""
@@ -2379,12 +2468,17 @@ def _build_showcase(
         if is_portfolio
         else "Asosiy yo'nalishlar va tarkib haqida qisqacha ma'lumot."
     )
+    showcase_class = "showcase"
+    if variant == "editorial":
+        showcase_class += " showcase--stack"
+    elif variant == "band":
+        showcase_class += " showcase--strip"
     return (
         '<section class="section" id="ishlar"><div class="container">'
         f'<div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>{heading}</p>'
         f"<h2>{'Ishlarim' if is_portfolio else 'Nimalar bor'}</h2>"
         f'<p class="section-lede">{lede}</p></div>'
-        f'<div class="showcase">{items}</div></div></section>'
+        f'<div class="{showcase_class}">{items}</div></div></section>'
     )
 
 
@@ -2584,14 +2678,14 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
             '<canvas class="scene3d scene3d--world" data-scene="world" aria-hidden="true"></canvas>\n'
             '<div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>\n'
         )
-        body_class = ' class="has-3d-world"'
+        body_class = f' class="has-3d-world" data-hero="{variant}"'
         hero_modifier = variant_class + " hero--immersive"
         extra_scripts = '<script src="assets/scene3d.js" defer></script>\n'
         veil = _hex_to_rgba(colors["bg"], 0.82)
     else:
         scene_markup = ""
         world_markup = ""
-        body_class = ""
+        body_class = f' data-hero="{variant}"'
         hero_modifier = variant_class
         extra_scripts = ""
         veil = "transparent"
@@ -2613,7 +2707,8 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "stats": _build_stats(brief),
         "features_title": "Ishonch bilan tanlash uchun uchta sabab",
         "features_lede": "Har bir detal sizga vaqt va natija tejash uchun qurilgan.",
-        "feature_cards": _build_feature_cards(brief),
+        "feature_class": FEATURE_CLASSES.get(variant, "cards"),
+        "feature_cards": _build_features(brief, variant),
         "quote_text": html.escape(brief["quote"][0]),
         "quote_author": html.escape(brief["quote"][1]),
         "quote_role": html.escape(brief["quote"][2]),
@@ -2647,7 +2742,7 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "hero": HERO_TEMPLATES.get(variant, HERO_SECTION).safe_substitute(shared),
         "stats": STATS_SECTION.safe_substitute(shared),
         "features": FEATURES_SECTION.safe_substitute(shared),
-        "showcase": _build_showcase(brief, showcase_art, showcase_photos),
+        "showcase": _build_showcase(brief, showcase_art, showcase_photos, variant),
         "pricing": _build_pricing(brief),
         "quote": QUOTE_SECTION.safe_substitute(shared),
         "faq": _build_faq(brief),

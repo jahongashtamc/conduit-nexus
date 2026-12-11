@@ -368,3 +368,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 40.5 9 ta test (har variant, determinizm, xilma-xillik, quality).
 - [x] 40.6 Jonli 4 variant + skrinshotlar; to'liq to'plam 683 passed (238.88s).
 - [x] 40.7 CI natijasini kuzatish: run 48711224961 (f632143) - 5/5 job success.
+
+
+## 41. Kompozitsiya: bo'limlar ham variantga moslashadi (2026-12-11)
+
+- [x] 41.1 `data-hero` body atributi.
+- [x] 41.2 Feature bloklari: kartalar / indeksli qatorlar / raqamlangan ro'yxat / gorizontal ustunlar.
+- [x] 41.3 Showcase: grid / keng stek / scroll-snap lenta.
+- [x] 41.4 Center uchun katta raqamli statistika.
+- [x] 41.5 Testlar: 14 hero testi (5 yangi), 87 targeted, to'liq to'plam 688 passed (238.22s).
+- [ ] 41.6 CI natijasini kuzatish.

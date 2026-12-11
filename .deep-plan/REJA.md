@@ -681,3 +681,16 @@ Maqsad: bir xil qolipdagi saytlar bir-biriga o'xshamasin — brifga qarab har xi
 - 66.5 Testlar: har variant h1 beradi, deterministik, 8 brendda kamida 3 xil variant, `$` qoldiqlari yo'q.
 - 66.6 Jonli: 4 nisha uchun qurib, skrinshotlarda farqni tekshirish.
 - 66.7 Hujjat, gate, commit, CI.
+
+
+## 67. Kompozitsiya: bo'limlar ham hero variantiga moslashadi (2026-12-11)
+
+Maqsad: sayt faqat hero bilan emas, butun sahifa bo'ylab tafovutlansin.
+
+- 67.1 `data-hero="<variant>"` body atributi (CSS uchun yagona manba).
+- 67.2 Feature bloklari variant bo'yicha: split -> kartalar, center -> indeksli qatorlar, editorial -> raqamlangan ro'yxat, band -> gorizontal ustunlar.
+- 67.3 Showcase variant bo'yicha: editorial -> katta stek (rasm + matn yonma-yon), band -> scroll-snap lenta, qolganlar -> grid.
+- 67.4 Statistika va ritm: center uchun katta raqamlar qatori, editorial uchun zichroq bo'limlar.
+- 67.5 Testlar: har variant uchun o'z konteyner sinfi, boshqa variant sinfi yo'qligi; `data-hero` atributi; `$` qoldiqlari yo'q.
+- 67.6 Jonli: 4 variantni qurib, skrinshotlarda tuzilma farqini tasdiqlash; to'liq to'plam.
+- 67.7 Hujjat, gate, commit, CI.

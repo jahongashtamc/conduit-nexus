@@ -69,3 +69,32 @@ def test_unknown_variant_falls_back_and_warns():
     assert 'class="hero hero--split' in files["index.html"]
     quality = site_builder.site_quality(brief, files)
     assert any("Noma'lum hero varianti" in warning for warning in quality["warnings"])
+
+
+@pytest.mark.parametrize(
+    "variant,feature_class,showcase_class",
+    [
+        ("split", "cards", "showcase"),
+        ("center", "feature-rows", "showcase"),
+        ("editorial", "feature-list", "showcase showcase--stack"),
+        ("band", "feature-band", "showcase showcase--strip"),
+    ],
+)
+def test_sections_follow_hero_variant(variant, feature_class, showcase_class):
+    """67-bo'lim: faqat hero emas, bo'limlar tuzilmasi ham variantga mos."""
+    brief = _brief("Kapitan Coffee uchun sayt: kofe va nonushta, narxlar")
+    brief["hero_variant"] = variant
+    html = site_builder.build_site_files(brief)["index.html"]
+    assert f'data-hero="{variant}"' in html
+    assert f'class="{feature_class}"' in html
+    assert f'class="{showcase_class}"' in html
+    assert re.findall(r"\$[a-z_][a-z0-9_]*", html) == []
+
+
+def test_variant_containers_do_not_mix():
+    brief = _brief("Kapitan Coffee uchun sayt: kofe va nonushta")
+    brief["hero_variant"] = "center"
+    html = site_builder.build_site_files(brief)["index.html"]
+    assert 'class="feature-rows"' in html
+    assert 'class="cards"' not in html
+    assert 'class="feature-list"' not in html

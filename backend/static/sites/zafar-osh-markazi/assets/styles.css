@@ -1,5 +1,5 @@
 /* Zafar Osh Markazi — dizayn tizimi.
-   Conduit sayt generatori tomonidan yaratildi (2026-12-11 09:07:56).
+   Conduit sayt generatori tomonidan yaratildi (2026-12-11 09:41:25).
    Tokenlar: rang, tipografiya, radius va masofa shkalasi. */
 
 :root {
@@ -513,6 +513,54 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .hero--band .hero-band-stats > div > strong { display: block; font-size: 1.6rem; line-height: 1.1; }
 .hero--band .hero-band-stats > div > span { color: var(--text-secondary); font-size: 0.8rem; }
 .hero--band .hero-note { margin: 0 0 0 auto; }
+/* 67-bo'lim: bo'lim tuzilmalari hero variantiga moslashadi. */
+.feature-rows { display: flex; flex-direction: column; }
+.feature-row {
+  display: grid; grid-template-columns: 54px 52px minmax(0, 1fr); gap: 18px;
+  align-items: start; padding: 22px 0; border-top: 1px solid var(--border-subtle);
+}
+.feature-row:last-child { border-bottom: 1px solid var(--border-subtle); }
+.feature-index {
+  font-family: var(--font-mono-jb); font-size: .82rem; color: var(--text-secondary);
+  padding-top: 6px;
+}
+.feature-icon {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-1);
+}
+.feature-body h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.feature-body p { margin: 0; color: var(--text-secondary); max-width: 60ch; }
+.feature-list { display: flex; flex-direction: column; }
+.feature-list-item {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 18px;
+  padding: 26px 0; border-top: 1px solid var(--border-subtle);
+}
+.feature-list-item:last-child { border-bottom: 1px solid var(--border-subtle); }
+.feature-num { font-size: 2rem; line-height: 1; color: var(--accent); font-family: var(--font-display); }
+.feature-list-item h3 { margin: 0 0 8px; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.feature-list-item p { margin: 0; color: var(--text-secondary); max-width: 68ch; }
+.feature-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.feature-cell { padding: 22px 22px 6px 0; border-top: 2px solid var(--accent); margin-right: 22px; }
+.feature-cell:last-child { margin-right: 0; }
+.feature-cell .card-icon { margin-bottom: 10px; }
+.feature-cell h3 { margin: 0 0 6px; }
+.feature-cell p { margin: 0; color: var(--text-secondary); }
+.showcase--stack { display: flex; flex-direction: column; gap: 20px; }
+.showcase--stack .work { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+.showcase--stack .work-thumb { aspect-ratio: auto; height: 100%; min-height: 240px; }
+.showcase--stack .work-body {
+  padding: clamp(20px, 3vw, 34px); display: flex; flex-direction: column; justify-content: center;
+}
+.showcase--strip { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+.showcase--strip .work { flex: 0 0 clamp(260px, 32vw, 380px); scroll-snap-align: start; }
+body[data-hero="center"] .stats { justify-items: center; text-align: center; }
+body[data-hero="center"] .stat strong { font-size: 2.6rem; }
+@media (max-width: 720px) {
+  .feature-band { grid-template-columns: 1fr; }
+  .feature-cell { margin-right: 0; padding-right: 0; }
+  .showcase--stack .work { grid-template-columns: 1fr; }
+  .showcase--stack .work-thumb { min-height: 200px; }
+}
 @media (max-width: 720px) {
   .hero--editorial .hero-editorial { grid-template-columns: 1fr; }
   .hero--editorial .hero-aside { order: -1; }

@@ -817,3 +817,20 @@ CI: run 48231139862 (`72efb09`) — success.
 | band | `hero--band`, 792, overflow 0, art faqat 2D rejimda |
 | To'liq to'plam | 683 passed, 238.88s |
 | CI | run 48711224961 (f632143) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+
+### Bo'lim kompozitsiyasi (2026-12-11, 67-bo'lim)
+
+| Variant | Feature konteyner | Showcase konteyner |
+|---|---|---|
+| split | `cards` | `showcase` |
+| center | `feature-rows` | `showcase` |
+| editorial | `feature-list` | `showcase showcase--stack` |
+| band | `feature-band` | `showcase showcase--strip` |
+
+| Tekshiruv | Natija |
+|---|---|
+| Hero testlari | 14 passed (5 yangi) |
+| Targeted | 87 passed |
+| Jonli render | 4 variant, overflow 0, xato 0 |
+| To'liq to'plam | 688 passed, 238.22s |
