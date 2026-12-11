@@ -421,4 +421,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 45.4 Testlar: `test_budget_guard.py` (4) + `test_engine_fallback.py` (+3) = 16 passed.
 - [x] 45.5 17 agent benchmark: 16 PASS + 1 NEEDS_INSPECTION; painter prompti tuzatildi.
 - [x] 45.6 To'liq to'plam 715 passed (249.43s).
-- [ ] 45.7 CI natijasini kuzatish.
+- [x] 45.7 CI natijasini kuzatish: run 48768809367 (7606315) - 5/5 job success.

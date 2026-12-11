@@ -885,3 +885,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | 17 agent benchmark | 16 PASS, 1 NEEDS_INSPECTION (painter 2 rangli rasm) |
 | Targeted testlar | 16 passed |
 | To'liq to'plam | 715 passed, 249.43s |
+| CI | run 48768809367 (7606315) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
