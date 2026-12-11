@@ -2610,9 +2610,28 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
     }
 
 
-def write_site(goal: str, out_dir: str, agent_id: str = "designer") -> Dict[str, Any]:
-    """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi."""
+def write_site(
+    goal: str,
+    out_dir: str,
+    agent_id: str = "designer",
+    llm_copy: bool = False,
+) -> Dict[str, Any]:
+    """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
+
+    `llm_copy=True` bo'lsa matn faol CLI engine orqali yoziladi (site_copy);
+    engine ishlamasa xatosiz shablon matniga qaytadi — sayt baribir yaratiladi.
+    """
     brief = parse_site_brief(goal)
+    brief["copy_source"] = "template"
+    if llm_copy:
+        try:
+            import site_copy  # noqa: PLC0415 - ixtiyoriy qatlam
+
+            copy = site_copy.generate_copy(goal, brief)
+            if copy:
+                brief = site_copy.apply_copy(brief, copy)
+        except Exception as exc:  # noqa: BLE001 - matn qatlami saytni to'xtatmaydi
+            print(f"[site] LLM matni ishlamadi ({type(exc).__name__}): {exc}")
     files = build_site_files(brief)
     os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
     written: List[str] = []
@@ -2633,6 +2652,7 @@ def write_site(goal: str, out_dir: str, agent_id: str = "designer") -> Dict[str,
         "premium": bool(brief.get("premium")),
         "three_d_source": brief.get("three_d_source", ""),
         "offer": brief.get("offer", ""),
+        "copy_source": brief.get("copy_source", "template"),
         "quality": site_quality(brief, files),
         "sections": [name for name, enabled in brief["sections"].items() if enabled],
         "site_dir": out_dir,

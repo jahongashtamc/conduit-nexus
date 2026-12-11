@@ -31,6 +31,8 @@ os.environ.setdefault("CONDUIT_RESEARCH_ROOT", str(_RUNTIME_ROOT / "research_roo
 # shart. Live backend subprocess ham shu env'ni meros oladi.
 TEST_API_TOKEN = "conduit-test-token-0123456789"
 os.environ["CONDUIT_API_TOKEN"] = TEST_API_TOKEN
+# 62-bo'lim: testlarda tashqi LLM chaqirilmaydi (tez va deterministik).
+os.environ.setdefault("CONDUIT_SITE_COPY", "0")
 os.environ.setdefault("CONDUIT_TESTING", "1")
 
 

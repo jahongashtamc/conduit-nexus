@@ -325,3 +325,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 36.4 Sifat bloki `images` (count/files/generated_by/lazy/alt) + ogohlantirishlar.
 - [x] 36.5 `tests/test_site_art.py` 6 test; `site_art_probe.js` jonli tekshiruv (4 rasm, overflow 0).
 - [x] 36.6 To'liq backend to'plami: **653 passed, 279.60s**.
+
+## 37. LLM sayt matni (2026-12-11)
+
+- [x] 37.1 `site_copy.py`: brifga mos matn (sarlavha, tavsif, 3 imkoniyat, 4 ko'rsatkich, 3 ish, 3 savol).
+- [x] 37.2 `write_site(llm_copy=True)` + `CONDUIT_SITE_COPY=0` bilan o'chirish.
+- [x] 37.3 Uch texnik xato tuzatildi: `.cmd` shim, `cmd /c` qator kesishi, `quote` dict/tuple.
+- [x] 37.4 Oflayn testlar 8 ta; jonli sayt `copy_source: llm`; to'liq to'plam 661 passed / 228.42s.
+- [x] 37.5 Hujjat va gate yangilandi.
+- [ ] 37.6 CI natijasini kuzatish (pushdan keyin).

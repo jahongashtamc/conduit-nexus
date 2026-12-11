@@ -768,3 +768,13 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq backend to'plami | 653 passed, 279.60s |
 | `site_art_probe.js` (1440x950) | 4 rasm yuklandi, buzilgan 0, overflow 0, xato 0 |
 | Skrinshotlar | `62-art-showcase.png`, `62-art-cta.png` |
+
+### LLM sayt matni (2026-12-11, 63-bo'lim)
+
+| Tekshiruv | Natija | Izoh |
+|---|---|---|
+| `pytest tests/test_site_copy.py` | 8 passed | runner in'ektsiyasi, buzilgan JSON, `quote` shakli |
+| `pytest ... test_site_art.py test_sites_api.py` | 28 passed | rasm + API bilan birga |
+| To'liq backend to'plami | 661 passed, 1 skipped, 228.42s | `full62b.log` |
+| Jonli generatsiya | `copy_source: llm` | sarlavha model tomonidan: "Bahor gullar dokoni — yangi gullar, buketlar va to'y gullari" |
+| `site_art_probe.js` | 4 rasm, 0 buzuq, overflow 0 | LLM matnli saytda |

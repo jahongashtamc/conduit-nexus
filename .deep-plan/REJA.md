@@ -625,3 +625,13 @@ Muammo: Webild saytlari bilan asosiy farq — rasmlar. Bizning saytlarda 0 ta
 6. **62.6** Jonli tekshiruv: `site_art_probe.js` (4 rasm yuklandi, overflow 0,
    xato 0) + skrinshotlar; to'liq backend to'plami.
 7. **62.7** Hujjat, gate, commit, CI.
+
+## 62b. Sayt matni: LLM har bir brif uchun yozadi (2026-12-11)
+
+Foydalanuvchi: "ha boshle" (62-bosqich 2-qadam: LLM matni).
+
+62b.1 `site_copy.py` — faol CLI engine orqali qisqa, halol matn (JSON sxema).
+62b.2 `write_site(llm_copy=True)` + `CONDUIT_SITE_COPY` env; testlarda o'chirilgan.
+62b.3 `.cmd` shim, `cmd /c` qator kesishi, `quote` dict/tuple xatolari tuzatiladi.
+62b.4 Oflayn testlar (runner in'ektsiyasi), jonli sayt, to'liq to'plam.
+62b.5 Hujjat, gate, commit, CI.

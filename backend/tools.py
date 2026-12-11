@@ -3498,7 +3498,10 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
     site_dir = os.path.abspath(out_dir) if out_dir else os.path.join(_agent_out_dir(agent), "sites", slug)
 
     try:
-        result = site_builder.write_site(goal, site_dir, agent)
+        # 62-bo'lim 2-bosqich: matn faol CLI engine orqali yoziladi;
+        # engine ishlamasa generator shablon matniga xatosiz qaytadi.
+        llm_copy = os.environ.get("CONDUIT_SITE_COPY", "1") != "0"
+        result = site_builder.write_site(goal, site_dir, agent, llm_copy=llm_copy)
     except Exception as exc:  # noqa: BLE001 - xato agentga aniq qaytariladi
         LOGGER.error("Sayt generatsiyasi muvaffaqiyatsiz: %s: %s", type(exc).__name__, exc)
         return {"success": False, "tool": "site_build", "error": str(exc)[:300]}

@@ -1,0 +1,282 @@
+"""Sayt matnini LLM bilan yozish (62-bo'lim, 2-bosqich).
+
+Nega kerak: sayt generatori matnni tayyor shablonlardan (NICHES) oladi, shuning
+uchun har xil mijoz saytlari bir xil gaplar bilan chiqadi. Bu modul faol CLI
+engine (opencode/agy/claude) orqali talabga mos qisqa, sotuvchi matn yozdiradi.
+
+Muhim: bu qatlam IXTIYORIY. Engine yo'q, kvota tugagan yoki JSON buzilgan
+bo'lsa `None` qaytadi va sayt generatori eski shablon matni bilan ishlayveradi
+(oflayn/CI barqarorligi buzilmaydi).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import subprocess
+from typing import Any, Callable, Dict, List, Optional
+
+LOGGER = logging.getLogger("site_copy")
+
+ICONS = {
+    "layers", "code", "zap", "shield", "sparkles", "chart", "clock", "users",
+    "heart", "leaf", "star", "truck", "check", "arrow", "mail", "phone", "pin",
+    "shield-check",
+}
+MAX_TIMEOUT = 180
+
+
+def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
+    """LLM uchun qat'iy JSON sxemali topshiriq."""
+    brand = brief.get("brand", "")
+    niche = brief.get("niche", "default")
+    label = brief.get("label", "")
+    return (
+        "Sen professional kopirayter va brend strategisan. Quyidagi biznes uchun "
+        "bir sahifali sayt matnini yoz.\n\n"
+        f"BIZNES TALABI: {goal}\n"
+        f"BREND: {brand}\nSOHА: {niche} ({label})\n\n"
+        "Qoidalar:\n"
+        "- Matn tili: talab qaysi tilda yozilgan bo'lsa, o'sha tilda (o'zbekcha bo'lsa o'zbekcha).\n"
+        "- Aniq, sotuvchi, umumiy gaplarsiz. 'Lorem', 'namuna matn', 'bu yerda' kabi so'zlar taqiqlanadi.\n"
+        "- Raqamlar va tafsilotlar talabdan olinadi; o'ylab topilgan faktlar (mukofot, yillar) yozilmaydi.\n"
+        "- Har bir maydon qisqa: headline <= 70 belgi, subhead <= 160, feature matni <= 90, "
+        "faq javobi <= 180.\n\n"
+        "FAQAT JSON qaytar (izohsiz, markdownsiz):\n"
+        "{\n"
+        '  "brand": "brend nomi",\n'
+        '  "label": "soha yorlig\'i",\n'
+        '  "headline": "asosiy sarlavha",\n'
+        '  "subhead": "bir-ikki gap tavsif",\n'
+        '  "primary": "asosiy tugma matni",\n'
+        '  "secondary": "ikkinchi tugma matni",\n'
+        '  "stats": [["10+", "izoh"], ["24/7", "izoh"], ["100%", "izoh"], ["5", "izoh"]],\n'
+        '  "features": [["sparkles", "sarlavha", "matn"], ["shield", "sarlavha", "matn"], '
+        '["zap", "sarlavha", "matn"]],\n'
+        '  "showcase": [["nom", "tavsif"], ["nom", "tavsif"], ["nom", "tavsif"]],\n'
+        '  "quote": {"text": "mijoz fikri", "author": "ism", "role": "lavozim"},\n'
+        '  "faq": [["savol", "javob"], ["savol", "javob"], ["savol", "javob"]]\n'
+        "}\n"
+        "icon faqat shu ro'yxatdan: " + ", ".join(sorted(ICONS)) + "."
+    )
+
+
+def _engine_command(prompt: str) -> Optional[List[str]]:
+    """Faol engine uchun bir martalik (one-shot) buyruq."""
+    from engine import cli_runner  # og'ir modul: faqat chaqirilganda
+
+    cfg = cli_runner.load_engine_config()
+    key, meta, binary, _note = cli_runner.resolve_engine(cfg, cfg.get("active_engine"))
+    if not binary:
+        return None
+    # Windows'da CLI ko'pincha `.cmd` shim bo'ladi: to'g'ridan-to'g'ri ishlamaydi.
+    import shutil  # noqa: PLC0415
+
+    resolved = shutil.which(binary) or binary
+    prefix = ["cmd", "/c", resolved] if os.name == "nt" and resolved.lower().endswith((".cmd", ".bat")) else [resolved]
+    model = str(meta.get("model") or "").strip()
+    if key in ("opencode", "opencode_agent"):
+        cmd = prefix + ["run"]
+        if model:
+            cmd += ["--model", model]
+        return cmd + [prompt]
+    if key == "agy":
+        cmd = prefix
+        if model:
+            cmd += ["--model", model]
+        return cmd + ["--dangerously-skip-permissions", "-p", prompt, "--output-format", "text"]
+    if key == "claude_code":
+        return prefix + ["--dangerously-skip-permissions", "-p", prompt]
+    # Noma'lum engine: umumiy "-p" interfeysi.
+    return prefix + ["-p", prompt]
+
+
+def _run_engine(prompt: str, timeout: int = MAX_TIMEOUT) -> str:
+    """Engine'ni bir marta ishga tushirib, matn chiqishini qaytaradi."""
+    cmd = _engine_command(prompt)
+    if not cmd:
+        raise RuntimeError("Ishlaydigan CLI engine topilmadi")
+    # Windows `cmd /c` shim orqali uzatilganda qator ko'chirishlari buyruqni
+    # birinchi qatorda uzib qo'yadi (model matnni ko'rmay qoladi) — bir qatorga
+    # yig'amiz (62-bo'lim, 2-bosqich).
+    flat = " ".join(prompt.split())
+    cmd = [item if item != prompt else flat for item in cmd]
+    env = dict(os.environ)
+    env.setdefault("NO_COLOR", "1")
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        cwd=os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+    )
+    if proc.returncode != 0 and not proc.stdout.strip():
+        raise RuntimeError(f"Engine xato kodi {proc.returncode}: {(proc.stderr or '')[:200]}")
+    return proc.stdout
+
+
+def extract_json(text: str) -> Optional[Dict[str, Any]]:
+    """Matn ichidan birinchi to'liq JSON obyektini ajratib oladi."""
+    if not text:
+        return None
+    start = text.find("{")
+    while start != -1:
+        depth = 0
+        in_str = False
+        escape = False
+        for index in range(start, len(text)):
+            char = text[index]
+            if in_str:
+                if escape:
+                    escape = False
+                elif char == "\\":
+                    escape = True
+                elif char == '"':
+                    in_str = False
+                continue
+            if char == '"':
+                in_str = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    chunk = text[start:index + 1]
+                    try:
+                        value = json.loads(chunk)
+                    except json.JSONDecodeError:
+                        break
+                    return value if isinstance(value, dict) else None
+        start = text.find("{", start + 1)
+    return None
+
+
+def _text(value: Any, limit: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    cleaned = re.sub(r"\s+", " ", value).strip()
+    return cleaned[:limit]
+
+
+def _pairs(value: Any, count: int, limits: tuple, fallback_icon: bool = False) -> List:
+    """[[a,b], ...] yoki [{"title","text"}] shaklini normallashtiradi."""
+    if not isinstance(value, list):
+        return []
+    result = []
+    for item in value:
+        if isinstance(item, dict):
+            parts = [item.get("title") or item.get("name") or item.get("question"),
+                     item.get("text") or item.get("description") or item.get("answer")]
+            if fallback_icon:
+                parts.insert(0, item.get("icon"))
+        elif isinstance(item, (list, tuple)):
+            parts = list(item)
+        else:
+            continue
+        if fallback_icon:
+            icon = _text(parts[0], 20).lower() if parts else ""
+            if icon not in ICONS:
+                icon = "sparkles"
+            rest = parts[1:]
+            cleaned = [icon] + [_text(part, limit) for part, limit in zip(rest, limits)]
+        else:
+            cleaned = [_text(part, limit) for part, limit in zip(parts, limits)]
+        if all(cleaned):
+            result.append(cleaned)
+        if len(result) >= count:
+            break
+    return result
+
+
+def normalize(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """LLM javobini xavfsiz, tekshirilgan tuzilmaga aylantiradi."""
+    if not isinstance(payload, dict):
+        return None
+    stats = _pairs(payload.get("stats"), 4, (12, 40))
+    features = _pairs(payload.get("features"), 3, (60, 110), fallback_icon=True)
+    showcase = _pairs(payload.get("showcase"), 3, (60, 110))
+    faq = _pairs(payload.get("faq"), 3, (120, 200))
+    quote_raw = payload.get("quote") if isinstance(payload.get("quote"), dict) else {}
+    quote = (
+        _text(quote_raw.get("text"), 240),
+        _text(quote_raw.get("author"), 60),
+        _text(quote_raw.get("role"), 60),
+    )
+    copy = {
+        "brand": _text(payload.get("brand"), 60),
+        "label": _text(payload.get("label"), 40),
+        "headline": _text(payload.get("headline"), 90),
+        "subhead": _text(payload.get("subhead"), 200),
+        "primary": _text(payload.get("primary"), 30),
+        "secondary": _text(payload.get("secondary"), 30),
+        "stats": stats,
+        "features": features,
+        "showcase": showcase,
+        "quote": quote,
+        "faq": faq,
+    }
+    # Majburiy minimal: sarlavha + tavsif + kamida 2 feature.
+    if not copy["headline"] or not copy["subhead"] or len(features) < 2:
+        return None
+    if len(stats) < 3 or len(showcase) < 2 or len(faq) < 2:
+        return None
+    if not (quote[0] and quote[1]):
+        return None
+    return copy
+
+
+def generate_copy(
+    goal: str,
+    brief: Dict[str, Any],
+    runner: Optional[Callable[[str], str]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Talabga mos matn yozdiradi; ishlamasa `None` (shablon qoladi)."""
+    prompt = build_prompt(goal, brief)
+    try:
+        raw = (runner or _run_engine)(prompt)
+    except Exception as exc:  # noqa: BLE001 - har qanday engine xatosi shablonga qaytadi
+        LOGGER.warning("Sayt matni yozilmadi (%s): %s", type(exc).__name__, exc)
+        return None
+    payload = extract_json(raw)
+    if payload is None:
+        LOGGER.warning("Sayt matni: JSON topilmadi (javob %s belgi)", len(raw or ""))
+        return None
+    copy = normalize(payload)
+    if copy is None:
+        LOGGER.warning("Sayt matni: sxema to'liq emas")
+        return None
+    copy["source"] = "llm"
+    return copy
+
+
+def apply_copy(brief: Dict[str, Any], copy: Dict[str, Any]) -> Dict[str, Any]:
+    """LLM matnini brifga qo'llaydi (bo'sh maydonlar tegilmаydi)."""
+    result = dict(brief)
+    if copy.get("brand"):
+        result["brand"] = copy["brand"]
+        result["initial"] = (copy["brand"].strip()[:1] or "N").upper()
+    for field in ("label", "headline", "subhead", "primary", "secondary"):
+        if copy.get(field):
+            result[field] = copy[field]
+    for field in ("stats", "features", "showcase", "faq"):
+        if copy.get(field):
+            result[field] = copy[field]
+    quote = copy.get("quote")
+    if isinstance(quote, dict):
+        # 62b-bo'lim: template `brief["quote"][0..2]` deb indekslaydi; LLM/runner
+        # dict qaytarsa ham KeyError bermasligi uchun tuple'ga keltiramiz.
+        quote = (
+            _text(quote.get("text"), 240),
+            _text(quote.get("author"), 60),
+            _text(quote.get("role"), 60),
+        )
+    if quote and quote[0]:
+        result["quote"] = tuple(quote)
+    result["copy_source"] = "llm"
+    return result

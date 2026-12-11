@@ -1634,3 +1634,33 @@ Ildiz sabab: sayt generatori matn+CSS shabloniga tayangan, rasm qatlami umuman y
 Dalil: `build_site_files(...)["index.html"].count("<img")` -> 0 (tuzatishdan oldin); `site_art_probe.js` hozir 4 ta rasm yuklanishini ko'rsatadi (work-1..3 900x620, backdrop 1600x900), overflow 0, konsol xatosi 0.
 Tuzatish: yangi `backend/site_art.py` — deterministik SVG art generatori (brend palitrasida gradient, blur dog'lar, halqalar, nuqta to'r, grain va sohaga mos motiv); `build_site_files` `assets/art/*.svg` yozadi; showcase'da haqiqiy `<img alt loading width height>`, CTA orqasida motivsiz `backdrop.svg`, `og:image` — hero art; sifat bloki `images` maydonini qaytaradi.
 Tekshiruv: `tests/test_site_art.py` 6 passed (determinizm, XML yaroqlilik, tashqi havola yo'qligi, motiv nisha bo'yicha, alt/lazy); sayt generatori testlari 42 passed; to'liq backend to'plami 653 passed (279.60s); `site_art_probe.js` — 4 rasm, 0 buzilgan, 0 overflow, 0 xato; `62-art-showcase.png` va `62-art-cta.png` vizual tekshirildi.
+
+## 63. 2026-12-11 - Sayt matni qolipdan olinardi (LLM qatlami)
+
+Alomat: Har qanday brifda ham sayt matni bir xil qolipdan chiqardi ("Kelajak
+texnologiyalari..."), foydalanuvchi yozgan tafsilotlar (nom, xizmat, ohang)
+matnga tushmasdi.
+
+Ildiz sabab: `site_builder.NICHES` ichida tayyor sarlavha/nasr bor edi va
+`parse_site_brief` faqat brend/rang/bo'limni aniqlab, qolgan matnni shu
+qoliptan olardi; LLM qatlami umuman yo'q edi. Qo'shishda uchta texnik xato
+chiqdi: `opencode` Windows'da `.CMD` shim (FileNotFoundError), `cmd /c` bir
+qatorli bo'lmagan promptni birinchi newline'da kesadi (model "matn
+ko'rinmayapti" dedi), va template `brief["quote"][0..2]` deb indekslagani
+uchun dict qaytargan `quote` KeyError berdi.
+
+Dalil: `python tools.py build_site "Bahor gullar dokoni uchun sayt..."` ->
+`copy_source: llm`, sarlavha "Bahor gullar dokoni — yangi gullar, buketlar va
+to'y gullari"; oflayn `tests/test_site_copy.py` 8 ta test; to'liq to'plam
+661 passed / 228.42s.
+
+Tuzatish: yangi `backend/site_copy.py` (prompt sxemasi, CLI engine chaqiruvi,
+`extract_json`, `normalize`, `apply_copy`), `write_site(llm_copy=...)`,
+`CONDUIT_SITE_COPY` env (tools/site_store), conftest'da testlar uchun o'chirish,
+`quote` ni har doim tuple'ga keltirish, `.cmd` uchun `cmd /c` va promptni bir
+qatorga tekislash.
+
+Tekshiruv: `pytest tests/test_site_copy.py tests/test_site_art.py
+tests/test_sites_api.py` = 28 passed; to'liq to'plam 661 passed, 1 skipped,
+228.42s; jonli saytda matn model tomonidan yozilgan, `quality.images.count` 4,
+`site_art_probe.js` 0 buzuq rasm, overflow 0.

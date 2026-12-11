@@ -146,7 +146,9 @@ def generate_site(
 
     slug = site_builder.slug_for(text)
     target = os.path.join(root or default_root(), slug)
-    result = site_builder.write_site(text, target, agent)
+    # 62-bo'lim 2-bosqich: LLM matni (muvaffaqiyatsiz bo'lsa shablon qoladi).
+    llm_copy = os.environ.get("CONDUIT_SITE_COPY", "1") != "0"
+    result = site_builder.write_site(text, target, agent, llm_copy=llm_copy)
 
     summary = _summarize(target, slug)
     summary["preview_url"] = ""
