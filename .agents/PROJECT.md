@@ -692,3 +692,6 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - Sayt generatori endi 4 xil hero kompozitsiyasini beradi (split/center/editorial/band), tanlov `_pick_hero` bilan brend+nisha hashidan deterministik; 3D dunyo rejimida dekorativ SVG yashiriladi, obyekt o'ngga surilgan (model[12]=3.2). Testlar: `tests/test_site_hero_variants.py` (9) + `test_site_3d` hero sinf regressiyasi tuzatildi; to'liq to'plam 683 passed.
 
 - Sayt generatori: bo'lim tuzilmalari ham hero variantiga bog'landi (center=feature-rows, editorial=feature-list + showcase--stack, band=feature-band + showcase--strip; split=cards/showcase). Feature/showcase builderlari endi `variant` qabul qiladi, `body data-hero=<variant>` beriladi. Testlar: `tests/test_site_hero_variants.py` 14 ta; to'liq to'plam 688 passed / 238.22s. Commit f26d973 + docs 97dc8a3.
+
+- Sayt generatori endi `design-spec.json` bo'yicha yig'iladi: `backend/site_spec.py` (blok tartibi, theme, ritm) LLM yoki deterministik zaxira bilan; 10 brif -> 6 xil tuzilma. Anime.js 3.2.2 `backend/assets/vendor/` da (CDN'siz), `motion.js` counter/stagger; studiyada GSAP tab fade + framer-motion karta stagger.
+- Test bazasi: 701 passed / 270s (97-bo'limdan keyingi eng katta to'plam). Keyingi bosqich: B2 studio editor (`GET/PUT /api/sites/{slug}/spec`, blok palitrasi, drag-reorder, preview, publish).
