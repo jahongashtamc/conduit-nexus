@@ -464,4 +464,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 49.4 `site_quality.pages` (count/linked).
 - [x] 49.5 4 test (`test_sites_pages.py`).
 - [x] 49.6 To'liq to'plam: 734 passed (253.35s).
-- [ ] 49.7 CI natijasini kuzatish.
+- [x] 49.7 CI natijasini kuzatish: run 48853779638 (99b37e9) - 6/6 job success.

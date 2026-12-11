@@ -935,3 +935,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Sifat | `pages.count = 3`, `pages.linked = True` |
 | Testlar | 4 passed |
 | To'liq to'plam | 734 passed, 253.35s |
+| CI | run 48853779638 (99b37e9) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
