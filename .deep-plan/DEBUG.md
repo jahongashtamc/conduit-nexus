@@ -1749,3 +1749,12 @@ Ildiz sabab: bitta o'rnatish skripti yo'q edi; `doctor.py` faqat tashqi CLI va s
 Dalil: `setup.sh`/`setup.ps1` fayllari mavjud emas edi; `doctor.py` chiqishida `API token` va `Baza sxemasi` qatorlari yo'q edi; `schema_meta` jadvali bazada yo'q edi.
 Tuzatish: `setup.sh` (bash, `set -euo pipefail`, `SKIP_FRONTEND`/`SKIP_BROWSER` bayroqlari) va `setup.ps1` (`$ErrorActionPreference = "Stop"`) qo'shildi — venv, pip, frontend `npm ci`, backend Playwright, token yaratish, doctor; `doctor.py` ga `check_api_token()` va `check_schema_version()`; `database.SCHEMA_VERSION = 1`, `schema_meta` jadvali va `get_schema_version()`; CI'da toza Ubuntu uchun `setup` jobi.
 Tekshiruv: `tests/test_setup_scripts.py` (5) + `tests/test_schema_version.py` (3) + `tests/test_doctor.py` (6) -> yashil; to'liq to'plam 725 passed (248.78s); CI `setup` jobi `bash setup.sh` ni toza Ubuntu'da ishga tushiradi.
+
+
+## 73. 2026-12-12 - Ko'rsatkichlar qo'lda yozilardi (B5)
+
+Alomat: studiyada "Sentinel 100/100", "100% sifat" kabi raqamlar kodda qat'iy yozilgan edi; haqiqiy PASS/FAIL statistikasi hech qayerda ko'rinmasdi.
+Ildiz sabab: ko'rsatkichlar manbasi bazadan hisoblanmasdi - README va kernel matnlaridagi sonlar qo'lda kiritilgan; `/api/metrics` kabi endpoint yo'q edi; agent natijalari bo'yicha jadval ko'rsatilmagan.
+Dalil: `metrics.summary()` hozir bazadan hisoblaydi (total 790, PASS/FAIL/BLOCKED/NEEDS_INSPECTION/INTERRUPTED, avg_duration, cost_usd, tokens); `/api/metrics?days=30` shu raqamlarni qaytaradi; Playwright probe UI total (790) ni API total bilan solishtirib mos ko'rdi, 20 agent satri chiqdi, konsol xatosi yo'q.
+Tuzatish: yangi `backend/metrics.py` (agent_stats/summary/snapshot), `GET /api/metrics` route, `MetricsView.tsx` paneli (4 xulosa karta + agent jadvali), menyuga "Ko'rsatkichlar" bo'limi; panel manbani ochiq yozadi: "Barcha raqamlar bazadan hisoblanadi".
+Tekshiruv: `pytest tests/test_metrics.py tests/test_ui_navigation_guard.py` 13 passed; to'liq to'plam 730 passed (241.75s); `STRICT=1 node ui_metrics_probe.js` -> cards 4, rows 20, uiTotal == apiTotal 790, errors [].

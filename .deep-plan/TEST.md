@@ -899,3 +899,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam | 725 passed, 248.78s |
 | CI `setup` jobi | toza Ubuntu'da `bash setup.sh` ishlaydi |
 | CI | run 48774559974 (0cb6565) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### B5: halol ko'rsatkichlar (2026-12-12, 73-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Metrics testlari | 4 passed (temp sqlite) |
+| Guard testlari | 13 passed |
+| To'liq to'plam | 730 passed, 241.75s |
+| API `/api/metrics?days=30` | total 790, pass_rate 26.3 |
+| UI probe | cards 4, rows 20, uiTotal == 790, errors [] |

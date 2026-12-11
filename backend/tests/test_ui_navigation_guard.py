@@ -35,8 +35,16 @@ def test_topbar_has_sections_menu_button():
 def test_sections_menu_lists_every_view():
     source = _read(PAGE)
     assert "aria-label=\"Bo'limlar menyusi\"" in source, "≡ menyusi render qilinmaydi"
-    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'", "'sites'"):
+    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'", "'sites'", "'metrics'"):
         assert key in source, f"menyuda bo'lim yo'q: {key}"
+
+
+def test_metrics_section_uses_the_metrics_api():
+    """Ko'rsatkichlar bo'limi faqat DB'dan hisoblangan API'ni o'qiydi (73-bo'lim)."""
+    view = _read(os.path.join(FRONTEND, "src", "components", "MetricsView.tsx"))
+    assert "fetch('/api/metrics?days=" in view, "ko'rsatkichlar API'dan olinmaydi"
+    assert "bazadan" in view and "hisoblanadi" in view, "manba oshkor aytilmaydi"
+    assert "<table" in view and "target_agent" not in view, "jadval agentlar bo'yicha ko'rsatilmaydi"
 
 
 def test_sites_section_uses_the_site_api():

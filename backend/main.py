@@ -2026,6 +2026,15 @@ async def delete_site_endpoint(slug: str):
     return {"slug": slug, "deleted": True}
 
 
+@app.get("/api/metrics")
+async def get_metrics(days: int = 30):
+    """Haqiqiy ko'rsatkichlar: DB'dan hisoblangan statuslar, vaqt va xarajat."""
+    import metrics
+
+    window = max(1, min(int(days), 365))
+    return await asyncio.to_thread(metrics.snapshot, window)
+
+
 @app.websocket("/ws/task/{task_id}")
 async def websocket_task_stream(websocket: WebSocket, task_id: str):
     """Jonli sahna: bitta vazifaning qadam hodisalari + preview kadrlari.

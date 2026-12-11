@@ -11,6 +11,7 @@ import {
   Images,
   Blocks,
   FolderKanban,
+  Activity,
   Globe2,
   Check,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ import { MemoryTab } from '@/components/MemoryTab';
 import { GalleryTab } from '@/components/GalleryTab';
 import { AppsTab } from '@/components/AppsTab';
 import ProjectsView from '@/components/ProjectsView';
+import MetricsView from '@/components/MetricsView';
 import SitesView from '@/components/SitesView';
 import { Language } from '@/lib/translations';
 import { soundEngine } from '@/lib/audio';
@@ -113,7 +115,7 @@ export default function Home() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>('scout');
   const [brainState, setBrainState] = useState<BrainState | null>(null);
   const [agentReports, setAgentReports] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'BLOCKED'; evidence?: string }>>({});
-  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites'>('workstation');
+  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'metrics'>('workstation');
   const [isSectionsOpen, setIsSectionsOpen] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
@@ -696,6 +698,7 @@ export default function Home() {
                 ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps', Blocks],
                 ['projects', lang === 'uz' ? 'Loyihalar' : 'Projects', FolderKanban],
                 ['sites', lang === 'uz' ? 'Saytlar' : 'Sites', Globe2],
+                ['metrics', lang === 'uz' ? 'Ko\u2019rsatkichlar' : 'Metrics', Activity],
               ] as const).map(([tabKey, label, Icon]) => {
                 const isActive = activeTab === tabKey;
                 return (
@@ -787,6 +790,8 @@ export default function Home() {
         <main className="flex-1 overflow-hidden flex flex-col">
           <ProjectsView lang={lang} />
         </main>
+      ) : activeTab === 'metrics' ? (
+        <main className="flex-1 overflow-hidden flex flex-col"><MetricsView lang={lang} /></main>
       ) : activeTab === 'sites' ? (
         /* FULL TAB: SAYTLAR - sayt generatori (3D rejim bilan), 56-bo'lim. */
         <main className="flex-1 overflow-hidden flex flex-col">

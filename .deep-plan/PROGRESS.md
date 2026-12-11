@@ -433,3 +433,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 46.5 CI `setup` jobi (toza Ubuntu, `bash setup.sh` + skript testlari).
 - [x] 46.6 To'liq to'plam 725 passed (248.78s).
 - [x] 46.7 CI natijasini kuzatish: run 48774559974 (0cb6565) - 6/6 job success.
+
+
+## 47. B5: halol ko'rsatkichlar (2026-12-12)
+
+- [x] 47.1 `backend/metrics.py`: agent_stats/summary/snapshot bazadan hisoblaydi.
+- [x] 47.2 `GET /api/metrics?days=N` endpoint.
+- [x] 47.3 `MetricsView.tsx`: xulosa kartalari + agent jadvali, manba ochiq yozilgan.
+- [x] 47.4 Menyuga "Ko'rsatkichlar" bo'limi va navigatsiya guard testi.
+- [x] 47.5 Testlar: 4 metrics + 13 guard, to'liq to'plam 730 passed (241.75s).
+- [x] 47.6 Playwright probe: UI raqamlari API bilan mos.
+- [ ] 47.7 CI natijasini kuzatish.
