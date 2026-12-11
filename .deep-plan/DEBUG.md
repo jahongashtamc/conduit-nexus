@@ -1776,3 +1776,12 @@ Ildiz sabab: `build_site_files` bitta `HTML_TEMPLATE` ni bir marta to'ldirardi; 
 Dalil: qurilgan sayt fayllari `['index.html']`; `_nav_items` natijasi faqat `#imkoniyatlar`, `#ishlar`, `#narxlar`, `#savollar`, `#aloqa`.
 Tuzatish: `brief["pages"] = ["about", "contact"]`, navga `.html` havolalar, `build_site_files` da `base_params` ajratildi va har bir ichki sahifa bir xil header/footer/CSS bilan `HTML_TEMPLATE` orqali yig'iladi (`about.html`, `contact.html`), joriy sahifada `aria-current="page"`; `site_quality` `pages` blokini qaytaradi.
 Tekshiruv: `pytest tests/test_sites_pages.py` -> 4 passed; to'liq to'plam 734 passed (253.35s); jonli qurishda uchta html fayl va ishlaydigan nav.
+
+
+## 76. 2026-12-13 - Ichki sahifalar uy bloklarini takrorlardi
+
+Alomat: about.html va contact.html uy sahifasidagi bloklardan yig'ilardi; sahifaning o'z sarlavhasi va izohi yo'q edi, shuning uchun uchta sahifa deyarli bir xil ko'rinardi.
+Ildiz sabab: `build_site_files` da `page_sections` faqat `parts[...]` bo'laklarini birlashtirardi; hech qanday sahifa darajasidagi h1/lede qo'shilmagan edi.
+Dalil: avvalgi `about.html` da `<h1>` faqat hero matnidan meros qolgan, alohida "Biz haqimizda" sarlavhasi yo'q edi; test `test_pages_have_own_heading` buni ushlaydi.
+Tuzatish: `_page_intro(title, lede)` yordamchisi qo'shildi (section > container > eyebrow, h1, lede; hammasi `html.escape`); about uchun `Biz haqimizda` + brend izohi, contact uchun `Aloqa` + aloqa kanali izohi; `page_sections` boshiga qo'shildi.
+Tekshiruv: `pytest tests/test_sites_pages.py tests/test_site_builder.py` -> 15 passed; to'liq to'plam 735 passed (239.99s).

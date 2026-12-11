@@ -936,3 +936,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | Testlar | 4 passed |
 | To'liq to'plam | 734 passed, 253.35s |
 | CI | run 48853779638 (99b37e9) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Ichki sahifa sarlavhalari (2026-12-13, 76-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| about.html h1 | `<h1>Biz haqimizda</h1>` |
+| contact.html h1 | `<h1>Aloqa</h1>` |
+| index.html takror | yo'q |
+| Maqsadli testlar | 15 passed |
+| To'liq to'plam | 735 passed, 239.99s |

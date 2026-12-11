@@ -2816,9 +2816,23 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
 
     # Ichki sahifalar: bir xil header/footer/CSS, faqat bo'limlar va sarlavha farq.
     page_files: Dict[str, str] = {}
+    def _page_intro(title: str, lede: str) -> str:
+        # 76-bo'lim: ichki sahifalar uy bloklarini takrorlamasin — o'z h1 va izohi.
+        return (
+            '  <section class="section">\n'
+            '    <div class="container">\n'
+            f'      <p class="eyebrow">{html.escape(str(brief["label"]))} · {html.escape(str(brief["brand"]))}</p>\n'
+            f'      <h1>{html.escape(title)}</h1>\n'
+            f'      <p class="lede">{html.escape(lede)}</p>\n'
+            '    </div>\n'
+            '  </section>\n'
+        )
+
+    about_lede = f"{brief['brand']} — {brief['subhead']}"
+    contact_lede = f"Savol yoki buyurtma bo'lsa, {_contact_label(brief)} orqali bog'laning."
     page_sections = {
-        "about": parts["stats"] + parts["features"] + parts["quote"],
-        "contact": parts["cta"] + parts["faq"],
+        "about": _page_intro("Biz haqimizda", about_lede) + parts["stats"] + parts["features"] + parts["quote"],
+        "contact": _page_intro("Aloqa", contact_lede) + parts["cta"] + parts["faq"],
     }
     page_titles = {
         "about": f"Biz haqimizda - {brief['brand']}",

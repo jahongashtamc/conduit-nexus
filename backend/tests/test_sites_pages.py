@@ -49,3 +49,18 @@ def test_quality_reports_pages():
     quality = site_builder.site_quality(brief, files)
     assert quality["pages"]["count"] == 3
     assert quality["pages"]["linked"] is True
+
+
+def test_pages_have_own_heading():
+    """76-bo'lim: ichki sahifa o'z h1 va izohiga ega (uy bloklari takrori emas)."""
+    brief = site_builder.parse_site_brief(
+        "Kapitan Coffee uchun sayt: kofe va nonushta, narxlar, yetkazib berish"
+    )
+    files = site_builder.build_site_files(brief)
+    about = files["about.html"]
+    contact = files["contact.html"]
+    index = files["index.html"]
+    assert "<h1>Biz haqimizda</h1>" in about
+    assert "<h1>Aloqa</h1>" in contact
+    assert "<h1>Biz haqimizda</h1>" not in index
+    assert 'class="lede"' in about

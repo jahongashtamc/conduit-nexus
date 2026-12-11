@@ -465,3 +465,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 49.5 4 test (`test_sites_pages.py`).
 - [x] 49.6 To'liq to'plam: 734 passed (253.35s).
 - [x] 49.7 CI natijasini kuzatish: run 48853779638 (99b37e9) - 6/6 job success.
+
+
+## 50. Ichki sahifalar o'z sarlavhasi bilan (2026-12-13)
+
+- [x] 50.1 `_page_intro(title, lede)` yordamchisi (`backend/site_builder.py`).
+- [x] 50.2 about sahifasiga "Biz haqimizda" h1 va brend izohi.
+- [x] 50.3 contact sahifasiga "Aloqa" h1 va aloqa kanali izohi.
+- [x] 50.4 Test: har sahifada o'z h1, index'da takrorlanmasligi.
+- [x] 50.5 To'liq to'plam: 735 passed, 239.99s.
+- [ ] 50.6 CI natijasini kuzatish.
