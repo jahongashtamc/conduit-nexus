@@ -911,3 +911,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | API `/api/metrics?days=30` | total 790, pass_rate 26.3 |
 | UI probe | cards 4, rows 20, uiTotal == 790, errors [] |
 | CI | run 48791155400 (ea9446b) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Ko'rsatkichlar davri (2026-12-12, 74-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| 7/30/90 kun tugmalari | `aria-pressed` bilan ishlaydi |
+| API mosligi | `days=7` -> `summary.days === 7`, jami 173 |
+| UI mosligi | 7 kun sarlavhasi va 173 raqami ko'rinadi |
+| Target testlar | `test_ui_navigation_guard.py` + `test_metrics.py` yashil |
+| To'liq to'plam | 730 passed, 242.53s |

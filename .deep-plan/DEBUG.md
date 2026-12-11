@@ -1758,3 +1758,12 @@ Ildiz sabab: ko'rsatkichlar manbasi bazadan hisoblanmasdi - README va kernel mat
 Dalil: `metrics.summary()` hozir bazadan hisoblaydi (total 790, PASS/FAIL/BLOCKED/NEEDS_INSPECTION/INTERRUPTED, avg_duration, cost_usd, tokens); `/api/metrics?days=30` shu raqamlarni qaytaradi; Playwright probe UI total (790) ni API total bilan solishtirib mos ko'rdi, 20 agent satri chiqdi, konsol xatosi yo'q.
 Tuzatish: yangi `backend/metrics.py` (agent_stats/summary/snapshot), `GET /api/metrics` route, `MetricsView.tsx` paneli (4 xulosa karta + agent jadvali), menyuga "Ko'rsatkichlar" bo'limi; panel manbani ochiq yozadi: "Barcha raqamlar bazadan hisoblanadi".
 Tekshiruv: `pytest tests/test_metrics.py tests/test_ui_navigation_guard.py` 13 passed; to'liq to'plam 730 passed (241.75s); `STRICT=1 node ui_metrics_probe.js` -> cards 4, rows 20, uiTotal == apiTotal 790, errors [].
+
+
+## 74. 2026-12-12 - Ko'rsatkichlarda davr tanlash yo'q edi (faqat 30 kun)
+
+Alomat: "Ko'rsatkichlar" bo'limi doim 30 kunlik oynani ko'rsatardi; foydalanuvchi 7 yoki 90 kunni ko'ra olmasdi, ilgari yozilgan tarixiy bloklar bilan solishtirish qiyin edi.
+Ildiz sabab: `MetricsView.tsx` dagi `load()` `/api/metrics?days=30` ni qat'iy yozgan edi, davr holati (state) va tugmalar yo'q edi; API esa `days` parametrini allaqachon qabul qilardi.
+Dalil: eski kodda `fetch('/api/metrics?days=30')` qat'iy qiymat; yangi holatda `days=7` so'rovi `summary.days === 7` va jami 173 qaytardi; UI "7 kun" sarlavhasi va 173 raqamini ko'rsatdi.
+Tuzatish: `MetricsView.tsx` ga `const [days, setDays] = useState(30)` qo'shildi, fetch `/api/metrics?days=${days}` bo'ldi, mount effekti `[days]` ga bog'landi; sarlavhaga 7/30/90 kun segmentli boshqaruvi (`role="group"`, `aria-pressed`) qo'shildi. `backend/ui_metrics_probe.js` 7 kun tugmasini bosib, `/api/metrics?days=7` javobini va UI raqamlarini solishtiradi.
+Tekshiruv: `pytest tests/test_ui_navigation_guard.py tests/test_metrics.py` yashil; to'liq to'plam 730 passed (242.53s); UI probe: cards 4, rows 20, uiTotal==apiTotal 790, period {clicked, headerSeven, apiSeven, total 173, uiTotalMatches} xato yo'q.

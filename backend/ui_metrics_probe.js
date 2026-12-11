@@ -54,6 +54,28 @@ const OUT = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe', '73-me
     const nums = (body.match(/\d+/g) || []).map(Number);
     result.uiTotal = result.apiTotal !== null && nums.includes(result.apiTotal) ? result.apiTotal : null;
 
+    // 74-bo'lim: davr tanlash — "7 kun" bosilganda sarlavha va so'rov ham 7 ga o'tadi.
+    result.period = { clicked: false, headerSeven: false, apiSeven: false, total: null };
+    const sevenBtn = page.getByRole('button', { name: /^7\s*(kun|d)$/ });
+    if (await sevenBtn.count()) {
+      await sevenBtn.first().click({ timeout: 4000 });
+      await page.waitForTimeout(1200);
+      result.period.clicked = true;
+      const bodySeven = await page.locator('body').innerText();
+      result.period.headerSeven = /7\s*kun/.test(bodySeven);
+      const apiSeven = await page.evaluate(async () => {
+        const res = await fetch('/api/metrics?days=7');
+        return res.ok ? await res.json() : null;
+      });
+      if (apiSeven && apiSeven.summary) {
+        result.period.apiSeven = apiSeven.summary.days === 7;
+        result.period.total = apiSeven.summary.total;
+        const numsSeven = (bodySeven.match(/\d+/g) || []).map(Number);
+        result.period.uiTotalMatches =
+          apiSeven.summary.total === null || numsSeven.includes(apiSeven.summary.total);
+      }
+    }
+
     await page.screenshot({ path: OUT, fullPage: false });
 
     if (!result.opened) result.fail.push('metrics bo\'limi ochilmadi');
@@ -61,6 +83,10 @@ const OUT = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe', '73-me
     if (!result.rows) result.fail.push('agentlar jadvali bo\'sh');
     if (result.apiTotal === null) result.fail.push('/api/metrics javob bermadi');
     if (result.uiTotal === null) result.fail.push('UI total API bilan mos emas');
+    if (!result.period.clicked) result.fail.push('davr tanlash tugmasi topilmadi');
+    if (result.period.clicked && !result.period.headerSeven) result.fail.push('7 kun sarlavhasi ko\'rinmadi');
+    if (result.period.clicked && !result.period.apiSeven) result.fail.push('/api/metrics?days=7 javobi 7 kun emas');
+    if (result.period.clicked && result.period.uiTotalMatches === false) result.fail.push('7 kun jami API bilan mos emas');
     if (errors.length) result.fail.push('konsol xatolari: ' + errors.length);
   } catch (exc) {
     result.fail.push(String(exc && exc.message ? exc.message : exc));
@@ -73,6 +99,6 @@ const OUT = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe', '73-me
     console.error('YIQILDI:', result.fail.join(' | '));
     process.exitCode = 1;
   } else if (STRICT) {
-    console.log('OK: ko\'rsatkichlar DB API bilan mos, jadval va kartalar ko\'rindi');
+    console.log('OK: ko\'rsatkichlar DB API bilan mos, davr tanlash ishlaydi');
   }
 })();

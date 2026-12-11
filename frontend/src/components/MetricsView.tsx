@@ -91,12 +91,14 @@ export default function MetricsView({ lang }: { lang: Language }) {
   const [data, setData] = useState<MetricsPayload | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  // 74-bo'lim: ko'rsatkichlar oynasi (7/30/90 kun) — hammasi DB'dan.
+  const [days, setDays] = useState(30);
 
   const load = async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/metrics?days=30');
+      const res = await fetch(`/api/metrics?days=${days}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as MetricsPayload;
       // API har agent uchun statuslarni tekis kalitlar bilan qaytaradi
@@ -125,7 +127,8 @@ export default function MetricsView({ lang }: { lang: Language }) {
       void load();
     }, 0);
     return () => window.clearTimeout(kickoff);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days]);
 
   const summary = data?.summary;
   const agents = data?.agents || [];
@@ -140,15 +143,35 @@ export default function MetricsView({ lang }: { lang: Language }) {
           </h1>
           <p className="mt-1 text-[12px] text-slate-400">{t.subtitle}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-slate-200 hover:bg-white/[0.08]"
-          aria-label={t.refresh}
-        >
-          <RefreshCw size={14} aria-hidden />
-          {t.refresh}
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-lg border border-white/10 overflow-hidden" role="group" aria-label={lang === 'uz' ? "Davr tanlash" : "Period"}>
+            {[7, 30, 90].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setDays(value)}
+                aria-pressed={days === value}
+                className={
+                  'px-3 py-2 text-[12px] transition-colors ' +
+                  (days === value
+                    ? 'bg-emerald-400/15 text-emerald-200'
+                    : 'bg-transparent text-slate-300 hover:bg-white/[0.06]')
+                }
+              >
+                {value} {lang === 'uz' ? 'kun' : 'd'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-slate-200 hover:bg-white/[0.08]"
+            aria-label={t.refresh}
+          >
+            <RefreshCw size={14} aria-hidden />
+            {t.refresh}
+          </button>
+        </div>
       </div>
 
       {loading ? (

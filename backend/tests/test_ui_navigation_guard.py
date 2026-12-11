@@ -42,7 +42,8 @@ def test_sections_menu_lists_every_view():
 def test_metrics_section_uses_the_metrics_api():
     """Ko'rsatkichlar bo'limi faqat DB'dan hisoblangan API'ni o'qiydi (73-bo'lim)."""
     view = _read(os.path.join(FRONTEND, "src", "components", "MetricsView.tsx"))
-    assert "fetch('/api/metrics?days=" in view, "ko'rsatkichlar API'dan olinmaydi"
+    assert "/api/metrics?days=" in view, "ko'rsatkichlar API'dan olinmaydi"
+    assert "days=${" in view or "days=' +" in view, "davr tanlash URL'ga qo'shilmaydi"
     assert "bazadan" in view and "hisoblanadi" in view, "manba oshkor aytilmaydi"
     assert "<table" in view and "target_agent" not in view, "jadval agentlar bo'yicha ko'rsatilmaydi"
 

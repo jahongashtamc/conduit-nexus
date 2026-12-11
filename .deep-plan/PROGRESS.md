@@ -444,3 +444,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 47.5 Testlar: 4 metrics + 13 guard, to'liq to'plam 730 passed (241.75s).
 - [x] 47.6 Playwright probe: UI raqamlari API bilan mos.
 - [x] 47.7 CI natijasini kuzatish: run 48791155400 (ea9446b) - 6/6 job success.
+
+
+## 48. B5: ko'rsatkichlar davri (2026-12-12)
+
+- [x] 48.1 `days` holati va `/api/metrics?days=${days}` so'rovi.
+- [x] 48.2 7/30/90 kun segmentli boshqaruvi (`aria-pressed`, `role="group"`).
+- [x] 48.3 Mount effekti `[days]` ga bog'landi (davr almashsa qayta yuklanadi).
+- [x] 48.4 UI probe 7 kun tugmasini bosib API va UI raqamlarini solishtiradi.
+- [x] 48.5 Testlar: 13 guard + 4 metrics; to'liq to'plam 730 passed (242.53s).
+- [ ] 48.6 CI natijasini kuzatish.
