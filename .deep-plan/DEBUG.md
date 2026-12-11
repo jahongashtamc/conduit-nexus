@@ -1785,3 +1785,12 @@ Ildiz sabab: `build_site_files` da `page_sections` faqat `parts[...]` bo'laklari
 Dalil: avvalgi `about.html` da `<h1>` faqat hero matnidan meros qolgan, alohida "Biz haqimizda" sarlavhasi yo'q edi; test `test_pages_have_own_heading` buni ushlaydi.
 Tuzatish: `_page_intro(title, lede)` yordamchisi qo'shildi (section > container > eyebrow, h1, lede; hammasi `html.escape`); about uchun `Biz haqimizda` + brend izohi, contact uchun `Aloqa` + aloqa kanali izohi; `page_sections` boshiga qo'shildi.
 Tekshiruv: `pytest tests/test_sites_pages.py tests/test_site_builder.py` -> 15 passed; to'liq to'plam 735 passed (239.99s).
+
+
+## 77. 2026-12-13 - Saytlar three.js showcase kabi ko'rinmasdi
+
+Alomat: foydalanuvchi "three.js saytidagi saytlardek chiqmayapti" dedi — saytlarda bitta oddiy WebGL ko'pburchak bor edi, showcase darajasidagi sahna yo'q.
+Ildiz sabab: raw WebGL bilan faqat bitta ikosaedr chizilardi; haqiqiy three.js sahnalari (shahar, torus knot, zarrachalar) va ularning yorug'lik/scroll harakati yo'q edi; qo'shimcha ravishda hero matni 3D obyekt bilan to'qnashardi.
+Dalil: `site_three_probe.js` oldin canvas'da faqat raw WebGL kadrlari ko'rsatardi; yangi probe three=1, variant=particles, frames 165->268, progress 0.232 berdi; skrinshot `workspaces/ui_sections_probe/77-three-page.png` da TorusKnot o'ngda, matn toza.
+Tuzatish: `backend/assets/vendor/three.min.js` (0.160, 669,884 B) repo ichiga qo'shildi (CDN yo'q); `backend/assets/scene3d_three.js` uch sahna bilan yozildi (particles 2600 nuqta, city 14x14 InstancedMesh, knot TorusKnot + wireframe), scroll progress va rAF loop; `site_builder.py` variantni brand|niche hash bo'yicha tanlaydi, script tartibi three -> scene -> motion -> legacy, `quality.three` qaytaradi va legacy `scene3d.js` three=1 bo'lsa to'xtaydi; hero matni uchun 580px panel + veil fon.
+Tekshiruv: targeted 30 passed (15.68s); to'liq to'plam 741 passed (248.98s); jonli build + `node site_three_probe.js` -> three=1, frames 165->268, progress 0.232, xato yo'q; skrinshot vizual tasdiqlandi.

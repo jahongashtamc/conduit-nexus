@@ -790,3 +790,57 @@ Nima qilinadi va qaysi fayllar: `tools.py build_site` bilan sayt qurish va brauz
 
 ### 75.7 Yakunlash
 Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md` hujjatlari, `gate.py scan`+`verify`, commit va push, CI kuzatuvi.
+
+
+## 77. three.js sahnalari: uch xil haqiqiy 3D dunyo (2026-12-13)
+
+### 77.1 three.js vendor
+Nima qilinadi va qaysi fayllar: `backend/assets/vendor/three.min.js` (0.160.0, UMD) repo ichida saqlanadi va har saytga `assets/vendor/three.min.js` bo'lib chiqadi.
+
+### 77.2 Sahna skripti
+Nima qilinadi va qaysi fayllar: `backend/assets/scene3d_three.js` — `data-variant` bo'yicha uch sahna: `particles` (2600 nuqta + torus), `city` (InstancedMesh binolar, scroll flyover), `knot` (TorusKnot + wireframe, scroll zoom).
+
+### 77.3 Ulash
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` `build_site_files` — `data-variant` (brand|niche|layout hash), `extra_scripts` (three → sahna → motion → scene3d), `files` ga ikkala fayl, `site_quality` ga `three` bloki.
+
+### 77.4 Fallback
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` `SCENE3D_JS` — `canvas.dataset.three === '1'` bo'lsa raw WebGL chizmaydi (ikki sahna ustma-ust tushmasin).
+
+### 77.5 Testlar
+Nima qilinadi va qaysi fayllar: `backend/tests/test_site_three.py` — three fayllari mavjud, variantlar 3 xil, guard bor, CDN havolasi yo'q, quality.three to'g'ri.
+
+### 77.6 Jonli tekshiruv
+Nima qilinadi va qaysi fayllar: `tools.py build_site` + Playwright probe — `dataset.three=1`, `frames>0`, `scrollProgress` o'zgaradi, konsol xatosi yo'q.
+
+### 77.7 Yakunlash
+Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit, push, CI kuzatuvi.
+
+
+## 78. Studio dizayni va 3D model yaratish: 5 soatlik mukammal reja (2026-12-13)
+
+Foydalanuvchi: "dizaynni tog'irla, studio to'liq tayyor emas, 5 soatlik mukammal reja tuz, 3D model yaratish ham". Foydalanuvchi uxlaydi — reja tasdiqlangan deb bajariladi, har bosqich alohida commit bilan.
+
+### 78.1 3D model generatori (90 daqiqa)
+Nima qilinadi va qaysi fayllar: `backend/model_gen.py` — parametrik GLB yozuvchi (kub, stul, vaza, robot); `backend/tools.py` ga `model_create` tool; `backend/tests/test_model_gen.py`.
+Tugash sharti: `pytest tests/test_model_gen.py` yashil, GLB fayl `inspect_model_file` bilan o'qiladi (triangle > 0), tool JSON qaytaradi.
+Eng sodda variant: faqat kub + stul, keyin vaza.
+
+### 78.2 Studio dizayn tizimi (120 daqiqa)
+Nima qilinadi va qaysi fayllar: `frontend/src/app/globals.css` — spacing/radius/type scale tokenlari, karta va jadval uslublari; `MetricsView.tsx`, `ProjectsView.tsx`, `SitesView.tsx` da bir xil karta/bo'sh holat/loading.
+Tugash sharti: `tsc`, `lint`, `build` yashil; skrinshotlarda bir xil ritm va kontrast.
+Eng sodda variant: faqat tokenlar + kartalar.
+
+### 78.3 Studio to'liqligi (60 daqiqa)
+Nima qilinadi va qaysi fayllar: `SitesView.tsx` (saqlashdan keyin preview yangilash), `ProjectsView.tsx` (bo'sh holat, xato), `MetricsView.tsx` (skelet), `page.tsx` (klaviatura bilan bo'lim almashish).
+Tugash sharti: Playwright probelar yashil, klaviatura bilan menyu ishlaydi.
+Eng sodda variant: faqat bo'sh holatlar.
+
+### 78.4 Tekshiruv (45 daqiqa)
+Nima qilinadi va qaysi fayllar: `backend/ui_*.js` probelar, `site_three_probe.js`, to'liq `pytest`, `tsc/lint/build`, skrinshotlar.
+Tugash sharti: hamma probe yashil, suite yashil, skrinshotlar ko'rilgan.
+Eng sodda variant: mavjud probelar bilan.
+
+### 78.5 Hujjat va yetkazish (30 daqiqa)
+Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit+push, CI kuzatuvi.
+Tugash sharti: gate verify OK, CI 6/6 yashil.
+Eng sodda variant: bitta commit.

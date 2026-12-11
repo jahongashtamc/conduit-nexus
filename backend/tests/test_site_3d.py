@@ -77,11 +77,17 @@ def test_scene_assets_only_for_super():
     assert "hero--immersive" not in files_plain["index.html"]
 
 
-def test_scene_has_no_external_library():
+def test_scene_uses_only_vendored_library():
+    """77-bo'lim: three.js repo ichida (assets/vendor), tashqi CDN yo'q."""
     files = site_builder.build_site_files(site_builder.parse_site_brief(GOAL_3D))
-    source = files["index.html"] + files["assets/scene3d.js"]
-    for needle in ("three.min.js", "cdn.", "unpkg", "jsdelivr", "https://threejs"):
-        assert needle not in source.lower()
+    html = files["index.html"].lower()
+    assert "assets/vendor/three.min.js" in html
+    assert "assets/vendor/three.min.js" in files
+    for needle in ("cdn.", "unpkg", "jsdelivr", "https://threejs", "http://"):
+        assert needle not in html, needle
+    legacy = files["assets/scene3d.js"].lower()
+    for needle in ("cdn.", "unpkg", "jsdelivr", "http://", "https://"):
+        assert needle not in legacy, needle
 
 
 def test_scene_implements_fallback_and_accessibility():

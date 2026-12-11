@@ -947,3 +947,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | index.html takror | yo'q |
 | Maqsadli testlar | 15 passed |
 | To'liq to'plam | 735 passed, 239.99s |
+
+
+### three.js sahnalari (2026-12-13, 77-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| three.js vendor | 669,884 B, repo ichida, CDN yo'q |
+| Sahnalar | particles / city / knot (hash bo'yicha) |
+| Probe | three=1, frames 165->268, progress 0.232, xato yo'q |
+| Visual | TorusKnot o'ngda, h1 to'liq ko'rinadi |
+| Targeted | 30 passed (15.68s) |
+| To'liq to'plam | 741 passed, 248.98s |

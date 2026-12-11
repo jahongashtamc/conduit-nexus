@@ -475,3 +475,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 50.4 Test: har sahifada o'z h1, index'da takrorlanmasligi.
 - [x] 50.5 To'liq to'plam: 735 passed, 239.99s.
 - [ ] 50.6 CI natijasini kuzatish.
+
+
+## 51. three.js sahnalari (2026-12-13)
+
+- [x] 51.1 three.js 0.160 vendor (CDN'siz) repo ichida.
+- [x] 51.2 Uch sahna: particles, city, knot (scroll + rAF).
+- [x] 51.3 `site_builder` wiring: variant hash, script tartibi, `quality.three`.
+- [x] 51.4 Legacy raw WebGL guard (`dataset.three === '1'`).
+- [x] 51.5 Testlar (`test_site_three.py`) + jonli probe.
+- [x] 51.6 To'liq to'plam 741 passed (248.98s).
+- [ ] 51.7 CI natijasini kuzatish.

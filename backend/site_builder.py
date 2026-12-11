@@ -1670,7 +1670,14 @@ body.has-3d-world .hero {
 body.has-3d-world .hero .hero-glow { display: none; }
 body.has-3d-world .hero-grid { grid-template-columns: minmax(0, 1fr); }
 body.has-3d-world .hero-visual { display: none; }
-body.has-3d-world .hero-copy { max-width: 760px; }
+body.has-3d-world .hero-copy {
+  max-width: 580px;
+  background: var(--veil);
+  backdrop-filter: blur(12px);
+  padding: clamp(16px, 2vw, 26px);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+}
 /* 61.4: bo'limlar chuqurlikdan (perspective) chiqadi. */
 body.has-3d-world .reveal {
   transform: perspective(1200px) translate3d(0, 28px, -70px) rotateX(3deg);
@@ -2257,7 +2264,11 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
 
   function init() {
     var scenes = Array.prototype.slice.call(document.querySelectorAll('canvas.scene3d'));
+
     scenes.forEach(function (canvas) {
+      // 77-bo'lim: three.js sahna allaqachon chizayotgan bo'lsa, raw WebGL
+      // qatlamini umuman yaratmaymiz — aks holda ikki renderer ustma-ust tushadi.
+      if (canvas.dataset.three === '1') { return; }
       var handle = null;
       try {
         handle = createScene(canvas);
@@ -2696,18 +2707,31 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
 
     variant = brief.get("hero_variant") or _pick_hero(brief)
     variant_class = f" hero--{variant if variant in HERO_TEMPLATES else 'split'}"
+    # 77-bo'lim: three.js sahnalari — uch xil ko'rinish (zarrachalar, shahar, tugun).
+    three_variant = ("particles", "city", "knot")[
+        sum(ord(ch) for ch in f"{brief['brand']}|{brief['niche']}|{brief['layout']}".lower()) % 3
+    ]
+    brief["three_variant"] = three_variant
+    three_js = _bundled_asset(os.path.join("vendor", "three.min.js"))
+    three_scene = _bundled_asset("scene3d_three.js")
+    three_tags = ""
+    if three_js and three_scene:
+        three_tags = (
+            '<script src="assets/vendor/three.min.js" defer></script>\n'
+            '<script src="assets/scene3d_three.js" defer></script>\n'
+        )
 
     if three_d:
         # 61-bo'lim: 3D — hero ichida emas, butun ekran "dunyo" sifatida.
         # Canvas body boshida (fixed, viewportni qoplaydi), kontent ustida parda.
         scene_markup = ""
         world_markup = (
-            '<canvas class="scene3d scene3d--world" data-scene="world" aria-hidden="true"></canvas>\n'
+            f'<canvas class="scene3d scene3d--world" data-scene="world" data-variant="{three_variant}" aria-hidden="true"></canvas>\n'
             '<div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>\n'
         )
         body_class = f' class="has-3d-world" data-hero="{variant}"'
         hero_modifier = variant_class + " hero--immersive"
-        extra_scripts = motion_tags + '<script src="assets/scene3d.js" defer></script>\n'
+        extra_scripts = three_tags + motion_tags + '<script src="assets/scene3d.js" defer></script>\n'
         veil = _hex_to_rgba(colors["bg"], 0.82)
     else:
         scene_markup = ""
@@ -2878,6 +2902,11 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     }
     if three_d:
         files["assets/scene3d.js"] = SCENE3D_JS
+        # 77-bo'lim: three.js (repo ichida, CDN'siz) + uning sahna skripti.
+        if three_js:
+            files["assets/vendor/three.min.js"] = three_js
+        if three_scene:
+            files["assets/scene3d_three.js"] = three_scene
     # 68-bo'lim: anime.js savdolangan holda (CDN'siz) va motion qatlami.
     if anime_js:
         files["assets/vendor/anime.min.js"] = anime_js
@@ -3115,6 +3144,13 @@ def site_quality(
             "rhythm": spec_info.get("rhythm", 0),
         },
         "motion": motion,
+        # 77-bo'lim: three.js sahna (vendor + skript + variant).
+        "three": {
+            "vendor": "assets/vendor/three.min.js" in files,
+            "scene": "assets/scene3d_three.js" in files,
+            "variant": brief.get("three_variant", ""),
+            "linked": "assets/scene3d_three.js" in html_text,
+        },
         # 75-bo'lim: ko'p sahifali sayt.
         "pages": {
             "count": len([name for name in files if name.endswith(".html")]),

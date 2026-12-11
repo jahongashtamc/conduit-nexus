@@ -65,9 +65,12 @@
     } else if (variant === 'knot') {
       var knot = new THREE.Mesh(
         new THREE.TorusKnotGeometry(1.9, 0.52, 220, 28),
-        new THREE.MeshStandardMaterial({ color: colorA, roughness: 0.25, metalness: 0.85 })
+        new THREE.MeshStandardMaterial({ color: colorA, roughness: 0.3, metalness: 0.6, emissive: colorA, emissiveIntensity: 0.35 })
       );
       root.add(knot);
+      // Matn ustunini to'smasligi uchun obyekt o'ngga suriladi (77-bo'lim).
+      root.position.x = 3.6;
+      root.scale.setScalar(0.52);
       var wire = new THREE.Mesh(
         new THREE.TorusKnotGeometry(1.94, 0.56, 120, 16),
         new THREE.MeshBasicMaterial({ color: colorB, wireframe: true, transparent: true, opacity: 0.35 })
@@ -82,28 +85,42 @@
       scene.add(l2);
       camera.position.set(0, 0.4, 7.4);
     } else {
-      var count = 2600;
+      var count = 1200;
       var positions = new Float32Array(count * 3);
       for (var i = 0; i < count; i++) {
         var r = 2.2 + Math.pow((i % 97) / 97, 0.6) * 7.5;
         var a = i * 2.399963;
         positions[i * 3] = Math.cos(a) * r;
-        positions[i * 3 + 1] = (((i * 37) % 200) / 100 - 1) * 4.6;
+        positions[i * 3 + 1] = (((i * 37) % 200) / 100 - 1) * 2.6;
         positions[i * 3 + 2] = Math.sin(a) * r;
       }
       var pgeo = new THREE.BufferGeometry();
       pgeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      // Yumshoq dumaloq zarra (kvadrat nuqtalar emas) — showcase sifati.
+      var spriteCanvas = document.createElement('canvas');
+      spriteCanvas.width = 64;
+      spriteCanvas.height = 64;
+      var sctx = spriteCanvas.getContext('2d');
+      var grad = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      sctx.fillStyle = grad;
+      sctx.beginPath();
+      sctx.arc(32, 32, 32, 0, Math.PI * 2);
+      sctx.fill();
+      var sprite = new THREE.CanvasTexture(spriteCanvas);
       var points = new THREE.Points(
         pgeo,
         new THREE.PointsMaterial({
-          color: colorA, size: 0.09, transparent: true, opacity: 0.9,
-          blending: THREE.AdditiveBlending, depthWrite: false
+          color: colorA, size: 0.14, map: sprite, transparent: true, opacity: 0.75,
+          depthWrite: false, sizeAttenuation: true
         })
       );
       root.add(points);
       var ring = new THREE.Mesh(
         new THREE.TorusGeometry(5.4, 0.012, 8, 220),
-        new THREE.MeshBasicMaterial({ color: colorB, transparent: true, opacity: 0.5 })
+        new THREE.MeshBasicMaterial({ color: colorB, transparent: true, opacity: 0.32 })
       );
       ring.rotation.x = 1.2;
       root.add(ring);
