@@ -43,6 +43,8 @@ TOOL_SPECS = (
     ("screenshot", ("screenshot",), "url [output_path]", "Veb-sahifa skrinshotini oladi (Conduit dashboardi taqiqlangan)."),
     ("interact_web", ("interact_web",), "url", "Sahifa konsoli/tarmog'ini tekshiradi."),
     ("web_search", ("web_search", "search"), "query", "Vebdan sarlavha, havola va qisqa matn bilan qidiruv natijalarini oladi."),
+    ("model_create", ("model_create", "create_model", "model"), "kind [out_path]",
+     "Parametrik 3D model (cube/chair/vase/robot) ni GLB sifatida yaratadi."),
     ("site_build", ("site_build", "build_site", "website"), "goal [out_dir]", "Talab bo'yicha to'liq HTML/CSS/JS sayt yaratadi va skrinshot oladi."),
     ("run_process", ("run_process",), "command", "Tizim jarayonini ishga tushiradi."),
     ("get_logs", ("get_logs",), "[target]", "Jarayon loglarini qaytaradi."),
@@ -3511,6 +3513,28 @@ def measure_site_layout(index_path: str) -> dict:
     )
 
 
+
+def tool_create_model(kind: str, out_path: str = None, agent_id: str = None) -> dict:
+    """Parametrik 3D modelni GLB qilib yozadi (78-bo'lim)."""
+    try:
+        import model_gen
+    except ImportError as exc:
+        return {"success": False, "tool": "model_create", "error": f"model_gen yuklanmadi: {exc}"}
+    agent = agent_id or os.environ.get("CONDUIT_AGENT") or "sculptor"
+    try:
+        out_dir = _agent_out_dir(agent)
+        os.makedirs(out_dir, exist_ok=True)
+        name = (out_path or f"{kind}.glb").strip()
+        if not name.lower().endswith(".glb"):
+            name += ".glb"
+        target = os.path.join(out_dir, name)
+        result = model_gen.build_model(kind, target)
+        result["tool"] = "model_create"
+        result["agent"] = agent
+        return result
+    except Exception as exc:  # noqa: BLE001 - foydalanuvchi kiritishi
+        return {"success": False, "tool": "model_create", "error": str(exc)[:300]}
+
 def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dict:
     """Talab matnidan to'liq sayt yaratadi: HTML + CSS + JS + dizayn spec.
 
@@ -3670,6 +3694,10 @@ def main():
         # argumentlar birlashtiriladi. Ixtiyoriy ikkinchi argument — papka.
         goal = " ".join(args) if args else ""
         result = tool_build_site(goal)
+    elif cmd in ["model_create", "create_model", "model"]:
+        kind = args[0] if args else "cube"
+        out_path = args[1] if len(args) > 1 else None
+        result = tool_create_model(kind, out_path)
     elif cmd == "run_process":
         command = " ".join(args) if args else "echo ok"
         result = tool_run_process(command)

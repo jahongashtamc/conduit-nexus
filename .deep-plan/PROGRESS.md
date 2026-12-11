@@ -485,4 +485,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 51.4 Legacy raw WebGL guard (`dataset.three === '1'`).
 - [x] 51.5 Testlar (`test_site_three.py`) + jonli probe.
 - [x] 51.6 To'liq to'plam 741 passed (248.98s).
-- [ ] 51.7 CI natijasini kuzatish.
+- [x] 51.7 CI natijasini kuzatish: run 48868559228 (2664c6a) - 6/6 job success.
