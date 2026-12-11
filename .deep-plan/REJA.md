@@ -753,3 +753,15 @@ B5. Halol ko'rsatkichlar (0.5 kun)
 
 ### Tartib va baho
 B0 -> B1 -> B2 -> B3 -> B4 -> B5. Jami ~9-12 ish kuni (konsentratsiyalangan). Birinchi ko'rinadigan natija: B1 oxirida (2-3 kun) — saytlar endi qolip emas, spec bo'yicha quriladi.
+
+
+## 70. B4: o'rnatish va ko'chirish (setup, doctor, sxema versiyasi) (2026-12-12)
+
+Maqsad: "boshqa PC'ga ko'chirilganda ishlamaydi" muammosini yopish — bitta buyruq bilan o'rnatish va o'z-o'zini tekshirish.
+
+- 70.1 `setup.sh` / `setup.ps1`: venv, pip `-r backend/requirements.txt`, frontend `npm ci`, backend Playwright, API token yaratish; idempotent; `SKIP_FRONTEND`/`SKIP_BROWSER` bayroqlari.
+- 70.2 `doctor.py`: `API token` va `Baza sxemasi` tekshiruvlari.
+- 70.3 `database.SCHEMA_VERSION` + `schema_meta` jadvali + `get_schema_version()`.
+- 70.4 Testlar: `tests/test_setup_scripts.py`, `tests/test_schema_version.py`.
+- 70.5 CI `setup` jobi: toza Ubuntu'da `bash setup.sh` (frontend/browser skip) + skript testlari.
+- 70.6 Hujjat, gate, commit, CI.

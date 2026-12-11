@@ -422,3 +422,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 45.5 17 agent benchmark: 16 PASS + 1 NEEDS_INSPECTION; painter prompti tuzatildi.
 - [x] 45.6 To'liq to'plam 715 passed (249.43s).
 - [x] 45.7 CI natijasini kuzatish: run 48768809367 (7606315) - 5/5 job success.
+
+
+## 46. B4: o'rnatish va ko'chirish (2026-12-12)
+
+- [x] 46.1 `setup.sh` + `setup.ps1` (venv, pip, npm ci, Playwright, token, doctor; idempotent, skip bayroqlari).
+- [x] 46.2 `doctor.py`: API token va baza sxemasi tekshiruvlari.
+- [x] 46.3 `database.SCHEMA_VERSION` + `schema_meta` + `get_schema_version()`.
+- [x] 46.4 Testlar: `test_setup_scripts.py`, `test_schema_version.py` (10 targeted).
+- [x] 46.5 CI `setup` jobi (toza Ubuntu, `bash setup.sh` + skript testlari).
+- [x] 46.6 To'liq to'plam 725 passed (248.78s).
+- [ ] 46.7 CI natijasini kuzatish.

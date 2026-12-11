@@ -1740,3 +1740,12 @@ Ildiz sabab: `run_agent_loop` zaxira zanjirini faqat BLOCKED + kvota matnida ish
 Dalil: `b3_stats.py` (oxirgi 400 vazifa) 35x "Limit: $0.0", 12x "CLI dasturi ('agy') topilmadi", 5x "CLI xato kodi 1"; `check_resource_limit` nol limitda `(True, "Byudjet limiti tugadi...")` qaytarardi.
 Tuzatish: `check_resource_limit` da `max_budget and max_budget > 0` / `max_tokens and max_tokens > 0` sharti; `cli_runner._should_retry_engine(status, evidence)` — BLOCKED kvota yoki FAIL muhit belgilarida (`cli xato kodi`, `topilmadi`, `kvota`, `429`, `model xatosi`, `umumiy vaqt limiti`) zaxira engine'da qayta urinadi, kontent FAIL'i qayta urinilmaydi; bench painter prompti ko'p rangli manzaraga o'zgartirildi (2 rangli rasm rubric'ning `min_colors` chegarasiga tushardi).
 Tekshiruv: `pytest tests/test_engine_fallback.py tests/test_budget_guard.py` -> 16 passed; to'liq to'plam 715 passed (249.43s); 17 agent benchmark: 16 PASS + 1 NEEDS_INSPECTION (painter — 2 rangli rasm, prompt tuzatildi va qayta yugurildi); byudjet: nol limit bloklamaydi, haqiqiy limit bloklaydi.
+
+
+## 72. 2026-12-12 - Loyiha boshqa PC'da o'rnatilmasdi (setup, doctor, sxema)
+
+Alomat: yangi kompyuterda loyihani ishga tushirish uchun qo'lda venv yaratish, pip/npm o'rnatish, Playwright brauzerini yuklash va API token yaratish kerak edi; doctor esa token va baza holatini ko'rsatmasdi.
+Ildiz sabab: bitta o'rnatish skripti yo'q edi; `doctor.py` faqat tashqi CLI va servislarni tekshirardi; bazada sxema versiyasi saqlanmasdi, shuning uchun migratsiya kerakligini aniqlab bo'lmasdi.
+Dalil: `setup.sh`/`setup.ps1` fayllari mavjud emas edi; `doctor.py` chiqishida `API token` va `Baza sxemasi` qatorlari yo'q edi; `schema_meta` jadvali bazada yo'q edi.
+Tuzatish: `setup.sh` (bash, `set -euo pipefail`, `SKIP_FRONTEND`/`SKIP_BROWSER` bayroqlari) va `setup.ps1` (`$ErrorActionPreference = "Stop"`) qo'shildi — venv, pip, frontend `npm ci`, backend Playwright, token yaratish, doctor; `doctor.py` ga `check_api_token()` va `check_schema_version()`; `database.SCHEMA_VERSION = 1`, `schema_meta` jadvali va `get_schema_version()`; CI'da toza Ubuntu uchun `setup` jobi.
+Tekshiruv: `tests/test_setup_scripts.py` (5) + `tests/test_schema_version.py` (3) + `tests/test_doctor.py` (6) -> yashil; to'liq to'plam 725 passed (248.78s); CI `setup` jobi `bash setup.sh` ni toza Ubuntu'da ishga tushiradi.

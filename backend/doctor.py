@@ -203,6 +203,44 @@ def check_resource_budget() -> Check:
     return _check("Resurs byudjeti", True, detail)
 
 
+def check_api_token() -> Check:
+    """Lokal API token mavjud/o'qiladi (69/B4: CLI va frontend proksisi shunga tayanadi)."""
+    try:
+        import security  # noqa: PLC0415 - backend sys.path ichida
+
+        token = security.load_token()
+        path = security.token_path()
+        if not token:
+            return ("API token", "FAIL", "yaratilmadi (config/api_token)")
+        exists = os.path.exists(path)
+        return _check(
+            "API token",
+            exists,
+            f"{path} ({len(token)} belgi; qiymat ko'rsatilmaydi)",
+        )
+    except Exception as exc:  # noqa: BLE001 - doctor hech qachon yiqilmasligi kerak
+        return ("API token", "FAIL", f"{type(exc).__name__}: {exc}"[:120])
+
+
+def check_schema_version() -> Check:
+    """Baza sxema versiyasi kod bilan mos (69/B4)."""
+    try:
+        import database  # noqa: PLC0415
+
+        actual = database.get_schema_version()
+        expected = database.SCHEMA_VERSION
+        if actual == 0:
+            return ("Baza sxemasi", "WARN", "schema_meta yo'q (init_db hali ishlamagan)")
+        return _check(
+            "Baza sxemasi",
+            actual == expected,
+            f"versiya {actual}/{expected}",
+            warn_only=actual < expected,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return ("Baza sxemasi", "FAIL", f"{type(exc).__name__}: {exc}"[:120])
+
+
 def run_all_checks() -> List[Check]:
     checks: List[Check] = [check_python(), check_node()]
     checks += check_python_packages()
@@ -211,6 +249,7 @@ def run_all_checks() -> List[Check]:
     checks += [check_engine_connection()]
     checks += check_services()
     checks += [check_database()]
+    checks += [check_schema_version(), check_api_token()]
     checks += [check_resource_budget()]
     checks += check_tokens()
     return checks

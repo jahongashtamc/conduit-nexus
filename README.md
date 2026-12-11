@@ -213,3 +213,39 @@ conduit/
 **3D rejim.** Talabda `3D` (yoki `uch o'lcham`, `WebGL`, `volumetrik`) bo'lsa sayt `immersive` layoutda chiqadi: hero'da haqiqiy `<canvas>` va `assets/scene3d.js` — tashqi kutubxonasiz raw WebGL (ikosaedr, flat shading, `--accent`/`--accent-2` yorug'lik, DPR chegarasi, `IntersectionObserver` pauza). `prefers-reduced-motion` da bitta statik kadr, WebGL bo'lmasa CSS gradient fallback. Sifat o'lchanadi: `quality.three_d.runtime {canvas, webgl, fps}`; canvas yo'q, WebGL yo'q yoki fps < 10 bo'lsa ogohlantirish yoziladi. Brauzer regressiyasi: `node backend/site3d_probe.js <index.html>` (`STRICT=1` bilan CI uchun).
 
 **Saytlar bo'limi.** Studiyada ≡ → «Saytlar»: talab yoziladi, «3D rejim» chipi immersive layoutni tanlaydi, natija darhol kartada ko'rinadi (jonli preview iframe), «Tahrirlash» `?edit=1` rejimini ochadi. API: `GET/POST /api/sites`, `GET/DELETE /api/sites/{slug}` — generatsiya `static/sites/<slug>/` ga yoziladi, `measure=true` bo'lsa gorizontal toshish, JS xatolari va 3D FPS o'lchanadi. Brauzer regressiyasi: `node backend/ui_sites_probe.js`.
+
+
+## O'rnatish (boshqa PC)
+
+Loyiha boshqa kompyuterga ko'chirilganda bitta buyruq yetarli:
+
+```bash
+# Linux / macOS
+bash setup.sh
+```
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File setup.ps1
+```
+
+Skript nima qiladi: `.venv` yaratadi, `backend/requirements.txt` ni o'rnatadi, frontend uchun `npm ci`,
+Playwright Chromium'ni yuklaydi, `config/api_token` ni yaratadi (mavjud bo'lsa qayta ishlatadi) va
+`python backend/doctor.py` bilan muhitni tekshiradi.
+
+Tez sinov uchun (CI kabi):
+
+```bash
+SKIP_FRONTEND=1 SKIP_BROWSER=1 CONDUIT_SETUP_SKIP_DOCTOR=1 bash setup.sh
+```
+
+Windowsda mos muhit o'zgaruvchilari: `$env:SKIP_FRONTEND=1` va hokazo.
+
+Ishga tushirish:
+
+```bash
+cd backend && python -X utf8 serve.py     # API :8000 (supervisor bilan)
+cd frontend && npm start                  # UI :3000
+```
+
+`doctor` endi API token mavjudligini va DB sxema versiyasini (`schema_meta`) ham tekshiradi.

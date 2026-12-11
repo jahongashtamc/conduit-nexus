@@ -16,6 +16,26 @@ DB_PATH = os.environ.get("CONDUIT_DB_PATH") or os.path.join(
     os.path.dirname(__file__), "conduit.db"
 )
 
+# 69/B4: baza sxemasi versiyasi. Har yangi ustun/jadval qo'shilganda oshiriladi;
+# `schema_meta` jadvali qaysi nusxada qaysi versiya turganini saqlaydi
+# (boshqa PC'ga ko'chirishda migratsiya kerakligini aniqlash uchun).
+SCHEMA_VERSION = 1
+
+
+def get_schema_version() -> int:
+    """Joriy bazadagi sxema versiyasi (jadval yo'q bo'lsa 0)."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT value FROM schema_meta WHERE key = 'version'"
+        ).fetchone()
+        return int(row["value"]) if row else 0
+    except sqlite3.Error:
+        return 0
+    finally:
+        conn.close()
+
+
 def get_connection():
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
@@ -288,6 +308,16 @@ def _init_db_inner(conn):
         created_at TEXT NOT NULL
     );
     """)
+    # 69/B4: sxema versiyasi. Kelajakdagi migratsiyalar shu yozuvga tayanadi:
+    # yangi baza -> SCHEMA_VERSION; mavjud baza -> faqat yangi qadamlar qo'llanadi.
+    cursor.execute(
+        "CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+    )
+    cursor.execute(
+        "INSERT INTO schema_meta (key, value) VALUES ('version', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (str(SCHEMA_VERSION),),
+    )
     conn.commit()
 
     # Seed initial memories if empty

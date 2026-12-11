@@ -243,3 +243,28 @@ jobs:
           CONDUIT_UI: http://127.0.0.1:3000/
           STRICT: "1"
         run: node ui_engine_launch_probe.js
+
+  setup:
+    # 69/B4: o'rnatish skripti toza muhitda ishlashi (boshqa PC'ga ko'chirish).
+    # Brauzer/frontend o'tkazib yuboriladi - bu job faqat venv + pip + token +
+    # sxema tekshiruvini qulflaydi, keyin skript testlarini yuguradi.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: setup.sh (toza muhit)
+        env:
+          SKIP_FRONTEND: "1"
+          SKIP_BROWSER: "1"
+          CONDUIT_SETUP_SKIP_DOCTOR: "1"
+        run: |
+          chmod +x setup.sh
+          bash setup.sh
+      - name: Skript va sxema testlari
+        env:
+          CONDUIT_API_TOKEN: conduit-ci-token-0123456789
+        run: |
+          .venv/bin/python -m pytest backend/tests/test_setup_scripts.py backend/tests/test_schema_version.py -q

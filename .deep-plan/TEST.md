@@ -886,3 +886,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | Targeted testlar | 16 passed |
 | To'liq to'plam | 715 passed, 249.43s |
 | CI | run 48768809367 (7606315) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+
+### B4: o'rnatish va ko'chirish (2026-12-12, 72-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| `setup.sh` / `setup.ps1` | venv + pip + npm ci + Playwright + token + doctor; qattiq yo'l yo'q |
+| `doctor.py` | `API token` va `Baza sxemasi` qatorlari qo'shildi |
+| Sxema versiyasi | `schema_meta` = 1 / `SCHEMA_VERSION` = 1 |
+| Targeted testlar | 10 passed (5 setup + 3 sxema + 2 doctor) |
+| To'liq to'plam | 725 passed, 248.78s |
+| CI `setup` jobi | toza Ubuntu'da `bash setup.sh` ishlaydi |
