@@ -2783,7 +2783,16 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     section_order = [name for name in spec["blocks"] if name in parts]
     sections_html = "\n".join(parts[name] for name in section_order)
 
-    html_out = HTML_TEMPLATE.safe_substitute(
+    # 75-bo'lim: ko'p sahifali sayt - kamida "Biz haqimizda" va "Aloqa" sahifalari.
+    brief.setdefault("pages", ["about", "contact"])
+    page_links = ""
+    if "about" in brief["pages"]:
+        page_links += '<a href="about.html">Biz haqimizda</a>'
+    if "contact" in brief["pages"]:
+        page_links += '<a href="contact.html">Aloqa sahifasi</a>'
+    nav_links = nav_links + page_links
+
+    base_params = dict(
         title=html.escape(title),
         description=html.escape(description),
         bg=colors["bg"],
@@ -2803,6 +2812,28 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         display_font=display_font.replace(" ", "+"),
         body_font=body_font.replace(" ", "+"),
     )
+    html_out = HTML_TEMPLATE.safe_substitute(**base_params)
+
+    # Ichki sahifalar: bir xil header/footer/CSS, faqat bo'limlar va sarlavha farq.
+    page_files: Dict[str, str] = {}
+    page_sections = {
+        "about": parts["stats"] + parts["features"] + parts["quote"],
+        "contact": parts["cta"] + parts["faq"],
+    }
+    page_titles = {
+        "about": f"Biz haqimizda - {brief['brand']}",
+        "contact": f"Aloqa - {brief['brand']}",
+    }
+    for page in brief["pages"]:
+        if page not in page_sections:
+            continue
+        nav_active = nav_links.replace(
+            f'href="{page}.html"', f'href="{page}.html" aria-current="page"'
+        )
+        page_files[f"{page}.html"] = HTML_TEMPLATE.safe_substitute(
+            **{**base_params, "title": html.escape(page_titles[page]),
+               "sections": page_sections[page], "nav_links": nav_active}
+        )
 
     css_out = CSS_TEMPLATE.safe_substitute(
         brand=brief["brand"],
@@ -2822,6 +2853,7 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     meta.update({"tokens": colors, "fonts": theme["fonts"], "radius": theme["radius"], "editable": True})
     files = {
         "index.html": html_out,
+        **page_files,
         "assets/styles.css": css_out,
         "assets/app.js": js_out,
         "assets/editor.js": EDITOR_JS,
@@ -3069,6 +3101,11 @@ def site_quality(
             "rhythm": spec_info.get("rhythm", 0),
         },
         "motion": motion,
+        # 75-bo'lim: ko'p sahifali sayt.
+        "pages": {
+            "count": len([name for name in files if name.endswith(".html")]),
+            "linked": "about.html" in html_text and "contact.html" in html_text,
+        },
         "warnings": warnings,
     }
 

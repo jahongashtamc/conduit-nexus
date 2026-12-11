@@ -923,3 +923,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | Target testlar | `test_ui_navigation_guard.py` + `test_metrics.py` yashil |
 | To'liq to'plam | 730 passed, 242.53s |
 | CI | run 48799412333 (3489ce0) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Ko'p sahifali sayt (2026-12-13, 75-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Sahifa fayllari | `index.html`, `about.html`, `contact.html` |
+| Navigatsiya | `href="about.html"`, joriy sahifada `aria-current="page"` |
+| To'liq hujjat | `<!doctype html>` ... `</html>`, placeholder yo'q |
+| Sifat | `pages.count = 3`, `pages.linked = True` |
+| Testlar | 4 passed |
+| To'liq to'plam | 734 passed, 253.35s |

@@ -1767,3 +1767,12 @@ Ildiz sabab: `MetricsView.tsx` dagi `load()` `/api/metrics?days=30` ni qat'iy yo
 Dalil: eski kodda `fetch('/api/metrics?days=30')` qat'iy qiymat; yangi holatda `days=7` so'rovi `summary.days === 7` va jami 173 qaytardi; UI "7 kun" sarlavhasi va 173 raqamini ko'rsatdi.
 Tuzatish: `MetricsView.tsx` ga `const [days, setDays] = useState(30)` qo'shildi, fetch `/api/metrics?days=${days}` bo'ldi, mount effekti `[days]` ga bog'landi; sarlavhaga 7/30/90 kun segmentli boshqaruvi (`role="group"`, `aria-pressed`) qo'shildi. `backend/ui_metrics_probe.js` 7 kun tugmasini bosib, `/api/metrics?days=7` javobini va UI raqamlarini solishtiradi.
 Tekshiruv: `pytest tests/test_ui_navigation_guard.py tests/test_metrics.py` yashil; to'liq to'plam 730 passed (242.53s); UI probe: cards 4, rows 20, uiTotal==apiTotal 790, period {clicked, headerSeven, apiSeven, total 173, uiTotalMatches} xato yo'q.
+
+
+## 75. 2026-12-13 - Sayt bitta sahifada qolib ketardi (ko'p sahifa yo'q)
+
+Alomat: generatsiya qilingan saytda faqat `index.html` bor edi; "Biz haqimizda" yoki alohida aloqa sahifasi yo'q, navigatsiya esa faqat sahifa ichidagi anchorlar edi.
+Ildiz sabab: `build_site_files` bitta `HTML_TEMPLATE` ni bir marta to'ldirardi; `_nav_items` faqat `#anchor` qaytarardi; ichki sahifalar uchun na ma'lumot modeli (`brief["pages"]`), na render yo'li bor edi.
+Dalil: qurilgan sayt fayllari `['index.html']`; `_nav_items` natijasi faqat `#imkoniyatlar`, `#ishlar`, `#narxlar`, `#savollar`, `#aloqa`.
+Tuzatish: `brief["pages"] = ["about", "contact"]`, navga `.html` havolalar, `build_site_files` da `base_params` ajratildi va har bir ichki sahifa bir xil header/footer/CSS bilan `HTML_TEMPLATE` orqali yig'iladi (`about.html`, `contact.html`), joriy sahifada `aria-current="page"`; `site_quality` `pages` blokini qaytaradi.
+Tekshiruv: `pytest tests/test_sites_pages.py` -> 4 passed; to'liq to'plam 734 passed (253.35s); jonli qurishda uchta html fayl va ishlaydigan nav.

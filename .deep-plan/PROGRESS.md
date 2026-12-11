@@ -454,3 +454,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 48.4 UI probe 7 kun tugmasini bosib API va UI raqamlarini solishtiradi.
 - [x] 48.5 Testlar: 13 guard + 4 metrics; to'liq to'plam 730 passed (242.53s).
 - [x] 48.6 CI natijasini kuzatish: run 48799412333 (3489ce0) - 6/6 job success.
+
+
+## 49. Ko'p sahifali sayt (2026-12-13)
+
+- [x] 49.1 `brief["pages"]` (about, contact).
+- [x] 49.2 Nav `.html` havolalar + `aria-current`.
+- [x] 49.3 Har sahifa bir xil header/footer/CSS bilan render.
+- [x] 49.4 `site_quality.pages` (count/linked).
+- [x] 49.5 4 test (`test_sites_pages.py`).
+- [x] 49.6 To'liq to'plam: 734 passed (253.35s).
+- [ ] 49.7 CI natijasini kuzatish.

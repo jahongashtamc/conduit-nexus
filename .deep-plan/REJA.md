@@ -765,3 +765,28 @@ Maqsad: "boshqa PC'ga ko'chirilganda ishlamaydi" muammosini yopish — bitta buy
 - 70.4 Testlar: `tests/test_setup_scripts.py`, `tests/test_schema_version.py`.
 - 70.5 CI `setup` jobi: toza Ubuntu'da `bash setup.sh` (frontend/browser skip) + skript testlari.
 - 70.6 Hujjat, gate, commit, CI.
+
+
+
+## 75. Ko'p sahifali sayt: navigatsiya va ichki sahifalar (2026-12-13)
+
+### 75.1 Ichki sahifalar ro'yxati
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` da `brief["pages"]` (about, contact) ro'yxati va sahifa sarlavhalari qo'shiladi.
+
+### 75.2 Navigatsiya havolalari
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` `_nav_items()` `.html` havolalarni chiqaradi va joriy sahifada `aria-current="page"` qo'yiladi.
+
+### 75.3 Sahifalarni render qilish
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` `build_site_files()` har bir ichki sahifani bir xil header/footer/CSS bilan yig'adi (`files["about.html"]`, `files["contact.html"]`).
+
+### 75.4 Sifat ko'rsatkichi
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` `site_quality()` `pages` blokini qaytaradi (sahifalar soni, havolalar mavjudligi).
+
+### 75.5 Testlar
+Nima qilinadi va qaysi fayllar: `backend/tests/test_sites_pages.py` — sahifa fayllari, nav havolalari, `aria-current`, placeholder yo'qligi.
+
+### 75.6 Jonli tekshiruv
+Nima qilinadi va qaysi fayllar: `tools.py build_site` bilan sayt qurish va brauzerda nav orqali ichki sahifaga o'tish (skrinshot).
+
+### 75.7 Yakunlash
+Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md` hujjatlari, `gate.py scan`+`verify`, commit va push, CI kuzatuvi.
