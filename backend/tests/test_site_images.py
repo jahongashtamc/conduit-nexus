@@ -43,9 +43,14 @@ def _brief() -> dict:
 def test_queries_follow_niche_and_showcase_titles():
     brief = _brief()
     queries = site_images.build_queries(brief, "Kapitan Coffee uchun sayt: kofe")
-    assert "restaurant" in queries["cta"]
-    assert len([key for key in queries if key.startswith("work-")]) == len(brief["showcase"])
-    assert brief["showcase"][0][0][:12].lower() in queries["work-1"].lower()
+    # 65-bo'lim: so'rovlar soha uchun tayyor inglizcha to'plamdan olinadi —
+    # o'zbekcha karta sarlavhasi API'ga yuborilmaydi (tasodifiy foto kelardi).
+    assert queries["cta"] in site_images.NICHE_PHOTOS["restaurant"]
+    work_keys = [key for key in queries if key.startswith("work-")]
+    assert len(work_keys) == len(brief["showcase"])
+    for key in work_keys:
+        assert queries[key] in site_images.NICHE_PHOTOS["restaurant"], key
+    assert len(set(queries[key] for key in work_keys)) == len(work_keys)
 
 
 def test_small_image_is_rejected(tmp_path):

@@ -51,6 +51,23 @@ NICHE_SEED = {
     "default": "business office",
 }
 
+# 65-bo'lim: Openverse ingliz tilidagi metama'lumot bilan qidiradi. O'zbekcha
+# karta sarlavhasi ("Erkaklar soch") bilan qidirilsa tasodifiy foto kelardi
+# (o'rmon yo'li, supermarket peshtaxtasi). Shuning uchun soha uchun aniq
+# inglizcha so'rovlar to'plami saqlanadi va kartalar bo'ylab aylanadi.
+NICHE_PHOTOS = {
+    "restaurant": ["restaurant interior", "grilled meat dish", "dessert plate", "fresh coffee cup"],
+    "shop": ["shop interior shelves", "product display", "fresh flowers bouquet", "store counter"],
+    "portfolio": ["design workspace desk", "creative studio", "laptop design work", "art prints wall"],
+    "agency": ["creative team meeting", "design studio office", "brainstorming whiteboard", "modern office desk"],
+    "saas": ["laptop analytics screen", "saas dashboard", "startup office desk", "team working laptop"],
+    "fitness": ["gym training", "personal trainer", "fitness equipment", "stretching exercise"],
+    "barber": ["barbershop interior", "haircut barber", "beard shave barber", "hair salon chair"],
+    "education": ["classroom study", "books desk", "student learning", "library shelves"],
+    "event": ["event celebration", "wedding decoration", "party table", "concert stage lights"],
+    "default": ["modern office desk", "business team", "workspace laptop", "handshake meeting"],
+}
+
 _STOP = {
     "uchun", "sayt", "sayti", "bilan", "hamda", "yangi", "kerak", "bo'lsin",
     "the", "and", "for", "with", "site", "website", "page", "that", "this",
@@ -71,14 +88,20 @@ def _latin_keywords(goal: str, limit: int = 3) -> List[str]:
 
 
 def build_queries(brief: Dict[str, Any], goal: str) -> Dict[str, str]:
-    """CTA foni va 3 ta ish kartasi uchun qidiruv so'rovlari."""
-    seed = NICHE_SEED.get(str(brief.get("niche") or "default"), NICHE_SEED["default"])
-    keywords = _latin_keywords(goal)
-    cta = " ".join([seed] + keywords).strip()
-    queries = {"cta": cta}
-    for index, item in enumerate(brief.get("showcase") or [], start=1):
-        title = item[0] if isinstance(item, (list, tuple)) and item else str(item)
-        queries[f"work-{index}"] = " ".join([str(title), seed]).strip()
+    """CTA foni va 3 ta ish kartasi uchun qidiruv so'rovlari.
+
+    65-bo'lim: sarlavha o'zbekcha bo'lgani uchun uni API'ga yubormaymiz;
+    soha uchun tayyor inglizcha so'rovlar to'plamidan olamiz. Brend nomi
+    bo'yicha siljitish har xil brendga har xil tartib beradi.
+    """
+    niche = str(brief.get("niche") or "default")
+    pool = NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["default"]
+    brand = str(brief.get("brand") or "")
+    shift = sum(ord(ch) for ch in brand) % len(pool)
+    ordered = pool[shift:] + pool[:shift]
+    queries = {"cta": ordered[0]}
+    for index in range(1, len(brief.get("showcase") or []) + 1):
+        queries[f"work-{index}"] = ordered[index % len(ordered)]
     return queries
 
 

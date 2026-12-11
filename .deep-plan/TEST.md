@@ -791,3 +791,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | Jonli `build_site` | `images_source=web`, 4 foto (86-344 KB), CREDITS.json, `warnings=[]` |
 | Preview skrinshoti | showcase fotolari + CTA matni ko'rinadi |
 | CI | run 48701300387 (452316f) | 5/5 job success |
+
+
+### Sayt sifati: nisha, foto, tariflar (2026-12-11, 65-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| "Barber Shop" nishasi | `barber`, label "Sartaroshxona", SaaS tarif matni yo'q |
+| Foto so'rovlari | `NICHE_PHOTOS["barber"]`, 3 ta mos foto (sartaroshxona) |
+| Tariflar | 80 000 / 130 000 / 60 000 so'm, "foydalanuvchi" so'zi yo'q |
+| Targeted testlar | 20 passed |
+| To'liq to'plam | 674 passed, 256.09s |
+| Jonli preview | `site_preview.png`: mos foto, "Xizmat narxlari", to'liq sahifa ko'rinadi |

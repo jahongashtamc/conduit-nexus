@@ -346,3 +346,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 38.6 Reveal gating + `?static=1` + scroll bilan to'liq preview skrinshot
 - [x] 38.7 11 oflayn test, 71 targeted, 672 passed / 233.71 s
 - [x] 38.8 CI natijasini kuzatish: run 48701300387 (452316f) - 5/5 job success.
+
+
+## 39. Sayt sifati: mos nisha, foto va tariflar (2026-12-11)
+
+- [x] 39.1 "barber" nishasi (theme + NICHES matni) va kalit so'zlar tartibi.
+- [x] 39.2 Nisha bo'yicha tarif preseti (`NICHE_PRICING`: barber, restaurant, fitness, education).
+- [x] 39.3 Foto so'rovlari inglizcha to'plamdan (`NICHE_PHOTOS`), brend bo'yicha siljish.
+- [x] 39.4 Bo'lim ritmi zichlashtirildi (section 44-68px, hero 88vh).
+- [x] 39.5 Reveal faqat JS tayyor bo'lganda; `?static=1` skrinshot rejimi.
+- [x] 39.6 Testlar: 2 yangi test + 20 targeted; to'liq to'plam 674 passed (256.09s).
+- [ ] 39.7 CI natijasini kuzatish.

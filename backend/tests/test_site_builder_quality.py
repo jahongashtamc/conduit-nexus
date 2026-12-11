@@ -96,3 +96,23 @@ def test_quality_block_is_measured_not_guessed(tmp_path):
     }
     assert quality["warnings"] == []
     assert quality["layout"] in site_builder.LAYOUTS
+
+
+def test_barber_brief_is_not_a_grocery_shop():
+    """65-bo'lim: "Barber Shop" ichidagi "shop" do'kon nishasini tanlardi."""
+    brief = site_builder.parse_site_brief(
+        "Barber Shop Sardor uchun sayt: soch olish, soqol, bolalar uchun, narxlar"
+    )
+    assert brief["niche"] == "barber"
+    assert brief["label"] == "Sartaroshxona"
+    html = site_builder.build_site_files(brief)["index.html"]
+    assert "Xizmat narxlari" in html
+    assert "SLA kafolati" not in html
+
+
+def test_barber_pricing_preset_replaces_saas_plans():
+    brief = site_builder.parse_site_brief("Sartaroshxona uchun sayt: soch va soqol, narxlar")
+    html = site_builder.build_site_files(brief)["index.html"]
+    for needle in ("Soch olish", "80 000", "Soch + soqol", "Bolalar uchun"):
+        assert needle in html, needle
+    assert "foydalanuvchi" not in html

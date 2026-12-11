@@ -655,3 +655,16 @@ foto bilan, hero/bezak SVG; atributsiya bloki faqat foto ishlatilganda.
 buzilgan fayl rad etiladi.
 64.6 Oflayn testlar (soxta qidiruv/yuklovchi), jonli generatsiya, to'liq to'plam.
 64.7 Hujjat, gate, commit, CI.
+
+
+## 65. Sayt sifati: nisha, foto va tarif mosligi (2026-12-11)
+
+Maqsad: generatsiya qilingan sayt "yaxshi" ko'rinishi uchun brendga mos nisha, mos fotolar va mos tarif matni.
+
+- 65.1 "barber" nishasi + theme + NICHES matni; kalit so'zlar tartibida "shop" dan oldin.
+- 65.2 Nisha bo'yicha tarif preseti (`NICHE_PRICING`) — barber, restaurant, fitness, education; qolganlarga umumiy qolip.
+- 65.3 Foto so'rovlari: `NICHE_PHOTOS` inglizcha to'plam, brend bo'yicha siljish; Openverse AND uchun 3 variant.
+- 65.4 Ritm: `section` padding 44-68px, hero 88vh.
+- 65.5 Reveal gating: yashirish faqat `data-reveal-ready` bilan; `?static=1` (preview/chop etish) o'chiradi.
+- 65.6 Testlar: barber nishasi, tarif preseti, foto so'rovlari; targeted + to'liq to'plam.
+- 65.7 Hujjat, gate, commit, CI.

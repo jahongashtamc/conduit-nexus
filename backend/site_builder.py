@@ -98,6 +98,15 @@ THEMES: Dict[str, Dict[str, Any]] = {
         },
         "radius": "14px",
     },
+    "barber": {
+        "fonts": ("Space Grotesk", "Inter"),
+        "colors": {
+            "bg": "#0C0A09", "surface": "#17120F", "ink": "#F6EFE6", "muted": "#B6A99A",
+            "line": "rgba(246,239,230,0.12)", "accent": "#C9A227", "accent_ink": "#141005",
+            "accent2": "#B4472F", "glow1": "rgba(201,162,39,0.24)", "glow2": "rgba(180,71,47,0.18)",
+        },
+        "radius": "16px",
+    },
     "education": {
         "fonts": ("Plus Jakarta Sans", "Inter"),
         "colors": {
@@ -319,6 +328,31 @@ NICHES: Dict[str, Dict[str, Any]] = {
             ("Dush va shkaf bormi?", "Ha, barcha tariflarda bepul."),
         ],
     },
+    "barber": {
+        "label": "Sartaroshxona",
+        "brand": "Sardor Barber",
+        "headline": "Soch va soqol — <span class=\"grad\">aniq qo'lda</span>",
+        "subhead": "Tajribali ustalar, steril asboblar va aniq vaqt. Navbatsiz, oldindan yozilish bilan.",
+        "primary": "Navbat olish",
+        "secondary": "Narxlar",
+        "stats": [("12", "Usta"), ("9:00–21:00", "Ish vaqti"), ("25 daq", "O'rtacha xizmat"), ("4.9", "Baho")],
+        "features": [
+            ("star", "Tajribali usta", "Har usta kamida 5 yillik amaliyot bilan ishlaydi."),
+            ("shield-check", "Steril asbob", "Har mijozdan keyin asboblar alohida sterillanadi."),
+            ("clock", "Aniq vaqt", "Oldindan yozilgan vaqtda, kutishsiz qabul qilinadi."),
+        ],
+        "showcase": [
+            ("Klassik soch olish", "Mashina va qaychi bilan, yuvish va styling bilan."),
+            ("Soqol modellashtirish", "Issiq sochiq, ustara va parvarish."),
+            ("Bolalar uchun", "O'yin burchagi va sabrli ustalar."),
+        ],
+        "quote": ("Uch yildan beri shu yerga kelaman. Har safar bir xil sifat va hech qanday kutish yo'q.", "Jasur T.", "Doimiy mijoz"),
+        "faq": [
+            ("Navbat oldindan kerakmi?", "Ha, telefon yoki Telegram orqali yozilish tavsiya etiladi."),
+            ("Qaysi to'lov usullari bor?", "Naqd, karta va o'tkazma."),
+            ("Bolalar uchun alohida usta bormi?", "Ha, bolalar bilan ishlashga o'rgatilgan ustalar bor."),
+        ],
+    },
     "education": {
         "label": "Ta'lim",
         "brand": "Bilim Markazi",
@@ -381,6 +415,10 @@ _NICHE_KEYWORDS: List[Tuple[str, Tuple[str, ...]]] = [
         "osh", "milliy taom",
     )),
     ("fitness", ("fitnes", "sport zal", "trener", "yoga", "gym", "mashq")),
+    # 65-bo'lim: "Barber Shop" ichidagi "shop" so'zi sartaroshxonani do'kon
+    # qilib yuborardi (oziq-ovqat fotolari, "halol narxda" matni). Sartarosh
+    # qoidalari do'kondan OLDIN tekshiriladi.
+    ("barber", ("barber", "barbershop", "sartarosh", "soch olish", "soqol", "soch turmak", "salon")),
     ("education", ("kurs", "o'quv", "ta'lim", "maktab", "universitet", "repetitor", "o'qituvchi")),
     ("shop", ("do'kon", "dokon", "magazin", "shop", "store", "e-commerce", "onlayn savdo", "mahsulot sot")),
     ("event", ("event", "tadbir", "konferens", "festival", "to'y", "marosim", "summit", "konsert")),
@@ -1114,8 +1152,8 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .stat span { font-size: 0.84rem; color: var(--muted); }
 
 /* ---------- Bo'limlar ---------- */
-.section { padding: clamp(56px, 7vw, 88px) 0; }
-.section-head { max-width: 640px; margin-bottom: clamp(32px, 4vw, 52px); }
+.section { padding: clamp(44px, 5vw, 68px) 0; }
+.section-head { max-width: 640px; margin-bottom: clamp(24px, 3vw, 38px); }
 .section-head h2 { margin-bottom: 14px; }
 .section-lede { color: var(--muted); font-size: 1.02rem; }
 
@@ -1416,7 +1454,7 @@ body.has-3d-world .site-header { background: var(--veil); backdrop-filter: blur(
 body.has-3d-world main > section { background: var(--veil); }
 body.has-3d-world .site-footer { background: var(--veil); }
 body.has-3d-world .hero {
-  min-height: 100vh; min-height: 100svh; display: flex; align-items: center;
+  min-height: 88vh; min-height: 88svh; display: flex; align-items: center;
   background: transparent;
 }
 body.has-3d-world .hero .hero-glow { display: none; }
@@ -2205,14 +2243,61 @@ def _build_showcase(
     )
 
 
+NICHE_PRICING: Dict[str, Any] = {
+    "barber": (
+        "Xizmat narxlari",
+        "Aniq narx, yashirin to'lovsiz. Har bir xizmat oxirida hisob-kitob.",
+        [
+            ("Soch olish", "80 000", "so'm", ["Yuvish va styling", "25 daqiqa", "Usta tanlash"], False),
+            ("Soch + soqol", "130 000", "so'm", ["Premium parvarish", "45 daqiqa", "Issiq sochiq"], True),
+            ("Bolalar uchun", "60 000", "so'm", ["O'yin burchagi", "Sabrli usta", "20 daqiqa"], False),
+        ],
+    ),
+    "restaurant": (
+        "Menyu narxlari",
+        "Kunlik tayyor taomlar. Narxlar porsiya uchun ko'rsatilgan.",
+        [
+            ("Nonushta", "45 000", "so'm", ["Choy yoki qahva", "Ikki xil taom", "Yangi non"], False),
+            ("Tushlik set", "75 000", "so'm", ["Sho'rva", "Asosiy taom", "Salat"], True),
+            ("Banket", "Kelishiladi", "", ["Alohida zal", "Shaxsiy menyu", "Xizmat ko'rsatish"], False),
+        ],
+    ),
+    "fitness": (
+        "Tariflar",
+        "Yashirin to'lovsiz. Muzlatish imkoniyati barcha tariflarda bor.",
+        [
+            ("Bir mashg'ulot", "50 000", "so'm", ["Trener bilan", "Dush va shkaf", "1 soat"], False),
+            ("Oylik", "450 000", "so'm / oy", ["Cheksiz tashrif", "Guruh mashqlari", "Tana tahlili"], True),
+            ("Yillik", "4 500 000", "so'm / yil", ["2 oy sovg'a", "Shaxsiy reja", "Muzlatish"], False),
+        ],
+    ),
+    "education": (
+        "Kurs narxlari",
+        "To'lovni 3 qismga bo'lish mumkin, qo'shimcha to'lovsiz.",
+        [
+            ("Bitta kurs", "1 200 000", "so'm", ["24 dars", "Amaliy topshiriqlar", "Sertifikat"], False),
+            ("To'liq dastur", "2 900 000", "so'm", ["Barcha kurslar", "Portfolio loyiha", "Ish topishga yordam"], True),
+            ("Korporativ", "Kelishiladi", "", ["Jamoa uchun", "Moslashuvchan jadval", "Hisobot"], False),
+        ],
+    ),
+}
+
+
 def _build_pricing(brief: Dict[str, Any]) -> str:
     if not brief["sections"]["pricing"]:
         return ""
-    plans = [
-        ("Boshlang'ich", "490 000", "so'm / oy", ["Asosiy imkoniyatlar", "1 foydalanuvchi", "Email yordam"], False),
-        ("Standart", "990 000", "so'm / oy", ["Barcha imkoniyatlar", "5 foydalanuvchi", "Tezkor yordam", "Hisobotlar"], True),
-        ("Biznes", "Kelishiladi", "", ["Cheksiz foydalanuvchi", "Shaxsiy menejer", "Integratsiyalar", "SLA kafolati"], False),
-    ]
+    niche = str(brief.get("niche") or "default")
+    preset = NICHE_PRICING.get(niche)
+    if preset:
+        title, lede, plans = preset
+    else:
+        title = "Shaffof tariflar"
+        lede = "Yashirin to'lov yo'q. Istalgan vaqtda o'zgartirish mumkin."
+        plans = [
+            ("Boshlang'ich", "490 000", "so'm / oy", ["Asosiy imkoniyatlar", "1 foydalanuvchi", "Email yordam"], False),
+            ("Standart", "990 000", "so'm / oy", ["Barcha imkoniyatlar", "5 foydalanuvchi", "Tezkor yordam", "Hisobotlar"], True),
+            ("Biznes", "Kelishiladi", "", ["Cheksiz foydalanuvchi", "Shaxsiy menejer", "Integratsiyalar", "SLA kafolati"], False),
+        ]
     cards = []
     for name, price, unit, features, featured in plans:
         rows = "".join(f"<li>{_icon('check', 16)}<span>{feat}</span></li>" for feat in features)
@@ -2227,9 +2312,9 @@ def _build_pricing(brief: Dict[str, Any]) -> str:
         )
     return (
         '<section class="section" id="narxlar"><div class="container">'
-        '<div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Narxlar</p>'
-        "<h2>Shaffof tariflar</h2>"
-        '<p class="section-lede">Yashirin to\'lov yo\'q. Istalgan vaqtda o\'zgartirish mumkin.</p></div>'
+        f'<div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Narxlar</p>'
+        f"<h2>{title}</h2>"
+        f'<p class="section-lede">{lede}</p></div>'
         f'<div class="pricing">{"".join(cards)}</div></div></section>'
     )
 

@@ -1677,3 +1677,12 @@ Dalil: `search_openverse` 3 xil qisqartirilgan so'rov bilan qayta sinovdan o'tka
 Tuzatish: `site_images.py` (Openverse, faqat commercial+modification, kalitsiz, kreditlar), `search_openverse` zaxira so'rovlar, `site_quality(..., extra_files)` foto fayllarini hisobga oladi, reveal faqat `data-reveal-ready` da yashirin, `?static=1` rejim, `.cta::after` gradient scrim, `SITE_PREVIEW_JS` scroll+fullPage.
 
 Tekshiruv: 11 foto testi, 71 targeted test, to'liq to'plam 672 passed / 233.71 s; jonli yaratishda `images_source=web`, 4 foto, `warnings=[]`; preview skrinshoti vizual tekshirildi.
+
+
+## 65. 2026-12-11 - Sayt "yaxshi" chiqmasligi: noto'g'ri nisha, tasodifiy foto, SaaS tariflar
+
+Alomat: barber buyrug'i bilan yaratilgan sayt oziq-ovqat do'koni bo'lib chiqdi: "DO'KON", "halol narxda", supermarket peshtaxtasi fotolari; tariflar esa "990 000 so'm/oy, 5 foydalanuvchi, SLA kafolati" edi.
+Ildiz sabab: nisha aniqlashda "shop" kalit so'zi "Barber Shop" ichidan topilgan va "do'kon" nishasi g'olib bo'lgan; foto so'rovlari o'zbekcha karta sarlavhasi bilan yuborilgan (Openverse inglizcha metama'lumot qidiradi) — shuning uchun tasodifiy rasmlar kelgan; `_build_pricing` barcha nishalar uchun bitta SaaS tarif qolipini ishlatgan.
+Dalil: `parse_site_brief("Barber Shop Sardor uchun sayt...")` -> niche "shop", brand "Barber Shop Sardor"; `site_preview.png` da oziq-ovqat fotolari va "DO'KON — SARDOR" sarlavhasi; keyingi qurishda niche "barber", 3 ta sartaroshxona fotosi va "Xizmat narxlari" (80 000/130 000/60 000).
+Tuzatish: `site_builder.py` ga "barber" nishasi qo'shildi (theme: qora + oltin; NICHES matni: soch/soqol/bolalar); kalit so'zlar ro'yxatida sartarosh qoidalari "shop" dan OLDIN turadi; `NICHE_PRICING` preseti (barber/restaurant/fitness/education) SaaS tariflarini almashtiradi; `site_images.py` da `NICHE_PHOTOS` to'plami (har nisha uchun 4 inglizcha so'rov, brend bo'yicha siljish) va `search_openverse` 3 qisqartirilgan variantni sinaydi; bo'limlar ritmi zichlashtirildi (`section` padding 44-68px, hero 88vh); scroll-reveal faqat JS tayyor bo'lganda yoqiladi va `?static=1` bilan o'chadi.
+Tekshiruv: `pytest tests/test_site_builder_quality.py tests/test_site_images.py` -> 20 passed; to'liq to'plam 674 passed (256.09s); jonli qurish `copy_source=template`, `niche=barber`, `quality.warnings=[]`; `site_preview.png` da "Soch va soqol — aniq qo'lda", 3 ta mos foto, "Xizmat narxlari" 80 000 / 130 000 / 60 000.
