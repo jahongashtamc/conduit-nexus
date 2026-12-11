@@ -356,4 +356,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 39.4 Bo'lim ritmi zichlashtirildi (section 44-68px, hero 88vh).
 - [x] 39.5 Reveal faqat JS tayyor bo'lganda; `?static=1` skrinshot rejimi.
 - [x] 39.6 Testlar: 2 yangi test + 20 targeted; to'liq to'plam 674 passed (256.09s).
-- [ ] 39.7 CI natijasini kuzatish.
+- [x] 39.7 CI natijasini kuzatish: run 48705666779 (225401f) - 5/5 job success.

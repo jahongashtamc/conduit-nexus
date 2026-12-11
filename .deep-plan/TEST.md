@@ -803,3 +803,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Targeted testlar | 20 passed |
 | To'liq to'plam | 674 passed, 256.09s |
 | Jonli preview | `site_preview.png`: mos foto, "Xizmat narxlari", to'liq sahifa ko'rinadi |
+| CI | run 48705666779 (225401f) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
