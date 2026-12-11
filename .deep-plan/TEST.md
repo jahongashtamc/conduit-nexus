@@ -858,3 +858,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | 10 brif -> tartib | 6 xil tartib, HTML spec bilan mos |
 | Placeholderlar | 0 |
 | To'liq to'plam | 701 passed, 270.01s |
+| CI | run 48753179281 (d1e9ac1) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |

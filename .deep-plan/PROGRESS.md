@@ -388,7 +388,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 42.4 Studiya: framer-motion kartalar (Sites/Projects), GSAP bo'lim o'tishi (page.tsx).
 - [x] 42.5 Testlar: 5 motion testi, 92 targeted; frontend tsc/lint/build toza.
 - [x] 42.6 Jonli: `site_motion_probe` OK, UI probe 24/24; to'liq to'plam 701 passed (270.01s).
-- [ ] 42.7 CI natijasini kuzatish.
+- [x] 42.7 CI natijasini kuzatish: run 48753179281 (d1e9ac1) - 5/5 job success.
 
 
 ## 43. B1: kompozitsiya dvigateli (2026-12-11)
@@ -399,4 +399,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 43.4 `site_quality.spec` (bloklar, density, ritm) va ogohlantirishlar.
 - [x] 43.5 LLM tuzilma qatlami (`write_site(llm_spec=True)`, zaxira bilan).
 - [x] 43.6 10 brif jonli sinovi: 6 xil tartib, HTML mos, placeholder yo'q.
-- [ ] 43.7 CI natijasini kuzatish.
+- [x] 43.7 CI natijasini kuzatish: run 48753179281 (d1e9ac1) - 5/5 job success.
