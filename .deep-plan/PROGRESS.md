@@ -333,4 +333,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 37.3 Uch texnik xato tuzatildi: `.cmd` shim, `cmd /c` qator kesishi, `quote` dict/tuple.
 - [x] 37.4 Oflayn testlar 8 ta; jonli sayt `copy_source: llm`; to'liq to'plam 661 passed / 228.42s.
 - [x] 37.5 Hujjat va gate yangilandi.
-- [ ] 37.6 CI natijasini kuzatish (pushdan keyin).
+- [x] 37.6 CI natijasini kuzatish: run 48692480652 (9e1c6e0) - 5/5 job success.

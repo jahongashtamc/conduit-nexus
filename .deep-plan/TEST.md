@@ -778,3 +778,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq backend to'plami | 661 passed, 1 skipped, 228.42s | `full62b.log` |
 | Jonli generatsiya | `copy_source: llm` | sarlavha model tomonidan: "Bahor gullar dokoni — yangi gullar, buketlar va to'y gullari" |
 | `site_art_probe.js` | 4 rasm, 0 buzuq, overflow 0 | LLM matnli saytda |
+| CI | run 48692480652 (9e1c6e0) | 5/5 job success |
