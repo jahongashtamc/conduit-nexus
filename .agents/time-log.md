@@ -78,3 +78,4 @@ sana | vazifa turi | taxmin | haqiqiy
 2026-12-11 | conduit: 67-bo'lim - bo'lim kompozitsiyasi hero variantiga moslashdi | ~1.5 soat | ~40 daqiqa | 14 hero testi, 87 targeted, 688 test yashil (238.22s), 4 variant jonli skrinshot, CI 48715385111, commit f26d973
 
 2026-12-11 | conduit: 68-69-bo'limlar - anime.js/motion + kompozitsiya spec | ~3 soat | ~2 soat 30 daqiqa | 100 targeted yashil, 701 passed (270.01s), 10 brif -> 6 xil tuzilma, CI 48753179281 5/5, commit d1e9ac1/4cc0ab2
+2026-12-12 | conduit: 70-bo'lim - studio editor (B2) | ~3 soat | ~2 soat 20 daqiqa | 7 backend test, spec API GET/PUT, 708 test yashil (248.65s), UI probe OK, CI 48760163741 5/5, commit 56124b0/38378b1

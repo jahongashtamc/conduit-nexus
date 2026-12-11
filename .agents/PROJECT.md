@@ -695,3 +695,10 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 
 - Sayt generatori endi `design-spec.json` bo'yicha yig'iladi: `backend/site_spec.py` (blok tartibi, theme, ritm) LLM yoki deterministik zaxira bilan; 10 brif -> 6 xil tuzilma. Anime.js 3.2.2 `backend/assets/vendor/` da (CDN'siz), `motion.js` counter/stagger; studiyada GSAP tab fade + framer-motion karta stagger.
 - Test bazasi: 701 passed / 270s (97-bo'limdan keyingi eng katta to'plam). Keyingi bosqich: B2 studio editor (`GET/PUT /api/sites/{slug}/spec`, blok palitrasi, drag-reorder, preview, publish).
+
+### B2 — studio editor (2026-12-12)
+- `GET/PUT /api/sites/{slug}/spec`: tuzilma + matn serverda saqlanadi, sayt qayta yig'iladi.
+- `site_store.read_spec/save_spec`, `write_site(design_spec=..., copy_overrides=..., prebuilt_photos=...)`.
+- Foto fayllari qayta yig'ishda saqlanadi (tarmoqqa chiqilmaydi).
+- UI: "Tuzilma" modali - blok yuqori/past, qo'shish/o'chirish, density, headline/subhead.
+- Testlar: 7 backend (`test_sites_spec.py`), Playwright `ui_sites_spec_probe.js`, 708 to'liq.
