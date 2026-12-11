@@ -432,4 +432,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 46.4 Testlar: `test_setup_scripts.py`, `test_schema_version.py` (10 targeted).
 - [x] 46.5 CI `setup` jobi (toza Ubuntu, `bash setup.sh` + skript testlari).
 - [x] 46.6 To'liq to'plam 725 passed (248.78s).
-- [ ] 46.7 CI natijasini kuzatish.
+- [x] 46.7 CI natijasini kuzatish: run 48774559974 (0cb6565) - 6/6 job success.

@@ -898,3 +898,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Targeted testlar | 10 passed (5 setup + 3 sxema + 2 doctor) |
 | To'liq to'plam | 725 passed, 248.78s |
 | CI `setup` jobi | toza Ubuntu'da `bash setup.sh` ishlaydi |
+| CI | run 48774559974 (0cb6565) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
