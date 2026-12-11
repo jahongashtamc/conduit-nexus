@@ -922,3 +922,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | UI mosligi | 7 kun sarlavhasi va 173 raqami ko'rinadi |
 | Target testlar | `test_ui_navigation_guard.py` + `test_metrics.py` yashil |
 | To'liq to'plam | 730 passed, 242.53s |
+| CI | run 48799412333 (3489ce0) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |

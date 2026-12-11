@@ -453,4 +453,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 48.3 Mount effekti `[days]` ga bog'landi (davr almashsa qayta yuklanadi).
 - [x] 48.4 UI probe 7 kun tugmasini bosib API va UI raqamlarini solishtiradi.
 - [x] 48.5 Testlar: 13 guard + 4 metrics; to'liq to'plam 730 passed (242.53s).
-- [ ] 48.6 CI natijasini kuzatish.
+- [x] 48.6 CI natijasini kuzatish: run 48799412333 (3489ce0) - 6/6 job success.
