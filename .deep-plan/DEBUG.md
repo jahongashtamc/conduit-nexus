@@ -1794,3 +1794,11 @@ Ildiz sabab: raw WebGL bilan faqat bitta ikosaedr chizilardi; haqiqiy three.js s
 Dalil: `site_three_probe.js` oldin canvas'da faqat raw WebGL kadrlari ko'rsatardi; yangi probe three=1, variant=particles, frames 165->268, progress 0.232 berdi; skrinshot `workspaces/ui_sections_probe/77-three-page.png` da TorusKnot o'ngda, matn toza.
 Tuzatish: `backend/assets/vendor/three.min.js` (0.160, 669,884 B) repo ichiga qo'shildi (CDN yo'q); `backend/assets/scene3d_three.js` uch sahna bilan yozildi (particles 2600 nuqta, city 14x14 InstancedMesh, knot TorusKnot + wireframe), scroll progress va rAF loop; `site_builder.py` variantni brand|niche hash bo'yicha tanlaydi, script tartibi three -> scene -> motion -> legacy, `quality.three` qaytaradi va legacy `scene3d.js` three=1 bo'lsa to'xtaydi; hero matni uchun 580px panel + veil fon.
 Tekshiruv: targeted 30 passed (15.68s); to'liq to'plam 741 passed (248.98s); jonli build + `node site_three_probe.js` -> three=1, frames 165->268, progress 0.232, xato yo'q; skrinshot vizual tasdiqlandi.
+
+## 78. 2026-12-14 - Studio dizayni tarqoq, 3D model yaratish yo'q edi
+
+Alomat: bo'limlar turlicha uslubda (kartalar, jadval, bo'sh holatlar har xil), terminal va Saytlar oynasi bir xil ritmga bo'ysunmasdi; foydalanuvchi 3D model yaratishni ham so'radi.
+Ildiz sabab: dizayn qiymatlari (oraliq, radius, soya) kodda alohida-alohida yozilgan edi; yagona token tizimi yo'q. 3D model uchun esa faqat Blender (tashqi dastur) bor edi, kod bilan GLB yasash yo'q edi.
+Dalil: `globals.css` da spacing/radius tokenlari yo'q edi; `backend/` da GLB yozadigan modul yo'q edi; `tools.py` da model yaratish tooli yo'q edi.
+Tuzatish: `frontend/src/app/globals.css` ga `--space-1..6`, `--radius-sm/md/lg`, `--card-shadow` tokenlari va `main article` / `main table` / `.ui-empty` yagona qoidalari; `frontend/src/app/page.tsx` ga `Alt+1..9` bo'lim almashinuvi; yangi `backend/model_gen.py` (parametrik GLB: cube/chair/vase/robot, 24-vertex qutilar, lathe vaza, JSON+BIN chunklar) va `tools.py` `model_create` tooli.
+Tekshiruv: `pytest tests/test_model_gen.py` 6 passed; tsc 0; lint clean; build OK; `ui_metrics_probe.js` va `ui_sites_probe.js` STRICT yashil; to'liq to'plam 747 passed (249.04s).

@@ -34,6 +34,7 @@ instrumentlarni chaqiradi. To'liq sxema uchun `python tools.py list_tools`:
 - `python tools.py screenshot url [output_path]` — Veb-sahifa skrinshotini oladi (Conduit dashboardi taqiqlangan).
 - `python tools.py interact_web url` — Sahifa konsoli/tarmog'ini tekshiradi.
 - `python tools.py web_search query` — Vebdan sarlavha, havola va qisqa matn bilan qidiruv natijalarini oladi.
+- `python tools.py model_create kind [out_path]` — Parametrik 3D model (cube/chair/vase/robot) ni GLB sifatida yaratadi.
 - `python tools.py site_build goal [out_dir]` — Talab bo'yicha to'liq HTML/CSS/JS sayt yaratadi va skrinshot oladi.
 - `python tools.py run_process command` — Tizim jarayonini ishga tushiradi.
 - `python tools.py get_logs [target]` — Jarayon loglarini qaytaradi.

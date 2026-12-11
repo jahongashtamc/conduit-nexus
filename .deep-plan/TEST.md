@@ -960,3 +960,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | Targeted | 30 passed (15.68s) |
 | To'liq to'plam | 741 passed, 248.98s |
 | CI | run 48868559228 (2664c6a) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+### Studio dizayni va 3D model (2026-12-14, 78-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| 3D model testlari | 6 passed (cube/chair/vase/robot GLB, determinizm) |
+| Jonli model | `build_model('chair')` -> 4,808 B, 144 vertex, 72 triangle |
+| Dizayn tokenlari | `--space-1..6`, `--radius-sm/md/lg`, `--card-shadow` |
+| UI probelar | `ui_metrics_probe.js` 4 karta/20 satr; `ui_sites_probe.js` yashil |
+| tsc / lint / build | 0 / clean / OK |
+| To'liq to'plam | 747 passed, 249.04s |

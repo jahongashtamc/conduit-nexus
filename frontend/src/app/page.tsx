@@ -119,6 +119,21 @@ export default function Home() {
   const [isSectionsOpen, setIsSectionsOpen] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
+  // 78-bo'lim: Alt+1..9 bilan bo'limlar orasida klaviatura orqali o'tish.
+  useEffect(() => {
+    const order: Array<typeof activeTab> = ['workstation', 'agents', 'brain', 'network', 'memory', 'gallery', 'apps', 'projects', 'sites', 'metrics'];
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      const index = Number(event.key) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= order.length) return;
+      event.preventDefault();
+      setActiveTab(order[index]);
+      setIsSectionsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // 68-bo'lim: bo'lim almashganda yumshoq fade/slide (GSAP, reduced-motion hurmat).
   useEffect(() => {
     if (typeof window === 'undefined') return;

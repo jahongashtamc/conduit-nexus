@@ -486,3 +486,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 51.5 Testlar (`test_site_three.py`) + jonli probe.
 - [x] 51.6 To'liq to'plam 741 passed (248.98s).
 - [x] 51.7 CI natijasini kuzatish: run 48868559228 (2664c6a) - 6/6 job success.
+
+## 52. Studio dizayni va 3D model generatori (2026-12-14)
+
+- [x] 52.1 Dizayn tokenlari: `--space-1..6`, `--radius-sm/md/lg`, `--card-shadow`.
+- [x] 52.2 Yagona kartalar/jadvallar/bo'sh holat qoidalari (`main article`, `main table`, `.ui-empty`).
+- [x] 52.3 `Alt+1..9` klaviatura navigatsiyasi.
+- [x] 52.4 `backend/model_gen.py` parametrik GLB (cube/chair/vase/robot).
+- [x] 52.5 `tools.py` `model_create` tooli va 6 test.
+- [x] 52.6 To'liq to'plam 747 passed (249.04s); UI probelar yashil.
+- [ ] 52.7 CI natijasini kuzatish.
