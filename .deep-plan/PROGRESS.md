@@ -495,4 +495,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 52.4 `backend/model_gen.py` parametrik GLB (cube/chair/vase/robot).
 - [x] 52.5 `tools.py` `model_create` tooli va 6 test.
 - [x] 52.6 To'liq to'plam 747 passed (249.04s); UI probelar yashil.
-- [ ] 52.7 CI natijasini kuzatish.
+- [x] 52.7 CI natijasini kuzatish: run 48873711672 (d5489f3) - 6/6 job success.

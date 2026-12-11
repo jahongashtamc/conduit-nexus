@@ -971,3 +971,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | UI probelar | `ui_metrics_probe.js` 4 karta/20 satr; `ui_sites_probe.js` yashil |
 | tsc / lint / build | 0 / clean / OK |
 | To'liq to'plam | 747 passed, 249.04s |
+| CI | run 48873711672 (d5489f3) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
