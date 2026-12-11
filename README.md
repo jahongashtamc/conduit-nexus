@@ -9,7 +9,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-Nexus professional ilovalar (Blender, After Effects, DaVinci, Premiere, Maya, Figma) va brauzer agentlarini yagona markazdan boshqaruvchi, har qanday AI agent uchun ochiq universal studiyadir.
+Nexus — AI agentlar studiyasi: vazifalarni subagentlarga bo'lib beradi va natijani dalil (fayl, render, hisobot) bilan tekshiradi. Hozircha ochiq texnologiyalar bilan ishlaydi: Blender (headless render), Figma REST API (token bo'lsa), FFmpeg va brauzer (Playwright). After Effects, DaVinci, Premiere, Maya va Photoshop bilan integratsiya **hali yo'q** — ular haqida hech qanday "toolari olindi" degan da'vo qilinmaydi.
 
 ## ⚡ 3 Qadamda Boshlash (Quickstart)
 
@@ -167,11 +167,11 @@ conduit/
 │   │       ├── doer.md
 │   │       └── checker.md
 │   ├── inspector/             # Tizim sinovchisi va auditori (Faol)
-│   ├── sculptor/              # Blender 3D agenti (Keyinroq)
-│   ├── animator/              # After Effects agenti (Keyinroq)
-│   ├── editor/                # DaVinci/Premiere agenti (Keyinroq)
-│   ├── painter/               # Photoshop agenti (Keyinroq)
-│   └── designer/              # Figma agenti (Keyinroq)
+│   ├── sculptor/              # 3D agenti (Blender headless render)
+│   ├── animator/              # Animatsiya agenti (GIF/MP4)
+│   ├── editor/                # Montaj agenti (FFmpeg)
+│   ├── painter/               # Rasm agenti (PIL)
+│   └── designer/              # Dizayn agenti (sayt generatori / Figma spec)
 ├── backend/                   # FastAPI + SQLite + WebSockets
 │   ├── main.py
 │   ├── database.py
