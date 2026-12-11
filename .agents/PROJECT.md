@@ -690,3 +690,5 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - Tekshiruv: sculptor/inst_blender/inst_web/inst_figma/designer/voice/slack/superagent demo PASS, target 39 test.
 
 - Sayt generatori endi 4 xil hero kompozitsiyasini beradi (split/center/editorial/band), tanlov `_pick_hero` bilan brend+nisha hashidan deterministik; 3D dunyo rejimida dekorativ SVG yashiriladi, obyekt o'ngga surilgan (model[12]=3.2). Testlar: `tests/test_site_hero_variants.py` (9) + `test_site_3d` hero sinf regressiyasi tuzatildi; to'liq to'plam 683 passed.
+
+- Sayt generatori: bo'lim tuzilmalari ham hero variantiga bog'landi (center=feature-rows, editorial=feature-list + showcase--stack, band=feature-band + showcase--strip; split=cards/showcase). Feature/showcase builderlari endi `variant` qabul qiladi, `body data-hero=<variant>` beriladi. Testlar: `tests/test_site_hero_variants.py` 14 ta; to'liq to'plam 688 passed / 238.22s. Commit f26d973 + docs 97dc8a3.

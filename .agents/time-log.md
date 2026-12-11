@@ -75,3 +75,4 @@ sana | vazifa turi | taxmin | haqiqiy
 2026-12-04 08:30 | barcha subagent demo real artefakt (3D/GLB, superagent, inst_web, inst_figma, designer) | taxmin 45 daqiqa | haqiqiy ~50 daqiqa | 16 demo PASS, target 39 passed
 
 2026-12-11 | conduit: 66-bo'lim - hero variantlari (split/center/editorial/band) | ~1 soat | ~45 daqiqa | 683 test yashil (238.88s), 4 jonli skrinshot, commit f632143
+2026-12-11 | conduit: 67-bo'lim - bo'lim kompozitsiyasi hero variantiga moslashdi | ~1.5 soat | ~40 daqiqa | 14 hero testi, 87 targeted, 688 test yashil (238.22s), 4 variant jonli skrinshot, CI 48715385111, commit f26d973
