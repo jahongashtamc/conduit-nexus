@@ -73,3 +73,5 @@ sana | vazifa turi | taxmin | haqiqiy
 2026-12-03 15:15 | Figma tokenisiz lokal dizayn (SVG/JSON/HTML/PNG) | taxmin 60 daqiqa | haqiqiy ~137 daqiqa (12:58-15:15, taxminiy) | backend 54/54 (324.5s), login/dashboard E2E PASS, lint 0
 2026-12-04 07:38 | voice WAV'ni workspace'ga yetkazish + full stack tekshiruv | taxmin 25 daqiqa | haqiqiy ~35 daqiqa faol (21:51-07:38, server restart uzilishi bilan) | demo voice PASS 61s, backend 55/55 (350.0s), voice 68, :8000/:3000 200
 2026-12-04 08:30 | barcha subagent demo real artefakt (3D/GLB, superagent, inst_web, inst_figma, designer) | taxmin 45 daqiqa | haqiqiy ~50 daqiqa | 16 demo PASS, target 39 passed
+
+2026-12-11 | conduit: 66-bo'lim - hero variantlari (split/center/editorial/band) | ~1 soat | ~45 daqiqa | 683 test yashil (238.88s), 4 jonli skrinshot, commit f632143

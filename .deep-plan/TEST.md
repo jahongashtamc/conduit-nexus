@@ -816,3 +816,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | editorial | `hero--editorial`, 831, overflow 0 |
 | band | `hero--band`, 792, overflow 0, art faqat 2D rejimda |
 | To'liq to'plam | 683 passed, 238.88s |
+| CI | run 48711224961 (f632143) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |

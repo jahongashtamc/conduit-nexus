@@ -367,4 +367,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 40.4 `site_quality` da `hero.variant` va noma'lum variant ogohlantirishi.
 - [x] 40.5 9 ta test (har variant, determinizm, xilma-xillik, quality).
 - [x] 40.6 Jonli 4 variant + skrinshotlar; to'liq to'plam 683 passed (238.88s).
-- [ ] 40.7 CI natijasini kuzatish.
+- [x] 40.7 CI natijasini kuzatish: run 48711224961 (f632143) - 5/5 job success.
