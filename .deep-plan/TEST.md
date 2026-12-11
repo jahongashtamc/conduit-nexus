@@ -835,3 +835,26 @@ CI: run 48231139862 (`72efb09`) — success.
 | Jonli render | 4 variant, overflow 0, xato 0 |
 | To'liq to'plam | 688 passed, 238.22s |
 | CI | run 48715385111 (f26d973) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+
+### Animatsiya kutubxonasi (2026-12-11, 68-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| anime.js vendor | `assets/vendor/anime.min.js` 17 384 B, MIT, CDN havolasi yo'q |
+| motion qatlami | `quality.motion` beshta flag True, ogohlantirish yo'q |
+| Jonli sayt | `site_motion_probe`: anime function, counter `counted=1`, xato 0 |
+| Studiya UI | framer stagger + GSAP o'tish; tsc 0, lint toza, build OK |
+| UI probe | `ui_sites_probe` OK, `ui_sections_probe` 24/24 (105 ms) |
+| To'liq to'plam | 701 passed, 270.01s |
+
+
+### Kompozitsiya dvigateli (2026-12-11, 69-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Spec testlari | 8 passed |
+| Targeted to'plam | 69 passed |
+| 10 brif -> tartib | 6 xil tartib, HTML spec bilan mos |
+| Placeholderlar | 0 |
+| To'liq to'plam | 701 passed, 270.01s |

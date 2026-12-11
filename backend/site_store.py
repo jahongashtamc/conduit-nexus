@@ -151,7 +151,7 @@ def generate_site(
     # 64-bo'lim: fotolar internetdan; topilmasa kod SVG ishlatiladi.
     fetch_images = os.environ.get("CONDUIT_SITE_IMAGES", "web").lower() != "code"
     result = site_builder.write_site(
-        text, target, agent, llm_copy=llm_copy, fetch_images=fetch_images
+        text, target, agent, llm_copy=llm_copy, fetch_images=fetch_images, llm_spec=llm_copy
     )
 
     summary = _summarize(target, slug)

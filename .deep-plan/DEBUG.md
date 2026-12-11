@@ -1704,3 +1704,21 @@ Ildiz sabab: `_build_feature_cards` va `_build_showcase` variantni bilmasdi — 
 Dalil: barcha variant build'larida `class="cards"` va `class="showcase"` bir xil edi; 1440px skrinshotlarda o'rta bo'limlar aynan bir xil.
 Tuzatish: yangi `_build_features(brief, variant)` (center -> `.feature-rows` indeksli qatorlar, editorial -> `.feature-list` raqamlangan ro'yxat, band -> `.feature-band` gorizontal ustunlar, split -> kartalar) va `_build_showcase(..., variant)` (editorial -> `.showcase--stack` keng qatorlar, band -> `.showcase--strip` scroll-snap lenta); `FEATURES_SECTION` konteyner sinfi endi `$feature_class`; body'ga `data-hero="<variant>"` qo'shildi; center uchun katta raqamli `.stats` uslubi.
 Tekshiruv: `pytest tests/test_site_hero_variants.py` 14 passed; 87 targeted passed; to'liq to'plam 688 passed (238.22s); jonli 4 variantda `featureClass/showcaseClass` mos (`cards`/`feature-rows`/`feature-list`/`feature-band`, `showcase`/`showcase--stack`/`showcase--strip`), overflow 0, JS xatolari 0; `67-*-features.png` va `67-*-showcase.png` skrinshotlari ko'z bilan tekshirildi.
+
+
+## 68. 2026-12-11 - Saytlar va studiya animatsiyasiz edi
+
+Alomat: generatsiya qilingan saytlar statik chiqardi: hero matni bir zumda paydo bo'lardi, raqamlar (24 usta, 80+) sakramasdan turardi; studiya UI'da bo'lim almashganda ham hech qanday o'tish yo'q edi.
+Ildiz sabab: sayt qatlamida hech qanday animatsiya kutubxonasi yo'q edi (faqat CSS transition va qo'lda yozilgan WebGL); `frontend/package.json` da `framer-motion` va `gsap` bor bo'lsa-da, `src` bo'ylab 0 ta import — o'lik bog'liqliklar. CDN'dan yuklash offline kafolatni buzardi.
+Dalil: `grep -r "from 'gsap'"` va `from 'framer-motion'` -> 0; `build_site_files` chiqishida `assets/vendor/*` yo'q; brauzerda `typeof window.anime === 'undefined'`.
+Tuzatish: `backend/assets/vendor/anime.min.js` (animejs 3.2.2, MIT, 17 384 B) bir marta yuklanib repo ichida saqlandi — saytlar CDN'ga murojaat qilmaydi; yangi `backend/assets/motion.js` hero stagger, stat counter va scroll-reveal stagger qiladi (window.anime yo'q bo'lsa, `prefers-reduced-motion` yoki `?static=1` bo'lsa jim o'chadi); `site_builder` bu fayllarni har bir saytga `assets/vendor/anime.min.js` + `assets/motion.js` sifatida qo'shadi va skript tartibini (anime -> motion -> scene3d) ta'minlaydi; `site_quality` yangi `motion` bloki (vendor/script/linked/guarded/reduced_motion) va etishmasa ogohlantirish beradi. Studiyada `SitesView`/`ProjectsView` kartalari framer-motion bilan stagger bo'ladi, `page.tsx` bo'lim almashganda GSAP fade/slide qiladi (reduced-motion hurmat qilinadi).
+Tekshiruv: `pytest tests/test_site_motion.py` 5 passed; targeted 9 fayl 92 passed; to'liq to'plam 701 passed (270.01s); jonli sayt `site_motion_probe.js` -> `anime: function`, `counted: 1`, xato 0; `ui_sites_probe` va `ui_sections_probe` (24/24, longtask 105 ms) STRICT OK; `npx tsc --noEmit`, `npm run lint`, `npm run build` toza.
+
+
+## 69. 2026-12-11 - Sayt bitta qolip ustida qurilardi (kompozitsiya dvigateli)
+
+Alomat: turli briflar bir xil tuzilma bilan chiqardi; hero, foto va animatsiya qo'shilgach ham sahifa "shablon" bo'lib qolaverdi.
+Ildiz sabab: bitta qattiq `HTML_TEMPLATE` va preset tartib (`LAYOUTS`) ishlatilardi — tuzilma brifdan emas, koddan olinardi; LLM faqat matn yozardi, kompozitsiyaga ta'sir qilmasdi.
+Dalil: `assets/design-spec.json` paydo bo'lishidan oldin barcha saytlar bir xil bo'lim tartibida edi; keyin 10 xil brifdan 6 xil tartib olindi va har birida HTML tartibi spec bilan mos keldi.
+Tuzatish: yangi `backend/site_spec.py` — `design-spec.json` sxemasi (bloklar, density, accent), layout shartlarini saqlovchi variantlar (catalog: narxlar imkoniyatlardan oldin; editorial: iqtibos oldin), `validate_spec` (4-11 blok, hero birinchi, cta bor, takror yo'q), `build_spec` (LLM tuzilma yozadi, xato bo'lsa deterministik zaxira). `site_builder.build_site_files` endi bo'limlarni `spec["blocks"]` tartibida yig'adi, `assets/design-spec.json` faylini yozadi, `site_quality.spec` bloklar/density/ritmni qaytaradi va qisqa kompozitsiyada ogohlantiradi. `write_site(llm_spec=True)` faol engine orqali tuzilma oladi; `CONDUIT_SITE_COPY=0` ikkala LLM qatlamini o'chiradi.
+Tekshiruv: 8 spec testi + 69 targeted test yashil; 10 brif -> 6 xil tartib, HTML spec bilan mos; to'liq to'plam 701 passed (270.01s).

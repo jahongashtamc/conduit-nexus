@@ -29,6 +29,23 @@ from typing import Any, Dict, List, Optional, Tuple
 
 # 62-bo'lim: rasm qatlami — kod bilan generatsiya qilingan SVG art.
 import site_art
+import site_spec
+
+_ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
+def _bundled_asset(rel_path: str) -> str:
+    """Repo ichidagi qo'shimcha fayl (68-bo'lim: anime.js, motion.js).
+
+    Sayt oflayn bo'lishi kerak, shuning uchun kutubxona CDN'dan emas, shu
+    yerdan o'qiladi va yaratilgan saytga nusxalanadi.
+    """
+    try:
+        with open(os.path.join(_ASSETS_DIR, rel_path), encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
 
 # ---------------------------------------------------------------------------
 # 1. Dizayn tizimlari (soha bo'yicha tayyor tema)
@@ -2661,6 +2678,16 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     description = re.sub(r"<[^>]+>", "", brief["subhead"])[:155]
     stats = brief["stats"]
 
+    # 68-bo'lim: animatsiya qatlami (repo ichidan, CDN emas).
+    anime_js = _bundled_asset(os.path.join("vendor", "anime.min.js"))
+    motion_js = _bundled_asset("motion.js")
+    motion_tags = ""
+    if anime_js and motion_js:
+        motion_tags = (
+            '<script src="assets/vendor/anime.min.js" defer></script>\n'
+            '<script src="assets/motion.js" defer></script>\n'
+        )
+
     # Tuzilma varianti: `brief` ichida bo'lmasa, kalit so'z/soha bo'yicha tanlanadi.
     three_d = bool(brief.get("three_d"))
     brief["layout"] = brief.get("layout") or _pick_layout(
@@ -2680,14 +2707,14 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         )
         body_class = f' class="has-3d-world" data-hero="{variant}"'
         hero_modifier = variant_class + " hero--immersive"
-        extra_scripts = '<script src="assets/scene3d.js" defer></script>\n'
+        extra_scripts = motion_tags + '<script src="assets/scene3d.js" defer></script>\n'
         veil = _hex_to_rgba(colors["bg"], 0.82)
     else:
         scene_markup = ""
         world_markup = ""
         body_class = f' data-hero="{variant}"'
         hero_modifier = variant_class
-        extra_scripts = ""
+        extra_scripts = motion_tags
         veil = "transparent"
 
     shared = {
@@ -2749,6 +2776,13 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "cta": CTA_SECTION.safe_substitute({**shared, "cta_art_src": cta_src, "cta_art_alt": cta_alt}),
     }
 
+    # 69-bo'lim: bo'limlar tartibi endi qattiq LAYOUTS emas — brif uchun
+    # yozilgan `design-spec.json` (yoki deterministik standart) bo'yicha.
+    spec = brief.get("design_spec") or site_spec.default_spec(brief)
+    brief["design_spec"] = spec
+    section_order = [name for name in spec["blocks"] if name in parts]
+    sections_html = "\n".join(parts[name] for name in section_order)
+
     html_out = HTML_TEMPLATE.safe_substitute(
         title=html.escape(title),
         description=html.escape(description),
@@ -2762,7 +2796,7 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         contact_href=html.escape(contact_href),
         contact_label=html.escape(contact_label),
         primary=html.escape(brief["primary"]),
-        sections=_build_sections(brief, parts),
+        sections=sections_html,
         footer_note=f'{brief["label"]} - sifat va aniqlik ustuvor.',
         credits=html.escape(shared.get("credits", "")),
         extra_scripts=extra_scripts,
@@ -2792,10 +2826,17 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "assets/app.js": js_out,
         "assets/editor.js": EDITOR_JS,
         "design-spec.md": spec,
+        # 69-bo'lim: mashinada o'qiladigan kompozitsiya spetsifikatsiyasi.
+        "assets/design-spec.json": json.dumps(brief["design_spec"], ensure_ascii=False, indent=2),
         "site.json": json.dumps(meta, ensure_ascii=False, indent=2),
     }
     if three_d:
         files["assets/scene3d.js"] = SCENE3D_JS
+    # 68-bo'lim: anime.js savdolangan holda (CDN'siz) va motion qatlami.
+    if anime_js:
+        files["assets/vendor/anime.min.js"] = anime_js
+    if motion_js:
+        files["assets/motion.js"] = motion_js
 
     # 62-bo'lim: kod bilan generatsiya qilingan rasm qatlami (vektor SVG).
     files.update(art)
@@ -2989,8 +3030,26 @@ def site_quality(
     }
 
     hero_variant = brief.get("hero_variant", "split")
+    spec_info = brief.get("design_spec") if isinstance(brief.get("design_spec"), dict) else {}
+    spec_blocks = [str(name) for name in (spec_info.get("blocks") or [])]
+    if spec_blocks and len(spec_blocks) < 5:
+        warnings.append(f"Kompozitsiya juda qisqa: {len(spec_blocks)} blok (kamida 5 kutilgan)")
+    if spec_blocks and spec_blocks[0] != "hero":
+        warnings.append("Kompozitsiya hero bilan boshlanmaydi")
     if hero_variant not in HERO_TEMPLATES:
         warnings.append(f"Noma'lum hero varianti: {hero_variant}")
+
+    # 68-bo'lim: animatsiya qatlami (anime.js savdolangan + motion.js).
+    motion_js = files.get("assets/motion.js", "")
+    motion = {
+        "vendor": "assets/vendor/anime.min.js" in files,
+        "script": "assets/motion.js" in files,
+        "linked": "assets/motion.js" in html_text,
+        "guarded": "window.anime" in motion_js,
+        "reduced_motion": "prefers-reduced-motion" in motion_js,
+    }
+    if premium and not (motion["vendor"] and motion["linked"]):
+        warnings.append("Animatsiya qatlami ulanmagan (anime.js + motion.js)")
 
     return {
         "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 3.0,
@@ -3004,6 +3063,12 @@ def site_quality(
         "images": images,
         "three_d": three_d,
         "hero": {"variant": hero_variant},
+        "spec": {
+            "blocks": spec_blocks,
+            "density": (spec_info.get("theme") or {}).get("density", "regular"),
+            "rhythm": spec_info.get("rhythm", 0),
+        },
+        "motion": motion,
         "warnings": warnings,
     }
 
@@ -3014,6 +3079,7 @@ def write_site(
     agent_id: str = "designer",
     llm_copy: bool = False,
     fetch_images: bool = True,
+    llm_spec: bool = False,
 ) -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
 
@@ -3021,9 +3087,22 @@ def write_site(
     engine ishlamasa xatosiz shablon matniga qaytadi — sayt baribir yaratiladi.
     `fetch_images=True` bo'lsa internetdan (Openverse) haqiqiy fotolar olinadi
     (site_images); topilmasa mavjud kod SVG rasmlari qoladi.
+    `llm_spec=True` bo'lsa sahifa TUZILISHI (bloklar tartibi) ham engine'dan
+    olinadi (site_spec, 69-bo'lim); ishlamasa deterministik standart qoladi.
     """
     brief = parse_site_brief(goal)
     brief["copy_source"] = "template"
+    if llm_spec:
+        try:
+            import site_copy  # noqa: PLC0415
+            import site_spec  # noqa: PLC0415
+
+            brief["design_spec"] = site_spec.build_spec(
+                goal, brief, runner=site_copy._run_engine
+            )
+            print(f"[site] Tuzilma: {brief['design_spec'].get('blocks')}")
+        except Exception as exc:  # noqa: BLE001 - tuzilma qatlami saytni to'xtatmaydi
+            print(f"[site] LLM tuzilmasi ishlamadi ({type(exc).__name__}): {exc}")
     if llm_copy:
         try:
             import site_copy  # noqa: PLC0415 - ixtiyoriy qatlam

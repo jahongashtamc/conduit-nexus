@@ -3539,7 +3539,7 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
         # 64-bo'lim: internetdan haqiqiy foto (topilmasa SVG qoladi).
         fetch_images = os.environ.get("CONDUIT_SITE_IMAGES", "web").lower() != "code"
         result = site_builder.write_site(
-            goal, site_dir, agent, llm_copy=llm_copy, fetch_images=fetch_images
+            goal, site_dir, agent, llm_copy=llm_copy, fetch_images=fetch_images, llm_spec=llm_copy
         )
     except Exception as exc:  # noqa: BLE001 - xato agentga aniq qaytariladi
         LOGGER.error("Sayt generatsiyasi muvaffaqiyatsiz: %s: %s", type(exc).__name__, exc)

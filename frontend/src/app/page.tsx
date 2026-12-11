@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   Monitor,
@@ -115,6 +115,28 @@ export default function Home() {
   const [agentReports, setAgentReports] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'BLOCKED'; evidence?: string }>>({});
   const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites'>('workstation');
   const [isSectionsOpen, setIsSectionsOpen] = useState(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+
+  // 68-bo'lim: bo'lim almashganda yumshoq fade/slide (GSAP, reduced-motion hurmat).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = viewportRef.current;
+    if (!el) return;
+    let alive = true;
+    let ctx: { revert: () => void } | null = null;
+    void (async () => {
+      const { gsap } = await import('gsap');
+      if (!alive) return;
+      ctx = gsap.context(() => {
+        gsap.fromTo(el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' });
+      }, el);
+    })();
+    return () => {
+      alive = false;
+      ctx?.revert();
+    };
+  }, [activeTab]);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [composerAgent, setComposerAgent] = useState<string | null>(null);
   const [isCmdOpen, setIsCmdOpen] = useState(false);
@@ -712,6 +734,8 @@ export default function Home() {
       )}
 
       {/* 3. Main Studio Viewport */}
+      {/* 68-bo'lim: bo'lim almashganda GSAP bilan yumshoq fade/slide. */}
+      <div ref={viewportRef} className="flex-1 min-h-0 flex flex-col">
       {activeTab === 'evolution' ? (
         /* FULL TAB: EVOLYUTSIYA — birinchi tab: skill qo'shish markazi */
         <main className="flex-1 overflow-hidden flex flex-col">
@@ -903,6 +927,7 @@ export default function Home() {
           </div>
         </div>
       )}
+      </div>
 
       {/* 3. Bottom Native Desktop Status Bar */}
       <DesktopStatusBar

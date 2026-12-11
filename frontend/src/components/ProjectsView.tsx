@@ -11,6 +11,7 @@ import {
   Plus,
   X,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { Language } from '@/lib/translations';
 
 interface Phase {
@@ -212,13 +213,19 @@ export default function ProjectsView({ lang }: { lang: Language }) {
         </div>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
-          {projects.map((project) => {
+          {projects.map((project, index) => {
             const total = project.phases.length || 1;
             const done = project.phases.filter((p) => p.status === 'done').length;
             const percent = Math.round((done / total) * 100);
             const canResume = ['blocked', 'paused', 'created'].includes(project.status);
             return (
-              <article key={project.project_id} className="rounded-xl border border-white/10 bg-[#0b1120] p-4 space-y-3">
+              <motion.article
+                key={project.project_id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: Math.min(index * 0.05, 0.3) }}
+                className="rounded-xl border border-white/10 bg-[#0b1120] p-4 space-y-3"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="text-[13px] font-semibold text-white truncate">{project.name}</h3>
@@ -271,7 +278,7 @@ export default function ProjectsView({ lang }: { lang: Language }) {
                     {t.resume}
                   </button>
                 )}
-              </article>
+              </motion.article>
             );
           })}
         </div>

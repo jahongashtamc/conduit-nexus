@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { Language } from '@/lib/translations';
 
 interface SiteSummary {
@@ -226,8 +227,13 @@ export default function SitesView({ lang }: { lang: Language }) {
         </div>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
-          {sites.map((site) => (
-            <article key={site.slug} className="rounded-xl border border-white/10 bg-[#0b1120] overflow-hidden">
+          {sites.map((site, index) => (
+            <motion.article
+              key={site.slug}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: Math.min(index * 0.05, 0.3) }}
+              className="rounded-xl border border-white/10 bg-[#0b1120] overflow-hidden">
               {/* Preview — iframe faqat ko'rsatish uchun; ustidagi havola saytni yangi tabda ochadi.
                   Shu bilan iframe ichidagi scroll sahifa scroll'ini o'g'irlamaydi. */}
               <div className="relative h-44 bg-slate-950 border-b border-white/10">
@@ -306,7 +312,7 @@ export default function SitesView({ lang }: { lang: Language }) {
                   </button>
                 </div>
               </div>
-            </article>
+            </motion.article>
           ))}
         </div>
       )}

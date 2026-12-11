@@ -694,3 +694,62 @@ Maqsad: sayt faqat hero bilan emas, butun sahifa bo'ylab tafovutlansin.
 - 67.5 Testlar: har variant uchun o'z konteyner sinfi, boshqa variant sinfi yo'qligi; `data-hero` atributi; `$` qoldiqlari yo'q.
 - 67.6 Jonli: 4 variantni qurib, skrinshotlarda tuzilma farqini tasdiqlash; to'liq to'plam.
 - 67.7 Hujjat, gate, commit, CI.
+
+
+## 68. Animatsiya kutubxonasi: saytga anime.js, studiyaga GSAP (2026-12-11)
+
+Maqsad: "animatsiyalar kutubxonasi yo'qmi" savoliga amaliy javob — haqiqiy kutubxona, lekin CDN'siz.
+
+- 68.1 `backend/assets/vendor/anime.min.js` (MIT, v3.2.2) repo ichida; yaratilgan har bir saytga `assets/vendor/anime.min.js` sifatida ko'chiriladi.
+- 68.2 Yangi `assets/motion.js`: anime bo'lsa hero stagger, statistika counter, scroll-reveal stagger; `window.anime` yo'q yoki `prefers-reduced-motion` bo'lsa hech narsa qilmaydi (progressive enhancement, hozirgi CSS fallback saqlanadi).
+- 68.3 Script tartibi: `vendor/anime.min.js` -> `motion.js` -> `scene3d.js`; `site_quality` `motion` holatini qaytaradi.
+- 68.4 Studiya UI: `page.tsx` bo'lim almashinuvida GSAP fade/slide (o'rnatilgan `gsap@3.12.5`), `SitesView`/`ProjectsView` kartalari uchun framer-motion stagger (o'rnatilgan `framer-motion@14.10.1`).
+- 68.5 Testlar: vendor fayl mavjudligi, tashqi URL yo'qligi, motion.js anime bilan ishlashi va fallback, html'da script tartibi; frontend `tsc`/`lint`/`build`.
+- 68.6 Jonli: sayt skrinshot/probe (animatsiya kadrlari), UI probe'lar (menyu, saytlar, loyihalar).
+- 68.7 Hujjat, gate, commit, CI.
+
+
+## 69. To'liq qayta qurish rejasi: kompozitsiya dvigateli, studio editor, agent sifati (2026-12-11)
+
+### Ildiz sabab (nega hozirgi natija "shablon")
+1. Sayt generatori bitta qattiq `HTML_TEMPLATE` + preset matn ustida qurilgan. Hero variantlari, foto va animatsiya — bu qolipni bezash, arxitekturani o'zgartirish emas.
+2. Studiyada tahrirlash yo'q: blok qo'shish/tartiblash/ko'chirish, live preview, publish — faqat monitoring.
+3. Agentlar bitta qolipdagi dalil talabiga bog'langan; routing vazifaga emas, agent nomiga tayanadi.
+4. Barqarorlik va ko'chirish (boshqa PC) hali qo'lda sozlashga muhtoj: bootstrap skript, doctor, migratsiya yo'q.
+5. Protokol buzildi: avval kod, keyin "ha qil" so'rovi. Endi har bosqich tasdiqdan keyin.
+
+### Bosqichlar (har biri: test + dalil + hujjat + commit)
+
+B0. Protokol tiklash (0.5 kun)
+- Shu bo'lim tasdiqlanadi; kod yozish faqat tasdiqdan keyin.
+- Har bosqich oxirida: `pytest`, `tsc`, `build`, gate `scan`+`verify`, commit, CI yashil.
+
+B1. Kompozitsiya dvigateli (2-3 kun) — ASOSIY
+- Yangi `backend/site_spec.py`: `design-spec.json` sxemasi — `blocks[]` (hero, split, stats, gallery, timeline, pricing, testimonial, faq, cta, contact), `theme` (palette, fonts, radius, density), `rhythm` (section spacing), `copy` (matnlar).
+- Yangi `backend/site_render.py`: spec -> HTML/CSS. Qattiq `HTML_TEMPLATE` olib tashlanadi; har blok o'z rendereriga ega, tartib spec'dan.
+- LLM spec yozadi (`site_copy` kengaytmasi), kod validatsiya qiladi: kontrast >= 4.5, overflow 0, bloklar >= 5, rasm >= 3, placeholder yo'q.
+- Qabul: 10 xil brif -> 10 xil spec; sahifalar tuzilishi bo'yicha farq qiladi (blok tartibi/tiplari), skrinshotlar vizual tekshiriladi.
+
+B2. Studio editor (3-4 kun)
+- `GET/PUT /api/sites/{slug}/spec`; spec serverda saqlanadi va qayta render qilinadi.
+- UI: blok palitrasi, drag-reorder, matn tahriri, preview iframe, "Saqlash" / "Qayta generatsiya" / "Publish", undo.
+- Qabul: foydalanuvchi blok qo'shadi, tartibini o'zgartiradi, matnni tahrirlaydi va sayt darhol yangilanadi; e2e Playwright probe.
+
+B3. Agent sifati (2 kun)
+- Har agent uchun o'lchanadigan rubric (natija fayli, hajmi, mazmun tekshiruvi) va PASS/FAIL izohi.
+- Routing: vazifa turi -> qobiliyat (vizual/matn/audit), vizual agentga vizual bo'lmagan ish yuborilmaydi.
+- FAIL bo'lsa avtomatik boshqa engine bilan qayta urinish (mavjud zanjir kengaytiriladi) va sabab DB'da.
+- Qabul: 17 agent benchmarkida PASS >= 15/17, har FAIL aniq sabab bilan.
+
+B4. Barqarorlik va ko'chirish (1-1.5 kun)
+- `setup.ps1` / `setup.sh`: venv, pip, npm ci, playwright, tokenni yaratish, doctor.
+- `doctor` barcha tashqi bog'liqlikni tekshiradi (CLI agentlar, ffmpeg, blender, node).
+- DB migratsiyalar jadvali (versiya), restartda INTERRUPTED (bor), supervisor (bor).
+- Qabul: toza nusxada bitta buyruq bilan ishga tushadi (CI'da tekshiriladi).
+
+B5. Halol ko'rsatkichlar (0.5 kun)
+- Dashboard: real PASS/FAIL/BLOCKED, o'rtacha vaqt, xarajat — DB'dan, qo'lda yozilgan raqam yo'q.
+- Qabul: raqamlar DB bilan mos; fake metrika yo'q.
+
+### Tartib va baho
+B0 -> B1 -> B2 -> B3 -> B4 -> B5. Jami ~9-12 ish kuni (konsentratsiyalangan). Birinchi ko'rinadigan natija: B1 oxirida (2-3 kun) — saytlar endi qolip emas, spec bo'yicha quriladi.

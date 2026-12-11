@@ -378,3 +378,25 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 41.4 Center uchun katta raqamli statistika.
 - [x] 41.5 Testlar: 14 hero testi (5 yangi), 87 targeted, to'liq to'plam 688 passed (238.22s).
 - [x] 41.6 CI natijasini kuzatish: run 48715385111 (f26d973) - 5/5 job success.
+
+
+## 42. Animatsiya: saytga anime.js, studiyaga GSAP (2026-12-11)
+
+- [x] 42.1 `backend/assets/vendor/anime.min.js` (MIT, 3.2.2) repo ichida, CDN'siz.
+- [x] 42.2 `backend/assets/motion.js`: hero stagger, counter, scroll-reveal stagger, reduced-motion/static guard.
+- [x] 42.3 Saytga skript tartibi (anime -> motion -> scene3d) va `site_quality.motion` bloki.
+- [x] 42.4 Studiya: framer-motion kartalar (Sites/Projects), GSAP bo'lim o'tishi (page.tsx).
+- [x] 42.5 Testlar: 5 motion testi, 92 targeted; frontend tsc/lint/build toza.
+- [x] 42.6 Jonli: `site_motion_probe` OK, UI probe 24/24; to'liq to'plam 701 passed (270.01s).
+- [ ] 42.7 CI natijasini kuzatish.
+
+
+## 43. B1: kompozitsiya dvigateli (2026-12-11)
+
+- [x] 43.1 `site_spec.py` sxemasi va validatsiyasi (bloklar, density, accent).
+- [x] 43.2 Layout shartlarini saqlovchi tartib variantlari (catalog/editorial qoidalari).
+- [x] 43.3 `build_site_files` spec bo'yicha yig'adi + `assets/design-spec.json`.
+- [x] 43.4 `site_quality.spec` (bloklar, density, ritm) va ogohlantirishlar.
+- [x] 43.5 LLM tuzilma qatlami (`write_site(llm_spec=True)`, zaxira bilan).
+- [x] 43.6 10 brif jonli sinovi: 6 xil tartib, HTML mos, placeholder yo'q.
+- [ ] 43.7 CI natijasini kuzatish.
