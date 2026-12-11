@@ -410,4 +410,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 44.4 UI: blok qo'shish/o'chirish/tartiblash, density, sarlavha/taglavha tahriri.
 - [x] 44.5 Testlar: 7 backend + `ui_sites_spec_probe.js` STRICT.
 - [x] 44.6 To'liq to'plam 708 passed (248.65s).
-- [ ] 44.7 CI natijasini kuzatish.
+- [x] 44.7 CI natijasini kuzatish: run 48760163741 (56124b0) - 5/5 job success.
