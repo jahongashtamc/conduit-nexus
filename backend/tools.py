@@ -3461,6 +3461,41 @@ const { chromium } = require('playwright');
 """
 
 
+SITE_PREVIEW_JS = r"""
+// 64-bo'lim: to'liq sahifa preview. lazy rasmlar va scroll-reveal faqat
+// sahifani aylanib chiqqach faollashadi, shuning uchun skrinshotdan oldin
+// pastga qadar scroll qilamiz (aks holda preview'da bo'sh kartalar qoladi).
+const { chromium } = require('playwright');
+
+(async () => {
+  const url = process.argv[2];
+  const out = process.argv[3];
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(url, { waitUntil: 'load', timeout: 30000 });
+    await page.waitForTimeout(700);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < height; y += 700) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await page.waitForTimeout(120);
+    }
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: out, fullPage: true });
+    console.log(JSON.stringify({ success: true, height }));
+  } finally {
+    await browser.close();
+  }
+})().catch((err) => {
+  console.log(JSON.stringify({ success: false, error: String(err).slice(0, 300) }));
+  process.exit(1);
+});
+"""
+
+
 def measure_site_layout(index_path: str) -> dict:
     """Saytni 1440px da ochib, gorizontal toshib ketishni o'lchaydi.
 
@@ -3501,7 +3536,11 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
         # 62-bo'lim 2-bosqich: matn faol CLI engine orqali yoziladi;
         # engine ishlamasa generator shablon matniga xatosiz qaytadi.
         llm_copy = os.environ.get("CONDUIT_SITE_COPY", "1") != "0"
-        result = site_builder.write_site(goal, site_dir, agent, llm_copy=llm_copy)
+        # 64-bo'lim: internetdan haqiqiy foto (topilmasa SVG qoladi).
+        fetch_images = os.environ.get("CONDUIT_SITE_IMAGES", "web").lower() != "code"
+        result = site_builder.write_site(
+            goal, site_dir, agent, llm_copy=llm_copy, fetch_images=fetch_images
+        )
     except Exception as exc:  # noqa: BLE001 - xato agentga aniq qaytariladi
         LOGGER.error("Sayt generatsiyasi muvaffaqiyatsiz: %s: %s", type(exc).__name__, exc)
         return {"success": False, "tool": "site_build", "error": str(exc)[:300]}
@@ -3518,8 +3557,19 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
         result["publish_warning"] = str(exc)[:200]
 
     preview_png = os.path.join(get_static_screenshots_dir(), "site_preview.png")
-    file_url = "file:///" + os.path.abspath(result["index_path"]).replace("\\", "/")
-    shot = tool_screenshot(file_url, preview_png)
+    # 64-bo'lim: `?static=1` scroll-reveal'ni o'chiradi — aks holda to'liq
+    # sahifa skrinshotida (fullPage) ekrandan pastdagi bo'limlar ko'rinmaydi.
+    file_url = (
+        "file:///" + os.path.abspath(result["index_path"]).replace("\\", "/") + "?static=1"
+    )
+    shot = run_node_script(
+        SITE_PREVIEW_JS, [file_url, preview_png], timeout=120, base_dir=os.path.dirname(os.path.abspath(__file__))
+    )
+    if not shot.get("success"):
+        # Zaxira: eski skrinshot yo'li (agar maxsus preview skripti ishlamasa).
+        fallback = tool_screenshot(file_url, preview_png)
+        if fallback.get("success"):
+            shot = fallback
 
     # Sifat: gorizontal toshib ketish va JS xatolari (brauzer mavjud bo'lsa).
     layout = measure_site_layout(result["index_path"])

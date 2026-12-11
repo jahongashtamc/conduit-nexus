@@ -334,3 +334,15 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 37.4 Oflayn testlar 8 ta; jonli sayt `copy_source: llm`; to'liq to'plam 661 passed / 228.42s.
 - [x] 37.5 Hujjat va gate yangilandi.
 - [x] 37.6 CI natijasini kuzatish: run 48692480652 (9e1c6e0) - 5/5 job success.
+
+
+## 38. Internetdan haqiqiy foto (2026-12-11)
+
+- [x] 38.1 `site_images.py`: Openverse API (kalitsiz, commercial+modification)
+- [x] 38.2 Uzun so'rovlar uchun qisqartirilgan zaxira qidiruv
+- [x] 38.3 Showcase va CTA ga foto ulash, `CREDITS.json` kreditlar
+- [x] 38.4 Foto topilmasa SVG art zaxira (`CONDUIT_SITE_IMAGES=code`)
+- [x] 38.5 `site_quality` foto fayllarini hisobga oladi, soxta "yetishmayotgan fayl" olib tashlandi
+- [x] 38.6 Reveal gating + `?static=1` + scroll bilan to'liq preview skrinshot
+- [x] 38.7 11 oflayn test, 71 targeted, 672 passed / 233.71 s
+- [ ] 38.8 CI natijasini kuzatish (pushdan keyin).

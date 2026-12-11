@@ -1664,3 +1664,16 @@ Tekshiruv: `pytest tests/test_site_copy.py tests/test_site_art.py
 tests/test_sites_api.py` = 28 passed; to'liq to'plam 661 passed, 1 skipped,
 228.42s; jonli saytda matn model tomonidan yozilgan, `quality.images.count` 4,
 `site_art_probe.js` 0 buzuq rasm, overflow 0.
+
+
+## 64. 2026-12-11 - Saytda faqat vektor art bor edi, haqiqiy foto yo'q
+
+Alomat: Foydalanuvchi "rasmlar Webilddagidek emas" dedi va internetdan foto olishni so'radi. Yaratilgan saytlarda faqat SVG art bor edi, haqiqiy foto yo'q.
+
+Ildiz sabab: (1) `site_art.py` faqat abstrakt SVG chizardi, `site_images.py` (Openverse qatlami) yo'q edi. (2) Openverse so'rovni qat'iy AND bilan qidiradi: `restaurant food table kapitan coffee kofe` kabi uzun so'rov 0 natija beradi, shuning uchun foto topilmay SVG'ga qaytardi. (3) To'liq sahifa skrinshoti (`fullPage`) scroll qilmagani uchun scroll-reveal bo'limlari bo'sh ko'rinardi. (4) CTA foto ustidagi qora scrim to'q yashil sarlavhani o'qilmas qilardi.
+
+Dalil: `search_openverse` 3 xil qisqartirilgan so'rov bilan qayta sinovdan o'tkazildi va 4 ta haqiqiy foto topdi (`assets/photos/{cta,work-1..3}.jpg`, 86-344 KB, `CREDITS.json` bilan). Yangi `SITE_PREVIEW_JS` scroll qilib to'liq skrinshot oldi; `site_preview.png` da showcase fotolari va CTA matni ko'rindi.
+
+Tuzatish: `site_images.py` (Openverse, faqat commercial+modification, kalitsiz, kreditlar), `search_openverse` zaxira so'rovlar, `site_quality(..., extra_files)` foto fayllarini hisobga oladi, reveal faqat `data-reveal-ready` da yashirin, `?static=1` rejim, `.cta::after` gradient scrim, `SITE_PREVIEW_JS` scroll+fullPage.
+
+Tekshiruv: 11 foto testi, 71 targeted test, to'liq to'plam 672 passed / 233.71 s; jonli yaratishda `images_source=web`, 4 foto, `warnings=[]`; preview skrinshoti vizual tekshirildi.

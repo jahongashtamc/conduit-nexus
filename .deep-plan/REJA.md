@@ -635,3 +635,23 @@ Foydalanuvchi: "ha boshle" (62-bosqich 2-qadam: LLM matni).
 62b.3 `.cmd` shim, `cmd /c` qator kesishi, `quote` dict/tuple xatolari tuzatiladi.
 62b.4 Oflayn testlar (runner in'ektsiyasi), jonli sayt, to'liq to'plam.
 62b.5 Hujjat, gate, commit, CI.
+
+
+## 64. Sayt rasmlari: internetdan haqiqiy foto, kod SVG zaxira (2026-12-11)
+
+Foydalanuvchi: "rasmni kod orqali yaratishni va aniq rasm bo'lsin yoki eng zo'r
+yo'li internetdan o'zi rasmlarni topib qo'ysin".
+
+64.1 `backend/site_images.py`: Openverse API (kalitsiz, faqat commercial +
+modification litsenziyalar) orqali mavzuga mos foto qidiradi, yuklab oladi,
+JPEG'ga keltiradi, `assets/photos/CREDITS.json` va footerda atributsiya beradi.
+64.2 Muvaffaqiyatsizlik (internet yo'q, 0 natija, yuklab bo'lmadi) -> mavjud
+kod SVG rasmlari qoladi; sayt baribir to'liq yaratiladi.
+64.3 `build_site_files(brief, photos=None)`: showcase kartalari va CTA foni
+foto bilan, hero/bezak SVG; atributsiya bloki faqat foto ishlatilganda.
+64.4 `write_site(fetch_images=True)` + `CONDUIT_SITE_IMAGES=code|web`
+(o'chirish/kod rejimi); testlarda tarmoq yo'q.
+64.5 Sifat bloki: `images.provider`, `images.credits`, foto o'lchami >= 600px,
+buzilgan fayl rad etiladi.
+64.6 Oflayn testlar (soxta qidiruv/yuklovchi), jonli generatsiya, to'liq to'plam.
+64.7 Hujjat, gate, commit, CI.

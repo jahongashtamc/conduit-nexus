@@ -33,6 +33,8 @@ TEST_API_TOKEN = "conduit-test-token-0123456789"
 os.environ["CONDUIT_API_TOKEN"] = TEST_API_TOKEN
 # 62-bo'lim: testlarda tashqi LLM chaqirilmaydi (tez va deterministik).
 os.environ.setdefault("CONDUIT_SITE_COPY", "0")
+# 64-bo'lim: testlarda tarmoqqa chiqmaymiz - kod SVG rasmlari ishlatiladi.
+os.environ.setdefault("CONDUIT_SITE_IMAGES", "code")
 os.environ.setdefault("CONDUIT_TESTING", "1")
 
 

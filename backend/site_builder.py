@@ -772,6 +772,7 @@ $sections
     <span>© <span id="year">2026</span> $brand. Barcha huquqlar himoyalangan.</span>
     <a href="#top">Yuqoriga ↑</a>
   </div>
+  <p class="photo-credits container">$credits</p>
 </footer>
 <script src="assets/app.js" defer></script>
 <script src="assets/editor.js" defer></script>
@@ -844,7 +845,7 @@ QUOTE_SECTION = Template("""  <section class="section quote-section">
 CTA_SECTION = Template("""  <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
-        <img class="cta-art" src="assets/art/backdrop.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <img class="cta-art" src="$cta_art_src" alt="$cta_art_alt" aria-hidden="true" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow"><span class="dot"></span>Aloqa</p>
           <h2>$cta_title</h2>
@@ -1267,16 +1268,27 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
     radial-gradient(80% 120% at 0% 100%, var(--glow-2), transparent 60%),
     var(--surface);
 }
-/* 62-bo'lim: CTA orqasida generatsiya qilingan vektor art (matn ustida qoladi). */
+/* 62/64-bo'lim: CTA orqasida foto/art; matn o'qilishi uchun qoraytiruvchi
+   qatlam (scrim) ustiga qo'yiladi — faqat opacity yetarli emas edi. */
 .cta-art {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.32;
+  opacity: 0.42;
   z-index: 0;
   pointer-events: none;
+}
+.cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Fon rangi bilan boshlanadi: matn qaysi mavzuda bo'lsa ham o'qiladi,
+     foto esa o'ng tomonda ko'rinadi (64-bo'lim). */
+  background: linear-gradient(96deg, var(--surface) 10%, rgba(0, 0, 0, 0) 78%);
 }
 .cta > div { position: relative; z-index: 1; }
 .cta h2 { margin-bottom: 12px; }
@@ -1288,6 +1300,7 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .site-footer { border-top: 1px solid var(--line); padding: 48px 0 28px; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: start; }
 .footer-note { color: var(--muted); font-size: 0.9rem; margin-top: 14px; max-width: 38ch; }
+.photo-credits { color: var(--muted); font-size: 0.76rem; line-height: 1.5; margin: 18px auto 0; max-width: 92ch; opacity: 0.85; }
 .footer-links { display: grid; gap: 10px; justify-items: start; }
 .footer-links a { color: var(--muted); font-size: 0.92rem; }
 .footer-links a:hover { color: var(--ink); }
@@ -1423,12 +1436,15 @@ body.has-3d-world .reveal.is-visible {
   will-change: transform;
 }
 /* 60-bo'lim: super saytda bo'limlar scroll'da yumshoq paydo bo'ladi. */
-.reveal {
+/* Scroll-reveal faqat JS tayyor bo'lganda yoqiladi: JS o'chirilgan/o'lgan
+   brauzerda, chop etishda va to'liq sahifa skrinshotida kontent ko'rinib
+   turishi shart (64-bo'lim: "bo'sh sahifa" muammosi). */
+html[data-reveal-ready] .reveal {
   opacity: 0;
   transform: translateY(24px);
   transition: opacity 600ms ease, transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.reveal.is-visible {
+html[data-reveal-ready] .reveal.is-visible {
   opacity: 1;
   transform: none;
 }
@@ -2014,6 +2030,9 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
   // 60-bo'lim: bo'limlar scroll'da paydo bo'ladi (faqat premium/3D sahifada).
   function initReveal() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    // 64-bo'lim: `?static=1` — to'liq sahifa skrinshoti/chop etish uchun
+    // barcha bo'limlar darhol ko'rinadi (scroll-reveal o'chadi).
+    if (location.search.indexOf('static=1') !== -1) { return; }
     var targets = document.querySelectorAll('main > section');
     if (!targets.length) { return; }
     if (!('IntersectionObserver' in window)) {
@@ -2034,6 +2053,9 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
       node.classList.add('reveal');
       observer.observe(node);
     });
+    // 64-bo'lim: yashirish faqat JS kuzatuvchi tayyor bo'lgach yoqiladi —
+    // aks holda JS xatosida/chop etishda sahifa bo'sh ko'rinardi.
+    document.documentElement.dataset.revealReady = '1';
     document.documentElement.dataset.reveal = String(targets.length - 1);
   }
 
@@ -2134,13 +2156,24 @@ def _build_feature_cards(brief: Dict[str, Any]) -> str:
     )
 
 
-def _build_showcase(brief: Dict[str, Any], art_paths: Optional[list] = None) -> str:
+def _build_showcase(
+    brief: Dict[str, Any],
+    art_paths: Optional[list] = None,
+    photo_paths: Optional[list] = None,
+) -> str:
     if not brief["sections"]["showcase"]:
         return ""
     paths = art_paths or []
+    photos = photo_paths or []
 
     def card(index: int, title: str, text: str) -> str:
-        if index < len(paths):
+        if index < len(photos):
+            # 64-bo'lim: internetdan topilgan haqiqiy foto ustuvor.
+            visual = (
+                f'<div class="work-thumb"><img class="work-img" src="{photos[index]}" '
+                f'alt="{html.escape(title)}" width="900" height="620" loading="lazy" decoding="async"></div>'
+            )
+        elif index < len(paths):
             # 62-bo'lim: CSS bilan chizilgan soxta "thumb" o'rniga kod bilan
             # generatsiya qilingan vektor rasm (brend palitrasida). Rasm
             # `.work-thumb` konteynerini to'liq qoplaydi (nisbat konteynerdan).
@@ -2285,8 +2318,14 @@ EDITOR_JS = r"""/* Conduit sayt muharriri — faqat ?edit=1 bilan ishlaydi.
 """
 
 
-def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
-    """Brifdan HTML, CSS, JS, tahrirlash skripti va dizayn specni qaytaradi."""
+def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    """Brifdan HTML, CSS, JS, tahrirlash skripti va dizayn specni qaytaradi.
+
+    64-bo'lim: `photos` berilsa (`site_images.fetch_for_brief` natijasi),
+    showcase kartalari va CTA foni haqiqiy foto bilan to'ldiriladi; aks holda
+    kod bilan chizilgan SVG ishlatiladi.
+    """
+    photos = photos if isinstance(photos, dict) and photos.get("ok") else {}
     theme = brief["theme"]
     colors = theme["colors"]
     display_font, body_font = theme["fonts"]
@@ -2358,16 +2397,27 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         if brief["sections"]["showcase"]
         else []
     )
+    showcase_photos = list(photos.get("works") or [])
+    cta_src = photos.get("cta") or "assets/art/backdrop.svg"
+    cta_alt = "Mavzuga oid foto" if photos.get("cta") else ""
+    credits = photos.get("credits") or []
+    if credits:
+        try:
+            import site_images
+
+            shared["credits"] = site_images.credits_html(credits)
+        except ImportError:  # pragma: no cover
+            shared["credits"] = ""
 
     parts = {
         "hero": HERO_SECTION.safe_substitute(shared),
         "stats": STATS_SECTION.safe_substitute(shared),
         "features": FEATURES_SECTION.safe_substitute(shared),
-        "showcase": _build_showcase(brief, showcase_art),
+        "showcase": _build_showcase(brief, showcase_art, showcase_photos),
         "pricing": _build_pricing(brief),
         "quote": QUOTE_SECTION.safe_substitute(shared),
         "faq": _build_faq(brief),
-        "cta": CTA_SECTION.safe_substitute(shared),
+        "cta": CTA_SECTION.safe_substitute({**shared, "cta_art_src": cta_src, "cta_art_alt": cta_alt}),
     }
 
     html_out = HTML_TEMPLATE.safe_substitute(
@@ -2384,7 +2434,8 @@ def build_site_files(brief: Dict[str, Any]) -> Dict[str, str]:
         contact_label=html.escape(contact_label),
         primary=html.escape(brief["primary"]),
         sections=_build_sections(brief, parts),
-        footer_note=f'{brief["label"]} — sifat va aniqlik ustuvor.',
+        footer_note=f'{brief["label"]} - sifat va aniqlik ustuvor.',
+        credits=html.escape(shared.get("credits", "")),
         extra_scripts=extra_scripts,
         display_font=display_font.replace(" ", "+"),
         body_font=body_font.replace(" ", "+"),
@@ -2490,7 +2541,11 @@ def _contrast_ratio(first: str, second: str) -> float:
     return round((lighter + 0.05) / (darker + 0.05), 2)
 
 
-def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]:
+def site_quality(
+    brief: Dict[str, Any],
+    files: Dict[str, str],
+    extra_files: Optional[List[str]] = None,
+) -> Dict[str, Any]:
     """Yaratilgan saytning o'lchanadigan sifati (deterministik, brauzersiz).
 
     Tekshiriladi: matn kontrasti (WCAG AA 4.5:1), barcha ichki fayllar
@@ -2510,9 +2565,10 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
     if muted_ratio < 3.0:
         warnings.append(f"Ikkinchi matn kontrasti past: {muted_ratio}:1")
 
+    known_files = set(files) | set(extra_files or [])
     missing = [
         ref for ref in re.findall(r'(?:href|src)="(assets/[^"]+)"', html_text)
-        if ref not in files
+        if ref not in known_files
     ]
     if missing:
         warnings.append("Yetishmayotgan fayl: " + ", ".join(sorted(set(missing))))
@@ -2566,13 +2622,21 @@ def site_quality(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]
     # 62-bo'lim: rasm qatlami — kod bilan generatsiya qilingan SVG art.
     image_tags = html_text.count("<img")
     art_files = sorted(name for name in files if name.startswith("assets/art/"))
+    photo_files = sorted(
+        set([name for name in files if name.startswith("assets/photos/")])
+        | set(re.findall(r'src="(assets/photos/[^"]+\.jpg)"', html_text))
+    )
     if image_tags < 3:
         warnings.append(f"Rasm qatlami kam: {image_tags} ta <img> (kamida 3 kutilgan)")
-    if not art_files:
-        warnings.append("Generatsiya qilingan rasm fayllari yo'q (assets/art/*.svg)")
+    if not art_files and not photo_files:
+        warnings.append("Rasm fayllari yo'q (assets/art yoki assets/photos)")
     images = {
         "count": image_tags,
-        "files": art_files,
+        "files": art_files + photo_files,
+        # 64-bo'lim: internetdan olingan haqiqiy foto bo'lsa "web", aks holda "code".
+        "provider": "web" if photo_files else "code",
+        "photos": len([name for name in photo_files if name.endswith(".jpg")]),
+        "credits": bool("photo-credits" in html_text and "Rasmlar:" in html_text),
         "generated_by": "code",
         "lazy": 'loading="lazy"' in html_text,
         "alt": f'<img class="work-img"' in html_text and "alt=" in html_text,
@@ -2615,11 +2679,14 @@ def write_site(
     out_dir: str,
     agent_id: str = "designer",
     llm_copy: bool = False,
+    fetch_images: bool = True,
 ) -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
 
     `llm_copy=True` bo'lsa matn faol CLI engine orqali yoziladi (site_copy);
     engine ishlamasa xatosiz shablon matniga qaytadi — sayt baribir yaratiladi.
+    `fetch_images=True` bo'lsa internetdan (Openverse) haqiqiy fotolar olinadi
+    (site_images); topilmasa mavjud kod SVG rasmlari qoladi.
     """
     brief = parse_site_brief(goal)
     brief["copy_source"] = "template"
@@ -2632,7 +2699,19 @@ def write_site(
                 brief = site_copy.apply_copy(brief, copy)
         except Exception as exc:  # noqa: BLE001 - matn qatlami saytni to'xtatmaydi
             print(f"[site] LLM matni ishlamadi ({type(exc).__name__}): {exc}")
-    files = build_site_files(brief)
+
+    photos: Dict[str, Any] = {"ok": False}
+    if fetch_images:
+        try:
+            import site_images  # noqa: PLC0415 - tarmoq qatlami ixtiyoriy
+
+            photos = site_images.fetch_for_brief(brief, goal, out_dir)
+            if not photos.get("ok"):
+                print(f"[site] Foto topilmadi ({photos.get('reason')}): SVG rasmlar ishlatiladi.")
+        except Exception as exc:  # noqa: BLE001 - tarmoq/API saytni to'xtatmaydi
+            print(f"[site] Foto qatlami ishlamadi ({type(exc).__name__}): {exc}")
+
+    files = build_site_files(brief, photos=photos)
     os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
     written: List[str] = []
     for rel_path, content in files.items():
@@ -2641,6 +2720,11 @@ def write_site(
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(content)
         written.append(path)
+    # 64-bo'lim: fotolar alohida yozilgan (turli formatda), ro'yxatga qo'shamiz.
+    for rel_path in photos.get("files") or []:
+        path = os.path.join(out_dir, rel_path)
+        if os.path.isfile(path) and path not in written:
+            written.append(path)
     return {
         "success": True,
         "tool": "site_build",
@@ -2653,7 +2737,9 @@ def write_site(
         "three_d_source": brief.get("three_d_source", ""),
         "offer": brief.get("offer", ""),
         "copy_source": brief.get("copy_source", "template"),
-        "quality": site_quality(brief, files),
+        "images_source": "web" if photos.get("ok") else "code",
+        "photo_credits": len(photos.get("credits") or []),
+        "quality": site_quality(brief, files, extra_files=photos.get("files") or []),
         "sections": [name for name, enabled in brief["sections"].items() if enabled],
         "site_dir": out_dir,
         "index_path": os.path.join(out_dir, "index.html"),
