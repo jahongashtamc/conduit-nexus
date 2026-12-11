@@ -377,4 +377,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 41.3 Showcase: grid / keng stek / scroll-snap lenta.
 - [x] 41.4 Center uchun katta raqamli statistika.
 - [x] 41.5 Testlar: 14 hero testi (5 yangi), 87 targeted, to'liq to'plam 688 passed (238.22s).
-- [ ] 41.6 CI natijasini kuzatish.
+- [x] 41.6 CI natijasini kuzatish: run 48715385111 (f26d973) - 5/5 job success.

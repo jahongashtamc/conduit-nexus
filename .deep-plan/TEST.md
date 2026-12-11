@@ -834,3 +834,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Targeted | 87 passed |
 | Jonli render | 4 variant, overflow 0, xato 0 |
 | To'liq to'plam | 688 passed, 238.22s |
+| CI | run 48715385111 (f26d973) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
