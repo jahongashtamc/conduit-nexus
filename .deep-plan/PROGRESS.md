@@ -443,4 +443,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 47.4 Menyuga "Ko'rsatkichlar" bo'limi va navigatsiya guard testi.
 - [x] 47.5 Testlar: 4 metrics + 13 guard, to'liq to'plam 730 passed (241.75s).
 - [x] 47.6 Playwright probe: UI raqamlari API bilan mos.
-- [ ] 47.7 CI natijasini kuzatish.
+- [x] 47.7 CI natijasini kuzatish: run 48791155400 (ea9446b) - 6/6 job success.

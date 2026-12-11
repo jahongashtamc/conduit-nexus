@@ -910,3 +910,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam | 730 passed, 241.75s |
 | API `/api/metrics?days=30` | total 790, pass_rate 26.3 |
 | UI probe | cards 4, rows 20, uiTotal == 790, errors [] |
+| CI | run 48791155400 (ea9446b) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
