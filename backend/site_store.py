@@ -203,3 +203,124 @@ def generate_site(
         payload["measure"] = {"skipped": False, "success": False, "error": f"{type(exc).__name__}: {exc}"[:200]}
 
     return payload
+
+
+# ---------------------------------------------------------------- B2: spec
+SPEC_FILE = "site-spec.json"
+
+
+def _existing_photos(site_dir: str) -> dict:
+    """Diskdagi fotolarni qayta ishlatish uchun `photos` dict (tarmoqsiz)."""
+    photos_dir = os.path.join(site_dir, "assets", "photos")
+    if not os.path.isdir(photos_dir):
+        return {"ok": False}
+    works = sorted(
+        f"assets/photos/{name}"
+        for name in os.listdir(photos_dir)
+        if name.startswith("work-") and name.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+    )
+    cta = ""
+    for name in ("cta.jpg", "cta.jpeg", "cta.png", "cta.webp"):
+        if os.path.exists(os.path.join(photos_dir, name)):
+            cta = f"assets/photos/{name}"
+            break
+    credits = []
+    credits_path = os.path.join(photos_dir, "CREDITS.json")
+    if os.path.exists(credits_path):
+        try:
+            with open(credits_path, encoding="utf-8") as handle:
+                loaded = json.load(handle)
+            if isinstance(loaded, list):
+                credits = loaded
+        except (OSError, json.JSONDecodeError) as exc:
+            LOGGER.warning("CREDITS.json o'qilmadi: %s: %s", type(exc).__name__, exc)
+    if not works and not cta:
+        return {"ok": False}
+    return {
+        "ok": True,
+        "provider": "web",
+        "works": works,
+        "cta": cta,
+        "credits": credits,
+        "files": works + ([cta] if cta else []) + ["assets/photos/CREDITS.json"],
+    }
+
+
+def read_spec(slug: str, root: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Saytning tahrirlanadigan spetsifikatsiyasi (bloklar + matn)."""
+    value = _check_slug(slug)
+    site_dir = os.path.join(root or default_root(), value)
+    meta = _read_meta(site_dir)
+    if not meta:
+        return None
+    spec_path = os.path.join(site_dir, SPEC_FILE)
+    blocks = (meta.get("design_spec") or {}).get("blocks") or []
+    density = (meta.get("design_spec") or {}).get("density") or "regular"
+    if os.path.exists(spec_path):
+        try:
+            with open(spec_path, encoding="utf-8") as handle:
+                saved = json.load(handle)
+            blocks = saved.get("blocks") or blocks
+            density = saved.get("density") or density
+        except (OSError, json.JSONDecodeError) as exc:
+            LOGGER.warning("site-spec.json o'qilmadi: %s: %s", type(exc).__name__, exc)
+    return {
+        "slug": value,
+        "blocks": blocks,
+        "density": density,
+        "copy": {
+            "brand": meta.get("brand", ""),
+            "label": meta.get("label", ""),
+            "headline": meta.get("headline", ""),
+            "subhead": meta.get("subhead", ""),
+        },
+    }
+
+
+def save_spec(slug: str, spec: Dict[str, Any], root: Optional[str] = None) -> Dict[str, Any]:
+    """Specni saqlaydi va saytni qayta yig'adi (fotosuratlarni saqlab qoladi)."""
+    import site_builder  # noqa: PLC0415
+    import site_spec  # noqa: PLC0415
+
+    value = _check_slug(slug)
+    site_dir = os.path.join(root or default_root(), value)
+    meta = _read_meta(site_dir)
+    if not meta:
+        raise ValueError("Sayt topilmadi")
+    goal = str(meta.get("goal") or "").strip()
+    if not goal:
+        raise ValueError("Sayt tavsifi (goal) topilmadi")
+    payload = spec if isinstance(spec, dict) else {}
+    candidate = {
+        "blocks": payload.get("blocks"),
+        "theme": {"density": payload.get("density")},
+    }
+    chosen = site_spec.validate_spec(candidate)
+    if not chosen:
+        raise ValueError("Spetsifikatsiya noto'g'ri: hero birinchi, cta bor, 4-11 blok kerak")
+    copy = payload.get("copy") if isinstance(payload.get("copy"), dict) else {}
+    kept = _existing_photos(site_dir)
+    result = site_builder.write_site(
+        goal,
+        site_dir,
+        meta.get("agent", "designer"),
+        llm_copy=False,
+        fetch_images=False,
+        design_spec=chosen,
+        copy_overrides=copy,
+        prebuilt_photos=kept,
+    )
+    with open(os.path.join(site_dir, SPEC_FILE), "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(
+            {"blocks": chosen["blocks"], "density": chosen["theme"]["density"], "copy": copy},
+            handle,
+            ensure_ascii=False,
+            indent=2,
+        )
+    return {
+        "success": True,
+        "slug": value,
+        "spec": read_spec(value, root),
+        "quality": result.get("quality", {}),
+        "photos_kept": bool(kept.get("ok")),
+    }

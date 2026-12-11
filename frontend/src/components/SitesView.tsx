@@ -2,12 +2,16 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Box,
   ExternalLink,
   Globe2,
+  Layers,
   Loader2,
   Pencil,
   Plus,
+  Save,
   Sparkles,
   Trash2,
   X,
@@ -39,6 +43,17 @@ export default function SitesView({ lang }: { lang: Language }) {
   // 60-bo'lim: standart — super sayt (3D). Chip faqat opt-out uchun.
   const [threeD, setThreeD] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  // B2: sayt tuzilmasi muharriri (bloklar tartibi + matn).
+  const [specDraft, setSpecDraft] = useState<{
+    slug: string;
+    brand: string;
+    blocks: string[];
+    density: string;
+    headline: string;
+    subhead: string;
+  } | null>(null);
+  const [specBusy, setSpecBusy] = useState(false);
+  const [specError, setSpecError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -59,8 +74,86 @@ export default function SitesView({ lang }: { lang: Language }) {
     return () => window.clearTimeout(kickoff);
   }, [load]);
 
-  const createSite = async () => {
-    const text = goal.trim();
+  const specBlockTypes = ['hero', 'stats', 'features', 'showcase', 'pricing', 'quote', 'faq', 'cta'];
+  const specLabels: Record<string, string> = {
+    hero: 'Hero',
+    stats: 'Statistika',
+    features: 'Imkoniyatlar',
+    showcase: 'Ishlar / taomlar',
+    pricing: 'Narxlar',
+    quote: 'Mijoz fikri',
+    faq: 'Savol-javob',
+    cta: 'Chaqiruv',
+  };
+
+  const openSpecEditor = async (slug: string, brand: string) => {
+    setSpecError(null);
+    setSpecBusy(true);
+    try {
+      const res = await fetch(`/api/sites/${slug}/spec`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Tuzilma olinmadi');
+      setSpecDraft({
+        slug,
+        brand,
+        blocks: Array.isArray(data.blocks) ? data.blocks : [],
+        density: data.density || 'regular',
+        headline: data.copy?.headline || '',
+        subhead: data.copy?.subhead || '',
+      });
+    } catch (e) {
+      setSpecError(String(e));
+    } finally {
+      setSpecBusy(false);
+    }
+  };
+
+  const moveBlock = (index: number, delta: number) => {
+    setSpecDraft((prev) => {
+      if (!prev) return prev;
+      const target = index + delta;
+      if (target < 0 || target >= prev.blocks.length) return prev;
+      const blocks = [...prev.blocks];
+      [blocks[index], blocks[target]] = [blocks[target], blocks[index]];
+      return { ...prev, blocks };
+    });
+  };
+
+  const removeBlock = (index: number) => {
+    setSpecDraft((prev) => (prev ? { ...prev, blocks: prev.blocks.filter((_, i) => i !== index) } : prev));
+  };
+
+  const addBlock = (type: string) => {
+    setSpecDraft((prev) => (prev && !prev.blocks.includes(type) ? { ...prev, blocks: [...prev.blocks, type] } : prev));
+  };
+
+  const saveSpec = async () => {
+    if (!specDraft || specBusy) return;
+    setSpecBusy(true);
+    setSpecError(null);
+    try {
+      const res = await fetch(`/api/sites/${specDraft.slug}/spec`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          blocks: specDraft.blocks,
+          density: specDraft.density,
+          copy: { headline: specDraft.headline, subhead: specDraft.subhead },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Saqlanmadi');
+      setNotice(lang === 'uz' ? 'Sayt tuzilmasi saqlandi va qayta yig\'ildi.' : 'Site structure saved and rebuilt.');
+      setSpecDraft(null);
+      await load();
+    } catch (e) {
+      setSpecError(String(e));
+    } finally {
+      setSpecBusy(false);
+    }
+  };
+
+  const createSite = async () => {    const text = goal.trim();
     if (!text || busy) return;
     setBusy(true);
     setError(null);
@@ -302,6 +395,15 @@ export default function SitesView({ lang }: { lang: Language }) {
                     {t.edit}
                   </a>
                   <button
+                    onClick={() => void openSpecEditor(site.slug, site.brand)}
+                    disabled={specBusy || busy}
+                    aria-label={`Tuzilma: ${site.brand}`}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 disabled:opacity-40 text-[11px] text-slate-200 transition"
+                  >
+                    <Layers className="w-3 h-3" />
+                    {lang === 'uz' ? 'Tuzilma' : 'Structure'}
+                  </button>
+                  <button
                     onClick={() => removeSite(site.slug)}
                     disabled={busy}
                     aria-label={`${t.remove}: ${site.brand}`}
@@ -314,6 +416,126 @@ export default function SitesView({ lang }: { lang: Language }) {
               </div>
             </motion.article>
           ))}
+        </div>
+      )}
+
+      {specDraft && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setSpecDraft(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sayt tuzilmasi"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-lg space-y-3 rounded-xl border border-white/10 bg-[#0b1120] p-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-white">{lang === 'uz' ? 'Sayt tuzilmasi' : 'Site structure'}</h2>
+                <p className="text-[11px] text-slate-500">{specDraft.brand}</p>
+              </div>
+              <button
+                onClick={() => setSpecDraft(null)}
+                aria-label={lang === 'uz' ? 'Yopish' : 'Close'}
+                className="rounded-md border border-white/10 bg-white/5 p-1.5 text-slate-300 hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
+              {specDraft.blocks.map((block, index) => (
+                <li key={`${block}-${index}`} className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5">
+                  <span className="w-5 text-[10px] text-slate-500">{index + 1}</span>
+                  <span className="flex-1 truncate text-[11px] text-slate-200">{specLabels[block] || block}</span>
+                  <button onClick={() => moveBlock(index, -1)} disabled={index === 0} aria-label="Yuqoriga" className="rounded p-1 text-slate-400 hover:bg-white/10 disabled:opacity-30">
+                    <ArrowUp className="h-3 w-3" />
+                  </button>
+                  <button onClick={() => moveBlock(index, 1)} disabled={index === specDraft.blocks.length - 1} aria-label="Pastga" className="rounded p-1 text-slate-400 hover:bg-white/10 disabled:opacity-30">
+                    <ArrowDown className="h-3 w-3" />
+                  </button>
+                  <button onClick={() => removeBlock(index)} aria-label="Olib tashlash" className="rounded p-1 text-rose-300 hover:bg-rose-500/20">
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap gap-1.5">
+              {specBlockTypes
+                .filter((type) => !specDraft.blocks.includes(type))
+                .map((type) => (
+                  <button
+                    key={type}
+                    onClick={() => addBlock(type)}
+                    className="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300 hover:bg-white/10"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {specLabels[type] || type}
+                  </button>
+                ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="site-density" className="text-[11px] text-slate-400">
+                {lang === 'uz' ? 'Zichlik' : 'Density'}
+              </label>
+              <select
+                id="site-density"
+                value={specDraft.density}
+                onChange={(event) => setSpecDraft({ ...specDraft, density: event.target.value })}
+                className="rounded-md border border-white/10 bg-[#0b1120] px-2 py-1 text-[11px] text-slate-200"
+              >
+                <option value="compact">compact</option>
+                <option value="regular">regular</option>
+                <option value="airy">airy</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="site-headline" className="text-[11px] text-slate-400">
+                {lang === 'uz' ? 'Sarlavha' : 'Headline'}
+              </label>
+              <input
+                id="site-headline"
+                value={specDraft.headline}
+                onChange={(event) => setSpecDraft({ ...specDraft, headline: event.target.value })}
+                className="w-full rounded-md border border-white/10 bg-[#0b1120] px-2 py-1.5 text-[11px] text-slate-200"
+              />
+              <label htmlFor="site-subhead" className="text-[11px] text-slate-400">
+                {lang === 'uz' ? 'Qisqa tavsif' : 'Subhead'}
+              </label>
+              <textarea
+                id="site-subhead"
+                value={specDraft.subhead}
+                onChange={(event) => setSpecDraft({ ...specDraft, subhead: event.target.value })}
+                rows={2}
+                className="w-full rounded-md border border-white/10 bg-[#0b1120] px-2 py-1.5 text-[11px] text-slate-200"
+              />
+            </div>
+
+            {specError && <p className="text-[11px] text-rose-300">{specError}</p>}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                onClick={() => setSpecDraft(null)}
+                className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-slate-300 hover:bg-white/10"
+              >
+                {lang === 'uz' ? 'Bekor qilish' : 'Cancel'}
+              </button>
+              <button
+                onClick={() => void saveSpec()}
+                disabled={specBusy}
+                className="flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-sky-400 disabled:opacity-50"
+              >
+                {specBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+                {lang === 'uz' ? 'Saqlash' : 'Save'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

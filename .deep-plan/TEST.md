@@ -859,3 +859,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | Placeholderlar | 0 |
 | To'liq to'plam | 701 passed, 270.01s |
 | CI | run 48753179281 (d1e9ac1) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+
+### B2: studio editor (2026-12-11, 70-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Backend testlar | 7 passed (`test_sites_spec.py`) |
+| API GET/PUT spec | Tartib o'zgardi, HTML aynan mos |
+| Noto'g'ri spec | 400 |
+| Fotolar | Tahrirdan keyin diskda va HTML'da saqlanadi |
+| UI probe | Blok ko'chirildi, saqlandi, xato 0 |
+| To'liq to'plam | 708 passed, 248.65s |

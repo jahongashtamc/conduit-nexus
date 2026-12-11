@@ -1979,6 +1979,42 @@ async def get_site_endpoint(slug: str):
     return site
 
 
+class SiteSpecRequest(BaseModel):
+    """B2: sayt tuzilmasini tahrirlash (bloklar tartibi + density + matn)."""
+
+    blocks: List[str]
+    density: str = "regular"
+    copy_data: Dict[str, str] = Field(default_factory=dict, alias="copy")
+
+
+@app.get("/api/sites/{slug}/spec")
+async def get_site_spec_endpoint(slug: str):
+    try:
+        spec = site_store.read_spec(slug)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if not spec:
+        raise HTTPException(status_code=404, detail="Sayt topilmadi")
+    return spec
+
+
+@app.put("/api/sites/{slug}/spec")
+async def save_site_spec_endpoint(slug: str, req: SiteSpecRequest):
+    """Specni saqlaydi va saytni qayta yig'adi (fotosuratlar saqlanadi)."""
+    try:
+        result = await asyncio.to_thread(
+            site_store.save_spec,
+            slug,
+            {"blocks": req.blocks, "density": req.density, "copy": req.copy_data},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:  # noqa: BLE001 - sabab foydalanuvchiga ko'rsatiladi
+        logging.exception("Sayt spec saqlanmadi")
+        raise HTTPException(status_code=500, detail=f"Saqlanmadi: {exc}") from exc
+    return result
+
+
 @app.delete("/api/sites/{slug}")
 async def delete_site_endpoint(slug: str):
     try:

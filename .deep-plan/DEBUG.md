@@ -1722,3 +1722,12 @@ Ildiz sabab: bitta qattiq `HTML_TEMPLATE` va preset tartib (`LAYOUTS`) ishlatila
 Dalil: `assets/design-spec.json` paydo bo'lishidan oldin barcha saytlar bir xil bo'lim tartibida edi; keyin 10 xil brifdan 6 xil tartib olindi va har birida HTML tartibi spec bilan mos keldi.
 Tuzatish: yangi `backend/site_spec.py` — `design-spec.json` sxemasi (bloklar, density, accent), layout shartlarini saqlovchi variantlar (catalog: narxlar imkoniyatlardan oldin; editorial: iqtibos oldin), `validate_spec` (4-11 blok, hero birinchi, cta bor, takror yo'q), `build_spec` (LLM tuzilma yozadi, xato bo'lsa deterministik zaxira). `site_builder.build_site_files` endi bo'limlarni `spec["blocks"]` tartibida yig'adi, `assets/design-spec.json` faylini yozadi, `site_quality.spec` bloklar/density/ritmni qaytaradi va qisqa kompozitsiyada ogohlantiradi. `write_site(llm_spec=True)` faol engine orqali tuzilma oladi; `CONDUIT_SITE_COPY=0` ikkala LLM qatlamini o'chiradi.
 Tekshiruv: 8 spec testi + 69 targeted test yashil; 10 brif -> 6 xil tartib, HTML spec bilan mos; to'liq to'plam 701 passed (270.01s).
+
+
+## 70. 2026-12-11 - Studio tahrirlash qobiliyati yo'q edi (spec API)
+
+Alomat: "Saytlar" bo'limida faqat galereya va o'chirish bor edi; blok tartibini o'zgartirish, sarlavhani tahrirlash yoki qayta yig'ish imkoni yo'q edi. Foydalanuvchi "bu hech qanaqa studio emas" dedi.
+Ildiz sabab: sayt `design-spec.json` bo'yicha yig'ilardi, lekin spec faqat generatsiya paytida hisoblanardi: saqlanmagan, API yo'q, UI yo'q; `write_site` tashqi spec va matn override'ini qabul qilmasdi.
+Dalil: `GET /api/sites/<slug>/spec` 404; `SitesView.tsx` da blok/tahrir tugmasi yo'q; `site_store` da read/save funksiyalari yo'q.
+Tuzatish: `write_site` ga `design_spec`, `copy_overrides`, `prebuilt_photos` parametrlari qo'shildi; `site_store` da `read_spec`/`save_spec` (spec validatsiya, mavjud fotolarni tarmoqsiz saqlab qolish, `site-spec.json`); `main.py` da `GET/PUT /api/sites/{slug}/spec`; `SitesView` da "Tuzilma" muharriri (blok yuqori/past, o'chirish, qo'shish, density, sarlavha, taglavha).
+Tekshiruv: `test_sites_spec.py` 7 passed; API E2E: PUT bilan tartib `hero, showcase, pricing, features, cta` ga o'zgardi va e'lon qilingan HTML aynan shu tartibda; noto'g'ri spec 400; `ui_sites_spec_probe.js` STRICT: blok ko'chirildi, saqlandi, server tartibi HTML bilan mos, xato 0. To'liq to'plam 708 passed (248.65s).

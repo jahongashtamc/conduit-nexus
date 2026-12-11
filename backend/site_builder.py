@@ -3080,6 +3080,9 @@ def write_site(
     llm_copy: bool = False,
     fetch_images: bool = True,
     llm_spec: bool = False,
+    design_spec: Optional[Dict[str, Any]] = None,
+    copy_overrides: Optional[Dict[str, str]] = None,
+    prebuilt_photos: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
 
@@ -3089,9 +3092,25 @@ def write_site(
     (site_images); topilmasa mavjud kod SVG rasmlari qoladi.
     `llm_spec=True` bo'lsa sahifa TUZILISHI (bloklar tartibi) ham engine'dan
     olinadi (site_spec, 69-bo'lim); ishlamasa deterministik standart qoladi.
+
+    B2 (studio editor): `design_spec` berilsa u tekshirilib qo'llanadi
+    (foydalanuvchi tahriri engine'dan ustun), `copy_overrides` esa
+    headline/subhead/brand kabi matnlarni almashtiradi.
     """
     brief = parse_site_brief(goal)
     brief["copy_source"] = "template"
+    if copy_overrides:
+        for key in ("brand", "headline", "subhead", "primary", "secondary", "label"):
+            value = str(copy_overrides.get(key) or "").strip()
+            if value:
+                brief[key] = value[:240]
+        brief["copy_source"] = "edited"
+        brief["initial"] = (brief.get("brand") or "N")[:1].upper()
+    if design_spec:
+        import site_spec  # noqa: PLC0415
+
+        chosen = site_spec.validate_spec(design_spec, brief)
+        brief["design_spec"] = chosen or site_spec.default_spec(brief)
     if llm_spec:
         try:
             import site_copy  # noqa: PLC0415
@@ -3113,8 +3132,8 @@ def write_site(
         except Exception as exc:  # noqa: BLE001 - matn qatlami saytni to'xtatmaydi
             print(f"[site] LLM matni ishlamadi ({type(exc).__name__}): {exc}")
 
-    photos: Dict[str, Any] = {"ok": False}
-    if fetch_images:
+    photos: Dict[str, Any] = prebuilt_photos if prebuilt_photos else {"ok": False}
+    if fetch_images and not prebuilt_photos:
         try:
             import site_images  # noqa: PLC0415 - tarmoq qatlami ixtiyoriy
 

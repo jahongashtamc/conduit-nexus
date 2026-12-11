@@ -400,3 +400,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 43.5 LLM tuzilma qatlami (`write_site(llm_spec=True)`, zaxira bilan).
 - [x] 43.6 10 brif jonli sinovi: 6 xil tartib, HTML mos, placeholder yo'q.
 - [x] 43.7 CI natijasini kuzatish: run 48753179281 (d1e9ac1) - 5/5 job success.
+
+
+## 44. B2: studio editor (2026-12-11)
+
+- [x] 44.1 `write_site` spec/override/prebuilt_photos parametrlari.
+- [x] 44.2 `site_store.read_spec` / `save_spec` (fotolar saqlanadi, tarmoqsiz).
+- [x] 44.3 `GET/PUT /api/sites/{slug}/spec` (validatsiya, 400/404).
+- [x] 44.4 UI: blok qo'shish/o'chirish/tartiblash, density, sarlavha/taglavha tahriri.
+- [x] 44.5 Testlar: 7 backend + `ui_sites_spec_probe.js` STRICT.
+- [x] 44.6 To'liq to'plam 708 passed (248.65s).
+- [ ] 44.7 CI natijasini kuzatish.

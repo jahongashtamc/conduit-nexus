@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "blocks": [
+    "hero",
+    "showcase",
+    "stats",
+    "features",
+    "quote",
+    "faq",
+    "cta"
+  ],
+  "theme": {
+    "accent": "#1F5138",
+    "density": "regular"
+  },
+  "rhythm": 56
+}
