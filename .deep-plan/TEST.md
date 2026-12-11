@@ -790,3 +790,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq backend to'plami | 672 passed, 1 skipped / 233.71 s |
 | Jonli `build_site` | `images_source=web`, 4 foto (86-344 KB), CREDITS.json, `warnings=[]` |
 | Preview skrinshoti | showcase fotolari + CTA matni ko'rinadi |
+| CI | run 48701300387 (452316f) | 5/5 job success |

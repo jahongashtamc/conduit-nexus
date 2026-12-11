@@ -345,4 +345,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 38.5 `site_quality` foto fayllarini hisobga oladi, soxta "yetishmayotgan fayl" olib tashlandi
 - [x] 38.6 Reveal gating + `?static=1` + scroll bilan to'liq preview skrinshot
 - [x] 38.7 11 oflayn test, 71 targeted, 672 passed / 233.71 s
-- [ ] 38.8 CI natijasini kuzatish (pushdan keyin).
+- [x] 38.8 CI natijasini kuzatish: run 48701300387 (452316f) - 5/5 job success.
