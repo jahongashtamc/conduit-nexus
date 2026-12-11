@@ -142,3 +142,41 @@ def test_engine_meta_url_is_not_touched(monkeypatch):
         "scout", "task_env3", "/tmp/ws", {"env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:9999"}}
     )
     assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:9999"
+
+
+def test_environment_fail_retries_other_engine(monkeypatch):
+    """FAIL + muhit sababi (CLI xato kodi) boshqa engine'da qayta sinaladi (69/B3)."""
+    recorder = _Recorder([
+        {"status": "FAIL", "evidence": "CLI xato kodi 1: agent javob bermadi"},
+        {"status": "PASS", "evidence": "PASS: agy bajardi"},
+    ])
+    _patch(monkeypatch, recorder)
+    result = asyncio.run(cli_runner.run_agent_loop("task_f1", "editor", "montaj qil"))
+    assert recorder.calls == [None, "agy"]
+    assert result["status"] == "PASS"
+    assert result.get("engine_fallback") == "agy"
+
+
+def test_content_fail_is_not_retried(monkeypatch):
+    """Kontent xatosi (agent ishi noto'g'ri) boshqa engine'da takrorlanmaydi."""
+    recorder = _Recorder([
+        {"status": "FAIL", "evidence": "video_render xato: kirish video fayli kerak"},
+    ])
+    _patch(monkeypatch, recorder)
+    result = asyncio.run(cli_runner.run_agent_loop("task_f2", "editor", "montaj qil"))
+    assert recorder.calls == [None]
+    assert result["status"] == "FAIL"
+
+
+def test_all_engines_fail_reports_tried(monkeypatch):
+    """Barcha engine'lar muhit xatosidan yiqilsa, sinalganlar ro'yxati qaytadi."""
+    recorder = _Recorder([
+        {"status": "FAIL", "evidence": "CLI xato kodi 1"},
+        {"status": "FAIL", "evidence": "CLI xato kodi 1"},
+        {"status": "FAIL", "evidence": "CLI xato kodi 1"},
+    ])
+    _patch(monkeypatch, recorder, installed=("agy", "claude"))
+    result = asyncio.run(cli_runner.run_agent_loop("task_f3", "scout", "qidir"))
+    assert recorder.calls == [None, "agy", "claude_code"]
+    assert result["status"] == "FAIL"
+    assert result.get("engine_fallbacks_tried") == ["agy", "claude_code"]

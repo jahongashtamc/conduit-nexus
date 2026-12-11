@@ -411,3 +411,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 44.5 Testlar: 7 backend + `ui_sites_spec_probe.js` STRICT.
 - [x] 44.6 To'liq to'plam 708 passed (248.65s).
 - [x] 44.7 CI natijasini kuzatish: run 48760163741 (56124b0) - 5/5 job success.
+
+
+## 45. B3: agent sifati (2026-12-12)
+
+- [x] 45.1 DB o'lchovi: oxirgi 400 vazifa bo'yicha agent statistikasi va FAIL sabablari.
+- [x] 45.2 Nol/negativ byudjet limiti endi bloklamaydi (`check_resource_limit` guard).
+- [x] 45.3 Muhit sababli FAIL boshqa engine'da qayta uriniladi (`_should_retry_engine`).
+- [x] 45.4 Testlar: `test_budget_guard.py` (4) + `test_engine_fallback.py` (+3) = 16 passed.
+- [x] 45.5 17 agent benchmark: 16 PASS + 1 NEEDS_INSPECTION; painter prompti tuzatildi.
+- [x] 45.6 To'liq to'plam 715 passed (249.43s).
+- [ ] 45.7 CI natijasini kuzatish.

@@ -1121,10 +1121,13 @@ def check_resource_limit() -> Tuple[bool, Optional[str]]:
     is_blocked = False
     block_reason = None
 
-    if total_cost >= max_budget:
+    # 69/B3: 0 yoki manfiy limit "sozlanmagan" degani — aks holda test/eskirgan
+    # yozuv tufayli barcha vazifalar "Byudjet limiti tugadi (Limit: $0.0)" bilan
+    # bloklanib qolardi (DB'da 35 ta shunday tarixiy blok bor).
+    if max_budget and max_budget > 0 and total_cost >= max_budget:
         is_blocked = True
         block_reason = f"Byudjet limiti tugadi! Sarflangan: ${round(total_cost, 4)} / Limit: ${round(max_budget, 2)}. Agent to'xtatildi."
-    elif total_tokens >= max_tokens:
+    elif max_tokens and max_tokens > 0 and total_tokens >= max_tokens:
         is_blocked = True
         block_reason = f"Token limiti tugadi! Sarflangan: {total_tokens:,} / Limit: {max_tokens:,} token. Agent to'xtatildi."
 

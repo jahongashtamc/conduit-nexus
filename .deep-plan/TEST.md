@@ -872,3 +872,16 @@ CI: run 48231139862 (`72efb09`) — success.
 | UI probe | Blok ko'chirildi, saqlandi, xato 0 |
 | To'liq to'plam | 708 passed, 248.65s |
 | CI | run 48760163741 (56124b0) | 5/5 job success (backend, backend-windows, frontend, voice, ui) |
+
+
+### B3: agent sifati (2026-12-12, 71-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Nol byudjet | bloklamaydi (`(False, None)`) |
+| Haqiqiy byudjet oshsa | bloklaydi ("Byudjet limiti") |
+| Muhit FAIL -> zaxira engine | qayta urinadi, `engine_fallback` o'rnatiladi |
+| Kontent FAIL | qayta urinilmaydi (bitta chaqiruv) |
+| 17 agent benchmark | 16 PASS, 1 NEEDS_INSPECTION (painter 2 rangli rasm) |
+| Targeted testlar | 16 passed |
+| To'liq to'plam | 715 passed, 249.43s |

@@ -2498,6 +2498,30 @@ def _is_engine_block(evidence: str) -> bool:
     return any(hint in text for hint in _QUOTA_HINTS)
 
 
+# 69/B3: FAIL bo'lsa ham ba'zi hollarda sabab agent emas, muhit/engine:
+# CLI topilmadi, kvota, 429, umumiy vaqt limiti. Bunday vazifani boshqa
+# engine bilan qayta urinish mantiqiy (matn mazmunidagi FAIL qayta urinilmaydi).
+_FAIL_RETRY_HINTS = (
+    "cli xato kodi",
+    "topilmadi",
+    "kvota",
+    "429",
+    "model xatosi",
+    "umumiy vaqt limiti",
+)
+
+
+def _should_retry_engine(status: str, evidence: str) -> bool:
+    """Vazifani boshqa engine bilan qayta urinish kerakmi (69-bo'lim/B3)."""
+    state = (status or "").upper()
+    text = (evidence or "").lower()
+    if state == "BLOCKED":
+        return _is_engine_block(text)
+    if state == "FAIL":
+        return any(hint in text for hint in _FAIL_RETRY_HINTS)
+    return False
+
+
 # Zaxira engine'lar tartibi: avval mustaqil provayder (agy), keyin claude,
 # keyin opencode variantlari. Faqat binary'si PATH'da borlari sinaladi.
 _ENGINE_FALLBACK_ORDER = ("agy", "claude_code", "opencode_agent", "opencode")
@@ -2528,15 +2552,14 @@ async def run_agent_loop(
 ) -> Dict[str, Any]:
     """`_run_agent_loop_inner` + engine darajasidagi zaxira zanjiri.
 
-    Kvota yoki model xatosi bilan BLOCKED bo'lsa, boshqa o'rnatilgan CLI
-    engine'lar ketma-ket sinaladi (`agy` -> `claude_code` -> `opencode_agent`
-    -> `opencode`). Ilgari faqat `agy` sinalardi va u ham bloklansa vazifa
-    o'lik qolardi (58-bo'lim).
+    Kvota/model xatosi yoki muhit sababli BLOCKED/FAIL bo'lsa, boshqa
+    o'rnatilgan CLI engine'lar ketma-ket sinaladi (`agy` -> `claude_code` ->
+    `opencode_agent` -> `opencode`). 69-bo'lim/B3: endi FAIL ham qayta
+    uriniladi, agar sabab engine/muhit bo'lsa (CLI xato kodi, topilmadi,
+    kvota, 429, vaqt limiti) — agentning mazmuniy FAIL'i qayta urinilmaydi.
     """
     result = await _run_agent_loop_inner(task_id, subagent, task_goal, engine_key, ws_broadcast)
-    if (result.get("status") or "").upper() != "BLOCKED":
-        return result
-    if not _is_engine_block(str(result.get("evidence") or "")):
+    if not _should_retry_engine(result.get("status"), str(result.get("evidence") or "")):
         return result
 
     cfg = load_engine_config()
@@ -2551,11 +2574,11 @@ async def run_agent_loop(
             task_id,
             subagent,
             "WARN",
-            f"Engine zaxirasi: {active or 'aniqlanmagan'} kvotasi/modeli ishlamadi, "
+            f"Engine zaxirasi: {active or 'aniqlanmagan'} muhit/engine xatosi, "
             f"`{key}` bilan qayta urinish.",
         )
         retry = await _run_agent_loop_inner(task_id, subagent, task_goal, key, ws_broadcast)
-        if (retry.get("status") or "").upper() != "BLOCKED":
+        if not _should_retry_engine(retry.get("status"), str(retry.get("evidence") or "")):
             retry["engine_fallback"] = key
             database.add_log(task_id, subagent, "INFO", f"Zaxira engine `{key}` vazifani yakunladi.")
             return retry

@@ -27,7 +27,8 @@ WORKSPACES = HERE / "workspaces"
 
 PROMPTS: dict[str, str] = {
     "painter": (
-        "1280x720 PNG rasm yarat: to'q ko'k fon, markazda sariq doira. "
+        "1280x720 PNG rasm yarat: quyoshli tog' manzarasi — osmon gradienti, "
+        "qorli cho'qqilar, daryo va quyosh aksi (kamida 8 xil rang). "
         "Natijani painting.png nomi bilan workspace ichiga saqla va o'lchamini tekshir."
     ),
     "animator": (

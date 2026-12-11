@@ -1731,3 +1731,12 @@ Ildiz sabab: sayt `design-spec.json` bo'yicha yig'ilardi, lekin spec faqat gener
 Dalil: `GET /api/sites/<slug>/spec` 404; `SitesView.tsx` da blok/tahrir tugmasi yo'q; `site_store` da read/save funksiyalari yo'q.
 Tuzatish: `write_site` ga `design_spec`, `copy_overrides`, `prebuilt_photos` parametrlari qo'shildi; `site_store` da `read_spec`/`save_spec` (spec validatsiya, mavjud fotolarni tarmoqsiz saqlab qolish, `site-spec.json`); `main.py` da `GET/PUT /api/sites/{slug}/spec`; `SitesView` da "Tuzilma" muharriri (blok yuqori/past, o'chirish, qo'shish, density, sarlavha, taglavha).
 Tekshiruv: `test_sites_spec.py` 7 passed; API E2E: PUT bilan tartib `hero, showcase, pricing, features, cta` ga o'zgardi va e'lon qilingan HTML aynan shu tartibda; noto'g'ri spec 400; `ui_sites_spec_probe.js` STRICT: blok ko'chirildi, saqlandi, server tartibi HTML bilan mos, xato 0. To'liq to'plam 708 passed (248.65s).
+
+
+## 71. 2026-12-12 - Agentlar muhit xatosida qayta urinmasdi, nol byudjet hammasini bloklardi
+
+Alomat: agent vazifalari "CLI xato kodi 1", "topilmadi", 429 kabi muhit xatolarida FAIL bo'lib qolardi (boshqa o'rnatilgan engine bor bo'lsa ham). DB'da 35 ta vazifa "Byudjet limiti tugadi! Limit: $0.0" bilan BLOCKED edi.
+Ildiz sabab: `run_agent_loop` zaxira zanjirini faqat BLOCKED + kvota matnida ishga tushirardi — FAIL ko'rinishidagi muhit xatosi o'tkazib yuborilardi. `check_resource_limit` esa `max_budget_usd = 0.0` ni "limit tugadi" deb hisoblardi (nol = cheklov yo'q degani emas edi).
+Dalil: `b3_stats.py` (oxirgi 400 vazifa) 35x "Limit: $0.0", 12x "CLI dasturi ('agy') topilmadi", 5x "CLI xato kodi 1"; `check_resource_limit` nol limitda `(True, "Byudjet limiti tugadi...")` qaytarardi.
+Tuzatish: `check_resource_limit` da `max_budget and max_budget > 0` / `max_tokens and max_tokens > 0` sharti; `cli_runner._should_retry_engine(status, evidence)` — BLOCKED kvota yoki FAIL muhit belgilarida (`cli xato kodi`, `topilmadi`, `kvota`, `429`, `model xatosi`, `umumiy vaqt limiti`) zaxira engine'da qayta urinadi, kontent FAIL'i qayta urinilmaydi; bench painter prompti ko'p rangli manzaraga o'zgartirildi (2 rangli rasm rubric'ning `min_colors` chegarasiga tushardi).
+Tekshiruv: `pytest tests/test_engine_fallback.py tests/test_budget_guard.py` -> 16 passed; to'liq to'plam 715 passed (249.43s); 17 agent benchmark: 16 PASS + 1 NEEDS_INSPECTION (painter — 2 rangli rasm, prompt tuzatildi va qayta yugurildi); byudjet: nol limit bloklamaydi, haqiqiy limit bloklaydi.
