@@ -886,3 +886,24 @@ Nima qilinadi va qaysi fayllar: `docs/AI_3D_LOKAL.md` ga "GPU hisobiga ishlash (
 
 ### 81.6 Yakunlash
 Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit+push, CI kuzatuvi.
+
+
+## 82. Model kutubxonasi va 3D ko'ruvchi (2026-12-15)
+
+### 82.1 Model fayllarini sanash
+Nima qilinadi va qaysi fayllar: yangi `backend/models_store.py` — `workspaces/<agent>/**.glb` fayllarini topadi, GLB sarlavhasidan triangle/vertex sonini o'qiydi, `list_models()` va `get_model(rel_path)` beradi.
+
+### 82.2 API
+Nima qilinadi va qaysi fayllar: `backend/main.py` ga `GET /api/models` (ro'yxat) va `GET /api/models/file?path=` (GLB baytlari, `safe_join` bilan) qo'shiladi.
+
+### 82.3 Testlar
+Nima qilinadi va qaysi fayllar: yangi `backend/tests/test_models_store.py` — ro'yxat, triangle soni, traversal rad etilishi, API 200/400.
+
+### 82.4 Studio ko'ruvchi
+Nima qilinadi va qaysi fayllar: yangi `frontend/src/components/ModelsView.tsx` — ro'yxat + WebGL ko'ruvchi (GLB JSON/BIN chunk'ini brauzerda o'qiydi, POSITION/indices bilan aylanuvchi model), `page.tsx` menyusiga "Modellar".
+
+### 82.5 Tekshiruv
+Nima qilinadi va qaysi fayllar: `pytest`, `tsc`, `lint`, `build`, Playwright probe `backend/ui_models_probe.js`, to'liq suite.
+
+### 82.6 Yakunlash
+Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit, push, CI.

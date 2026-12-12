@@ -2035,6 +2035,29 @@ async def get_metrics(days: int = 30):
     return await asyncio.to_thread(metrics.snapshot, window)
 
 
+@app.get("/api/models")
+async def get_models(limit: int = 200):
+    """Model kutubxonasi: workspaces ichidagi GLB fayllar (82-bo'lim)."""
+    import models_store
+
+    count = max(1, min(int(limit), 500))
+    return {"models": await asyncio.to_thread(models_store.list_models, None, count)}
+
+
+@app.get("/api/models/file")
+async def get_model_file(path: str):
+    """Bitta GLB faylni qaytaradi (xavfsiz yo'l tekshiruvi bilan)."""
+    import models_store
+
+    try:
+        full = models_store.resolve_model_path(path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not os.path.isfile(full):
+        raise HTTPException(status_code=404, detail="model topilmadi")
+    return FileResponse(full, media_type="model/gltf-binary", filename=os.path.basename(full))
+
+
 @app.websocket("/ws/task/{task_id}")
 async def websocket_task_stream(websocket: WebSocket, task_id: str):
     """Jonli sahna: bitta vazifaning qadam hodisalari + preview kadrlari.
