@@ -1828,3 +1828,12 @@ Ildiz sabab: `backend/ai3d/generate.py` faqat lokal backendlarni (triposr/sf3d/t
 Dalil: `backend/ai3d/remote.py` qo'shildi; soxta HTTP ishchi bilan 4 test o'tdi (job -> GLB, failed job, URL yo'q, kontrakt); `pytest tests/test_ai3d_remote.py tests/test_ai3d_adapter.py` -> 11 passed; to'liq to'plam 761 passed (270.49s).
 Tuzatish: `remote.py` (`POST /jobs`, `GET /jobs/<id>`, GLB yuklash, `glTF` tekshiruvi, `gpu_minutes = seconds/60`, `cost_usd = gpu_minutes * rate`), `--backend remote` + `AI3D_REMOTE_BACKEND`, env `AI3D_REMOTE_URL/TOKEN/TIMEOUT/POLL`, `AI3D_GPU_RATE_USD_PER_MIN` (default 0.35); Conduit zanjiri `AI3D_BACKEND=remote` bilan avtomatik ishlaydi; `docs/AI_3D_LOKAL.md` 9-bo'limda server kontrakti va narx jadvali.
 Tekshiruv: 761 passed / 1 skipped / 270.49s; bu PC'da GPU yo'q — real ijara serveri sinalmagan, faqat soxta ishchi bilan kontrakt tekshirilgan (halol).
+
+
+## 82. 2026-12-15 - Modellar kutubxonasi va Modellar bo'limi yo'q edi
+
+Alomat: yaratilgan GLB modellarni studio ichida ko'rish/ro'yxatlash imkoni yo'q edi; har safar fayl tizimidan qidirish kerak edi.
+Ildiz sabab: `model_create` faylni yozardi, lekin indeks va HTTP endpoint yo'q edi; frontendda model bo'limi ham yo'q edi.
+Dalil: `GET /api/models` 200 va ro'yxat qaytaradi; `tests/test_models_store.py` 6 test yashil; `ModelsView` menyuda "Modellar" bo'limi sifatida ochiladi.
+Tuzatish: `backend/models_store.py` (GLB sarlavhasidan triangles/vertices, `_safe_rel` traversal himoyasi, `list_models`/`get_model`), `main.py` ga `GET /api/models` va `GET /api/models/file?path=`, `frontend/src/components/ModelsView.tsx` + `page.tsx`/`DesktopTitlebar.tsx` menyu, `test_ui_navigation_guard.py` statik test.
+Tekshiruv: 6 model-store test, targeted 16 passed, tsc 0, lint clean, build OK, to'liq to'plam 768 passed (250.53s).

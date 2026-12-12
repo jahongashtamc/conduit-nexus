@@ -1009,3 +1009,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam | 761 passed, 1 skipped, 270.49s |
 | Halol chegara | Bu PC'da GPU yo'q; real ijara serveri sinalmagan, faqat soxta ishchi |
 | CI | run 48956888244 (126c091) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Model kutubxonasi (2026-12-15, 82-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| GLB indeks | `triangles`/`vertices` sarlavhadan, `chair` > 0 |
+| Traversal | `../secret.glb` -> ValueError |
+| API | `/api/models` va `/api/models/file` 200 |
+| UI | "Modellar" bo'limi, ro'yxat va yuklab olish |
+| Targeted | 16 passed |
+| To'liq to'plam | 768 passed, 250.53s |

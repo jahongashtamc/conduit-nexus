@@ -35,7 +35,7 @@ def test_topbar_has_sections_menu_button():
 def test_sections_menu_lists_every_view():
     source = _read(PAGE)
     assert "aria-label=\"Bo'limlar menyusi\"" in source, "≡ menyusi render qilinmaydi"
-    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'", "'sites'", "'metrics'"):
+    for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'", "'sites'", "'metrics'", "'models'"):
         assert key in source, f"menyuda bo'lim yo'q: {key}"
 
 
@@ -97,3 +97,11 @@ def test_kernel_mode_indicator_stays_in_sync():
     assert "addEventListener('focus', syncKernelMode)" in source, "oynaga qaytganda yangilanmaydi"
 
 
+
+
+def test_models_section_uses_the_models_api():
+    """Modellar bo'limi GLB indeksini API'dan oladi (82-bo'lim)."""
+    view = _read(os.path.join(FRONTEND, "src", "components", "ModelsView.tsx"))
+    assert "/api/models?limit=" in view, "model ro'yxati API'dan olinmaydi"
+    assert "/api/models/file?path=" in view, "yuklab olish havolasi yo'q"
+    assert "<article" in view and "triangles" in view

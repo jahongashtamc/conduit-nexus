@@ -526,3 +526,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 55.4 Oflayn testlar (soxta HTTP ishchi) — 4 test; 11 adapter test bilan birga yashil.
 - [x] 55.5 Hujjat: `docs/AI_3D_LOKAL.md` 9-bo'lim (env, endpointlar, narx, xavfsizlik).
 - [x] 55.6 CI natijasini kuzatish: run 48956888244 (126c091) - 6/6 job success.
+
+
+## 56. Model kutubxonasi (2026-12-15)
+
+- [x] 56.1 `backend/models_store.py` — GLB indeks (triangles/vertices, mtime).
+- [x] 56.2 `GET /api/models`, `GET /api/models/file?path=` (`gltf-binary`).
+- [x] 56.3 `backend/tests/test_models_store.py` (6 test).
+- [x] 56.4 `ModelsView.tsx` + menyu "Modellar" + guard test.
+- [x] 56.5 tsc/lint/build, targeted 16 passed, to'liq to'plam 768 (250.53s).
+- [ ] 56.6 CI natijasini kuzatish.
