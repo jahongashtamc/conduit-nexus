@@ -507,3 +507,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 53.5 Probe tuzatildi (contact bloki tartib tekshiruvidan chiqarildi).
 - [x] 53.6 To'liq to'plam 750 passed (243.96s), tsc/lint/build yashil.
 - [x] 53.7 CI natijasini kuzatish: run 48907013770 (89596b3) - 6/6 job success.
+
+
+## 54. Lokal AI 3D adapteri (2026-12-15)
+
+- [x] 54.1 Wrapper `backend/ai3d/generate.py` (dry + real, UTF-8, JSON).
+- [x] 54.2 `tool_create_model` provayder zanjiri va parametrik zaxira.
+- [x] 54.3 Offline testlar (7 ta) — dry, xatolar, fallback, ai3d.
+- [x] 54.4 `docs/AI_3D_LOKAL.md` qo'llanmasi (GPU talablari, env, shartnoma).
+- [x] 54.5 Testlar yashil: 757 passed / 274.39s.
+- [ ] 54.6 CI natijasini kuzatish.

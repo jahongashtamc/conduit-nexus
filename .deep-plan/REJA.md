@@ -844,3 +844,24 @@ Eng sodda variant: mavjud probelar bilan.
 Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit+push, CI kuzatuvi.
 Tugash sharti: gate verify OK, CI 6/6 yashil.
 Eng sodda variant: bitta commit.
+
+
+## 80. Lokal AI 3D adapteri: Meshy'siz model generatsiyasi (2026-12-15)
+
+### 80.1 Wrapper skript
+Nima qilinadi va qaysi fayllar: `backend/ai3d/generate.py` — `--backend/--image/--prompt/--out`, `AI3D_DRY` dry rejim, `AI3D_HOME`/`AI3D_PYTHON`/`AI3D_TIMEOUT`, stdout bitta JSON.
+
+### 80.2 Conduit provayder zanjiri
+Nima qilinadi va qaysi fayllar: `backend/tools.py` `tool_create_model` — `AI3D_BACKEND` bo'lsa wrapper, aks holda `model_gen` parametrik zaxira; `provider` maydoni.
+
+### 80.3 Oflayn testlar
+Nima qilinadi va qaysi fayllar: `backend/tests/test_ai3d_adapter.py` — dry GLB, env dry, noma'lum backend, rasm/skript yo'qligi, tool fallback va `provider=ai3d`.
+
+### 80.4 Hujjat
+Nima qilinadi va qaysi fayllar: `docs/AI_3D_LOKAL.md` — GPU talablari, o'rnatish, shartnoma, env o'zgaruvchilari, qabul ro'yxati (yozilgan).
+
+### 80.5 Tekshiruv
+Nima qilinadi va qaysi fayllar: `pytest tests/test_ai3d_adapter.py` va to'liq to'plam; `gate.py scan`/`verify`.
+
+### 80.6 Yetkazish
+Nima qilinadi va qaysi fayllar: commit, push, CI kuzatuvi, `.agents` yozuvlari.

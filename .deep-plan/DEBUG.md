@@ -1811,3 +1811,12 @@ Ildiz sabab: BUILDERS ro'yxati qisqa edi (yangi shakl qo'shilmagan); preview ifr
 Dalil: `model_gen.BUILDERS` 4 kalit; `SitesView.tsx` iframe `src={site.url}` statik; tuzilma saqlangach preview o'zgarmasdan qolardi.
 Tuzatish: `model_gen.py` ga `_table`, `_lamp`, `_cup` builderlari qo'shildi (BUILDERS 7 ta), `tools.py` TOOL_SPECS tavsifi yangilandi; `SitesView.tsx` ga `previewNonce` holati va `${site.url}?v=${previewNonce}` qo'shildi, `saveSpec()` dan keyin nonce oshiriladi; `ui_sites_spec_probe.js` contact blokini hisobga olmaydi.
 Tekshiruv: `pytest tests/test_model_gen.py` -> 9 passed; `tsc` 0, `lint` clean, `build` OK; STRICT probelar (saytlar + tuzilma) yashil; to'liq to'plam 750 passed (243.96s).
+
+
+## 80. 2026-12-15 - Meshy'siz lokal AI 3D imkoniyati yo'q edi
+
+Alomat: studio faqat parametrik primitivlarni (cube/chair/table/lamp/cup/vase/robot) yasay olardi; matn yoki rasmdan haqiqiy 3D model yasash uchun tashqi SaaS (Meshy) kerak edi, ya'ni internetsiz va litsenziyasi mustaqil ish yo'q edi.
+Ildiz sabab: `model_create` faqat `model_gen.BUILDERS` ga tayanardi; GPU modeli uchun alohida Python muhiti (3.10/3.11) va subprocess shartnomasi yo'q edi.
+Dalil: `grep AI3D backend` bo'sh edi; `docs/AI_3D_LOKAL.md` yozilgach `python backend/ai3d/generate.py --backend dry --out x.glb` haqiqiy `glTF` fayl berdi (7 test yashil).
+Tuzatish: `backend/ai3d/generate.py` wrapper (dry rejim + real rejim `AI3D_PYTHON`/`AI3D_HOME`/`AI3D_TIMEOUT`, stdout UTF-8, JSON natija); `tools.tool_create_model` provayder zanjiri (`AI3D_BACKEND` bo'lsa ai3d, xato bo'lsa parametrik zaxira); `docs/AI_3D_LOKAL.md` aniq o'rnatish va integratsiya qo'llanmasi.
+Tekshiruv: `pytest tests/test_ai3d_adapter.py` -> 7 passed; to'liq to'plam 757 passed (274.39s); dry rejim GLB `b'glTF'` bilan boshlanadi; tool `provider == 'ai3d'` qaytaradi.

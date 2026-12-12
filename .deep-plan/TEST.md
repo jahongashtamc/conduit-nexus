@@ -985,3 +985,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | Frontend | tsc 0, lint clean, build OK |
 | To'liq to'plam | 750 passed, 243.96s |
 | CI | run 48907013770 (89596b3) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Lokal AI 3D adapteri (2026-12-15, 80-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Dry rejim | `generate.py --backend dry` -> haqiqiy GLB, `triangles > 0` |
+| Xato holatlari | noma'lum backend, rasm yo'q, skript yo'q -> JSON `success:false` |
+| Tool zanjiri | `AI3D_BACKEND` yo'q -> `model_gen`; `=dry` -> `provider: ai3d` |
+| Testlar | 7 passed (`test_ai3d_adapter.py`) |
+| To'liq to'plam | 757 passed, 274.39s |

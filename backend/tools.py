@@ -3528,6 +3528,26 @@ def tool_create_model(kind: str, out_path: str = None, agent_id: str = None) -> 
         if not name.lower().endswith(".glb"):
             name += ".glb"
         target = os.path.join(out_dir, name)
+        # 80-bo'lim: AI3D_BACKEND berilgan bo'lsa avval lokal AI 3D provayderi sinaladi.
+        backend = (os.environ.get("AI3D_BACKEND") or "").strip()
+        if backend:
+            wrapper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ai3d", "generate.py")
+            cmd = [sys.executable, wrapper, "--backend", backend, "--out", target, "--kind", kind]
+            prompt = (os.environ.get("AI3D_PROMPT") or "").strip()
+            image = (os.environ.get("AI3D_IMAGE") or "").strip()
+            if prompt:
+                cmd += ["--prompt", prompt]
+            if image:
+                cmd += ["--image", image]
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=330)
+                payload = json.loads((proc.stdout or "").strip().splitlines()[-1])
+                if payload.get("success"):
+                    payload.update({"tool": "model_create", "agent": agent, "provider": "ai3d"})
+                    return payload
+                LOGGER.warning("ai3d ishlamadi (%s): parametrik modelga o'tildi", payload.get("error"))
+            except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError, IndexError) as exc:
+                LOGGER.warning("ai3d chaqiruvi xato (%s): parametrik modelga o'tildi", exc)
         result = model_gen.build_model(kind, target)
         result["tool"] = "model_create"
         result["agent"] = agent
