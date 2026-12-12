@@ -996,3 +996,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Tool zanjiri | `AI3D_BACKEND` yo'q -> `model_gen`; `=dry` -> `provider: ai3d` |
 | Testlar | 7 passed (`test_ai3d_adapter.py`) |
 | To'liq to'plam | 757 passed, 274.39s |
+| CI | run 48953411986 (d484733) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |

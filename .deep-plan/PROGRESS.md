@@ -516,4 +516,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 54.3 Offline testlar (7 ta) — dry, xatolar, fallback, ai3d.
 - [x] 54.4 `docs/AI_3D_LOKAL.md` qo'llanmasi (GPU talablari, env, shartnoma).
 - [x] 54.5 Testlar yashil: 757 passed / 274.39s.
-- [ ] 54.6 CI natijasini kuzatish.
+- [x] 54.6 CI natijasini kuzatish: run 48953411986 (d484733) - 6/6 job success.
