@@ -1820,3 +1820,11 @@ Ildiz sabab: `model_create` faqat `model_gen.BUILDERS` ga tayanardi; GPU modeli 
 Dalil: `grep AI3D backend` bo'sh edi; `docs/AI_3D_LOKAL.md` yozilgach `python backend/ai3d/generate.py --backend dry --out x.glb` haqiqiy `glTF` fayl berdi (7 test yashil).
 Tuzatish: `backend/ai3d/generate.py` wrapper (dry rejim + real rejim `AI3D_PYTHON`/`AI3D_HOME`/`AI3D_TIMEOUT`, stdout UTF-8, JSON natija); `tools.tool_create_model` provayder zanjiri (`AI3D_BACKEND` bo'lsa ai3d, xato bo'lsa parametrik zaxira); `docs/AI_3D_LOKAL.md` aniq o'rnatish va integratsiya qo'llanmasi.
 Tekshiruv: `pytest tests/test_ai3d_adapter.py` -> 7 passed; to'liq to'plam 757 passed (274.39s); dry rejim GLB `b'glTF'` bilan boshlanadi; tool `provider == 'ai3d'` qaytaradi.
+
+## 81. 2026-12-15 - Ijara GPU rejimi yo'q edi (narx hisobisiz)
+
+Alomat: lokal AI 3D faqat o'z GPU'da ishlardi; GPU bo'lmagan mashinada "ijara GPU" yo'li va xarajat hisobi yo'q edi.
+Ildiz sabab: `backend/ai3d/generate.py` faqat lokal backendlarni (triposr/sf3d/trellis) chaqirardi; remote HTTP kontrakti, poll va narx formulasi mavjud emas edi.
+Dalil: `backend/ai3d/remote.py` qo'shildi; soxta HTTP ishchi bilan 4 test o'tdi (job -> GLB, failed job, URL yo'q, kontrakt); `pytest tests/test_ai3d_remote.py tests/test_ai3d_adapter.py` -> 11 passed; to'liq to'plam 761 passed (270.49s).
+Tuzatish: `remote.py` (`POST /jobs`, `GET /jobs/<id>`, GLB yuklash, `glTF` tekshiruvi, `gpu_minutes = seconds/60`, `cost_usd = gpu_minutes * rate`), `--backend remote` + `AI3D_REMOTE_BACKEND`, env `AI3D_REMOTE_URL/TOKEN/TIMEOUT/POLL`, `AI3D_GPU_RATE_USD_PER_MIN` (default 0.35); Conduit zanjiri `AI3D_BACKEND=remote` bilan avtomatik ishlaydi; `docs/AI_3D_LOKAL.md` 9-bo'limda server kontrakti va narx jadvali.
+Tekshiruv: 761 passed / 1 skipped / 270.49s; bu PC'da GPU yo'q — real ijara serveri sinalmagan, faqat soxta ishchi bilan kontrakt tekshirilgan (halol).

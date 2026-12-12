@@ -865,3 +865,24 @@ Nima qilinadi va qaysi fayllar: `pytest tests/test_ai3d_adapter.py` va to'liq to
 
 ### 80.6 Yetkazish
 Nima qilinadi va qaysi fayllar: commit, push, CI kuzatuvi, `.agents` yozuvlari.
+
+
+## 81. Ijara GPU (remote) rejimi: narx hisobi bilan (2026-12-15)
+
+### 81.1 Remote adapter
+Nima qilinadi va qaysi fayllar: `backend/ai3d/remote.py` — `POST /jobs`, `GET /jobs/<id>`, GLB yuklab olish, `gpu_minutes` va `cost_usd` hisobi.
+
+### 81.2 CLI integratsiyasi
+Nima qilinadi va qaysi fayllar: `backend/ai3d/generate.py` da `--backend remote` (ichki backend `AI3D_REMOTE_BACKEND`, default `trellis`).
+
+### 81.3 Conduit zanjiri
+Nima qilinadi va qaysi fayllar: `backend/tools.py` `tool_create_model` — `AI3D_BACKEND=remote` bo'lsa remote, xato bo'lsa `model_gen` zaxirasi (o'zgarish talab qilmaydi, mavjud zanjir ishlaydi).
+
+### 81.4 Testlar (GPU'siz)
+Nima qilinadi va qaysi fayllar: `backend/tests/test_ai3d_remote.py` — soxta HTTP ishchi bilan kontrakt, narx hisobi, xato holatlari.
+
+### 81.5 Hujjat
+Nima qilinadi va qaysi fayllar: `docs/AI_3D_LOKAL.md` ga "GPU hisobiga ishlash (remote)" bo'limi — endpointlar, env'lar, narx, xavfsizlik.
+
+### 81.6 Yakunlash
+Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit+push, CI kuzatuvi.

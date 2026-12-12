@@ -517,3 +517,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 54.4 `docs/AI_3D_LOKAL.md` qo'llanmasi (GPU talablari, env, shartnoma).
 - [x] 54.5 Testlar yashil: 757 passed / 274.39s.
 - [x] 54.6 CI natijasini kuzatish: run 48953411986 (d484733) - 6/6 job success.
+
+## 55. Ijara GPU (remote) rejimi (2026-12-15)
+
+- [x] 55.1 `backend/ai3d/remote.py` — HTTP job kontrakti va GLB yuklash.
+- [x] 55.2 Narx hisobi: `gpu_minutes` va `cost_usd` (`AI3D_GPU_RATE_USD_PER_MIN`).
+- [x] 55.3 `generate.py --backend remote` + `AI3D_REMOTE_BACKEND`.
+- [x] 55.4 Oflayn testlar (soxta HTTP ishchi) — 4 test; 11 adapter test bilan birga yashil.
+- [x] 55.5 Hujjat: `docs/AI_3D_LOKAL.md` 9-bo'lim (env, endpointlar, narx, xavfsizlik).
+- [ ] 55.6 CI natijasini kuzatish.

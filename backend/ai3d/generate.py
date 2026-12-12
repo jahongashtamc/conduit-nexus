@@ -117,12 +117,23 @@ def main() -> int:
     if not backend:
         return _fail("backend ko'rsatilmagan (AI3D_BACKEND yoki --backend)")
     dry = args.dry or os.environ.get("AI3D_DRY") == "1"
-    if backend != "dry" and backend not in DEFAULTS:
-        return _fail(f"noma'lum backend: {backend}. Mavjud: {', '.join(DEFAULTS)} (yoki 'dry')")
+    if backend != "dry" and backend != "remote" and backend not in DEFAULTS:
+        return _fail(f"noma'lum backend: {backend}. Mavjud: {', '.join(DEFAULTS)} (yoki 'dry', 'remote')")
     out_path = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     if dry or backend == "dry":
         return _dry(out_path, args.kind)
+    if backend == "remote":
+        # 81-bo'lim: ijara GPU serveri (HTTP). Lokal GPU talab qilinmaydi.
+        import remote
+
+        inner = (os.environ.get("AI3D_REMOTE_BACKEND") or "trellis").strip()
+        try:
+            result = remote.generate(inner, args.image, args.prompt, out_path)
+        except Exception as exc:  # noqa: BLE001 - tashqi xizmat
+            return _fail(f"remote: {type(exc).__name__}: {exc}")
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     return _real(backend, args.image, args.prompt, out_path)
 
 

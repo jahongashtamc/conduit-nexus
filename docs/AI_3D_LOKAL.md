@@ -119,3 +119,72 @@ Env o'zgaruvchilari:
 - Matn -> 3D ni bitta kichik model bilan yuqori sifatda qilish real emas; TRELLIS/Hunyuan sinfi kerak.
 - Tashqi API (Meshy) bilan solishtirganda: bizda nazorat va litsenziya mustaqilligi bor,
   lekin ularning infratuzilmasi va postprocessing'i yo'q.
+
+
+## 9. GPU hisobiga ishlash (ijara GPU, remote rejim)
+
+Lokal GPU bo'lmasa ham AI 3D ishlatish mumkin: hisoblash **ijaraga olingan GPU
+serverida** bajariladi, Conduit esa faqat vazifa yuboradi va GLB ni oladi.
+Bu PC'da GPU talab qilinmaydi (sinov soxta server bilan o'tkaziladi).
+
+### 9.1 Env o'zgaruvchilari
+
+| Nom | Ma'nosi |
+|---|---|
+| `AI3D_BACKEND` | `remote` — Conduit provayder zanjirini remote rejimga o'tkazadi |
+| `AI3D_REMOTE_URL` | GPU ishchisi bazaviy manzili (masalan `https://gpu.example.com`) |
+| `AI3D_REMOTE_TOKEN` | Bearer token (ixtiyoriy, lekin ochiq internetda majburiy) |
+| `AI3D_REMOTE_BACKEND` | GPU'dagi model: `trellis` (default), `triposr`, `sf3d` |
+| `AI3D_GPU_RATE_USD_PER_MIN` | 1 daqiqa GPU narxi, default `0.35` |
+| `AI3D_REMOTE_TIMEOUT` | umumiy kutish, default `900` s |
+| `AI3D_REMOTE_POLL` | holat so'rovi oralig'i, default `3.0` s |
+
+### 9.2 Server kontrakti (siz yozadigan ishchi)
+
+```
+POST /jobs
+  body: {"backend": "trellis", "prompt": "...", "image_b64": "..." (ixtiyoriy)}
+  resp: {"id": "job-123"}
+
+GET /jobs/job-123
+  resp: {"status": "queued|running|done|failed", "url": "/files/job-123.glb", "error": "..." }
+
+GET /files/job-123.glb   -> GLB (birinchi 4 bayt "glTF")
+```
+
+Conduit GLB ni yuklab oladi, `glTF` sarlavhasini tekshiradi va natijaga
+`gpu_minutes` hamda `cost_usd` ni qo'shadi:
+
+```
+gpu_minutes = (tugagan vaqt - boshlangan vaqt) / 60
+cost_usd    = gpu_minutes * AI3D_GPU_RATE_USD_PER_MIN
+```
+
+Ishchi tomonida navbat, GPU ajratish va konteyner tozalash sizning
+mas'uliyatingizda (RunPod/Vast/Lambda kabi provayderlarning o'z API'lari bor).
+
+### 9.3 Xavfsizlik
+
+- `AI3D_REMOTE_TOKEN` ni `.env`da saqlang, repoga qo'shmang.
+- Ishchi faqat GLB qaytaradi; Conduit uni **ishonchsiz fayl** deb tekshiradi
+  (`glTF` sarlavhasi, hajm chegarasi) va hech qachon bajarib yubormaydi.
+- Ochiq endpointda rate-limit va imzo (HMAC) qo'shing — aks holda GPU hisobi
+  begona odamga ketadi.
+
+### 9.4 Narx nazorati
+
+`cost_usd` natija bilan qaytadi; Conduit byudjet chegarasi (`resource_settings`)
+bilan birga ishlatilsa, qimmat joblar to'xtatiladi. Taxminiy narxlar:
+
+| Model | Daqiqa | Taxminiy $ |
+|---|---|---|
+| TripoSR (1 rasm) | 0.1-0.3 | 0.03-0.10 |
+| Stable Fast 3D | 0.2-0.5 | 0.07-0.18 |
+| TRELLIS / Hunyuan3D-2 | 1-5 | 0.35-1.75 |
+
+### 9.5 Halol cheklov
+
+Bu PC'da GPU yo'q — real ijara serveri bilan jonli sinov **o'tkazilmagan**.
+Tekshirilgan narsa: kontrakt (soxta HTTP ishchi), narx formulasi va xato
+holatlari (`backend/tests/test_ai3d_remote.py`, 4 test). Real provayderda
+birinchi ishga tushirishda endpoint va token to'g'riligini o'zingiz tasdiqlaysiz.

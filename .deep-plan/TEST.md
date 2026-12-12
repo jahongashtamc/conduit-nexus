@@ -997,3 +997,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | Testlar | 7 passed (`test_ai3d_adapter.py`) |
 | To'liq to'plam | 757 passed, 274.39s |
 | CI | run 48953411986 (d484733) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+### Ijara GPU (remote) rejimi (2026-12-15, 81-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Remote job oqimi | POST /jobs -> GET /jobs/<id> -> GLB; `glTF` sarlavha tekshiriladi |
+| Narx hisobi | `gpu_minutes` va `cost_usd` (rate 0.6 bilan test) |
+| Xatolar | URL yo'q, job failed, timeout, GLB emas — aniq xabarlar |
+| Testlar | 4 remote + 7 adapter = 11 passed (lokal GPU talab qilinmaydi) |
+| To'liq to'plam | 761 passed, 1 skipped, 270.49s |
+| Halol chegara | Bu PC'da GPU yo'q; real ijara serveri sinalmagan, faqat soxta ishchi |
