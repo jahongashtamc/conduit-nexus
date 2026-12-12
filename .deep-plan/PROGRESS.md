@@ -525,4 +525,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 55.3 `generate.py --backend remote` + `AI3D_REMOTE_BACKEND`.
 - [x] 55.4 Oflayn testlar (soxta HTTP ishchi) — 4 test; 11 adapter test bilan birga yashil.
 - [x] 55.5 Hujjat: `docs/AI_3D_LOKAL.md` 9-bo'lim (env, endpointlar, narx, xavfsizlik).
-- [ ] 55.6 CI natijasini kuzatish.
+- [x] 55.6 CI natijasini kuzatish: run 48956888244 (126c091) - 6/6 job success.

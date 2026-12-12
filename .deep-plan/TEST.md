@@ -1008,3 +1008,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Testlar | 4 remote + 7 adapter = 11 passed (lokal GPU talab qilinmaydi) |
 | To'liq to'plam | 761 passed, 1 skipped, 270.49s |
 | Halol chegara | Bu PC'da GPU yo'q; real ijara serveri sinalmagan, faqat soxta ishchi |
+| CI | run 48956888244 (126c091) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
