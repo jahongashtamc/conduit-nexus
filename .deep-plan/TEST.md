@@ -1035,3 +1035,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Byudjetlar | editor 900s, animator 600s |
 | Targeted testlar | 8 passed |
 | To'liq to'plam | 776 passed, 274.92s |
+| CI | run 48971955264 (7036fa5) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
