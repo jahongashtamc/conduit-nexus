@@ -1846,3 +1846,12 @@ Ildiz sabab: vazifa papkasi (tasks/<id>) ajratilgani uchun namuna kliplar `works
 Dalil: `tool_video_render` "Topilmadi" ro'yxati; rubric editor >=2.0s MP4; promptda ffmpeg retsepti yo'q edi; editor app.json da timeout_seconds yo'q edi.
 Tuzatish: `workspace_manager.INPUTS_ROOT` + `get_inputs_dir()` + `resolve_input()` (traversal himoyasi); `tool_video_render` nisbiy nomni avval vazifa papkasidan, keyin `_inputs` dan qidiradi; `cli_runner.VIDEO_CONTRACT` editor/animator/inst_video promptiga qo'shildi (`xfade`, `libx264`, `yuv420p`, `-r 24`, `out.mp4`, >=2s, soxta gradient taqiqlangan); `subagents/editor/app.json` 900s, `animator` 600s.
 Tekshiruv: 8 yangi test (inputs + kontrakt) yashil; to'liq to'plam 776 passed (274.92s).
+
+
+## 84. 2026-12-13 - Hero sahnada faqat protsedural shakl (model kutubxonasi ulanmagan)
+
+Alomat: three.js hero sahnasi har doim bir xil primitivni ko'rsatardi; yaratilgan GLB modellarni saytda ko'rish yo'q edi.
+Ildiz sabab: `scene3d_three.js` da faqat particles/city/knot sahnalari bor edi; `models_store` APIsi sahna bilan bog'lanmagan.
+Dalil: `canvas.dataset.variant` faqat 3 xil qiymat; `dataset.model` hech qachon yozilmagan.
+Tuzatish: `glbToMesh` (GLB JSON/BIN parser) va `loadFirstModel` (`/api/models?limit=1` -> `/api/models/file`, BufferGeometry + MeshStandardMaterial, oflayn fallback), `model` varianti + 4-variant hash, `brief["three_variant"]` override, `test_scene_can_show_library_model`.
+Tekshiruv: `pytest tests/test_site_three.py` 7 passed; targeted 25 passed; to'liq to'plam 777 passed (235.59s); jonli probe model variantini chizdi (frames 205) — GLB yuklash 401 bilan to'sildi (statik sayt token yubormaydi), shuning uchun protsedural fallback ishladi.

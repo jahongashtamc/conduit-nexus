@@ -546,3 +546,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 57.4 Byudjetlar: editor 900s, animator 600s.
 - [x] 57.5 Testlar: `test_video_inputs.py` (4), `test_video_contract.py` (4).
 - [x] 57.6 CI natijasini kuzatish: run 48971955264 (7036fa5) - 6/6 job success.
+
+
+## 58. GLB model hero sahnasida (2026-12-13)
+
+- [x] 58.1 GLB parser (`glbToMesh`) va BufferGeometry qurish.
+- [x] 58.2 `loadFirstModel` + oflayn fallback.
+- [x] 58.3 `model` varianti va 4-variant hash + `three_variant` override.
+- [x] 58.4 Testlar (7) va targeted 25 yashil.
+- [x] 58.5 To'liq to'plam 777 passed (235.59s).
+- [ ] 58.6 CI kuzatuvi.
+- [ ] 58.7 Statik sayt uchun model embed (401 muammosi) — keyingi ish.

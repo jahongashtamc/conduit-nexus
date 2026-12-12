@@ -1036,3 +1036,14 @@ CI: run 48231139862 (`72efb09`) — success.
 | Targeted testlar | 8 passed |
 | To'liq to'plam | 776 passed, 274.92s |
 | CI | run 48971955264 (7036fa5) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### GLB model hero (2026-12-13, 84-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| `test_site_three.py` | 7 passed |
+| Targeted (three+builder+quality) | 25 passed |
+| To'liq to'plam | 777 passed, 235.59s |
+| Jonli probe | variant `model`, frames 205; GLB 401 -> protsedural fallback |
+| Halol chegara | statik sayt API token yubormaydi; model build-time embed qilinmaguncha fallback |
