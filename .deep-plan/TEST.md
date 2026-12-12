@@ -1021,3 +1021,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | UI | "Modellar" bo'limi, ro'yxat va yuklab olish |
 | Targeted | 16 passed |
 | To'liq to'plam | 768 passed, 250.53s |
+| CI | run 48961329075 (8ce4e38) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |

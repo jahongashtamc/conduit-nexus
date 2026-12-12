@@ -535,4 +535,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 56.3 `backend/tests/test_models_store.py` (6 test).
 - [x] 56.4 `ModelsView.tsx` + menyu "Modellar" + guard test.
 - [x] 56.5 tsc/lint/build, targeted 16 passed, to'liq to'plam 768 (250.53s).
-- [ ] 56.6 CI natijasini kuzatish.
+- [x] 56.6 CI natijasini kuzatish: run 48961329075 (8ce4e38) - 6/6 job success.
