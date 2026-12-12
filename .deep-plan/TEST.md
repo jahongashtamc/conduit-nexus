@@ -972,3 +972,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | tsc / lint / build | 0 / clean / OK |
 | To'liq to'plam | 747 passed, 249.04s |
 | CI | run 48873711672 (d5489f3) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Model shakllari va preview (2026-12-14, 79-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Parametrik shakllar | cube, chair, table, lamp, cup, vase, robot (7) |
+| Model testlari | 9 passed (GLB magic, triangles > 0, determinizm) |
+| Studio preview | `previewNonce` + `?v=` cache-buster, save'dan keyin yangilanadi |
+| Probelar | ui_sites_probe OK, ui_sites_spec_probe OK |
+| Frontend | tsc 0, lint clean, build OK |
+| To'liq to'plam | 750 passed, 243.96s |

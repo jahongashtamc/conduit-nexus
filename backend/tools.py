@@ -44,7 +44,7 @@ TOOL_SPECS = (
     ("interact_web", ("interact_web",), "url", "Sahifa konsoli/tarmog'ini tekshiradi."),
     ("web_search", ("web_search", "search"), "query", "Vebdan sarlavha, havola va qisqa matn bilan qidiruv natijalarini oladi."),
     ("model_create", ("model_create", "create_model", "model"), "kind [out_path]",
-     "Parametrik 3D model (cube/chair/vase/robot) ni GLB sifatida yaratadi."),
+     "Parametrik 3D model (cube/chair/table/lamp/cup/vase/robot) ni GLB sifatida yaratadi."),
     ("site_build", ("site_build", "build_site", "website"), "goal [out_dir]", "Talab bo'yicha to'liq HTML/CSS/JS sayt yaratadi va skrinshot oladi."),
     ("run_process", ("run_process",), "command", "Tizim jarayonini ishga tushiradi."),
     ("get_logs", ("get_logs",), "[target]", "Jarayon loglarini qaytaradi."),

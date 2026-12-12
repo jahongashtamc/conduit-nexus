@@ -81,7 +81,7 @@ async function main() {
         faq: 'id="savollar"',
         cta: 'class="cta"',
       };
-      const found = (spec.blocks || []).filter((name) => (html.indexOf(marks[name] || '') >= 0));
+      const found = (spec.blocks || []).filter((name) => marks[name] && html.indexOf(marks[name]) >= 0);
       const positions = {};
       found.forEach((name) => { positions[name] = html.indexOf(marks[name]); });
       const serverOrder = found.slice().sort((a, b) => positions[a] - positions[b]);

@@ -99,7 +99,33 @@ def _robot() -> Tuple[List[Vertex], List[Vertex], List[int]]:
     return _merge(parts)
 
 
-BUILDERS = {"cube": _cube, "chair": _chair, "vase": _vase, "robot": _robot}
+def _table() -> Tuple[List[Vertex], List[Vertex], List[int]]:
+    parts = [_box((0, 0.74, 0), (1.6, 0.08, 0.9))]
+    for x in (-0.7, 0.7):
+        for z in (-0.36, 0.36):
+            parts.append(_box((x, 0.35, z), (0.08, 0.70, 0.08)))
+    return _merge(parts)
+
+
+def _lamp() -> Tuple[List[Vertex], List[Vertex], List[int]]:
+    parts = [
+        _lathe([(0.02, 0.0), (0.26, 0.02), (0.30, 0.06), (0.10, 0.09)], segments=28),
+        _box((0, 0.62, 0), (0.06, 1.06, 0.06)),
+        _lathe([(0.10, 1.10), (0.34, 1.16), (0.42, 1.34), (0.40, 1.36)], segments=28),
+    ]
+    return _merge(parts)
+
+
+def _cup() -> Tuple[List[Vertex], List[Vertex], List[int]]:
+    parts = [_lathe([(0.06, 0.0), (0.20, 0.02), (0.22, 0.16), (0.21, 0.30), (0.19, 0.31)], segments=24)]
+    parts.append(_box((0.30, 0.18, 0), (0.14, 0.04, 0.04)))
+    parts.append(_box((0.30, 0.26, 0), (0.14, 0.04, 0.04)))
+    parts.append(_box((0.36, 0.22, 0), (0.04, 0.10, 0.04)))
+    return _merge(parts)
+
+
+BUILDERS = {"cube": _cube, "chair": _chair, "vase": _vase, "robot": _robot,
+            "table": _table, "lamp": _lamp, "cup": _cup}
 
 
 def _glb(positions: List[Vertex], normals: List[Vertex], indices: List[int], name: str) -> bytes:

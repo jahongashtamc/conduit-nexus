@@ -1802,3 +1802,12 @@ Ildiz sabab: dizayn qiymatlari (oraliq, radius, soya) kodda alohida-alohida yozi
 Dalil: `globals.css` da spacing/radius tokenlari yo'q edi; `backend/` da GLB yozadigan modul yo'q edi; `tools.py` da model yaratish tooli yo'q edi.
 Tuzatish: `frontend/src/app/globals.css` ga `--space-1..6`, `--radius-sm/md/lg`, `--card-shadow` tokenlari va `main article` / `main table` / `.ui-empty` yagona qoidalari; `frontend/src/app/page.tsx` ga `Alt+1..9` bo'lim almashinuvi; yangi `backend/model_gen.py` (parametrik GLB: cube/chair/vase/robot, 24-vertex qutilar, lathe vaza, JSON+BIN chunklar) va `tools.py` `model_create` tooli.
 Tekshiruv: `pytest tests/test_model_gen.py` 6 passed; tsc 0; lint clean; build OK; `ui_metrics_probe.js` va `ui_sites_probe.js` STRICT yashil; to'liq to'plam 747 passed (249.04s).
+
+
+## 79. 2026-12-14 - Model generatori faqat 4 shakl, studio preview eskirardi
+
+Alomat: 3D model vositasi faqat cube/chair/vase/robot bera olardi; sayt tuzilmasi saqlangach preview iframe eski nusxani ko'rsatib qolardi.
+Ildiz sabab: BUILDERS ro'yxati qisqa edi (yangi shakl qo'shilmagan); preview iframe manzili o'zgarmas edi, brauzer keshdan olardi.
+Dalil: `model_gen.BUILDERS` 4 kalit; `SitesView.tsx` iframe `src={site.url}` statik; tuzilma saqlangach preview o'zgarmasdan qolardi.
+Tuzatish: `model_gen.py` ga `_table`, `_lamp`, `_cup` builderlari qo'shildi (BUILDERS 7 ta), `tools.py` TOOL_SPECS tavsifi yangilandi; `SitesView.tsx` ga `previewNonce` holati va `${site.url}?v=${previewNonce}` qo'shildi, `saveSpec()` dan keyin nonce oshiriladi; `ui_sites_spec_probe.js` contact blokini hisobga olmaydi.
+Tekshiruv: `pytest tests/test_model_gen.py` -> 9 passed; `tsc` 0, `lint` clean, `build` OK; STRICT probelar (saytlar + tuzilma) yashil; to'liq to'plam 750 passed (243.96s).

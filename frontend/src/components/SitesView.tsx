@@ -127,6 +127,8 @@ export default function SitesView({ lang }: { lang: Language }) {
     setSpecDraft((prev) => (prev && !prev.blocks.includes(type) ? { ...prev, blocks: [...prev.blocks, type] } : prev));
   };
 
+  // 78.3: saqlangach preview iframe keshni chetlab o'tishi uchun versiya.
+  const [previewNonce, setPreviewNonce] = useState(0);
   const saveSpec = async () => {
     if (!specDraft || specBusy) return;
     setSpecBusy(true);
@@ -146,6 +148,7 @@ export default function SitesView({ lang }: { lang: Language }) {
       setNotice(lang === 'uz' ? 'Sayt tuzilmasi saqlandi va qayta yig\'ildi.' : 'Site structure saved and rebuilt.');
       setSpecDraft(null);
       await load();
+      setPreviewNonce((value) => value + 1);
     } catch (e) {
       setSpecError(String(e));
     } finally {
@@ -331,7 +334,7 @@ export default function SitesView({ lang }: { lang: Language }) {
                   Shu bilan iframe ichidagi scroll sahifa scroll'ini o'g'irlamaydi. */}
               <div className="relative h-44 bg-slate-950 border-b border-white/10">
                 <iframe
-                  src={site.url}
+                  src={`${site.url}?v=${previewNonce}`}
                   title={site.brand}
                   loading="lazy"
                   tabIndex={-1}

@@ -496,3 +496,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 52.5 `tools.py` `model_create` tooli va 6 test.
 - [x] 52.6 To'liq to'plam 747 passed (249.04s); UI probelar yashil.
 - [x] 52.7 CI natijasini kuzatish: run 48873711672 (d5489f3) - 6/6 job success.
+
+
+## 53. Model shakllari va studio preview (2026-12-14)
+
+- [x] 53.1 Parametrik shakllar: table, lamp, cup (BUILDERS 7 ta).
+- [x] 53.2 `model_create` tavsifi yangilandi (7 shakl).
+- [x] 53.3 Testlar: 9 passed (har shakl uchun GLB valid, determinizm).
+- [x] 53.4 Preview cache-buster (`previewNonce`, `?v=`), saqlashdan keyin yangilanadi.
+- [x] 53.5 Probe tuzatildi (contact bloki tartib tekshiruvidan chiqarildi).
+- [x] 53.6 To'liq to'plam 750 passed (243.96s), tsc/lint/build yashil.
+- [ ] 53.7 CI natijasini kuzatish.
