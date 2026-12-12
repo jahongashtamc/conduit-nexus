@@ -474,7 +474,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 50.3 contact sahifasiga "Aloqa" h1 va aloqa kanali izohi.
 - [x] 50.4 Test: har sahifada o'z h1, index'da takrorlanmasligi.
 - [x] 50.5 To'liq to'plam: 735 passed, 239.99s.
-- [ ] 50.6 CI natijasini kuzatish.
+- [x] 50.6 CI natijasini kuzatish: run 48868559228 (2664c6a) - 6/6 job success (76-bolim kodi shu commitda).
 
 
 ## 51. three.js sahnalari (2026-12-13)
