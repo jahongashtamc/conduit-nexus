@@ -545,4 +545,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 57.3 `VIDEO_CONTRACT` (xfade, libx264, yuv420p, 24 fps, out.mp4, >=2s).
 - [x] 57.4 Byudjetlar: editor 900s, animator 600s.
 - [x] 57.5 Testlar: `test_video_inputs.py` (4), `test_video_contract.py` (4).
-- [ ] 57.6 CI natijasini kuzatish.
+- [x] 57.6 CI natijasini kuzatish: run 48971955264 (7036fa5) - 6/6 job success.
