@@ -1,0 +1,121 @@
+# Lokal AI 3D: Meshy'siz matn/rasm -> GLB
+
+Maqsad: tashqi SaaS (Meshy, Tripo, Rodin) API'sisiz, **o'z mashinada** matn yoki rasmdan
+3D model yasash va uni Conduit studio ichidan chaqirish. Bu hujjat aniq o'rnatish va
+integratsiya shartnomasini beradi; kod qismi (`backend/ai3d/`) hali yozilmagan.
+
+## 1. Halol chegara (avval buni o'qing)
+
+- **GPU shart.** Ochiq text/image-to-3D modellari NVIDIA GPU talab qiladi: amalda
+  **>= 12 GB VRAM** (TripoSR/Stable Fast 3D sinfidagi yengillari), sifatli natija uchun
+  **24 GB** (TRELLIS, Hunyuan3D-2). GPU yo'q bo'lsa bu yo'l ishlamaydi — zaxira sifatida
+  Conduit'ning mavjud parametrik generatori (`model_create`: cube/chair/table/lamp/cup/vase/robot)
+  qoladi.
+- **Alohida Python muhiti.** Conduit Python **3.14** da ishlaydi; AI 3D modellari odatda
+  **3.10/3.11** va o'z CUDA to'plamini talab qiladi. Shuning uchun ular alohida venv'da
+  turadi va Conduit ular bilan **subprocess + fayl almashish** orqali gaplashadi (import emas).
+- **Litsenziya.** Har model vaznining litsenziyasini o'zingiz tekshiring (ko'pchiligi
+  MIT/Apache, ayrimlari faqat tadqiqot uchun). Bu hujjat litsenziya kafolati bermaydi.
+- **Versiyalar tekshirilmagan.** Quyida paket nomlari va umumiy tartib berilgan; aniq
+  versiyalarni o'rnatish paytida rasmiy repo README'sidan oling (2026-12 holatiga
+  o'zgargan bo'lishi mumkin).
+
+## 2. Uch yo'l: qaysi birini tanlash
+
+| Yo'l | Kirish | GPU | Vaqt (taxminiy) | Sifat | Qachon |
+|---|---|---|---|---|---|
+| **A. TripoSR** | 1 rasm | 8-12 GB | 1-3 s | o'rta (siluet yaxshi, detall kam) | tez prototip |
+| **B. Stable Fast 3D** | 1 rasm | 12 GB | ~1-2 s | o'rtadan yaxshi | mahsulot kartochkalari |
+| **C. TRELLIS / Hunyuan3D-2** | matn yoki rasm | 16-24 GB | 1-5 daq | yuqori, PBR/tekstura | "studio darajasi" |
+
+Tavsiya: **A yoki B** bilan boshlang (pipeline ishlashini ko'rish uchun), keyin **C** ga o'ting.
+Matn -> 3D uchun faqat **C** variantlari real (A/B faqat rasm oladi; matnni avval rasmga
+aylantirish kerak — masalan, rasm generatori yoki mavjud `inst_image`).
+
+## 3. O'rnatish (GPU mashinada)
+
+```bash
+# 1) Alohida muhit (Conduit muhitiga TEGMAYDI)
+python3.10 -m venv ~/ai3d-venv
+source ~/ai3d-venv/bin/activate
+pip install --upgrade pip
+
+# 2) CUDA bilan torch (versiya CUDA 12.x uchun; rasmiy jadvaldan tekshiring)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# 3) Model repolarini alohida papkaga klonlash
+mkdir -p ~/ai3d && cd ~/ai3d
+git clone https://github.com/VAST-AI-Research/TripoSR.git
+git clone https://github.com/Stability-AI/stable-fast-3d.git
+# TRELLIS / Hunyuan3D-2: rasmiy repo ko'rsatmalari bo'yicha
+
+# 4) Har repo o'z README'sidagi requirements bilan o'rnatiladi
+```
+
+Vaznlarni odatda birinchi ishga tushirishda avtomatik yuklaydi yoki repo ko'rsatgan
+joyga qo'lda qo'yiladi. Disk: **20-40 GB** bo'sh joy kerak.
+
+Birinchi tekshiruv (TripoSR misolida, rasmiy repo buyrug'i bilan):
+
+```bash
+cd ~/ai3d/TripoSR
+python run.py example_data/chair.png --output-dir out/
+# out/mesh.glb paydo bo'lishi kerak
+```
+
+## 4. Conduit bilan ulash shartnomasi
+
+Conduit AI 3D'ni **import qilmaydi**. Integratsiya quyidagi qat'iy shartnoma bo'yicha:
+
+1. **Wrapper skript** (Conduit ichida, `backend/ai3d/generate.py`):
+   - kirish: `--backend triposr|sf3d|trellis`, `--image <png> | --prompt <matn>`, `--out <glb>`
+   - chiqish: bitta JSON (stdout): `{"success": true, "path": "...", "vertices": N, "triangles": N, "backend": "..."}`;
+     xato bo'lsa `{"success": false, "error": "..."}`
+   - ishni **ai3d venv python'iga** subprocess bilan uzatadi (`AI3D_PYTHON` env).
+2. **Conduit tomoni:** `backend/tools.py` da `model_create` provayder zanjiri:
+   `ai3d` (agar `AI3D_BACKEND` berilgan va wrapper ishlasa) -> `model_gen` (parametrik zaxira).
+   Ya'ni GPU yo'q mashinada xatti-harakat o'zgarmaydi.
+3. **Vaqt chegarasi:** generatsiya 300 s dan oshsa jarayon o'ldiriladi (Conduit timeout uslubi).
+4. **Dalil:** natija GLB `inspect_model_file` bilan tekshiriladi (triangles > 0) va studio
+   `SitesView`/model ko'rinishida ishlatiladi.
+
+Env o'zgaruvchilari:
+
+| Nom | Ma'nosi |
+|---|---|
+| `AI3D_BACKEND` | `triposr` / `sf3d` / `trellis`; bo'sh bo'lsa AI 3D o'chirilgan |
+| `AI3D_PYTHON` | ai3d venv python yo'li (masalan `~/ai3d-venv/bin/python`) |
+| `AI3D_HOME` | modellar joylashgan papka (default `~/ai3d`) |
+| `AI3D_TIMEOUT` | sekundlarda chegara (default 300) |
+
+## 5. Sifatni oshirish amallari (arzon va samarali)
+
+1. **Kirish rasmini tozalang:** markazda bitta obyekt, tekis fon, 1024x1024 — natija sezilarli yaxshilanadi.
+2. **Ko'p ko'rinish:** InstantMesh/TRELLIS'da 4 tomonlama render bering (old/orqa/yon) — orqa tomon buzilmaydi.
+3. **Remesh + decimate:** 50k+ trekulyajni 10-20k ga tushiring (web uchun), keyin normal map bake.
+4. **PBR bake:** albedo + roughness + normal alohida; GLB ichida `KHR_materials_*` bilan.
+5. **Determinizm:** seed qat'iy belgilanadi (bir brif -> bir xil model).
+
+## 6. Tekshirish ro'yxati (qabul qilish)
+
+- [ ] `python backend/ai3d/generate.py --backend triposr --image test.png --out /tmp/a.glb` JSON qaytaradi.
+- [ ] `/tmp/a.glb` 5 MB dan katta emas va `triangles > 1000`.
+- [ ] Conduit: `python tools.py model_create robot` GPU yo'q mashinada ham ishlaydi (zaxira).
+- [ ] GPU mashinada `AI3D_BACKEND=triposr` bilan `model_create` haqiqiy AI model qaytaradi.
+- [ ] Studio'da model ko'rinadi (viewer), sahifa toshmaydi, konsol xatosiz.
+
+## 7. Xarajat va vaqt (taxminiy)
+
+| Bosqich | Vaqt | Izoh |
+|---|---|---|
+| Venv + torch + repo | 40-90 daq | internet tezligiga bog'liq |
+| Vazn yuklash | 10-30 daq | 2-15 GB |
+| Wrapper + Conduit ulash | 1-2 soat | shartnoma yuqorida |
+| Sifat sozlash | 2-4 soat | ko'p ko'rinish, remesh, bake |
+
+## 8. Nima qilinmaydi (halol)
+
+- GPU'siz "Meshy sifati" bo'lmaydi — faqat parametrik geometriya.
+- Matn -> 3D ni bitta kichik model bilan yuqori sifatda qilish real emas; TRELLIS/Hunyuan sinfi kerak.
+- Tashqi API (Meshy) bilan solishtirganda: bizda nazorat va litsenziya mustaqilligi bor,
+  lekin ularning infratuzilmasi va postprocessing'i yo'q.
