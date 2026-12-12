@@ -984,3 +984,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Probelar | ui_sites_probe OK, ui_sites_spec_probe OK |
 | Frontend | tsc 0, lint clean, build OK |
 | To'liq to'plam | 750 passed, 243.96s |
+| CI | run 48907013770 (89596b3) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |

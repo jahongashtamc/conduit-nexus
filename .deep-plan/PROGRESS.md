@@ -506,4 +506,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 53.4 Preview cache-buster (`previewNonce`, `?v=`), saqlashdan keyin yangilanadi.
 - [x] 53.5 Probe tuzatildi (contact bloki tartib tekshiruvidan chiqarildi).
 - [x] 53.6 To'liq to'plam 750 passed (243.96s), tsc/lint/build yashil.
-- [ ] 53.7 CI natijasini kuzatish.
+- [x] 53.7 CI natijasini kuzatish: run 48907013770 (89596b3) - 6/6 job success.
