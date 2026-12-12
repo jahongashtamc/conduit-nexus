@@ -555,5 +555,5 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 58.3 `model` varianti va 4-variant hash + `three_variant` override.
 - [x] 58.4 Testlar (7) va targeted 25 yashil.
 - [x] 58.5 To'liq to'plam 777 passed (235.59s).
-- [ ] 58.6 CI kuzatuvi.
+- [x] 58.6 CI kuzatuvi: run 49017242402 (05bd6b1) - 6/6 job success.
 - [ ] 58.7 Statik sayt uchun model embed (401 muammosi) — keyingi ish.
