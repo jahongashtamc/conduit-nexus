@@ -8,5 +8,6 @@
   "target_app": "DaVinci Resolve",
   "status": "active",
   "icon": "Film",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "timeout_seconds": 900
 }

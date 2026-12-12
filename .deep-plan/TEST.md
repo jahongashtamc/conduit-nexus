@@ -1023,3 +1023,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam | 768 passed, 250.53s |
 | CI | run 48961329075 (8ce4e38) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
 | CI | run 48961329075 (8ce4e38) | 6/6 job success (backend, backend-windows, frontend, setup, ui, voice) |
+
+
+### Video subagentlar tuzatishlari (2026-12-16, 83-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| `_inputs` papkasi va `resolve_input` | traversal (`../`, abs, `sub/dir`) rad etiladi |
+| `tool_video_render` | nisbiy klip `_inputs` dan topiladi |
+| Video kontrakt | editor/animator promptida xfade, yuv420p, out.mp4 |
+| Byudjetlar | editor 900s, animator 600s |
+| Targeted testlar | 8 passed |
+| To'liq to'plam | 776 passed, 274.92s |

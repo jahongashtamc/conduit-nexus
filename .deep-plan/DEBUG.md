@@ -1837,3 +1837,12 @@ Ildiz sabab: `model_create` faylni yozardi, lekin indeks va HTTP endpoint yo'q e
 Dalil: `GET /api/models` 200 va ro'yxat qaytaradi; `tests/test_models_store.py` 6 test yashil; `ModelsView` menyuda "Modellar" bo'limi sifatida ochiladi.
 Tuzatish: `backend/models_store.py` (GLB sarlavhasidan triangles/vertices, `_safe_rel` traversal himoyasi, `list_models`/`get_model`), `main.py` ga `GET /api/models` va `GET /api/models/file?path=`, `frontend/src/components/ModelsView.tsx` + `page.tsx`/`DesktopTitlebar.tsx` menyu, `test_ui_navigation_guard.py` statik test.
 Tekshiruv: 6 model-store test, targeted 16 passed, tsc 0, lint clean, build OK, to'liq to'plam 768 passed (250.53s).
+
+
+## 83. 2026-12-16 - Video editor subagentlar yomon ishlardi (kirish fayllari, kontrakt, byudjet)
+
+Alomat: `editor`/`animator`/`inst_video` vazifalari "kirish video fayli kerak" bilan FAIL yoki BLOCKED bo'lardi; benchmarkda inst_video 55s FAIL, editor 31s BLOCKED.
+Ildiz sabab: vazifa papkasi (tasks/<id>) ajratilgani uchun namuna kliplar `workspaces/editor/demo_clips/` ko'rinmasdi; dalil gate boshqa papkadagi faylni rad etardi; video uchun aniq kontrakt (codec, fps, davomiylik, chiqish nomi) yo'q edi; global 600s byudjet montajga yetmasdi.
+Dalil: `tool_video_render` "Topilmadi" ro'yxati; rubric editor >=2.0s MP4; promptda ffmpeg retsepti yo'q edi; editor app.json da timeout_seconds yo'q edi.
+Tuzatish: `workspace_manager.INPUTS_ROOT` + `get_inputs_dir()` + `resolve_input()` (traversal himoyasi); `tool_video_render` nisbiy nomni avval vazifa papkasidan, keyin `_inputs` dan qidiradi; `cli_runner.VIDEO_CONTRACT` editor/animator/inst_video promptiga qo'shildi (`xfade`, `libx264`, `yuv420p`, `-r 24`, `out.mp4`, >=2s, soxta gradient taqiqlangan); `subagents/editor/app.json` 900s, `animator` 600s.
+Tekshiruv: 8 yangi test (inputs + kontrakt) yashil; to'liq to'plam 776 passed (274.92s).

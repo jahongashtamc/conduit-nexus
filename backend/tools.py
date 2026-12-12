@@ -1689,7 +1689,21 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
         if p.startswith(("http://", "https://")) or p in sources:
             continue
         sources.append(p)
-    valid = [p for p in sources if os.path.isfile(p) and os.path.getsize(p) > 0]
+    valid: List[str] = []
+    for p in sources:
+        if os.path.isfile(p) and os.path.getsize(p) > 0:
+            valid.append(p)
+            continue
+        # 83.4: nisbiy nom vazifa papkasida yo'q bo'lsa, umumiy _inputs dan qidiriladi.
+        if not os.path.isabs(p):
+            try:
+                import workspace_manager
+
+                resolved = workspace_manager.resolve_input(p)
+            except (ValueError, OSError):
+                resolved = ""
+            if resolved and os.path.getsize(resolved) > 0:
+                valid.append(resolved)
     if not valid:
         return {
             "success": False,

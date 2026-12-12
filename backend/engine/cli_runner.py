@@ -98,6 +98,7 @@ def build_deliverable_contract(subagent: str) -> str:
     spec = DELIVERABLE_CONTRACT.get(subagent)
     if not spec:
         return ""
+    video = VIDEO_CONTRACT if subagent in ("editor", "animator", "inst_video") else ""
     return (
         "## Deliverable contract (qat'iy)\n"
         f"- Topshiriladigan fayl: {spec['file']} ({spec['note']}).\n"
@@ -108,7 +109,19 @@ def build_deliverable_contract(subagent: str) -> str:
         f"[{{\"path\": \"{spec['file']}\", \"kind\": \"{spec['kind']}\"}}]}}\n"
         "- FAIL: VERDICT: {\"status\": \"FAIL\", \"reason\": \"<sabab>\"}\n"
         "- PASS uchun deliverables bo'sh bo'lmasin; JSON qo'shtirnoqlari to'g'ri bo'lsin.\n\n"
+        + video
     )
+
+
+# 83-bo'lim: video agentlar uchun aniq texnik kontrakt (ffmpeg retsepti bilan).
+VIDEO_CONTRACT = (
+    "## Video kontrakt (qat'iy)\n"
+    "- Kirish fayllari: vazifa papkasida yoki umumiy `workspaces/_inputs/` papkasida; faqat HAQIQIY fayl.\n"
+    "- Montaj: `ffmpeg -i a.mp4 -i b.mp4 -filter_complex \"[0:v][1:v]xfade=transition=fade:duration=0.5:offset=<t>\" "
+    "-c:v libx264 -pix_fmt yuv420p -r 24 out.mp4`.\n"
+    "- Chiqish: `out.mp4`, kamida 2 sekund, 24 fps, H.264 + yuv420p (brauzerda o'ynaydi).\n"
+    "- Video fayl bo'lmasa: soxta gradient yasash TAQIQLANADI — VERDICT FAIL va aniq sabab yozing.\n\n"
+)
 
 CONFIG_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "config", "engine.json"))
 AGENTS_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "agents.json"))

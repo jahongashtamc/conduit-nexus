@@ -536,3 +536,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 56.4 `ModelsView.tsx` + menyu "Modellar" + guard test.
 - [x] 56.5 tsc/lint/build, targeted 16 passed, to'liq to'plam 768 (250.53s).
 - [x] 56.6 CI natijasini kuzatish: run 48961329075 (8ce4e38) - 6/6 job success.
+
+
+## 57. Video subagentlar: kirish, kontrakt, byudjet (2026-12-16)
+
+- [x] 57.1 `workspaces/_inputs` + `get_inputs_dir()` + `resolve_input()` (traversal rad).
+- [x] 57.2 `tool_video_render` nisbiy kirishlarni `_inputs` dan topadi.
+- [x] 57.3 `VIDEO_CONTRACT` (xfade, libx264, yuv420p, 24 fps, out.mp4, >=2s).
+- [x] 57.4 Byudjetlar: editor 900s, animator 600s.
+- [x] 57.5 Testlar: `test_video_inputs.py` (4), `test_video_contract.py` (4).
+- [ ] 57.6 CI natijasini kuzatish.

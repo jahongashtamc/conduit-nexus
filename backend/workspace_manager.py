@@ -14,6 +14,29 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 WORKSPACES_ROOT = os.path.join(BASE_DIR, "workspaces")
 os.makedirs(WORKSPACES_ROOT, exist_ok=True)
 
+# 83-bo'lim: vazifalar uchun umumiy (read-only) kirish fayllari papkasi.
+INPUTS_ROOT = os.path.join(WORKSPACES_ROOT, "_inputs")
+
+
+def get_inputs_dir() -> str:
+    """Kirish fayllari papkasini qaytaradi (yo'q bo'lsa yaratadi)."""
+    os.makedirs(INPUTS_ROOT, exist_ok=True)
+    return INPUTS_ROOT
+
+
+def resolve_input(name: str) -> str:
+    """`_inputs` ichidagi faylni xavfsiz topadi yoki ValueError beradi."""
+    value = (name or "").strip().replace("\\", "/").split("/")[-1]
+    if not value or value in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]{1,120}", value):
+        raise ValueError(f"Kirish fayli nomi noto'g'ri: {name!r}")
+    base = os.path.realpath(get_inputs_dir())
+    target = os.path.realpath(os.path.join(base, value))
+    if os.path.commonpath([base, target]) != base:
+        raise ValueError(f"Kirish fayli papka tashqarisida: {name!r}")
+    if not os.path.isfile(target):
+        raise ValueError(f"Kirish fayli topilmadi: {value}")
+    return target
+
 class SecurityViolation(Exception):
     """Xavfsizlik chegarasini buzishga urinishda chaqiriladi."""
     pass

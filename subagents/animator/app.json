@@ -8,5 +8,6 @@
   "target_app": "After Effects",
   "status": "active",
   "icon": "Sparkles",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "timeout_seconds": 600
 }

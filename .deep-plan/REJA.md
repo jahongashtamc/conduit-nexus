@@ -907,3 +907,24 @@ Nima qilinadi va qaysi fayllar: `pytest`, `tsc`, `lint`, `build`, Playwright pro
 
 ### 82.6 Yakunlash
 Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,PROGRESS,TEST}.md`, `gate.py scan`+`verify`, commit, push, CI.
+
+
+## 83. Video subagentlar: kirish fayllari, kontrakt va byudjet (2026-12-16)
+
+### 83.1 Kirish papkasi
+Nima qilinadi va qaysi fayllar: `backend/workspace_manager.py` ga `get_inputs_dir()` (`workspaces/_inputs`, avtomatik yaratiladi) va `resolve_input(name)` (faqat nom -> `_inputs` ichida xavfsiz yo'l).
+
+### 83.2 Video kontrakt
+Nima qilinadi va qaysi fayllar: `backend/agent_contract.py` ga video agentlar uchun aniq kontrakt (ffmpeg `xfade`, `libx264`, `yuv420p`, 24 fps, >=2 s, fayl nomi) qo'shiladi; `subagents/editor/inner.md` va `subagents/animator/inner.md` ga qisqa eslatma.
+
+### 83.3 Byudjet
+Nima qilinadi va qaysi fayllar: `subagents/editor/app.json` `timeout_seconds: 900`, `subagents/animator/app.json` `timeout_seconds: 600`.
+
+### 83.4 tools.video_render kirishni topadi
+Nima qilinadi va qaysi fayllar: `backend/tools.py` `tool_video_render` da nisbiy kirish yo'li topilmasa `workspace_manager.get_inputs_dir()` dan qidiriladi; xato xabari aniq bo'ladi.
+
+### 83.5 Testlar
+Nima qilinadi va qaysi fayllar: `backend/tests/test_video_inputs.py` (papka yaratilishi, resolve, traversal rad) va `backend/tests/test_video_contract.py` (kontrakt matni, byudjetlar).
+
+### 83.6 Yakunlash
+Nima qilinadi va qaysi fayllar: to'liq suite, `.deep-plan` hujjatlari, `gate.py scan`+`verify`, commit, CI.
