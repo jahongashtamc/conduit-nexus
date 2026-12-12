@@ -2708,9 +2708,10 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     variant = brief.get("hero_variant") or _pick_hero(brief)
     variant_class = f" hero--{variant if variant in HERO_TEMPLATES else 'split'}"
     # 77-bo'lim: three.js sahnalari — uch xil ko'rinish (zarrachalar, shahar, tugun).
-    three_variant = ("particles", "city", "knot")[
-        sum(ord(ch) for ch in f"{brief['brand']}|{brief['niche']}|{brief['layout']}".lower()) % 3
+    three_variant = brief.get("three_variant") or ("particles", "city", "knot", "model")[
+        sum(ord(ch) for ch in f"{brief['brand']}|{brief['niche']}|{brief['layout']}".lower()) % 4
     ]
+    brief["three_variant"] = three_variant
     brief["three_variant"] = three_variant
     three_js = _bundled_asset(os.path.join("vendor", "three.min.js"))
     three_scene = _bundled_asset("scene3d_three.js")

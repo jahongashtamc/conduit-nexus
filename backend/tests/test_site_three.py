@@ -44,7 +44,7 @@ def test_variant_is_one_of_three_and_matches_canvas():
     ):
         brief, files = _files(goal)
         variant = brief["three_variant"]
-        assert variant in ("particles", "city", "knot")
+        assert variant in ("particles", "city", "knot", "model")
         assert f'data-variant="{variant}"' in files["index.html"]
         variants.add(variant)
     assert len(variants) >= 2, variants
@@ -69,3 +69,13 @@ def test_quality_reports_three_layer():
     info = quality["three"]
     assert info["vendor"] is True and info["scene"] is True and info["linked"] is True
     assert info["variant"] == brief["three_variant"]
+
+
+def test_scene_can_show_library_model():
+    """84-bo'lim: hero sahnasi kutubxonadagi GLB modelni ko'rsata oladi."""
+    brief = site_builder.parse_site_brief("Kapitan Coffee uchun sayt: kofe va nonushta")
+    files = site_builder.build_site_files(brief)
+    js = files["assets/scene3d_three.js"]
+    assert "/api/models?limit=" in js
+    assert "glbToMesh" in js
+    assert "dataset.model" in js

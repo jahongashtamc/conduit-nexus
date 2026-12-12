@@ -1,0 +1,2 @@
+{"command": "python -c print('salom')", "exit_code": 0, "ok": true, "stdout_sha256": "20f87952311db64860a4ed2b4a7cbce8f348b43e31456da7298a2b5d9474c24f", "stdout_bytes": 6, "seconds": 0.13, "timestamp": "2026-12-12T20:53:12"}
+{"command": "python -c import sys; sys.exit(3)", "exit_code": 3, "ok": false, "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stdout_bytes": 0, "seconds": 0.13, "timestamp": "2026-12-12T20:53:13"}

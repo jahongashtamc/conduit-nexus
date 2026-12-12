@@ -37,6 +37,22 @@
     var frames = 0;
     var clock = new THREE.Clock();
 
+    if (variant === 'model') {
+      // 84-bo'lim: avval protsedural zaxira, GLB kelgach u bilan almashtiriladi.
+      root.add(new THREE.Mesh(
+        new THREE.TorusKnotGeometry(1.2, 0.34, 160, 24),
+        new THREE.MeshStandardMaterial({ color: colorA, roughness: 0.35, metalness: 0.5, emissive: colorA, emissiveIntensity: 0.35 })
+      ));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+      var modelKey = new THREE.DirectionalLight(0xffffff, 1.25);
+      modelKey.position.set(4, 6, 5);
+      scene.add(modelKey);
+      var modelRim = new THREE.DirectionalLight(colorB, 0.85);
+      modelRim.position.set(-5, 2, -4);
+      scene.add(modelRim);
+      loadFirstModel(root);
+    }
+
     if (variant === 'city') {
       var geo = new THREE.BoxGeometry(1, 1, 1);
       var mat = new THREE.MeshStandardMaterial({ color: colorA, roughness: 0.35, metalness: 0.6 });
@@ -127,6 +143,67 @@
       camera.position.set(0, 0.6, 10);
     }
 
+    // 84-bo'lim: model varianti — kutubxonadagi birinchi GLB ni sahnaga qo'yadi.
+    function glbToMesh(buffer) {
+      try {
+        var dv = new DataView(buffer);
+        if (dv.getUint32(0, true) !== 0x46546c67) { return null; }
+        var offset = 12, json = null, bin = null;
+        while (offset < dv.byteLength) {
+          var len = dv.getUint32(offset, true);
+          var type = dv.getUint32(offset + 4, true);
+          var body = new Uint8Array(buffer, offset + 8, len);
+          if (type === 0x4e4f534a) { json = JSON.parse(new TextDecoder().decode(body)); }
+          else if (type === 0x004e4942) { bin = body; }
+          offset += 8 + len + ((4 - (len % 4)) % 4);
+        }
+        if (!json || !bin || !json.meshes || !json.meshes.length) { return null; }
+        var prim = json.meshes[0].primitives[0];
+        var posAcc = json.accessors[prim.attributes.POSITION];
+        var posView = json.bufferViews[posAcc.bufferView];
+        var pos = new Float32Array(bin.buffer, bin.byteOffset + (posView.byteOffset || 0), posAcc.count * 3);
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        if (prim.indices !== undefined) {
+          var idxAcc = json.accessors[prim.indices];
+          var idxView = json.bufferViews[idxAcc.bufferView];
+          var start = bin.byteOffset + (idxView.byteOffset || 0);
+          var idx = idxAcc.componentType === 5125
+            ? new Uint32Array(bin.buffer, start, idxAcc.count)
+            : new Uint16Array(bin.buffer, start, idxAcc.count);
+          geo.setIndex(new THREE.BufferAttribute(idx, 1));
+        }
+        geo.computeVertexNormals();
+        var material = new THREE.MeshStandardMaterial({ color: 0xd9c08a, roughness: 0.45, metalness: 0.25, flatShading: true });
+        var mesh = new THREE.Mesh(geo, material);
+        mesh.position.y = 0.6;
+        geo.computeBoundingSphere();
+        var radius = geo.boundingSphere ? geo.boundingSphere.radius : 1;
+        mesh.scale.setScalar(1.8 / Math.max(0.001, radius));
+        return mesh;
+      } catch (error) { return null; }
+    }
+
+    function loadFirstModel(group) {
+      if (typeof fetch !== 'function') { return; }
+      fetch('/api/models?limit=1')
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          var first = data && data.models && data.models[0];
+          if (!first) { return null; }
+          return fetch('/api/models/file?path=' + encodeURIComponent(first.path))
+            .then(function (res) { return res.arrayBuffer(); })
+            .then(function (buffer) {
+              var mesh = glbToMesh(buffer);
+              if (!mesh) { return; }
+              while (group.children.length) { group.remove(group.children[0]); }
+              group.add(mesh);
+              canvas.dataset.model = first.path;
+            });
+        })
+        .catch(function () { /* oflayn: protsedural shakl qoladi */ });
+    }
+
     function resize() {
       var rect = canvas.getBoundingClientRect();
       var w = Math.max(1, Math.floor(rect.width));
@@ -155,6 +232,11 @@
         root.rotation.x = Math.sin(t * 0.3) * 0.25;
         camera.position.z = 7.4 - p * 2.0;
         camera.lookAt(0, 0, 0);
+      } else if (variant === 'model') {
+        root.rotation.y = t * 0.4 + p * 1.6;
+        camera.position.z = 6.6 - p * 1.4;
+        camera.position.y = 0.9 + p * 0.6;
+        camera.lookAt(0, 0.6, 0);
       } else {
         root.rotation.y = t * 0.06 + p * 1.6;
         camera.position.z = 10 - p * 3.2;
