@@ -928,3 +928,29 @@ Nima qilinadi va qaysi fayllar: `backend/tests/test_video_inputs.py` (papka yara
 
 ### 83.6 Yakunlash
 Nima qilinadi va qaysi fayllar: to'liq suite, `.deep-plan` hujjatlari, `gate.py scan`+`verify`, commit, CI.
+
+
+## 85. 5 soatlik avtonom reja: plagin, fon operatori, diagnostika (2026-12-13)
+
+Maqsad: foydalanuvchi uxlayotganda uzluksiz, o'lchanadigan ish. Har qadam test va dalil bilan.
+
+### 85.1 Deep-plan plagini: fayl ro'yxati solishtiruvi
+Nima qilinadi va qaysi fayllar: `C:\Users\Kapitan\.config\opencode\skills\deep-plan\scripts\gate.py` — `verify` har qadamdagi "qaysi fayllar" ro'yxatini `git diff --name-only` bilan solishtiradi; mos kelmasa ogohlantiradi (`--strict-files` bilan xatoga aylanadi).
+
+### 85.2 Deep-plan plagini: `--json` va CI job
+Nima qilinadi va qaysi fayllar: `gate.py` `status`/`verify` uchun `--json` chiqishi; `.github/workflows/ci.yml` ga `deep-plan` jobi (`gate.py verify --json`).
+
+### 85.3 Deep-plan plagini: o'z testlari
+Nima qilinadi va qaysi fayllar: `deep-plan/tests/test_gate.py` — `record` (PASS/FAIL), `verify` evidence talabi, `--legacy`, sir skani, `log` sinovlari; CI'da ishga tushadi.
+
+### 85.4 Fon operatori (ko'rinmas kursor) 1-bosqich
+Nima qilinadi va qaysi fayllar: `backend/ui_operator.py` — Playwright asosida `ui_click/ui_type/ui_scroll/ui_wait/ui_screenshot` API va har qadam skrinshotini `workspaces/operator/<task>/` ga yozish; `backend/tests/test_ui_operator.py`.
+
+### 85.5 Fon operatori 2-bosqich
+Nima qilinadi va qaysi fayllar: `backend/operator_agent.py` — maqsad -> screenshot -> amal -> yangi screenshot tsikli, to'xtatish tugmasi va chegara; `GET/POST /api/operator` (main.py), `backend/tests/test_operator_agent.py`.
+
+### 85.6 Diagnostika hisoboti
+Nima qilinadi va qaysi fayllar: `docs/SESSION_DIAGNOSIS.md` — ushbu sessiya nega cho'zilgani (takroriy qayta qurish, kontekst limiti, avval kod keyin tasdiq), `diagnosing-superpowers` uslubida path:line dalillar bilan.
+
+### 85.7 Tekshiruv va yetkazish
+Nima qilinadi va qaysi fayllar: pytest (to'liq to'plam), `gate.py scan`+`verify`, hujjatlar (DEBUG 85, PROGRESS 59, TEST), commit+push, CI kuzatuvi, yakuniy hisobot.
