@@ -2186,6 +2186,48 @@ async def websocket_terminal_endpoint(websocket: WebSocket):
         session.disconnect_client(websocket)
 
 
+class OperatorRequest(BaseModel):
+    actions: List[dict] = Field(default_factory=list)
+    goal: str = ""
+    session: str = "operator"
+    url: str = "http://127.0.0.1:3000/"
+
+
+@app.post("/api/operator")
+async def run_ui_operator(req: OperatorRequest):
+    """Ko'rinmas kursor: berilgan amallar ketma-ketligini bajaradi (85.5)."""
+    import ui_operator
+
+    def _run():
+        return ui_operator.run_actions(req.session, req.actions, req.url or None)
+
+    try:
+        return await asyncio.to_thread(_run)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:300])
+
+
+@app.get("/api/operator/steps")
+async def get_operator_steps(session: str = "operator"):
+    """Operator sessiyasining qadam jurnali (steps.jsonl)."""
+    import ui_operator
+
+    try:
+        folder = ui_operator.session_dir(session)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:200])
+    log = os.path.join(folder, "steps.jsonl")
+    if not os.path.isfile(log):
+        return {"session": session, "steps": []}
+    rows = []
+    with open(log, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                rows.append(line)
+    return {"session": session, "steps": rows[-200:]}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
