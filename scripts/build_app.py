@@ -214,6 +214,11 @@ def smoke_test() -> int:
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
+    # Alohida portlar: ishlab turgan dev instansiya 8000/3000 ni ushlab tursa,
+    # `--check` unga "ready" deb yopishib qolardi — soxta yashil build.
+    smoke_backend, smoke_frontend = "8811", "3811"
+    env["CONDUIT_BACKEND_PORT"] = smoke_backend
+    env["CONDUIT_FRONTEND_PORT"] = smoke_frontend
     result = subprocess.run(
         [exe, "--check"], cwd=DIST_DIR, capture_output=True, timeout=420, env=env
     )
@@ -232,9 +237,19 @@ def smoke_test() -> int:
     log(f"--check exit {result.returncode}")
     if payload:
         log(f"--check JSON: {payload}")
+        try:
+            report = json.loads(payload)
+        except ValueError:
+            report = {}
+        if report.get("backend_port_state") != "free" or report.get("frontend_port_state") != "free":
+            log("Smoke XATO: portlar band — tekshiruv boshqa instansiyaga tayangan bo'lishi mumkin.")
+            return 1
+        if not report.get("ok"):
+            return 1
     else:
         tail = "\n".join(output[-15:])
         log(f"--check chiqishi:\n{tail}")
+        return 1
     return 0 if result.returncode == 0 else 1
 
 
