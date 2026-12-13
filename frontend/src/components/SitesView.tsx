@@ -14,6 +14,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -54,6 +55,28 @@ export default function SitesView({ lang }: { lang: Language }) {
   } | null>(null);
   const [specBusy, setSpecBusy] = useState(false);
   const [specError, setSpecError] = useState<string | null>(null);
+
+  const [logoBusy, setLogoBusy] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState('');
+
+  const uploadLogo = async (slug: string, file: File) => {
+    setLogoBusy(slug);
+    setLogoError('');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const response = await fetch(`/api/sites/${slug}/logo`, { method: 'POST', body: form });
+      const data = (await response.json().catch(() => ({}))) as { detail?: string };
+      if (!response.ok) {
+        throw new Error(data.detail || `Logo yuklanmadi (${response.status})`);
+      }
+      await load();
+    } catch (err) {
+      setLogoError(err instanceof Error ? err.message : 'Logo yuklanmadi');
+    } finally {
+      setLogoBusy(null);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -323,6 +346,9 @@ export default function SitesView({ lang }: { lang: Language }) {
         </div>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
+          {logoError && (
+            <p role="alert" className="col-span-full text-[11px] text-rose-300">{logoError}</p>
+          )}
           {sites.map((site, index) => (
             <motion.article
               key={site.slug}
@@ -397,6 +423,26 @@ export default function SitesView({ lang }: { lang: Language }) {
                     <Pencil className="w-3 h-3" />
                     {t.edit}
                   </a>
+                  <label
+                    className="flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-[11px] text-slate-200 transition"
+                    aria-label={`Logo: ${site.brand}`}
+                  >
+                    <Upload className="w-3 h-3" />
+                    {logoBusy === site.slug
+                      ? (lang === 'uz' ? 'Yuklanmoqda...' : 'Uploading...')
+                      : 'Logo'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      disabled={logoBusy !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void uploadLogo(site.slug, file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                   <button
                     onClick={() => void openSpecEditor(site.slug, site.brand)}
                     disabled={specBusy || busy}

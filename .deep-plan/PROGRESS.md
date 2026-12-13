@@ -579,3 +579,65 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 60.4 2 test, targeted 28 passed.
 - [x] 60.5 To'liq to'plam 788 passed (270.54s).
 - [ ] 60.6 Studio'da logo yuklash (keyingi qadam).
+
+
+## 61. Tarqatish: `Conduit Studio.exe` (2026-12-13)
+
+- [x] 61.1 `serve.py` — yagona supervisor: `config/` + API token bootstrap, port
+  tekshiruvi (begona dastur → aniq xato), backend (`--backend` o'zini qayta
+  chaqiradi) + frontend (`node server.js`), watchdog, pywebview/Edge oyna,
+  `--check` / `--stop` / `--print-config`.
+- [x] 61.2 `frontend/next.config.js`: `output: 'standalone'`;
+  `scripts/build_app.py`: next build → PyInstaller → staging (backend, frontend,
+  node.exe, subagents, agentlar JSON) → `BUILD_INFO.json` → haqiqiy smoke test.
+- [x] 61.3 `Conduit Studio.spec` qayta yozildi: `pathex=[backend]`, `main`
+  hiddenimport (butun backend grafi), onedir, konsol (antivirus runw.exe'ni
+  o'chiradi), `upx=False`.
+- [x] 61.4 O'lchandi: dist **502 MB**; `--check` → `{ok:true, backend, frontend,
+  proxy}` 8.9 s (birinchi ishga tushirish 13.7 s, token yaratildi); exe'da
+  `task_089b219` PASS 1.5 s; repo tashqarisidagi nusxada 8100/3100 da `ok:true`
+  12.9 s; begona listener 8200 da → `backend_port_state: blocked`, aniq xabar,
+  exit 1.
+- [x] 61.5 `backend/tests/test_serve_app.py` — 33 test (yo'llar, token, portlar,
+  buyruqlar, `--stop` xavfsizligi). `--stop` faqat port egasini (`--backend` /
+  `server.js`) va shu papkadagi supervisorni o'ldiradi; begona dastur tegilmaydi.
+- [x] 61.6 `docs/DISTRIBUTION.md` + README "Standalone exe" bo'limi yangilandi.
+
+
+## 62. Video yuklash (2-band) (2026-12-13)
+
+- [x] 62.1 `backend/inputs_store.py`: nom tozalash (traversal yo'q), kengaytma
+  allowlist, 512 MB limit (oshsa yarim fayl o'chiriladi), atomar yozish,
+  `list_inputs`, `build_prompt_with_input`.
+- [x] 62.2 `POST /api/inputs` (multipart) + `GET /api/inputs`; `python-multipart`
+  `backend/requirements.txt` ga qo'shildi (avval faqat lokal o'rnatilgan edi).
+- [x] 62.3 `TaskComposer`: "Video yuklash" tugmasi, yuklangan fayl chipi,
+  `role="alert"` xato, vazifa promptiga `Kirish fayli: <path>` qo'shiladi.
+- [x] 62.4 `conftest` `INPUTS_ROOT` izolyatsiyasi (avval testlar haqiqiy
+  `workspaces/_inputs` ga yozardi); 15 yangi test + UI guard test.
+- [x] 62.5 O'lchandi: yuklangan klip (`accept_clip.mp4`, 16 763 B) bilan
+  `editor` `task_88d300c7` **PASS 94.1 s**, `out.mp4` 20 792 B.
+
+
+## 86. Wave: qo'shimcha — embed, izolyatsiya (2026-12-13)
+
+- [x] 86.1 To'plam: `test_serve_app` fake psutil'ga `process_iter` qo'shildi (33 test yashil);
+  `inputs_store._remove_quietly` jim excepti `LOGGER.warning` ga o'tkazildi
+  (`test_no_silent_except` yashil); figma/mcp 3 testining ildiz sababi — yangi venv'da
+  **Playwright Chromium yo'q** (`chromium_headless_shell-1259`), `playwright install chromium`
+  dan keyin 3/3 passed. Tafsilot: DEBUG 87.
+- [x] 86.2 Saytda 3D model embed (58.7): `site_builder._pick_three_variant` ajratildi,
+  `_embed_site_model` GLB ni `assets/models/` ga nusxalaydi, `index.html` canvasiga
+  `data-model` yozadi, `site.json` ga `model`; `scene3d_three.js` avval nisbiy yo'lni,
+  keyin API'ni (zaxira) ishlatadi; `quality.models` (count/path/bytes);
+  `test_sites_model_embed.py` 7 test yashil.
+- [x] 86.3 Bog'liqlik/import nazorati: `backend/tests/test_dependencies.py` — requirements
+  importi (nom→modul xaritasi), core modullar importi, `/api/inputs|models|models/file|health`
+  route'lari; 4 test yashil.
+- [x] 86.4 Studio'da logo yuklash (60.6): `site_store.save_spec(..., logo_path=)`;
+  `POST /api/sites/{slug}/logo` (PNG/JPG/WebP, ≤2 MB, magic-bayt, SVG rad — XSS);
+  `SitesView` da "Logo" tugmasi + `role="alert"`; `test_sites_logo_api.py` 7 test yashil;
+  `tsc` 0 xato.
+- [x] 86.5 Yakun: to'liq pytest **844 passed, 1 skipped (257.33s)**; dist qayta yig'ildi
+  (502.2 MB, PyInstaller 93.4s); exe toza portlarda `--check` → `{ok:true, proxy:true}` 11.6 s;
+  qabul sinovi `task_0e2a57cd` PASS 1.2 s; `tsc` 0; `gate.py scan` + `verify` OK; commit.

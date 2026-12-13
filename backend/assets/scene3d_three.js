@@ -184,7 +184,15 @@
       } catch (error) { return null; }
     }
 
-    function loadFirstModel(group) {
+    function applyModelBuffer(group, buffer) {
+      var mesh = glbToMesh(buffer);
+      if (!mesh) { return false; }
+      while (group.children.length) { group.remove(group.children[0]); }
+      group.add(mesh);
+      return true;
+    }
+
+    function loadFromApi(group) {
       if (typeof fetch !== 'function') { return; }
       fetch('/api/models?limit=1')
         .then(function (res) { return res.json(); })
@@ -194,14 +202,28 @@
           return fetch('/api/models/file?path=' + encodeURIComponent(first.path))
             .then(function (res) { return res.arrayBuffer(); })
             .then(function (buffer) {
-              var mesh = glbToMesh(buffer);
-              if (!mesh) { return; }
-              while (group.children.length) { group.remove(group.children[0]); }
-              group.add(mesh);
-              canvas.dataset.model = first.path;
+              if (applyModelBuffer(group, buffer)) { canvas.dataset.model = first.path; }
             });
         })
         .catch(function () { /* oflayn: protsedural shakl qoladi */ });
+    }
+
+    function loadFirstModel(group) {
+      // 58.7: nashr etilgan statik sayt API tokenni bilmaydi (/api/models -> 401).
+      // Shuning uchun model sayt ichiga `assets/models/` ga nusxalanadi va
+      // nisbiy yo'ldan yuklanadi; API faqat zaxira (studio ichida).
+      var local = canvas.getAttribute('data-model');
+      if (!local || typeof fetch !== 'function') { loadFromApi(group); return; }
+      fetch(local)
+        .then(function (res) {
+          if (!res.ok) { throw new Error('model ' + res.status); }
+          return res.arrayBuffer();
+        })
+        .then(function (buffer) {
+          if (!applyModelBuffer(group, buffer)) { loadFromApi(group); }
+          else { canvas.dataset.model = local; }
+        })
+        .catch(function () { loadFromApi(group); });
     }
 
     function resize() {

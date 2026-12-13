@@ -10,7 +10,7 @@ import time
 import asyncio
 from typing import List, Dict, Any, Optional
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Response
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Response, File, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -27,8 +27,28 @@ import clone_manager
 import project_runner
 import security
 import site_store
+import inputs_store
 
 LOGGER = logging.getLogger("nexus.main")
+
+# 86.4: sayt logotipi — hajm va mazmun chegaralari (SVG ataylab yo'q: XSS).
+MAX_LOGO_BYTES = 2 * 1024 * 1024
+LOGO_SIGNATURES = {
+    ".png": b"\x89PNG",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+    ".webp": b"RIFF",
+}
+
+
+def _logo_payload_ok(extension: str, data: bytes) -> bool:
+    """Kengaytma bilan fayl mazmuni mosligini tekshiradi (magic baytlar)."""
+    signature = LOGO_SIGNATURES.get(extension)
+    if not signature or not data.startswith(signature):
+        return False
+    if extension == ".webp":
+        return len(data) >= 12 and data[8:12] == b"WEBP"
+    return True
 
 
 def _configure_studio_logging() -> None:
@@ -228,6 +248,28 @@ def get_ws_ticket():
     query'ga qo'ymaymiz: u loglarga tushadi.
     """
     return {"token": security.load_token()}
+
+@app.post("/api/inputs")
+async def upload_input(file: UploadFile = File(...)):
+    """Kirish faylini `workspaces/_inputs/` ga yuklaydi (video/audio/rasm/model).
+
+    Yuklangan yo'l vazifa promptiga qo'shiladi; `video_render` uni
+    `resolve_input` orqali topadi (nom bo'yicha, traversal'siz).
+    """
+    try:
+        saved = inputs_store.save_upload(file.file, file.filename or "")
+    except inputs_store.InputError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    finally:
+        await file.close()
+    return saved
+
+
+@app.get("/api/inputs")
+def get_inputs():
+    """`_inputs` dagi fayllar ro'yxati (UI'dagi tanlov uchun)."""
+    return {"inputs": inputs_store.list_inputs()}
+
 
 @app.get("/api/screenshot/latest")
 def get_latest_screenshot():
@@ -2013,6 +2055,51 @@ async def save_site_spec_endpoint(slug: str, req: SiteSpecRequest):
         logging.exception("Sayt spec saqlanmadi")
         raise HTTPException(status_code=500, detail=f"Saqlanmadi: {exc}") from exc
     return result
+
+
+@app.post("/api/sites/{slug}/logo")
+async def upload_site_logo(slug: str, file: UploadFile = File(...)):
+    """86.4: saytga brend logotipini yuklaydi va saytni qayta yig'adi.
+
+    Xavfsizlik: faqat png/jpg/webp, hajmi 2 MB gacha, mazmun magic-baytlar
+    bilan tekshiriladi. SVG ataylab rad etiladi — ichidagi `<script>` saytga
+    XSS bo'lib kiradi (multi-miya qarori).
+    """
+    import tempfile  # noqa: PLC0415 - faqat shu endpointda kerak
+
+    extension = os.path.splitext(file.filename or "")[1].lower()
+    if extension not in LOGO_SIGNATURES:
+        raise HTTPException(status_code=400, detail="Faqat PNG, JPG yoki WebP logo")
+    data = await file.read(MAX_LOGO_BYTES + 1)
+    await file.close()
+    if len(data) > MAX_LOGO_BYTES:
+        raise HTTPException(status_code=400, detail=f"Logo juda katta (>{MAX_LOGO_BYTES} B)")
+    if not _logo_payload_ok(extension, data):
+        raise HTTPException(status_code=400, detail="Fayl mazmuni kengaytmaga mos emas")
+    try:
+        spec = site_store.read_spec(slug)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:200])
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Sayt topilmadi")
+    handle = tempfile.NamedTemporaryFile(delete=False, suffix=extension)
+    try:
+        handle.write(data)
+        handle.close()
+        site_store.save_spec(slug, spec, logo_path=handle.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:200])
+    finally:
+        try:
+            os.unlink(handle.name)
+        except OSError as exc:
+            LOGGER.warning("Vaqtinchalik logo o'chirilmadi (%s): %s", handle.name, exc)
+    return {
+        "success": True,
+        "slug": slug,
+        "logo": f"/static/sites/{slug}/assets/brand/logo{extension}",
+        "site": site_store.get_site(slug),
+    }
 
 
 @app.delete("/api/sites/{slug}")

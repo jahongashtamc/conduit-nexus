@@ -106,6 +106,7 @@ def isolated_runtime():
     import app_adapter
     import database
     import memory_manager
+    import site_store
     import user_memory
     import workspace_manager
 
@@ -114,7 +115,9 @@ def isolated_runtime():
     screenshots = root / "screenshots"
     memory_dir = root / "memory"
     research_root = root / "research_root"
-    for path in (workspaces, screenshots, memory_dir, research_root):
+    inputs_dir = workspaces / "_inputs"
+    sites_root = root / "sites"
+    for path in (workspaces, screenshots, memory_dir, research_root, inputs_dir, sites_root):
         path.mkdir(parents=True, exist_ok=True)
 
     # API testlari loyiha xotirasining boshlang'ich mazmuniga tayanadi.
@@ -133,6 +136,8 @@ def isolated_runtime():
         "app_ws": app_adapter.WORKSPACES_ROOT,
         "app_shots": app_adapter.STATIC_SCREENSHOTS,
         "mgr_ws": workspace_manager.WORKSPACES_ROOT,
+        "mgr_inputs": workspace_manager.INPUTS_ROOT,
+        "site_root": site_store.default_root,
         "memory_dir": memory_manager.MEMORY_DIR,
         "user_db": user_memory.DB_PATH,
     }
@@ -143,6 +148,10 @@ def isolated_runtime():
     app_adapter.WORKSPACES_ROOT = str(workspaces)
     app_adapter.STATIC_SCREENSHOTS = str(screenshots)
     workspace_manager.WORKSPACES_ROOT = str(workspaces)
+    workspace_manager.INPUTS_ROOT = str(inputs_dir)
+    # Testlar hech qachon repo `backend/static/sites` ga yozmasligi shart
+    # (o'lchangan: bir test haqiqiy saytni qayta generatsiya qilgan).
+    setattr(site_store, "default_root", lambda: str(sites_root))
     memory_manager.MEMORY_DIR = str(memory_dir)
     user_memory.DB_PATH = str(root / "user_memory.db")
     database.init_db()
@@ -150,15 +159,18 @@ def isolated_runtime():
         yield root
     finally:
         for key, value in saved.items():
-            if key in ("db", "app_ws", "app_shots", "mgr_ws", "memory_dir", "user_db"):
+            if key in ("db", "app_ws", "app_shots", "mgr_ws", "mgr_inputs", "site_root", "memory_dir", "user_db"):
                 target = {
                     "db": "DB_PATH", "app_ws": "WORKSPACES_ROOT",
                     "app_shots": "STATIC_SCREENSHOTS", "mgr_ws": "WORKSPACES_ROOT",
+                    "mgr_inputs": "INPUTS_ROOT", "site_root": "default_root",
                     "memory_dir": "MEMORY_DIR", "user_db": "DB_PATH",
                 }[key]
                 module = {
                     "db": database, "app_ws": app_adapter, "app_shots": app_adapter,
-                    "mgr_ws": workspace_manager, "memory_dir": memory_manager,
+                    "mgr_ws": workspace_manager, "mgr_inputs": workspace_manager,
+                    "site_root": site_store,
+                    "memory_dir": memory_manager,
                     "user_db": user_memory,
                 }[key]
                 setattr(module, target, value)

@@ -1873,3 +1873,26 @@ Ildiz sabab: `write_site` faqat matn qabul qilardi, `assets/brand/` nusxalash va
 Dalil: `test_brand_logo.py` 2 test (logo bor -> `assets/brand/logo.png` va `index.html` da havola; logo yo'q -> harf belgisi), targeted 28 passed.
 Tuzatish: `write_site(..., logo_path=None)`; logo `assets/brand/logo<ext>` ga nusxalanadi; `initial` o'rnida `<img alt>` chiqadi; `.brand-mark:has(img)` uslubi; `site_quality` `assets/brand/` havolalarini hisobga oladi.
 Tekshiruv: 2 yangi test, 28 targeted, to'liq to'plam 788 passed (270.54s).
+
+
+## 87. 2026-12-13 - To'plamda 7 test yiqildi (tarqatish ishidan keyin)
+
+Alomat: to'liq pytest 830 passed / **7 failed**: 3 ta `test_serve_app` (--stop), 1 ta
+`test_no_silent_except`, 2 ta figma, 1 ta MCP.
+
+Ildiz sabab: uch xil manba — biri test kodi, biri loyiha qoidasi, biri muhit (pastda 1-3).
+1. `kill_own_processes` ga supervisor uchun `psutil.process_iter` qo'shilgan, test fake'ida
+   bu funksiya yo'q edi -> AttributeError (test kodi xatosi, ishlab chiqarish kodi emas).
+2. `backend/inputs_store._remove_quietly` da `except OSError: pass` — loyiha qoidasi
+   (jim except taqiqlanadi) — haqiqiy qoidabuzarlik.
+3. figma (2) va MCP (1) — **muhit**: yangi `.venv` da Playwright Chromium o'rnatilmagan
+   (`...\ms-playwright\chromium_headless_shell-1259\...exe` topilmadi).
+
+Dalil: `pytest test_serve_app.py test_no_silent_except.py` -> 35 passed; figma/mcp 3 test
+izolyatsiyada `BrowserType.launch: Executable doesn't exist` berdi; `playwright install chromium`
+(126.1 MiB) dan keyin 3/3 passed.
+
+Tuzatish: fake psutil'ga `process_iter=lambda attrs: []`; jim except `LOGGER.warning` ga;
+Chromium o'rnatildi (CI ham shu qadamni bajaradi).
+
+Tekshiruv: 35 + 3 targeted yashil; to'liq to'plam natijasi TEST.md da.

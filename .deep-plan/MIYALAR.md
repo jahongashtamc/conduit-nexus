@@ -139,3 +139,54 @@ CI'da headless Chromium WebGL bermasligi mumkin, shuning uchun CI'da
 - Rad etildi: three.js/CDN (offline kafolati), GLB yuklash (alohida
   bosqich — TAKLIF sifatida qoldirildi), WebGPU (brauzer qamrovi past).
 - Ochiq savol: yo'q — foydalanuvchi "tek qil" dedi, qamrov ichki vosita.
+
+## Wave 86 — multi-miya tanqidi
+
+### Arxitektor
+Muammolar:
+1. 86.2 da GLB nusxasini kim egallashi aniq emas: `write_site` har chaqirilganda (logo, spec tahriri,
+   qayta generatsiya) nusxa takror yozilishi mumkin — bitta egasi (`site_store.write_site`) bo'lishi shart.
+2. 86.1 test izolyatsiyasini faqat fake psutil bilan yopish tizimli sababni qoldiradi: modul
+   darajasidagi yo'l konstantalari (`INPUTS_ROOT`, `site_store.default_root`) yana sizib chiqadi.
+Tavsiya: model nusxasini `write_site` ichida markazlashtirish; conftest'ga "repo fayli o'zgarmadi"
+guard testi qo'shish (git status --porcelain bo'sh).
+
+### Skeptik
+Muammolar:
+1. Figma va MCP yiqilishlari kodmi yoki muhitmi — hali o'lchanmagan; reja "tuzatish" deb oldindan
+   qabul qilgan. Avval izolyatsiyada yugurib, `playwright` chromium bor-yo'qligi aniqlanishi kerak.
+2. 401 da'vosi kod o'qishga asoslangan, empirik tekshirilmagan: token bo'lmagan so'rov bilan
+   `/api/models` javobini o'lchash kerak (kutilgan 401).
+Tavsiya: 86.1 ga "ajratish" qadamini qo'shish (kod/muhit); 401 ni `curl` bilan isbotlash.
+
+### Xavfsizlik
+Muammolar:
+1. Logo yuklashda SVG qabul qilinsa, ichidagi `<script>` saytga XSS bo'lib kiradi.
+2. Model nusxasi uchun manba yo'li tashqaridan (`path=` parametri) olinmasligi shart — aks holda
+   ixtiyoriy faylni saytga ko'chirish yo'li ochiladi.
+Tavsiya: SVG yoki rad etilsin, yoki sanitizatsiya (script/onload olib tashlanadi); manba faqat
+`models_store` allowlist'idan; hajm chegarasi (masalan 25 MB).
+
+### Foydalanuvchi/UX
+Muammolar:
+1. Logo yuklanganda preview va xato matni bo'lmasa, foydalanuvchi nima bo'lganini bilmaydi.
+2. Model yuklanmasa `<canvas>` bo'sh qoladi — mavjud `scene-fallback` ishlashi va layout siljimasligi
+   kerak; model yo'q saytda umuman 3D rejim ko'rsatilmasligi kerak.
+Tavsiya: logo chip + `role="alert"` xato; model yuklanmasa protsedural shaklga qaytish (allaqachon bor)
+va `data-model` bo'sh bo'lsa canvas yashirilishi.
+
+### Tester
+Muammolar:
+1. Mutatsiya tekshiruvisiz testlar "yashil" bo'lib qolishi mumkin: nusxa qadami olib tashlansa test
+   yiqilishi shart.
+2. Testlar jonli backendga bog'lanmasligi kerak; `TestClient` + `tmp_path` bo'lishi shart.
+Tavsiya: har yangi qadam uchun kamida 2 test + 1 mutatsiya tekshiruvi; `.exe`/noto'g'ri tur → 400;
+model nusxasi olib tashlansa `quality.models.count == 0` va test FAIL.
+
+### Qaror
+- Kiritildi: model nusxasi `write_site` ichida; 401 ni empirik isbotlash; figma/mcp ni avval
+  ajratish; SVG sanitizatsiya yoki rad; hajm/allowlist chegaralari; guard test (git status);
+  har qadamga mutatsiya tekshiruvi.
+- Rad etildi: bu wave'da LLM operator (band 3) — keyingi wave'ga; chromium avtomatik o'rnatish
+  (bu Operator qarori).
+- Ochiq savol: bu muhitda chromium o'rnatilsinmi (figma/mcp testlari uchun)?

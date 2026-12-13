@@ -954,3 +954,70 @@ Nima qilinadi va qaysi fayllar: `docs/SESSION_DIAGNOSIS.md` — ushbu sessiya ne
 
 ### 85.7 Tekshiruv va yetkazish
 Nima qilinadi va qaysi fayllar: pytest (to'liq to'plam), `gate.py scan`+`verify`, hujjatlar (DEBUG 85, PROGRESS 59, TEST), commit+push, CI kuzatuvi, yakuniy hisobot.
+
+## 86. Wave: qo'shimcha — embed, test izolyatsiyasi, bog'liqlik (2026-12-13)
+
+Kontekst: bugungi tarqatish ishi (61–62-bo'limlar) 1-band va 2-bandni yopdi. To'liq to'plam
+**830 passed / 7 failed** berdi (237.22s). Quyidagi reja shu 7 yiqilishni va PROGRESS'dagi
+qolgan 2 bandni (58.7, 60.6) yopadi.
+
+### 86.1 To'plamni yashil qilish (bloklovchi)
+Nima qilinadi va qaysi fayllar: `backend/tests/test_serve_app.py` — fake psutil'ga `process_iter`
+qo'shish (supervisor o'ldirish yo'li); `serve.py` va `backend/inputs_store.py` dagi jim
+`except OSError: pass` larni log/izoh bilan almashtirish (`test_no_silent_except` talabi);
+`test_agent_universality::test_figma_local_fallback_without_token`,
+`test_offline_integrations::test_figma_local_spec_has_frames_and_tokens` va
+`test_mcp::test_mcp_run_and_get_task` ni izolyatsiyada qayta yugurib **ildiz sababini** aniqlash
+(DEBUG.md ga 5 maydon bilan yozish) va tuzatish.
+
+Tugash sharti: `pytest backend` → **0 failed**; har yiqilish uchun DEBUG yozuvi (sabab + dalil);
+tuzatishlar regressiya testi bilan qulflangan.
+
+Eng sodda variant: fake'ga `process_iter=lambda attrs: []`; jim exceptlarni `LOGGER.debug` ga
+o'tkazish; figma/mcp testlarini alohida modulda yugurib, muhit yoki kod ekanini ajratish.
+
+### 86.2 Saytda 3D model embed — 401 muammosi (58.7)
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` — sayt yozilayotganda model faylini
+`assets/models/<nom>.glb` ga nusxalash va `site.json`/`brief` ga `model` yozish;
+`backend/assets/scene3d_three.js` — `model` variantida avval nisbiy `assets/models/*.glb` ni
+yuklash, `/api/models` faqat studio ichida zaxira; `backend/site_quality` — `models` bloki
+(count/bytes/source); `backend/tests/test_sites_model_embed.py` yangi testlar.
+
+Tugash sharti: nashr sayti (`static/sites/<slug>/`) `file://` yoki statik server orqali ochilganda
+model ko'rinadi, `/api/models` 401 bo'lsa ham; `quality.models.count >= 1`; testlar yashil.
+
+Eng sodda variant: `shutil.copyfile` bilan bitta GLB nusxasi + `<canvas data-model="assets/models/x.glb">`
+va JS'da nisbiy `fetch`.
+
+### 86.3 Bog'liqlik va import nazorati
+Nima qilinadi va qaysi fayllar: `backend/tests/test_dependencies.py` — `requirements.txt` dagi har
+paket import qilinadi, `TOOL_SPECS` dagi tool'lar `tools` modulida mavjudligi va `api` routerlari
+import bo'lishi tekshiriladi; `python-multipart` allaqachon requirements'ga qo'shilgan (62.2).
+
+Tugash sharti: test yangi paket qo'shilib requirements'ga yozilmasa yiqiladi (mutation bilan
+tasdiqlanadi); CI'da `pip install -r` dan keyin 0 ImportError.
+
+Eng sodda variant: ro'yxatni `requirements.txt` dan o'qib `importlib.import_module` (nom→modul
+xaritasi bilan) va `pkgutil` bilan tool spec tekshiruvi.
+
+### 86.4 Studio'da logo yuklash (60.6)
+Nima qilinadi va qaysi fayllar: `backend/main.py` — `POST /api/sites/{slug}/logo` (multipart,
+`inputs_store.safe_filename`, faqat png/jpg/webp/svg, hajm chegarasi), `site_store` orqali
+`write_site(logo_path=...)` qayta yozish; `frontend/src/components/SitesView.tsx` — kartada
+"Logo yuklash" tugmasi va xato holati; `backend/tests/test_sites_logo_api.py`.
+
+Tugash sharti: yuklangan logo saytga nusxalanadi (`assets/brand/logo.png`), `site.json` da
+ko'rinadi, noto'g'ri tur 400; UI guard testi.
+
+Eng sodda variant: mavjud `inputs_store.save_upload` ni vaqtinchalik papkaga ishlatib,
+`site_store.save_spec` + `write_site(logo_path=...)` chaqirish.
+
+### 86.5 Yakun
+Nima qilinadi va qaysi fayllar: to'liq pytest, `tsc`/`lint`/`build`, dist qayta yig'ish
+(`scripts/build_app.py`) + exe `--check`/qabul sinovi, `gate.py scan`+`verify`, PROGRESS/TEST/DEBUG,
+commit+push, CI 6/6 kuzatuvi.
+
+Tugash sharti: pytest 0 failed; `--check` `{ok:true}`; `gate.py verify` OK; CI 6/6; PROGRESS'da
+58.7 va 60.6 yopilgan.
+
+Eng sodda variant: mavjud skriptlarni ketma-ket yugurish; yangi vosita yozmaslik.

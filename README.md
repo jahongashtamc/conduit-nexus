@@ -86,21 +86,48 @@ Launcher backend (8000) va frontendni (3000) o'zi ishga tushiradi, tayyor
 bo'lishini kutadi va Conduit'ni manzil qatorisiz alohida desktop oynasida
 ochadi. To'xtatish uchun `stop_conduit.bat`.
 
-### Standalone exe (app versiyasi)
+### Standalone exe (app versiyasi) — `serve.py`
 
-Ish stolidagi **Conduit Studio** yorlig'i hozircha `conduit_app.py` ni ishga
-tushiradi (Python/Node kerak). `dist/Conduit Studio/Conduit Studio.exe` hali
-qurilmagan; quyidagi buyruq bilan yasalsa, yorliqni shu exe'ga ko'rsatish
-mumkin (pywebview oynasi, servislar o'zi ko'tariladi, yopilsa tozalanadi).
+`dist/Conduit Studio/` — **o'z-o'zini to'ldiradigan** ilova: Python ham, Node ham
+ichida. Foydalanuvchi mashinasida `pip install` / `npm install` kerak emas.
 
-Qayta build qilish:
 ```bash
-python -m PyInstaller --noconfirm --clean --name "Conduit Studio" --console --icon conduit.ico desktop_app.py
+python scripts/build_app.py      # frontend standalone build + PyInstaller + staging + smoke
 ```
 
+Build oxirida haqiqiy exe o'zini sinaydi:
+
+```
+[build] Smoke test: --check
+[build] --check JSON: {"ok": true, "backend": true, "frontend": true, "proxy": true, "seconds": 8.9}
+```
+
+Ishga tushirish va boshqarish:
+
+```bash
+"dist/Conduit Studio/Conduit Studio.exe"              # servislar + desktop oyna
+"dist/Conduit Studio/Conduit Studio.exe" --no-window  # faqat servislar
+"dist/Conduit Studio/Conduit Studio.exe" --check      # JSON bilan o'z-o'zini sinash
+"dist/Conduit Studio/Conduit Studio.exe" --print-config
+"dist/Conduit Studio/Conduit Studio.exe" --stop
+```
+
+Qabul sinovi (ishlab turgan ilovaga haqiqiy vazifa):
+
+```bash
+python scripts/accept_app.py --agent inst_image
+# {"ok": true, "task_id": "task_121f5e1f", "status": "PASS", "seconds": 0.8}
+```
+
+Tafsilot: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) — dist tarkibi, portlar,
+cheklovlar (Blender/GPU, LLM CLI'lar, Playwright, voice modellari).
+
 **Muhim:** `--windowed` ishlatmang — antivirus PyInstaller'ning `runw.exe`
-bootloaderini o'chirib tashlayapti. `--console` bilan build qilinadi; qora
-konsol oynasi dastur ichida (`_hide_console_window()`) yashiriladi.
+bootloaderini o'chirib tashlayapti. `--console` bilan build qilinadi; konsol
+oynasi `serve.py` ichida yashirilmaydi (u log manbai), oyna esa pywebview orqali
+ochiladi.
+
+`conduit_app.py` — dasturchi uchun launcher (repo ichida, `.venv` + Node kerak).
 
 Watchdog: ikkala launcher ham har 10s da backend/frontend sog'lig'ini
 tekshiradi — xizmat o'lsa avtomatik qayta ishga tushiriladi.

@@ -21,6 +21,7 @@ Tashqi kutubxona yo'q, tarmoq talab qilinmaydi va natija deterministik
 
 import html
 import json
+import logging
 import os
 import re
 import shutil
@@ -33,6 +34,12 @@ import site_art
 import site_spec
 
 _ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+LOGGER = logging.getLogger("conduit.site")
+# 58.7: sayt ichiga ko'chiriladigan GLB chegarasi (web uchun yetarli, repo shishmaydi).
+MAX_SITE_MODEL_BYTES = int(
+    os.environ.get("CONDUIT_SITE_MODEL_MAX_BYTES", str(25 * 1024 * 1024))
+)
 
 
 def _bundled_asset(rel_path: str) -> str:
@@ -954,6 +961,18 @@ HERO_TEMPLATES = {
 def _pick_hero(brief: Dict[str, Any]) -> str:
     key = f"{brief.get('brand', '')}|{brief.get('niche', '')}".lower()
     return HERO_VARIANTS[sum(ord(ch) for ch in key) % len(HERO_VARIANTS)]
+
+
+THREE_VARIANTS = ("particles", "city", "knot", "model")
+
+
+def _pick_three_variant(brief: Dict[str, Any]) -> str:
+    """three.js sahna varianti: brend+nisha+layout hash'i (deterministik).
+
+    Alohida funksiya — testlar `model` variantini majburan tanlashi uchun.
+    """
+    key = f"{brief.get('brand', '')}|{brief.get('niche', '')}|{brief.get('layout', '')}".lower()
+    return THREE_VARIANTS[sum(ord(ch) for ch in key) % len(THREE_VARIANTS)]
 
 
 STATS_SECTION = Template("""  <section class="stats-band" aria-label="Asosiy raqamlar">
@@ -2710,10 +2729,8 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
 
     variant = brief.get("hero_variant") or _pick_hero(brief)
     variant_class = f" hero--{variant if variant in HERO_TEMPLATES else 'split'}"
-    # 77-bo'lim: three.js sahnalari — uch xil ko'rinish (zarrachalar, shahar, tugun).
-    three_variant = brief.get("three_variant") or ("particles", "city", "knot", "model")[
-        sum(ord(ch) for ch in f"{brief['brand']}|{brief['niche']}|{brief['layout']}".lower()) % 4
-    ]
+    # 77-bo'lim: three.js sahnalari — uch xil ko'rinish (zarrachalar, shahar, tugun, model).
+    three_variant = brief.get("three_variant") or _pick_three_variant(brief)
     brief["three_variant"] = three_variant
     brief["three_variant"] = three_variant
     three_js = _bundled_asset(os.path.join("vendor", "three.min.js"))
@@ -3168,6 +3185,80 @@ def site_quality(
     }
 
 
+def _site_model_source(model_path: Optional[str] = None) -> Optional[str]:
+    """Saytga qo'yiladigan GLB manbasi: aniq yo'l yoki kutubxonadagi eng yangisi."""
+    if model_path and os.path.isfile(model_path) and model_path.lower().endswith(".glb"):
+        return model_path
+    try:
+        import models_store  # noqa: PLC0415 - ixtiyoriy
+
+        items = models_store.list_models(None, 1)
+    except Exception as exc:  # noqa: BLE001 - kutubxona yo'q bo'lsa sayt baribir yasaladi
+        LOGGER.debug("Model kutubxonasi o'qilmadi: %s", exc)
+        return None
+    if not items:
+        return None
+    candidate = (items[0] or {}).get("path") or ""
+    return candidate if candidate and os.path.isfile(candidate) else None
+
+
+def _embed_site_model(out_dir: str, brief: Dict[str, Any], model_path: Optional[str]) -> Optional[Dict[str, Any]]:
+    """58.7: GLB ni sayt ichiga nusxalaydi — statik sayt `/api/models` 401 ni chetlab o'tadi.
+
+    Nusxa `assets/models/<nom>.glb` ga tushadi, `index.html` dagi canvas
+    `data-model` atributini oladi, `site.json` ga `model` yoziladi. Egasi shu
+    funksiya: har chaqiruvda bitta nusxa (takror yozilmaydi).
+    """
+    if brief.get("three_variant") != "model":
+        return None
+    source = _site_model_source(model_path)
+    if not source:
+        return None
+    try:
+        size = os.path.getsize(source)
+    except OSError as exc:
+        LOGGER.warning("Model hajmi o'qilmadi (%s): %s", source, exc)
+        return None
+    if size > MAX_SITE_MODEL_BYTES:
+        LOGGER.warning("Model juda katta (%s B > %s B): %s", size, MAX_SITE_MODEL_BYTES, source)
+        return None
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.basename(source)).lstrip("._") or "model.glb"
+    if not name.lower().endswith(".glb"):
+        name += ".glb"
+    models_dir = os.path.join(out_dir, "assets", "models")
+    os.makedirs(models_dir, exist_ok=True)
+    target = os.path.join(models_dir, name)
+    try:
+        shutil.copyfile(source, target)
+    except OSError as exc:
+        LOGGER.warning("Model nusxalanmadi: %s", exc)
+        return None
+    rel = f"assets/models/{name}"
+    index_path = os.path.join(out_dir, "index.html")
+    try:
+        with open(index_path, encoding="utf-8") as handle:
+            html = handle.read()
+        if 'data-variant="model"' in html and "data-model=" not in html:
+            html = html.replace(
+                'data-variant="model"', f'data-variant="model" data-model="{rel}"', 1
+            )
+            with open(index_path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(html)
+    except OSError as exc:
+        LOGGER.warning("index.html ga model atributi yozilmadi: %s", exc)
+    meta_path = os.path.join(out_dir, "site.json")
+    try:
+        if os.path.isfile(meta_path):
+            with open(meta_path, encoding="utf-8") as handle:
+                meta = json.load(handle)
+            meta["model"] = rel
+            with open(meta_path, "w", encoding="utf-8", newline="\n") as handle:
+                json.dump(meta, handle, ensure_ascii=False, indent=2)
+    except (OSError, ValueError) as exc:
+        LOGGER.warning("site.json ga model yozilmadi: %s", exc)
+    return {"path": rel, "bytes": size, "source": os.path.basename(source)}
+
+
 def write_site(
     goal: str,
     out_dir: str,
@@ -3179,6 +3270,7 @@ def write_site(
     copy_overrides: Optional[Dict[str, str]] = None,
     prebuilt_photos: Optional[Dict[str, Any]] = None,
     logo_path: Optional[str] = None,
+    model_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
 
@@ -3265,6 +3357,8 @@ def write_site(
         path = os.path.join(out_dir, rel_path)
         if os.path.isfile(path) and path not in written:
             written.append(path)
+    # 58.7: 3D modelni sayt ichiga ko'chiramiz — statik saytda /api/models 401 bo'ladi.
+    model_info = _embed_site_model(out_dir, brief, model_path)
     return {
         "success": True,
         "tool": "site_build",
@@ -3278,8 +3372,17 @@ def write_site(
         "offer": brief.get("offer", ""),
         "copy_source": brief.get("copy_source", "template"),
         "images_source": "web" if photos.get("ok") else "code",
+        "model": model_info,
         "photo_credits": len(photos.get("credits") or []),
-        "quality": site_quality(brief, files, extra_files=photos.get("files") or []),
+        "quality": {
+            **site_quality(brief, files, extra_files=photos.get("files") or []),
+            # 58.7: model sayt ichiga ko'chirilgan bo'lsa — o'lchanadigan dalil.
+            "models": {
+                "count": 1 if model_info else 0,
+                "path": (model_info or {}).get("path", ""),
+                "bytes": (model_info or {}).get("bytes", 0),
+            },
+        },
         "sections": [name for name, enabled in brief["sections"].items() if enabled],
         "site_dir": out_dir,
         "index_path": os.path.join(out_dir, "index.html"),

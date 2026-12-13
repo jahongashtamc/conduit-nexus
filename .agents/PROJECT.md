@@ -689,6 +689,21 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - `inst_web` har tekshiruvda skrinshot oladi; `inst_blender` GLB eksport qiladi.
 - Tekshiruv: sculptor/inst_blender/inst_web/inst_figma/designer/voice/slack/superagent demo PASS, target 39 test.
 
+## 2026-12-13: Tarqatish (exe) va video yuklash
+- `serve.py` — bitta supervisor (frozen va manba rejimida bir xil): token/config bootstrap, port tekshiruvi, backend `--backend` bolasida, frontend `node server.js`, watchdog, `--check/--stop/--print-config`, pywebview oyna.
+- `scripts/build_app.py` + yangi `Conduit Studio.spec`: next standalone + PyInstaller onedir + node.exe; dist 502 MB, `--check` ok:true, exe'da task PASS.
+- `frontend` `output: 'standalone'` (tokenli proksi saqlanadi — statik export xavfsizlik regressiyasi bo'lardi).
+- `backend/inputs_store.py` + `POST/GET /api/inputs` + TaskComposer "Video yuklash": yuklangan klip `workspaces/_inputs/` ga tushadi va promptga yo'li qo'shiladi (editor PASS 94.1s).
+- conftest `INPUTS_ROOT` izolyatsiyasi; `docs/DISTRIBUTION.md`.
+
+## 2026-12-13 (2): Wave 86 — sayt embed, logo, bog'liqlik
+- 58.7 yopildi: `_embed_site_model` GLB ni sayt `assets/models/` ga nusxalaydi, canvas `data-model`,
+  `site.json.model`, `quality.models`; `scene3d_three.js` nisbiy yo'lni birinchi yuklaydi (API zaxira) — statik saytda 401 yo'q.
+- 60.6 yopildi: `POST /api/sites/{slug}/logo` (PNG/JPG/WebP, ≤2 MB, magic-bayt, SVG rad) + `SitesView` "Logo" tugmasi.
+- Yangi testlar: `test_sites_model_embed.py` (7), `test_sites_logo_api.py` (7), `test_dependencies.py` (4).
+- To'liq to'plam 844 passed, 1 skipped; 7 ta eski yiqilish tuzatildi (2 kod, 3 muhit — Chromium).
+- dist 502.2 MB qayta yig'ildi; exe `--check` ok:true 11.6s; `task_0e2a57cd` PASS 1.2s.
+
 - Sayt generatori endi 4 xil hero kompozitsiyasini beradi (split/center/editorial/band), tanlov `_pick_hero` bilan brend+nisha hashidan deterministik; 3D dunyo rejimida dekorativ SVG yashiriladi, obyekt o'ngga surilgan (model[12]=3.2). Testlar: `tests/test_site_hero_variants.py` (9) + `test_site_3d` hero sinf regressiyasi tuzatildi; to'liq to'plam 683 passed.
 
 - Sayt generatori: bo'lim tuzilmalari ham hero variantiga bog'landi (center=feature-rows, editorial=feature-list + showcase--stack, band=feature-band + showcase--strip; split=cards/showcase). Feature/showcase builderlari endi `variant` qabul qiladi, `body data-hero=<variant>` beriladi. Testlar: `tests/test_site_hero_variants.py` 14 ta; to'liq to'plam 688 passed / 238.22s. Commit f26d973 + docs 97dc8a3.

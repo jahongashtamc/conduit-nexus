@@ -81,6 +81,17 @@ def test_composer_warns_that_deepx_skips_explicit_agents():
     assert "bypasses the pipeline" in source, "ogohlantirish matni yo'q (en)"
 
 
+def test_composer_uploads_input_file_and_appends_path():
+    """2-band: yuklangan klip `_inputs` ga tushadi va promptga yo'li qo'shiladi."""
+    source = _read(COMPOSER)
+    assert "Video yuklash" in source, "yuklash tugmasi yo'q"
+    assert "fetch('/api/inputs'" in source, "yuklash API'ga ulanmagan"
+    assert "Kirish fayli: " in source, "vazifa promptiga fayl yo'li qo'shilmaydi"
+    assert 'accept="video/*,audio/*,image/*' in source, "fayl turlari cheklanmagan"
+    assert 'role="alert"' in source, "yuklash xatosi ko'rsatilmaydi"
+    assert "setAttached(null)" in source, "faylni olib tashlash yo'q"
+
+
 def test_topbar_labels_active_deepx_mode():
     """Sarlavhadagi rejim indikatori DEEPX tanlanganda sababni ko'rsatadi."""
     source = _read(TOP_BAR)

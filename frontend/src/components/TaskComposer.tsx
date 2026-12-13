@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { X, Send, Sparkles, Box, ScanSearch, Palette, Film, Cpu } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { X, Send, Sparkles, Box, ScanSearch, Palette, Film, Cpu, Upload, Paperclip } from 'lucide-react';
 import { Language } from '@/lib/translations';
 
 export interface SubagentInfo {
@@ -51,6 +51,10 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
   const [agent, setAgent] = useState(preferred);
   const [mode, setMode] = useState<string>(kernelMode || 'standard');
   const [busy, setBusy] = useState(false);
+  const [attached, setAttached] = useState<{ name: string; path: string; size: number } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -61,7 +65,10 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  const canSubmit = useMemo(() => prompt.trim().length > 2 && !!agent && !busy, [prompt, agent, busy]);
+  const canSubmit = useMemo(
+    () => prompt.trim().length > 2 && !!agent && !busy && !uploading,
+    [prompt, agent, busy, uploading],
+  );
 
   if (!isOpen) return null;
 
@@ -69,11 +76,38 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
     if (!canSubmit) return;
     setBusy(true);
     try {
-      await onDispatch(prompt.trim(), agent, mode);
+      // Yuklangan fayl yo'li promptga qo'shiladi: agent uni `_inputs` dan topadi.
+      const text = prompt.trim();
+      const finalPrompt = attached ? `${text}\n\nKirish fayli: ${attached.path}` : text;
+      await onDispatch(finalPrompt, agent, mode);
       setPrompt('');
+      setAttached(null);
       onClose();
     } finally {
       setBusy(false);
+    }
+  };
+
+  const uploadFile = async (file: File) => {
+    setUploading(true);
+    setUploadError('');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const response = await fetch('/api/inputs', { method: 'POST', body });
+      const data = (await response.json().catch(() => ({}))) as {
+        detail?: string; name?: string; path?: string; size?: number;
+      };
+      if (!response.ok || !data.path) {
+        throw new Error(data.detail || `Yuklash xatosi (${response.status})`);
+      }
+      setAttached({ name: data.name || file.name, path: data.path, size: data.size ?? file.size });
+      setPrompt((prev) => (prev.trim() ? prev : `Yuklangan klipdan qisqa montaj qil: ${data.name}`));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Yuklash xatosi');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -147,6 +181,54 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
               placeholder={lang === 'uz' ? 'Agentga aniq vazifani yozing... (Ctrl+Enter — yuborish)' : 'Describe the task precisely... (Ctrl+Enter to send)'}
               className="w-full resize-none rounded-xl bg-[#0d1117] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-blue-500/50"
             />
+          </div>
+
+          {/* Kirish fayli: video/audio/rasm/model -> workspaces/_inputs/ */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept="video/*,audio/*,image/*,.glb,.gltf,.obj,.fbx"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void uploadFile(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300 hover:text-white hover:border-blue-500/40 hover:bg-white/10 transition disabled:opacity-50"
+              >
+                <Upload className="w-3.5 h-3.5 text-blue-400" />
+                <span>{uploading ? 'Yuklanmoqda...' : 'Video yuklash'}</span>
+              </button>
+              {attached && (
+                <span className="flex items-center space-x-1.5 text-xs text-slate-300">
+                  <Paperclip className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="font-mono">{attached.name}</span>
+                  <span className="text-slate-500">{Math.max(1, Math.round(attached.size / 1024))} KB</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttached(null)}
+                    aria-label={lang === 'uz' ? 'Faylni olib tashlash' : 'Remove file'}
+                    className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              {lang === 'uz'
+                ? "Klip/audio/rasm/model `workspaces/_inputs/` ga yuklanadi va vazifa promptiga yo'li qo'shiladi."
+                : 'Clip/audio/image/model is uploaded to `workspaces/_inputs/` and its path is added to the task prompt.'}
+            </p>
+            {uploadError && (
+              <p role="alert" className="mt-1 text-[11px] text-red-400">{uploadError}</p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

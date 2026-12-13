@@ -277,8 +277,16 @@ def read_spec(slug: str, root: Optional[str] = None) -> Optional[Dict[str, Any]]
     }
 
 
-def save_spec(slug: str, spec: Dict[str, Any], root: Optional[str] = None) -> Dict[str, Any]:
-    """Specni saqlaydi va saytni qayta yig'adi (fotosuratlarni saqlab qoladi)."""
+def save_spec(
+    slug: str,
+    spec: Dict[str, Any],
+    root: Optional[str] = None,
+    logo_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Specni saqlaydi va saytni qayta yig'adi (fotosuratlarni saqlab qoladi).
+
+    `logo_path` berilsa brend logotipi ham yangilanadi (86.4: studio'dan yuklash).
+    """
     import site_builder  # noqa: PLC0415
     import site_spec  # noqa: PLC0415
 
@@ -309,6 +317,7 @@ def save_spec(slug: str, spec: Dict[str, Any], root: Optional[str] = None) -> Di
         design_spec=chosen,
         copy_overrides=copy,
         prebuilt_photos=kept,
+        logo_path=logo_path,
     )
     with open(os.path.join(site_dir, SPEC_FILE), "w", encoding="utf-8", newline="\n") as handle:
         json.dump(

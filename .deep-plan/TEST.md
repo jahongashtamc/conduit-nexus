@@ -1071,3 +1071,17 @@ CI: run 48231139862 (`72efb09`) — success.
 | Logosiz holat | harf belgisi qoladi |
 | Targeted | 28 passed |
 | To'liq to'plam | 788 passed, 1 skipped, 270.54s |
+
+### Wave 86: embed, izolyatsiya, bog'liqlik (2026-12-13)
+
+| Tekshiruv | Natija |
+|---|---|
+| `test_serve_app` + `test_no_silent_except` | 35 passed (fake psutil `process_iter`; jim except → `LOGGER.warning`) |
+| figma ×2 + MCP ×1 | 3 passed — ildiz sabab **muhit**: Chromium yo'q edi, `playwright install chromium` (126.1 MiB) |
+| Sayt model embed | `test_sites_model_embed.py` — 7 passed (nusxa `assets/models/`, `data-model`, `quality.models`, JS nisbiy yo'l) |
+| Bog'liqlik nazorati | `test_dependencies.py` — 4 passed |
+| Logo API + UI | `test_sites_logo_api.py` — 7 passed (SVG 400, magic 400, hajm 400, 404, UI guard) |
+| `tsc --noEmit` | 0 xato |
+| To'liq to'plam (wave 86 kodi bilan) | **844 passed, 1 skipped, 257.33s** (0 failed) |
+| Yangi 2 fayl alohida | 11 passed, 5.12s |
+| Tekshirilmagan | dist qayta yig'ish natijasi, `gate.py verify` (86.5 da) |
