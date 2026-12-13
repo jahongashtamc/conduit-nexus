@@ -1855,3 +1855,12 @@ Ildiz sabab: `scene3d_three.js` da faqat particles/city/knot sahnalari bor edi; 
 Dalil: `canvas.dataset.variant` faqat 3 xil qiymat; `dataset.model` hech qachon yozilmagan.
 Tuzatish: `glbToMesh` (GLB JSON/BIN parser) va `loadFirstModel` (`/api/models?limit=1` -> `/api/models/file`, BufferGeometry + MeshStandardMaterial, oflayn fallback), `model` varianti + 4-variant hash, `brief["three_variant"]` override, `test_scene_can_show_library_model`.
 Tekshiruv: `pytest tests/test_site_three.py` 7 passed; targeted 25 passed; to'liq to'plam 777 passed (235.59s); jonli probe model variantini chizdi (frames 205) — GLB yuklash 401 bilan to'sildi (statik sayt token yubormaydi), shuning uchun protsedural fallback ishladi.
+
+
+## 85. 2026-12-13 - Fon operatori va plagin kuchaytirish (85-bo'lim)
+
+Alomat: studio ichida sichqoncha kursori bilan ishlaydigan ko'rinmas agent yo'q edi; deep-plan plagini esa reja fayllarini, JSON chiqishini va o'z testlarini tekshirmasdi.
+Ildiz sabab: `ui_operator`/`operator_agent` modullari yo'q edi; `gate.py` da faqat matn tekshiruvi bor edi, `git diff` bilan solishtirish, `--json`, sir skani va log yo'q edi.
+Dalil: yangi `backend/ui_operator.py` (4 test), `backend/operator_agent.py` (5 test), `backend/tests/test_ui_operator.py`, `test_operator_agent.py`; plugin `tests/test_gate.py` (4 test); `gate.py verify --json` -> {"ok": true, "evidence": 1}.
+Tuzatish: `ui_operator.py` (click/type/scroll/wait/key/goto, har qadam skrinshot + steps.jsonl), `operator_agent.py` (planner tsikli, stop-file, max_steps), `GET/POST /api/operator`; `gate.py`: fayl auditi (`_declared_files`, `file_audit`), `--json`, `record`, sir skani, `log`, o'z testlari.
+Tekshiruv: 11 targeted yashil; to'liq to'plam 786 passed, 1 skipped (278.92s); operator modullari jim exceptlardan tozalandi (LOGGER.warning).

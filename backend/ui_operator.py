@@ -7,9 +7,12 @@ qiluvchi model keyingi bosqichda (85.5) ulanadi.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from typing import Any, Dict, List, Optional
+
+LOGGER = logging.getLogger("conduit.ui_operator")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SESSIONS_ROOT = os.path.join(ROOT, "workspaces", "operator")
@@ -140,8 +143,8 @@ class Operator:
         for item in (self._browser, self._pw):
             try:
                 item.stop() if item is self._pw else item.close()
-            except Exception:  # noqa: BLE001 - yopishda xato muhim emas
-                pass
+            except Exception as exc:  # noqa: BLE001 - yopishda xato muhim emas
+                LOGGER.warning("Operator resursi yopilmadi: %s", exc)
         self.page = None
 
 

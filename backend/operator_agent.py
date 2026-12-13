@@ -7,11 +7,14 @@ testlar tarmoqsiz, deterministik bo'ladi va operator siklidan mustaqil bo'ladi.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from typing import Any, Callable, Dict, List, Optional
 
 import ui_operator
+
+LOGGER = logging.getLogger("conduit.operator")
 
 MAX_STEPS = 40
 DEFAULT_URL = "http://127.0.0.1:3000/"
@@ -73,8 +76,8 @@ def run(
     finally:
         try:
             op.close()
-        except Exception:  # noqa: BLE001 - yopishda xato bo'lsa ham natija qaytadi
-            pass
+        except Exception as exc:  # noqa: BLE001 - yopishda xato bo'lsa ham natija qaytadi
+            LOGGER.warning("Operator sessiyasi yopilmadi: %s: %s", type(exc).__name__, exc)
     return {
         "success": stopped in ("planner_done", "stop_file"),
         "goal": goal,

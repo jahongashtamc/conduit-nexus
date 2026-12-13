@@ -1047,3 +1047,17 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam | 777 passed, 235.59s |
 | Jonli probe | variant `model`, frames 205; GLB 401 -> protsedural fallback |
 | Halol chegara | statik sayt API token yubormaydi; model build-time embed qilinmaguncha fallback |
+
+
+### Fon operatori va plagin (2026-12-13, 85-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| gate.py fayl auditi | `OGOHLANTIRISH: 85.6: rejadagi fayllar diffda yo'q` (audit ishlaydi) |
+| gate.py --json | `{"ok": true, "evidence": 1}` |
+| Plagin testlari | 4 passed (`tests/test_gate.py`) |
+| ui_operator | 4 passed (xavfsiz sessiya, amal normalizatsiyasi, lokal goto) |
+| operator_agent | 5 passed (planner, max_steps, stop-file, bad_action) |
+| API | `POST /api/operator`, `GET /api/operator/steps` (py_compile OK) |
+| Jim except | 11 passed (`test_no_silent_except` + operator testlari) |
+| To'liq to'plam | 786 passed, 1 skipped, 278.92s |

@@ -557,3 +557,15 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 58.5 To'liq to'plam 777 passed (235.59s).
 - [x] 58.6 CI kuzatuvi: run 49017242402 (05bd6b1) - 6/6 job success.
 - [ ] 58.7 Statik sayt uchun model embed (401 muammosi) — keyingi ish.
+
+
+## 59. Fon operatori va plagin kuchaytirish (2026-12-13)
+
+- [x] 59.1 `gate.py`: reja fayllarini `git diff --name-only` bilan solishtirish (`--strict-files`).
+- [x] 59.2 `gate.py verify --json` chiqishi (`{"ok": true, "evidence": N}`).
+- [x] 59.3 Plaginning o'z testlari `tests/test_gate.py` (4 test).
+- [x] 59.4 `backend/ui_operator.py` — kursor API + skrinshot jurnali (4 test).
+- [x] 59.5 `backend/operator_agent.py` + `/api/operator` (5 test).
+- [x] 59.6 `docs/SESSION_DIAGNOSIS.md` (diagnosing-superpowers).
+- [x] 59.7 To'liq to'plam 786 passed (278.92s), jim exceptlar tuzatildi.
+- [ ] 59.8 CI kuzatuvi.
