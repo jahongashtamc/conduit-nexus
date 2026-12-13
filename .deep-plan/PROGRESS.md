@@ -640,4 +640,6 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   `tsc` 0 xato.
 - [x] 86.5 Yakun: to'liq pytest **844 passed, 1 skipped (257.33s)**; dist qayta yig'ildi
   (502.2 MB, PyInstaller 93.4s); exe toza portlarda `--check` → `{ok:true, proxy:true}` 11.6 s;
-  qabul sinovi `task_0e2a57cd` PASS 1.2 s; `tsc` 0; `gate.py scan` + `verify` OK; commit.
+  qabul sinovi `task_0e2a57cd` PASS 1.2 s; `tsc` 0; `gate.py scan` + `verify` OK;
+  push `865a7bf..c01dea7`; CI run **49149828834** — **6/6 success**
+  (backend, backend-windows, frontend, voice, setup, ui).
