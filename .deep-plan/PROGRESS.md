@@ -568,4 +568,4 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 59.5 `backend/operator_agent.py` + `/api/operator` (5 test).
 - [x] 59.6 `docs/SESSION_DIAGNOSIS.md` (diagnosing-superpowers).
 - [x] 59.7 To'liq to'plam 786 passed (278.92s), jim exceptlar tuzatildi.
-- [ ] 59.8 CI kuzatuvi.
+- [x] 59.8 CI kuzatuvi: run 49079148056 (ad9fbd9) - 6/6 job success.
