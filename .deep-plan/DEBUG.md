@@ -1864,3 +1864,12 @@ Ildiz sabab: `ui_operator`/`operator_agent` modullari yo'q edi; `gate.py` da faq
 Dalil: yangi `backend/ui_operator.py` (4 test), `backend/operator_agent.py` (5 test), `backend/tests/test_ui_operator.py`, `test_operator_agent.py`; plugin `tests/test_gate.py` (4 test); `gate.py verify --json` -> {"ok": true, "evidence": 1}.
 Tuzatish: `ui_operator.py` (click/type/scroll/wait/key/goto, har qadam skrinshot + steps.jsonl), `operator_agent.py` (planner tsikli, stop-file, max_steps), `GET/POST /api/operator`; `gate.py`: fayl auditi (`_declared_files`, `file_audit`), `--json`, `record`, sir skani, `log`, o'z testlari.
 Tekshiruv: 11 targeted yashil; to'liq to'plam 786 passed, 1 skipped (278.92s); operator modullari jim exceptlardan tozalandi (LOGGER.warning).
+
+
+## 86. 2026-12-13 - Saytda brend logotipi yo'q edi
+
+Alomat: yaratilgan saytlarda brend faqat harf belgisi bilan ko'rinardi; foydalanuvchi logotipini qo'yish imkoni yo'q edi.
+Ildiz sabab: `write_site` faqat matn qabul qilardi, `assets/brand/` nusxalash va `<img>` renderlash yo'q edi.
+Dalil: `test_brand_logo.py` 2 test (logo bor -> `assets/brand/logo.png` va `index.html` da havola; logo yo'q -> harf belgisi), targeted 28 passed.
+Tuzatish: `write_site(..., logo_path=None)`; logo `assets/brand/logo<ext>` ga nusxalanadi; `initial` o'rnida `<img alt>` chiqadi; `.brand-mark:has(img)` uslubi; `site_quality` `assets/brand/` havolalarini hisobga oladi.
+Tekshiruv: 2 yangi test, 28 targeted, to'liq to'plam 788 passed (270.54s).

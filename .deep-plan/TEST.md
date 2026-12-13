@@ -1061,3 +1061,13 @@ CI: run 48231139862 (`72efb09`) — success.
 | API | `POST /api/operator`, `GET /api/operator/steps` (py_compile OK) |
 | Jim except | 11 passed (`test_no_silent_except` + operator testlari) |
 | To'liq to'plam | 786 passed, 1 skipped, 278.92s |
+
+
+### Brend logotipi (2026-12-13, 86-bo'lim)
+
+| Tekshiruv | Natija |
+|---|---|
+| Logo nusxasi | `assets/brand/logo.png`, HTML'da `<img>` |
+| Logosiz holat | harf belgisi qoladi |
+| Targeted | 28 passed |
+| To'liq to'plam | 788 passed, 1 skipped, 270.54s |

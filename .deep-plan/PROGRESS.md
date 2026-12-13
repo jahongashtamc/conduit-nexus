@@ -569,3 +569,13 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 59.6 `docs/SESSION_DIAGNOSIS.md` (diagnosing-superpowers).
 - [x] 59.7 To'liq to'plam 786 passed (278.92s), jim exceptlar tuzatildi.
 - [x] 59.8 CI kuzatuvi: run 49079148056 (ad9fbd9) - 6/6 job success.
+
+
+## 60. Brend logotipi (2026-12-13)
+
+- [x] 60.1 `write_site(logo_path=...)` va nusxalash.
+- [x] 60.2 Render `<img>` + `.brand-mark` uslubi.
+- [x] 60.3 `site_quality` brend havolalarini qabul qiladi.
+- [x] 60.4 2 test, targeted 28 passed.
+- [x] 60.5 To'liq to'plam 788 passed (270.54s).
+- [ ] 60.6 Studio'da logo yuklash (keyingi qadam).

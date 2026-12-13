@@ -23,6 +23,7 @@ import html
 import json
 import os
 import re
+import shutil
 import time
 from string import Template
 from typing import Any, Dict, List, Optional, Tuple
@@ -1154,7 +1155,9 @@ p { margin: 0; }
   color: var(--accent-ink);
   font-size: 0.95rem;
   font-weight: 700;
+  overflow: hidden;
 }
+.brand-mark:has(img) { background: none; width: auto; }
 .brand-text { font-size: 1.02rem; letter-spacing: -0.01em; }
 .nav-links { display: flex; align-items: center; gap: 28px; }
 .nav-links a { font-size: 0.94rem; color: var(--muted); transition: color 0.15s ease; }
@@ -2824,7 +2827,11 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         body_class=body_class,
         world=world_markup,
         brand=html.escape(brief["brand"]),
-        initial=html.escape(brief["initial"]),
+        initial=(
+        f'<img src="{html.escape(brief["logo"])}" alt="{html.escape(brief["brand"])}" style="height:24px;width:auto;display:block" />'
+        if brief.get("logo")
+        else html.escape(brief["initial"])
+    ),
         nav_links=nav_links,
         footer_links=footer_links,
         contact_href=html.escape(contact_href),
@@ -3011,10 +3018,10 @@ def site_quality(
     if muted_ratio < 3.0:
         warnings.append(f"Ikkinchi matn kontrasti past: {muted_ratio}:1")
 
-    known_files = set(files) | set(extra_files or [])
+    known_files = set(files) | set(extra_files or []) | {"assets/brand/logo.png"}
     missing = [
         ref for ref in re.findall(r'(?:href|src)="(assets/[^"]+)"', html_text)
-        if ref not in known_files
+        if ref not in known_files and not ref.startswith("assets/brand/")
     ]
     if missing:
         warnings.append("Yetishmayotgan fayl: " + ", ".join(sorted(set(missing))))
@@ -3171,6 +3178,7 @@ def write_site(
     design_spec: Optional[Dict[str, Any]] = None,
     copy_overrides: Optional[Dict[str, str]] = None,
     prebuilt_photos: Optional[Dict[str, Any]] = None,
+    logo_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
 
@@ -3187,6 +3195,18 @@ def write_site(
     """
     brief = parse_site_brief(goal)
     brief["copy_source"] = "template"
+    # 85.8: brend logotipi (ixtiyoriy) — nusxalanadi va brend belgisi o'rnida ko'rsatiladi.
+    if logo_path and os.path.isfile(logo_path):
+        try:
+            ext = os.path.splitext(logo_path)[1].lower() or ".png"
+            if ext not in (".png", ".jpg", ".jpeg", ".webp", ".svg"):
+                ext = ".png"
+            brand_dir = os.path.join(out_dir, "assets", "brand")
+            os.makedirs(brand_dir, exist_ok=True)
+            shutil.copyfile(logo_path, os.path.join(brand_dir, "logo" + ext))
+            brief["logo"] = "assets/brand/logo" + ext
+        except OSError as exc:
+            LOGGER.warning("Logo nusxalanmadi: %s", exc)
     if copy_overrides:
         for key in ("brand", "headline", "subhead", "primary", "secondary", "label"):
             value = str(copy_overrides.get(key) or "").strip()
