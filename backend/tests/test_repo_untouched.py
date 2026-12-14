@@ -48,6 +48,21 @@ def test_git_fingerprint_is_available_in_repo():
     assert fingerprint, "git fingerprint bo'sh: guard ishlamaydi"
     assert any(row.startswith("status:--porcelain:") for row in fingerprint)
     assert any(row.startswith("diff:--numstat:") for row in fingerprint)
+    assert any(row.startswith("tree:backend/static/sites:") for row in fingerprint)
+
+
+def test_tree_digest_catches_content_change(tmp_path, monkeypatch):
+    """Git stat-keshiga bog'lanmaydigan digest: mazmun o'zgarsa — barmoq izi o'zgaradi."""
+    conf = _conftest()
+    base = tmp_path / "sites"
+    base.mkdir()
+    (base / "a.css").write_text("v1", encoding="utf-8")
+    monkeypatch.setattr(conf, "_REPO_ROOT", tmp_path)
+    first = conf._tree_digest(("sites",))
+    (base / "a.css").write_text("v2", encoding="utf-8")
+    second = conf._tree_digest(("sites",))
+    assert first and first[0].startswith("tree:sites:")
+    assert first != second
 
 
 def test_hooks_are_registered():

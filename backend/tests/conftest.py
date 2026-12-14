@@ -9,6 +9,7 @@ testlar "coroutine was never awaited" bilan yiqilardi.
 Production kodi o'zgartirilmaydi; test muhiti asyncio bilan qotiriladi.
 """
 
+import hashlib
 import os
 import pathlib
 import shutil
@@ -35,9 +36,33 @@ os.environ.setdefault("CONDUIT_RESEARCH_ROOT", str(_RUNTIME_ROOT / "research_roo
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _REPO_SNAPSHOT: list[str] | None = None
 
+# Guard qo'shimcha tekshiradigan papkalar: git stat-keshiga ishonmasdan, mazmun
+# bo'yicha digest olinadi. Jonli backend (masalan `serve.py`) test paytida saytni
+# qayta yozsa ham ushlanadi.
+_GUARD_DIRS = ("backend/static/sites",)
+
+
+def _tree_digest(relative_dirs: tuple[str, ...] = _GUARD_DIRS) -> list[str]:
+    rows: list[str] = []
+    for rel in relative_dirs:
+        base = _REPO_ROOT / rel
+        if not base.is_dir():
+            continue
+        digest = hashlib.sha1()
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            digest.update(str(path.relative_to(_REPO_ROOT)).replace("\\", "/").encode("utf-8"))
+            try:
+                digest.update(path.read_bytes())
+            except OSError:
+                digest.update(b"<unreadable>")
+        rows.append(f"tree:{rel}:{digest.hexdigest()}")
+    return rows
+
 
 def _git_fingerprint() -> list[str]:
-    """Repo holatining barmoq izi: status + numstat (mazmun o'zgarishi ham ko'rinadi)."""
+    """Repo holatining barmoq izi: status + numstat + muhim papkalar digesti."""
     rows: list[str] = []
     for args in (["status", "--porcelain"], ["diff", "--numstat"]):
         try:
@@ -51,10 +76,13 @@ def _git_fingerprint() -> list[str]:
                 timeout=60,
             )
         except (OSError, subprocess.SubprocessError):
-            return []
+            rows = []
+            break
         if result.returncode != 0:
-            return []
+            rows = []
+            break
         rows.extend(f"{args[0]}:{args[1]}:{line}" for line in result.stdout.splitlines() if line.strip())
+    rows.extend(_tree_digest())
     return sorted(rows)
 
 
