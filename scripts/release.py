@@ -47,6 +47,15 @@ def node_bin() -> str:
     return found
 
 
+def npx_bin() -> str:
+    """Windows'da `npx` — `npx.CMD` shim; `subprocess` uni to'g'ridan-to'g'ri topmaydi."""
+    for name in ("npx", "npx.cmd"):
+        found = shutil.which(name)
+        if found:
+            return found
+    raise SystemExit("npx topilmadi (Node.js PATH'da emas)")
+
+
 def gate_script() -> str | None:
     env = (os.environ.get("CONDUIT_GATE") or "").strip()
     if env and os.path.isfile(env):
@@ -92,6 +101,7 @@ def run_step(name: str, command: list[str], cwd: str, timeout: int) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Conduit release darvozasi")
     parser.add_argument("--skip-tests", action="store_true")
+    parser.add_argument("--skip-frontend", action="store_true", help="tsc va lint qadamlarini o'tkazish")
     parser.add_argument("--skip-dist", action="store_true")
     parser.add_argument("--skip-gate", action="store_true")
     parser.add_argument("--timeout", type=int, default=1800)
@@ -107,14 +117,17 @@ def main(argv: list[str] | None = None) -> int:
             [python, "-m", "pytest", "-q"],
             BACKEND, args.timeout,
         ))
+
+    if not args.skip_frontend:
+        npx = npx_bin()
         steps.append(run_step(
             "tsc (frontend)",
-            ["npx", "tsc", "--noEmit"],
+            [npx, "tsc", "--noEmit"],
             FRONTEND, 600,
         ))
         steps.append(run_step(
             "lint (frontend)",
-            ["npx", "next", "lint"],
+            [npx, "next", "lint"],
             FRONTEND, 600,
         ))
 

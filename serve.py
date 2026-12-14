@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import hashlib
 import importlib
 import json
 import os
@@ -122,10 +123,74 @@ def ensure_token(path: str) -> bool:
         handle.write(secrets.token_hex(32) + "\n")
     try:
         os.chmod(tmp, 0o600)
-    except OSError:
-        pass  # Windows'da chmod cheklangan — fayl foydalanuvchi papkasida
+    except OSError as exc:
+        log(f"DIQQAT: token fayli huquqi cheklandi ({exc})")  # Windows'da chmod cheklangan
     os.replace(tmp, path)
     return True
+
+
+_INSTANCE_HANDLE: object | None = None
+
+
+def instance_lock_name(app_dir: str | None = None) -> str:
+    """Instansiya nomi: har o'rnatish (papka) uchun alohida."""
+    digest = hashlib.sha1(os.path.normcase(app_dir or APP_ROOT).encode("utf-8")).hexdigest()[:16]
+    return f"Local\\NexusStudio-{digest}"
+
+
+def acquire_instance_lock(app_dir: str | None = None) -> bool:
+    """Bitta instansiya qoidasi. `False` — boshqa nusxa allaqachon ishlayapti.
+
+    Windows: named mutex (`Local\\`), POSIX: `flock` advisory lock. Handle
+    modul darajasida ushlab turiladi — jarayon tugaganda OS o'zi bo'shatadi.
+    """
+    global _INSTANCE_HANDLE
+    if _INSTANCE_HANDLE is not None:
+        return True
+    if os.name == "nt":
+        import ctypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = kernel32.CreateMutexW(None, False, instance_lock_name(app_dir))
+        if not handle:
+            return True  # mutex yaratilmadi — ishlashni bloklamaymiz
+        if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+            kernel32.CloseHandle(handle)
+            return False
+        _INSTANCE_HANDLE = handle
+        atexit.register(release_instance_lock)
+        return True
+
+    import fcntl
+
+    path = os.path.join(app_dir or APP_ROOT, "config", ".instance.lock")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handle = open(path, "w", encoding="utf-8")  # noqa: SIM115 - handle atexit'gacha yashaydi
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return False
+    _INSTANCE_HANDLE = handle
+    atexit.register(release_instance_lock)
+    return True
+
+
+def release_instance_lock() -> None:
+    """Instansiya qulfini bo'shatadi (testlar va aniq chiqish uchun)."""
+    global _INSTANCE_HANDLE
+    handle, _INSTANCE_HANDLE = _INSTANCE_HANDLE, None
+    if handle is None:
+        return
+    if os.name == "nt":
+        import ctypes
+
+        ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(handle)
+    else:
+        try:
+            handle.close()  # type: ignore[union-attr]
+        except OSError as exc:
+            log(f"DIQQAT: instansiya qulfi yopilmadi ({exc})")
 
 
 def ensure_layout(app_dir: str | None = None) -> dict:
@@ -154,8 +219,8 @@ def rotate_logs(app_dir: str | None = None) -> None:
         if os.path.isfile(path):
             try:
                 os.replace(path, path + ".prev")
-            except OSError:
-                pass
+            except OSError as exc:
+                log(f"DIQQAT: eski log ko'chirilmadi ({exc})")
 
 
 # --------------------------------------------------------------------------- #
@@ -234,8 +299,8 @@ def ensure_utf8_stdio() -> None:
             continue
         try:
             reconfigure(encoding="utf-8", errors="replace")
-        except (ValueError, OSError):
-            pass
+        except (ValueError, OSError) as exc:
+            log(f"DIQQAT: stdio UTF-8 ga o'tmadi ({exc})")
 
 
 def python_executable() -> str:
@@ -412,8 +477,8 @@ def stop_services() -> None:
         try:
             if process.poll() is None:
                 process.terminate()
-        except OSError:
-            pass
+        except OSError as exc:
+            log(f"DIQQAT: terminate xatosi ({exc})")
     deadline = time.time() + 8
     for process in _spawned:
         try:
@@ -422,10 +487,10 @@ def stop_services() -> None:
         except subprocess.TimeoutExpired:
             try:
                 process.kill()
-            except OSError:
-                pass
-        except OSError:
-            pass
+            except OSError as exc:
+                log(f"DIQQAT: kill xatosi ({exc})")
+        except OSError as exc:
+            log(f"DIQQAT: jarayon kutishda xato ({exc})")
     _spawned.clear()
 
 
@@ -697,6 +762,13 @@ def run_check(dev: bool = False) -> int:
 
 
 def run_app(dev: bool = False, no_window: bool = False) -> int:
+    # A4: bitta instansiya. Ikkinchi nusxa ishga tushsa portlar band bo'lib,
+    # ikki backend bir xil bazaga yozadi — buni oldini olamiz.
+    if not acquire_instance_lock():
+        log("Ilova allaqachon ishlayapti — ikkinchi nusxa ishga tushirilmadi.")
+        log(f"Mavjud oyna/servis: {FRONTEND_URL}")
+        return 2
+
     layout = ensure_layout()
     if layout["token_created"]:
         log(f"Yangi API token yaratildi: {layout['token']}")
@@ -726,7 +798,7 @@ def run_app(dev: bool = False, no_window: bool = False) -> int:
         try:
             _stop_event.wait()
         except KeyboardInterrupt:
-            pass
+            log("To'xtatish so'raldi (Ctrl+C).")
         stop_services()
         return 0
 
@@ -738,7 +810,7 @@ def run_app(dev: bool = False, no_window: bool = False) -> int:
     try:
         _stop_event.wait()
     except KeyboardInterrupt:
-        pass
+        log("To'xtatish so'raldi (Ctrl+C).")
     stop_services()
     return 0
 

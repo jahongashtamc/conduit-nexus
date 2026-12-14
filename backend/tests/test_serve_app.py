@@ -324,3 +324,38 @@ def test_stop_ignores_other_ports(monkeypatch):
     killed = _fake_psutil(monkeypatch, connections, {555: ["sqlservr.exe"]})
     serve.kill_own_processes()
     assert killed == []
+
+
+# --------------------------------------------------------------------------- #
+# A4: bitta instansiya qoidasi
+# --------------------------------------------------------------------------- #
+
+def test_run_app_refuses_when_instance_lock_busy(monkeypatch):
+    """Ikkinchi nusxa portlarni ko'tarmasdan, exit=2 bilan chiqadi."""
+    serve = _load_serve()
+    monkeypatch.setattr(serve, "acquire_instance_lock", lambda app_dir=None: False)
+    assert serve.run_app() == 2
+
+
+def test_instance_lock_is_exclusive_across_processes(tmp_path):
+    """Qulf boshqa jarayonni to'sadi; bo'shatilgach o'sha jarayon kira oladi."""
+    import subprocess
+
+    serve = _load_serve()
+    serve.release_instance_lock()
+    assert serve.acquire_instance_lock(str(tmp_path)) is True
+    try:
+        probe = (
+            "import importlib.util, sys\n"
+            f"spec = importlib.util.spec_from_file_location('s', r'{SERVE_PATH}')\n"
+            "module = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(module)\n"
+            f"sys.exit(3 if not module.acquire_instance_lock(r'{tmp_path}') else 0)\n"
+        )
+        blocked = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=120)
+        assert blocked.returncode == 3, blocked.stderr.decode("utf-8", "replace")[-400:]
+    finally:
+        serve.release_instance_lock()
+
+    freed = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=120)
+    assert freed.returncode == 0, freed.stderr.decode("utf-8", "replace")[-400:]

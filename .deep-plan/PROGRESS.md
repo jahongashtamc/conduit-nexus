@@ -682,9 +682,19 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] A3 CI gigienasi (qism): `checkout@v5`, `setup-python@v6`, `setup-node@v5`,
   `concurrency: cancel-in-progress` qo'shildi. **Python 3.14 matritsasi** keyinga — bepul
   CI da qo'shimcha 5 daqiqa va ortiqcha nosozlik xavfi sababli alohida band sifatida qoldirildi.
-- [ ] A4 Bitta instansiya mutex
-- [ ] A5 Jim-except lint qoidasi
+- [x] A4 Bitta instansiya mutex: `serve.py` — Windows named mutex (`Local\NexusStudio-<hash>`),
+  POSIX `flock`; ikkinchi nusxa `run_app()` da **exit 2**, portlar ko'tarilmaydi.
+  Testlar: in-process rad etish + cross-process (`exit=3` bloklangan, bo'shatilgach `exit=0`).
+- [x] A5 Jim-except qamrovi: `serve.py` (9 ta) va `scripts/build_app.py` (2 ta) `pass` → log/print;
+  `test_no_silent_except` endi `serve.py`, `resume.py`, `scripts/*.py` ni ham tekshiradi
+  (+ regressiya testi: `checked > 30`, skriptlar qamrovda).
 - [ ] A6 Holatni DB'ga persist qilish
+
+A2 dalili: `release.py --skip-tests --skip-dist` → tsc 5.8s OK, lint 9.2s OK, gate 0.3s OK;
+to'liq yugurishda dist **503.3 MB**, smoke `--check` `{ok:true}` 12.3s. `npx.CMD` shim tuzatildi
+(WinError 2 sababi). To'liq yugurishda pytest 906 passed, lekin repo-guard `exit=1` berdi —
+sabab: men yugurish paytida `serve.py`/testlarni tahrirlaganman (guard to'g'ri ishladi;
+yugurish paytida repo tahrirlanmasligi kerak).
 
 A1 dalili: to'liq to'plam **901 passed, 1 skipped (277.34s)** — guard yozuv ushlamadi.
 Mutatsiya dalili: probe fayl yozgan test → sessiya `exit=1`, xabar `?? backend/static/sites/_guard_probe.txt`.

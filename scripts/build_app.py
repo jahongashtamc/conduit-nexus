@@ -107,8 +107,8 @@ def run_pyinstaller() -> None:
         if os.path.isfile(exe):
             try:
                 subprocess.run([exe, "--stop"], cwd=DIST_DIR, capture_output=True, timeout=90)
-            except (OSError, subprocess.SubprocessError):
-                pass
+            except (OSError, subprocess.SubprocessError) as exc:
+                print(f"[build] dist --stop xatosi: {exc}")
         try:
             shutil.rmtree(DIST_DIR)
         except PermissionError as exc:
@@ -201,8 +201,8 @@ def dist_size_mb() -> float:
         for name in files:
             try:
                 total += os.path.getsize(os.path.join(root_dir, name))
-            except OSError:
-                pass
+            except OSError as exc:
+                print(f"[build] fayl hajmi o'qilmadi: {exc}")
     return round(total / 1048576, 1)
 
 
