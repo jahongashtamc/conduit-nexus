@@ -526,7 +526,11 @@
 
   function init() {
     var scenes = Array.prototype.slice.call(document.querySelectorAll('canvas.scene3d'));
+
     scenes.forEach(function (canvas) {
+      // 77-bo'lim: three.js sahna allaqachon chizayotgan bo'lsa, raw WebGL
+      // qatlamini umuman yaratmaymiz — aks holda ikki renderer ustma-ust tushadi.
+      if (canvas.dataset.three === '1') { return; }
       var handle = null;
       try {
         handle = createScene(canvas);

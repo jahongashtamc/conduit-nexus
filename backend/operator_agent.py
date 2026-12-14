@@ -62,7 +62,9 @@ def run(
                 break
             action = planner(shot, list(history))
             if not action:
-                stopped = "planner_done"
+                # 0 qadamda DONE — maqsad bajarilgan bo'lishi mumkin emas:
+                # bu soxta muvaffaqiyat (o'lchangan: model darhol DONE dedi).
+                stopped = "planner_done" if history else "planner_done_immediately"
                 break
             try:
                 record = op.act(action)
@@ -79,7 +81,7 @@ def run(
         except Exception as exc:  # noqa: BLE001 - yopishda xato bo'lsa ham natija qaytadi
             LOGGER.warning("Operator sessiyasi yopilmadi: %s: %s", type(exc).__name__, exc)
     return {
-        "success": stopped in ("planner_done", "stop_file"),
+        "success": bool(history) and stopped in ("planner_done", "stop_file"),
         "goal": goal,
         "session": session,
         "steps": len(history),

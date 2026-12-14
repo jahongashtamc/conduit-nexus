@@ -96,9 +96,10 @@
     "phone": "",
     "telegram": ""
   },
-  "created_at": "2026-12-11 15:02:27",
+  "created_at": "2026-12-14 07:47:56",
   "hero_variant": "editorial",
   "copy_source": "template",
+  "three_variant": "model",
   "design_spec": {
     "version": 1,
     "blocks": [
@@ -116,6 +117,10 @@
     },
     "rhythm": 56
   },
+  "pages": [
+    "about",
+    "contact"
+  ],
   "tokens": {
     "bg": "#FAF5EC",
     "surface": "#FFFDF8",

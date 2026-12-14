@@ -643,3 +643,35 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   qabul sinovi `task_0e2a57cd` PASS 1.2 s; `tsc` 0; `gate.py scan` + `verify` OK;
   push `865a7bf..c01dea7`; CI run **49149828834** — **6/6 success**
   (backend, backend-windows, frontend, voice, setup, ui).
+
+
+## 87. Wave: Operator — LLM planner (opencode) + UI (2026-12-13)
+
+- [x] 87.1 `backend/operator_planner.py`: `build_prompt`, `parse_action` (fence/`DONE`/
+  `normalize_action`), `extract_text` (opencode JSONL), `build_command` (`--format json`,
+  `--file`, `--auto` YO'Q), `describe_action`, `make_planner`, `load_engine_defaults`.
+  `test_operator_planner.py` — 25 test yashil.
+- [x] 87.2 `POST /api/operator/goal`, `GET /api/operator/status`,
+  `POST /api/operator/{session}/stop` (stop fayli); fon `asyncio.to_thread`; xato
+  `status.error` da (jim yopilmaydi). `test_operator_api.py` — 8 test yashil.
+- [x] 87.3 `OperatorView.tsx` (maqsad, Boshlash/To'xtatish, 2 s poll jurnal) +
+  `page.tsx` menyusi + `DesktopTitlebar` tipi; UI guard testi; `tsc` 0.
+- [ ] 87.4 Demo: "Saytlar bo'limiga o't" 2 qadam bilan real opencode.
+  HOLAT: **bajarilmadi**. 9 yugurish o'tkazildi; kod nuqsonlari (5 ta) tuzatildi, lekin oxirgi
+  yugurishlarda javob **butunlay bo'sh** qaytadi — qo'lda ham `--agent plan` chaqiruvi 0 ta hodisa
+  berdi (matn ham, xato ham yo'q). Bu kod xatosi emas: bepul vision modelda **rate limit/kvota**
+  belgisi. Dalil: bir xil buyruq 30 daqiqa oldin `{"action":"click","target":"≡"}` bergan edi.
+  Keyingi qadam: sovutish (cooldown) yoki boshqa vision provayder (`CONDUIT_OPERATOR_MODEL`),
+  so'ng demo qayta yuguriladi. Kod tayyor: prompt-first + `--agent plan` + retry.
+- [ ] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
+
+O'lchangan muhim faktlar:
+- `opencode run --format json` ishlaydi; javob `type:"text"` part ichida.
+- **`opencode/big-pickle` rasmni ko'rmaydi** ("this model does not support image input") —
+  planner uchun `opencode/nemotron-3.5-super-vl-free` (vision) tanlandi va skrinshotni to'g'ri o'qidi.
+- Windows'da `opencode` — npm shim: `shutil.which` bilan `opencode.CMD` ga hal qilinmasa WinError 2.
+- **Prompt BIRINCHI pozitsiyada bo'lishi shart**: uzun ko'p qatorli prompt `--file` dan keyin
+  tursa model uni ko'rmaydi ("no task was stated") — `build_command` tuzatildi + test.
+- **`--agent plan` majburiy**: usiz opencode agenti vosita ishlatib sessiyaga fayl yozdi
+  (`001-next.png` = "DONE"). Read-only agent bilan faqat JSON qaytadi (test bilan qulflandi).
+- `operator_agent.run` 0 qadamda DONE ni endi success demaydi (`planner_done_immediately`).

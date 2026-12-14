@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body class="has-3d-world" data-hero="editorial">
-<canvas class="scene3d scene3d--world" data-scene="world" aria-hidden="true"></canvas>
+<canvas class="scene3d scene3d--world" data-scene="world" data-variant="model" aria-hidden="true"></canvas>
 <div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>
 <header class="site-header" id="top">
   <div class="container nav">
@@ -38,6 +38,13 @@
 </header>
 
 <main>
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Restoran · Zafar Osh Markazi</p>
+      <h1>Aloqa</h1>
+      <p class="lede">Savol yoki buyurtma bo&#x27;lsa, Bog&#x27;lanish orqali bog&#x27;laning.</p>
+    </div>
+  </section>
   <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
@@ -75,6 +82,8 @@
 </footer>
 <script src="assets/app.js" defer></script>
 <script src="assets/editor.js" defer></script>
+<script src="assets/vendor/three.min.js" defer></script>
+<script src="assets/scene3d_three.js" defer></script>
 <script src="assets/vendor/anime.min.js" defer></script>
 <script src="assets/motion.js" defer></script>
 <script src="assets/scene3d.js" defer></script>

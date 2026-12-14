@@ -18,6 +18,7 @@ PAGE = os.path.join(FRONTEND, "src", "app", "page.tsx")
 TOP_BAR = os.path.join(FRONTEND, "src", "components", "DesktopTitlebar.tsx")
 MODAL = os.path.join(FRONTEND, "src", "components", "AgentChoiceModal.tsx")
 COMPOSER = os.path.join(FRONTEND, "src", "components", "TaskComposer.tsx")
+OPERATOR_VIEW = os.path.join(FRONTEND, "src", "components", "OperatorView.tsx")
 
 
 def _read(path: str) -> str:
@@ -116,3 +117,18 @@ def test_models_section_uses_the_models_api():
     assert "/api/models?limit=" in view, "model ro'yxati API'dan olinmaydi"
     assert "/api/models/file?path=" in view, "yuklab olish havolasi yo'q"
     assert "<article" in view and "triangles" in view
+
+
+def test_operator_section_is_reachable_and_wired():
+    """87.3: Operator bo'limi menyuda va API'ga ulangan."""
+    page = _read(PAGE)
+    assert "OperatorView" in page, "OperatorView import/render yo'q"
+    assert "['operator'" in page, "menyuda 'operator' bandi yo'q"
+    assert "activeTab === 'operator'" in page, "bo'lim render qilinmaydi"
+
+    view = _read(OPERATOR_VIEW)
+    assert "/api/operator/goal" in view, "boshlash API'si ulanmagan"
+    assert "/api/operator/${SESSION}/stop" in view, "to'xtatish API'si ulanmagan"
+    assert "/api/operator/status" in view, "holat pollingi yo'q"
+    assert 'role="alert"' in view, "xato ko'rsatilmaydi"
+    assert "setInterval(() => void refresh(), 2000)" in view, "2s poll yo'q"

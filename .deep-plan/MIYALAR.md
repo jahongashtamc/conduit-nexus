@@ -190,3 +190,47 @@ model nusxasi olib tashlansa `quality.models.count == 0` va test FAIL.
 - Rad etildi: bu wave'da LLM operator (band 3) — keyingi wave'ga; chromium avtomatik o'rnatish
   (bu Operator qarori).
 - Ochiq savol: bu muhitda chromium o'rnatilsinmi (figma/mcp testlari uchun)?
+
+## Wave 87 — multi-miya tanqidi (Operator, opencode)
+
+### Arxitektor
+Muammolar:
+1. opencode chaqiruvi bir joyda bo'lishi shart: prompt, bayroqlar va JSONL tahlili `operator_planner`
+   ichida qolsin, `main.py` faqat `make_planner` ni ishlatsin — aks holda ikki xil chaqiruv paydo bo'ladi.
+2. Engine/model `agents.json` dan olinishi kerak (`opencode` yozuvi), kodda qotirilmasin.
+Tavsiya: `load_engine_defaults()` — agents.json'dan model/fallback; testda monkeypatch.
+
+### Skeptik
+Muammolar:
+1. `--format json` oqimi o'zgarishi mumkin (tool part, error part). Qat'iy sxema emas — har qatorni
+   `json.loads` qilib, faqat `type == "text"` bo'lsak yig'ish kerak; buzuq qator o'tkazib yuboriladi.
+2. Har chaqiruv ~27k input token (o'lchandi: input 27467). 10 qadam ≈ 270k token — kvota/limit tekshirilsin,
+   `steps.jsonl` ga `tokens` va `cost` yozilsin.
+Tavsiya: JSONL tahlili bag'rikeng; har qadamda token/cost jurnalga; `timeout` 120 s.
+
+### Xavfsizlik
+Muammolar:
+1. `opencode run --auto` agentga ruxsatsiz vosita ishlatish huquqini beradi — planner uchun **taqiqlanadi**
+   (u faqat JSON qaytarishi kerak).
+2. Skrinshot ichida maxfiy ma'lumot bo'lishi mumkin; fayl faqat sessiya papkasidan berilsin,
+   tashqi yo'l qabul qilinmasin.
+Tavsiya: `--auto` hech qachon qo'shilmaydi (test bilan qulflanadi); `shot` yo'li `session_dir` ichida bo'lishi tekshiriladi.
+
+### Foydalanuvchi/UX
+Muammolar:
+1. Qadam jurnali "click target=..." kabi xom JSON bo'lsa tushunarsiz — har qadamga odam o'qiydigan matn.
+2. "To'xtatish" bosilganda keyingi LLM chaqiruvi boshlanmasligi kerak (stop fayl planner'dan oldin tekshiriladi).
+Tavsiya: `describe_action(action)` (uz matn); stop faylni `operator_agent` allaqachon qadamlardan oldin tekshiradi.
+
+### Tester
+Muammolar:
+1. Faqat "baxtli yo'l" test qilinsa, buzuq JSON / bo'sh javob / noma'lum amal o'tkazib yuboriladi.
+2. `build_command` da `--auto` yo'qligi alohida test bo'lishi shart (regressiya).
+Tavsiya: 10+ test: fence, ```json, qo'shimcha matn, `DONE`, `{"action":"done"}`, noma'lum amal,
+tarix cheklovi, `--file` faqat mavjud fayl, `--auto` yo'qligi, JSONL aralash qatorlar.
+
+### Qaror
+- Kiritildi: bitta planner modul; agents.json'dan model; bag'rikeng JSONL; `--auto` taqiqi;
+  `describe_action`; token/cost jurnali; 10+ test.
+- Rad etildi: refleks qatlami (10-20 Hz) — keyingi wave; `--agent` bilan opencode subagentlar.
+- Ochiq savol: yo'q — Operator engine sifatida opencode'ni tanladi.

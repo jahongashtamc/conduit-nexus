@@ -1021,3 +1021,52 @@ Tugash sharti: pytest 0 failed; `--check` `{ok:true}`; `gate.py verify` OK; CI 6
 58.7 va 60.6 yopilgan.
 
 Eng sodda variant: mavjud skriptlarni ketma-ket yugurish; yangi vosita yozmaslik.
+
+
+## 87. Wave: Operator — LLM planner + UI (band 3), engine = opencode (2026-12-13)
+
+Operator qarori: agentlar paneli uchun engine — **opencode CLI**. Tekshirildi:
+`opencode run --format json --model "opencode/big-pickle"` → JSONL (`step_start`/`text`/`step_finish`),
+javob 1 s, cost 0; `--file` bilan skrinshot biriktirish mumkin. `agents.json` da `opencode` va
+`opencode_agent` yozuvlari bor.
+
+### 87.1 Planner yadrosi (LLM'siz, deterministik)
+Nima qilinadi va qaysi fayllar: `backend/operator_planner.py` — `build_prompt(goal, shot, history)`,
+`parse_action(text)` (`ui_operator.normalize_action` bilan validatsiya, `DONE` → `None`),
+`extract_text(jsonl)` (`--format json` oqimidan matn), `build_command(...)` (`--format json`,
+`--model`, `--file`); `backend/tests/test_operator_planner.py`.
+
+Tugash sharti: 10+ test yashil — fence'langan JSON, buzuq JSON, `DONE`, noma'lum amal, tarix
+cheklovi, `--file` faqat fayl mavjud bo'lsa.
+
+Eng sodda variant: qo'lda JSON skaner (birinchi `{` dan moslashuvchi `}` gacha) + `json.loads`.
+
+### 87.2 API va fon halqasi
+Nima qilinadi va qaysi fayllar: `operator_planner.make_planner(goal, session, engine_key, model,
+timeout)` — `opencode run` ni subprocess bilan chaqiradi; `backend/main.py` —
+`POST /api/operator/goal` (fon `asyncio.to_thread`, stop-file) va `POST /api/operator/{session}/stop`;
+xato `planner_error` sifatida qaytadi (jim yopilmaydi).
+
+Tugash sharti: `operator_agent.run` haqiqiy opencode bilan 1-2 qadam bajaradi; `steps.jsonl` da
+`action`+`shot`; stop fayl ishlaydi; endpoint testlari `TestClient` bilan.
+
+Eng sodda variant: mavjud `operator_agent.run(goal, planner, stop_file=...)` ni o'zgartirmasdan
+ishlatish; stop faylni endpoint yaratadi.
+
+### 87.3 UI: "Operator" bo'limi
+Nima qilinadi va qaysi fayllar: `frontend/src/components/OperatorView.tsx` — maqsad maydoni,
+"Boshlash"/"To'xtatish", 2 s poll bilan qadam jurnali (amal, vaqt, skrinshot havolasi);
+`page.tsx` menyusiga "Operator" bandi; UI guard testi.
+
+Tugash sharti: `tsc` 0; sahifa render bo'ladi; boshlanganda qadamlar jonli chiqadi; to'xtatish ishlaydi.
+
+Eng sodda variant: mavjud `SitesView` uslubidagi oddiy karta + `useEffect` poll.
+
+### 87.4 Demo va mezon
+Nima qilinadi va qaysi fayllar: `scripts/operator_demo.py` — "Saytlar bo'limiga o'tib yangi sayt yarat"
+maqsadi bilan `operator_agent.run`; `docs/OPERATOR.md`.
+
+Tugash sharti: demo 10 qadam ichida maqsadga yetadi (skrinshotlar + `steps.jsonl` dalil) yoki
+halol FAIL sababi qayd etiladi.
+
+Eng sodda variant: LLM faqat "keyingi 1 amal" beradi; refleks qatlami keyingi wave'ga qoldiriladi.

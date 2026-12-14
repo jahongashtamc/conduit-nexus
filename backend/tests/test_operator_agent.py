@@ -79,9 +79,36 @@ def test_stop_file_breaks_loop(fake, tmp_path):
         return {"action": "wait", "ms": 5}
 
     result = operator_agent.run("to'xta", planner, stop_file=str(stop))
-    assert result["success"] is True
+    # To'xtatish 0 qadamda — bu muvaffaqiyat emas (hech narsa bajarilmagan).
+    assert result["success"] is False
     assert result["stopped"] == "stop_file"
     assert result["steps"] == 0
+
+
+def test_stop_file_after_one_step_is_success(fake, tmp_path):
+    """Bitta amal bajarilgandan keyin to'xtatilsa — natija muvaffaqiyatli."""
+    stop = tmp_path / "STOP"
+    calls = {"n": 0}
+
+    def planner(shot, hist):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            # Birinchi amaldan keyin to'xtatamiz: tsikl boshida stop faylni ko'radi.
+            stop.write_text("1", encoding="utf-8")
+        return {"action": "wait", "ms": 5}
+
+    result = operator_agent.run("to'xta", planner, stop_file=str(stop))
+    assert result["steps"] == 1
+    assert result["stopped"] == "stop_file"
+    assert result["success"] is True
+
+
+def test_immediate_done_is_not_success(fake):
+    """Model 0 qadamda DONE desa — soxta muvaffaqiyat, sabab qayd etiladi."""
+    result = operator_agent.run("hech narsa", lambda shot, hist: None)
+    assert result["success"] is False
+    assert result["steps"] == 0
+    assert result["stopped"] == "planner_done_immediately"
 
 
 def test_empty_goal_is_rejected(fake):

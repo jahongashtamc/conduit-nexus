@@ -1,5 +1,5 @@
 /* Zafar Osh Markazi — dizayn tizimi.
-   Conduit sayt generatori tomonidan yaratildi (2026-12-11 15:02:27).
+   Conduit sayt generatori tomonidan yaratildi (2026-12-14 07:47:56).
    Tokenlar: rang, tipografiya, radius va masofa shkalasi. */
 
 :root {
@@ -110,7 +110,9 @@ p { margin: 0; }
   color: var(--accent-ink);
   font-size: 0.95rem;
   font-weight: 700;
+  overflow: hidden;
 }
+.brand-mark:has(img) { background: none; width: auto; }
 .brand-text { font-size: 1.02rem; letter-spacing: -0.01em; }
 .nav-links { display: flex; align-items: center; gap: 28px; }
 .nav-links a { font-size: 0.94rem; color: var(--muted); transition: color 0.15s ease; }
@@ -626,7 +628,14 @@ body.has-3d-world .hero {
 body.has-3d-world .hero .hero-glow { display: none; }
 body.has-3d-world .hero-grid { grid-template-columns: minmax(0, 1fr); }
 body.has-3d-world .hero-visual { display: none; }
-body.has-3d-world .hero-copy { max-width: 760px; }
+body.has-3d-world .hero-copy {
+  max-width: 580px;
+  background: var(--veil);
+  backdrop-filter: blur(12px);
+  padding: clamp(16px, 2vw, 26px);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+}
 /* 61.4: bo'limlar chuqurlikdan (perspective) chiqadi. */
 body.has-3d-world .reveal {
   transform: perspective(1200px) translate3d(0, 28px, -70px) rotateX(3deg);

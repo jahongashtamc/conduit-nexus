@@ -2315,6 +2315,114 @@ async def get_operator_steps(session: str = "operator"):
     return {"session": session, "steps": rows[-200:]}
 
 
+class OperatorGoalRequest(BaseModel):
+    goal: str = ""
+    session: str = "operator"
+    url: str = "http://127.0.0.1:3000/"
+    max_steps: int = 10
+    engine: str = "opencode"
+
+
+# 87.2: fon operator sessiyalari (session -> holat). Xotirada, jarayon bilan yashaydi.
+OPERATOR_RUNS: Dict[str, Dict[str, Any]] = {}
+
+
+@app.post("/api/operator/goal")
+async def start_operator_goal(req: OperatorGoalRequest):
+    """Maqsadni LLM planner bilan fonda bajaradi (87.2).
+
+    Qadamlar `steps.jsonl` ga yoziladi (mavjud `GET /api/operator/steps`).
+    To'xtatish — `stop` fayli orqali, keyingi planner chaqiruvidan oldin
+    tekshiriladi (LLM chaqiruvi behuda ketmaydi).
+    """
+    import operator_agent  # noqa: PLC0415
+    import operator_planner  # noqa: PLC0415
+    import ui_operator  # noqa: PLC0415
+
+    goal = (req.goal or "").strip()
+    if not goal:
+        raise HTTPException(status_code=400, detail="Maqsad bo'sh")
+    if len(goal) > 500:
+        raise HTTPException(status_code=400, detail="Maqsad juda uzun (500 belgi)")
+    try:
+        folder = ui_operator.session_dir(req.session)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:200])
+    state = OPERATOR_RUNS.get(req.session)
+    if state and not state.get("done"):
+        raise HTTPException(status_code=409, detail="Bu sessiyada operator allaqachon ishlayapti")
+
+    stop_file = os.path.join(folder, "stop")
+    try:
+        if os.path.exists(stop_file):
+            os.unlink(stop_file)
+    except OSError as exc:
+        LOGGER.warning("Eski stop fayli o'chirilmadi (%s): %s", stop_file, exc)
+
+    planner = operator_planner.make_planner(goal, engine_key=req.engine)
+    record: Dict[str, Any] = {"done": False, "goal": goal, "started": time.time(), "steps_file": os.path.join(folder, "steps.jsonl")}
+    OPERATOR_RUNS[req.session] = record
+
+    def _run() -> None:
+        try:
+            result = operator_agent.run(
+                goal,
+                planner,
+                session=req.session,
+                url=req.url,
+                max_steps=req.max_steps,
+                stop_file=stop_file,
+            )
+            record.update({"done": True, "result": result})
+        except Exception as exc:  # noqa: BLE001 - fon vazifasi API'ni yiqitmasin
+            LOGGER.warning("Operator sessiyasi xato bilan tugadi: %s: %s", type(exc).__name__, exc)
+            record.update({"done": True, "error": f"{type(exc).__name__}: {exc}"[:500]})
+
+    asyncio.create_task(asyncio.to_thread(_run))
+    return {
+        "session": req.session,
+        "started": True,
+        "goal": goal,
+        "max_steps": req.max_steps,
+        "steps_file": record["steps_file"],
+    }
+
+
+@app.get("/api/operator/status")
+async def get_operator_status(session: str = "operator"):
+    """Fon operatorining holati: ishlayaptimi, natija yoki xato."""
+    state = OPERATOR_RUNS.get(session)
+    if not state:
+        return {"session": session, "running": False, "result": None}
+    payload = {
+        "session": session,
+        "running": not state.get("done"),
+        "goal": state.get("goal", ""),
+        "seconds": round(time.time() - float(state.get("started") or time.time()), 1),
+        "result": state.get("result"),
+        "error": state.get("error", ""),
+    }
+    return payload
+
+
+@app.post("/api/operator/{session}/stop")
+async def stop_operator_goal(session: str):
+    """Sessiyani to'xtatadi: stop fayli yaratiladi (agent keyingi qadamda ko'radi)."""
+    import ui_operator  # noqa: PLC0415
+
+    try:
+        folder = ui_operator.session_dir(session)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)[:200])
+    stop_file = os.path.join(folder, "stop")
+    try:
+        with open(stop_file, "w", encoding="utf-8") as handle:
+            handle.write(str(time.time()))
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Stop fayli yozilmadi: {exc}")
+    return {"session": session, "stopping": True, "stop_file": stop_file}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)

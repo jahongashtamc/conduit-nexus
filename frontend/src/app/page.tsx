@@ -14,6 +14,7 @@ import {
   Activity,
   Box,
   Globe2,
+  MousePointerClick,
   Check,
 } from 'lucide-react';
 import { StudioTopBar } from '@/components/DesktopTitlebar';
@@ -29,6 +30,7 @@ import ProjectsView from '@/components/ProjectsView';
 import MetricsView from '@/components/MetricsView';
 import ModelsView from '@/components/ModelsView';
 import SitesView from '@/components/SitesView';
+import OperatorView from '@/components/OperatorView';
 import { Language } from '@/lib/translations';
 import { soundEngine } from '@/lib/audio';
 
@@ -117,13 +119,13 @@ export default function Home() {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>('scout');
   const [brainState, setBrainState] = useState<BrainState | null>(null);
   const [agentReports, setAgentReports] = useState<Record<string, { status: 'PASS' | 'FAIL' | 'BLOCKED'; evidence?: string }>>({});
-  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'metrics' | 'models'>('workstation');
+  const [activeTab, setActiveTab] = useState<'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'operator' | 'metrics' | 'models'>('workstation');
   const [isSectionsOpen, setIsSectionsOpen] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
   // 78-bo'lim: Alt+1..9 bilan bo'limlar orasida klaviatura orqali o'tish.
   useEffect(() => {
-    const order: Array<typeof activeTab> = ['workstation', 'agents', 'brain', 'network', 'memory', 'gallery', 'apps', 'projects', 'sites', 'metrics', 'models'];
+    const order: Array<typeof activeTab> = ['workstation', 'agents', 'brain', 'network', 'memory', 'gallery', 'apps', 'projects', 'sites', 'operator', 'metrics', 'models'];
     const onKey = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey) return;
       const index = Number(event.key) - 1;
@@ -715,6 +717,7 @@ export default function Home() {
                 ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps', Blocks],
                 ['projects', lang === 'uz' ? 'Loyihalar' : 'Projects', FolderKanban],
                 ['sites', lang === 'uz' ? 'Saytlar' : 'Sites', Globe2],
+                ['operator', lang === 'uz' ? 'Operator' : 'Operator', MousePointerClick],
                 ['metrics', lang === 'uz' ? 'Ko\u2019rsatkichlar' : 'Metrics', Activity],
           ['models', lang === 'uz' ? 'Modellar' : 'Models', Box],
               ] as const).map(([tabKey, label, Icon]) => {
@@ -812,6 +815,11 @@ export default function Home() {
         <main className="flex-1 overflow-hidden flex flex-col"><ModelsView lang={lang} /></main>
       ) : activeTab === 'metrics' ? (
         <main className="flex-1 overflow-hidden flex flex-col"><MetricsView lang={lang} /></main>
+      ) : activeTab === 'operator' ? (
+        /* FULL TAB: OPERATOR — maqsad -> LLM planner (opencode) -> amallar, 87.3. */
+        <main className="flex-1 overflow-hidden flex flex-col">
+          <OperatorView lang={lang} />
+        </main>
       ) : activeTab === 'sites' ? (
         /* FULL TAB: SAYTLAR - sayt generatori (3D rejim bilan), 56-bo'lim. */
         <main className="flex-1 overflow-hidden flex flex-col">

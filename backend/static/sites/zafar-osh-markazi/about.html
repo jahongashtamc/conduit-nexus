@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body class="has-3d-world" data-hero="editorial">
-<canvas class="scene3d scene3d--world" data-scene="world" aria-hidden="true"></canvas>
+<canvas class="scene3d scene3d--world" data-scene="world" data-variant="model" aria-hidden="true"></canvas>
 <div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>
 <header class="site-header" id="top">
   <div class="container nav">
@@ -38,6 +38,13 @@
 </header>
 
 <main>
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Restoran · Zafar Osh Markazi</p>
+      <h1>Biz haqimizda</h1>
+      <p class="lede">Zafar Osh Markazi — Ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.</p>
+    </div>
+  </section>
   <section class="stats-band" aria-label="Asosiy raqamlar">
     <div class="container stats"><div class="stat"><strong>24</strong><span>Yillik tajriba</span></div><div class="stat"><strong>80+</strong><span>Taomlar</span></div><div class="stat"><strong>4.9</strong><span>Mehmon bahosi</span></div><div class="stat"><strong>3</strong><span>Filial</span></div></div>
   </section>
@@ -81,6 +88,8 @@
 </footer>
 <script src="assets/app.js" defer></script>
 <script src="assets/editor.js" defer></script>
+<script src="assets/vendor/three.min.js" defer></script>
+<script src="assets/scene3d_three.js" defer></script>
 <script src="assets/vendor/anime.min.js" defer></script>
 <script src="assets/motion.js" defer></script>
 <script src="assets/scene3d.js" defer></script>

@@ -1896,3 +1896,32 @@ Tuzatish: fake psutil'ga `process_iter=lambda attrs: []`; jim except `LOGGER.war
 Chromium o'rnatildi (CI ham shu qadamni bajaradi).
 
 Tekshiruv: 35 + 3 targeted yashil; to'liq to'plam natijasi TEST.md da.
+
+
+## 88. 2026-12-13 - Operator LLM planner ishlamadi (5 ildiz sabab)
+
+Alomat: `scripts/operator_demo.py` 8 marta turli xato bilan yiqildi (WinError 2, "model does not
+support image input", "javobda JSON topilmadi", bo'sh javob, 0 qadamda DONE).
+
+Ildiz sabab: beshta mustaqil nuqson — har biri alohida o'lchandi:
+1. Windows'da `opencode` — npm shim (`opencode.CMD`); `subprocess` yalang'och nomni topmaydi (WinError 2).
+2. `opencode/big-pickle` rasmni ko'rmaydi: "this model does not support image input".
+3. Uzun ko'p qatorli prompt `--file` dan keyin tursa model uni ko'rmaydi ("no task was stated").
+4. `--agent` berilmasa opencode agenti vosita ishlatadi va sessiya papkasiga fayl yozadi
+   (o'lchandi: `001-next.png` mazmuni "DONE") — planner uchun qabul qilib bo'lmaydi.
+5. `operator_agent.run` 0 qadamda DONE ni muvaffaqiyat deb hisoblardi (soxta success).
+
+Dalil: A/B/C tajribalari (qisqa prompt ikkala tartibda ishladi; uzun prompt faqat birinchi
+pozitsiyada ishladi); `opencode run "<prompt>" --agent plan ... --file shot` →
+`{"action":"click","target":"≡"}`; `--agent` siz yugurishda `tool_use/write` hodisasi logda.
+
+Tuzatish: `shutil.which` bilan shim hal qilish; planner modeli
+`opencode/nemotron-3.5-super-vl-free` (+`CONDUIT_OPERATOR_MODEL`); prompt birinchi pozitsiyada;
+`--agent plan` majburiy, `--auto` taqiqlangan; 0 qadamda DONE → `planner_done_immediately`,
+`success: false`; javob rad etilsa bitta qat'iy qayta so'rov.
+
+Tekshiruv: `test_operator_planner.py` 30, `test_operator_agent.py` 7, `test_operator_api.py` 8 —
+45 passed; jonli demo natijasi PROGRESS 87.4 da. Model beqarorligi qoldi: bir xil buyruq bir marta
+`{"action":"click","target":"≡"}` bergan, keyin **butunlay bo'sh** javob (0 ta hodisa) qaytardi —
+bepul vision modelda rate limit/kvota belgisi; kod tomonida tuzatish talab qilinmaydi, lekin demo
+mezoniga yetish uchun cooldown yoki boshqa provayder kerak.

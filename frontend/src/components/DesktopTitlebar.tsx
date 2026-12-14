@@ -23,8 +23,8 @@ import { Language } from '@/lib/translations';
 interface StudioTopBarProps {
   lang: Language;
   onToggleLang: () => void;
-  activeTab?: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'metrics' | 'models';
-  onTabChange?: (tab: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'metrics' | 'models') => void;
+  activeTab?: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'operator' | 'metrics' | 'models';
+  onTabChange?: (tab: 'evolution' | 'workstation' | 'agents' | 'brain' | 'memory' | 'apps' | 'gallery' | 'network' | 'projects' | 'sites' | 'operator' | 'metrics' | 'models') => void;
   /** Bo'limlar menyusini ochish (chapdagi ≡ tugmasi). */
   onOpenSections?: () => void;
   /** ≡ menyusi ochiqmi (aria-expanded uchun). */
