@@ -1085,3 +1085,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | To'liq to'plam (wave 86 kodi bilan) | **844 passed, 1 skipped, 257.33s** (0 failed) |
 | Yangi 2 fayl alohida | 11 passed, 5.12s |
 | Tekshirilmagan | dist qayta yig'ish natijasi, `gate.py verify` (86.5 da) |
+
+## 2026-12-15 — 88.A6/A7 (CI yashil + operator persistence)
+
+| Tekshiruv (buyruq) | Natija |
+|---|---|
+| Toza `git worktree` HEAD 37765f2, `pytest backend/tests/test_repo_untouched.py -q` (tuzatishdan oldin) | **1 failed, 5 passed** — `test_repo_untouched.py:49` (CI xatosi qayta hosil qilindi) |
+| Toza worktree + fix, o'sha modul | **7 passed in 2.39s** |
+| `pytest backend/tests/test_operator_persistence.py backend/tests/test_repo_untouched.py -q` | **12 passed in 3.57s** |
+| Toza worktree (a540133) da 2 shubhali modul, fix'dan keyin | **16 passed**, run oldin/keyin `git status --porcelain` 0 qator |
+| `pytest backend/tests -q` (to'liq, fix'dan keyin) | **915 passed, 1 skipped, exit=0**, `[repo-guard]` 0 marta (296.68s) |
+| CI run 49411060552 (push 9710631) | **success**, 6/6 job: backend-windows 7m55s, ui 5m17s, backend 1m57s, frontend 1m47s, setup 25s, voice 21s |
+| Tekshirilmagan | `dist` qayta yig'ish; release.py frozen exe sinovi (bu wave qamrovida emas) |

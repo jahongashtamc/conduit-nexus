@@ -672,7 +672,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 88.A6a 88-A6 sifat: lifespan wiring testi, alohida DB, tartib asserti, SCHEMA_VERSION qaydi — dalil: `test_operator_persistence` + `test_repo_untouched` = 12 passed
 - [x] 88.A7c Sayt ombori izolyatsiyasi: `CONDUIT_SITES_ROOT` env override (`site_store.default_root`, `tools.tool_build_site` nusxasi) + conftest; dalil: suite exit=0, repo-guard 0, `git status backend/static/sites` bo'sh
 - [x] 88.A7d Registr izolyatsiyasi: `CONDUIT_APPS_JSON` (apps_manager, app_adapter) + `CONDUIT_SUBAGENTS_ROOT` (subagent_creator) + conftest nusxasi; dalil: toza worktree'da 16 passed, `git status` 0 qator
-- [ ] 88.A6b selektiv `git add` + bitta push + CI 6 job tasdiqi
+- [x] 88.A6b selektiv `git add` + bitta push + CI 6 job tasdiqi — dalil: run 49411060552 (9710631) **success**, 6/6 job: backend-windows 7m55s, ui 5m17s, backend 1m57s, frontend 1m47s, setup 25s, voice 21s
 
 
 ## 88. Katta reja — bajarilish jurnali (2026-12-13)
