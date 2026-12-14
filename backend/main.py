@@ -147,6 +147,9 @@ async def lifespan(app: FastAPI):
         orphaned = database.reconcile_orphaned_tasks()
         if orphaned:
             print(f"[startup] {orphaned} ta osilib qolgan vazifa INTERRUPTED ga o'tkazildi.")
+        interrupted_runs = database.mark_stale_operator_runs()
+        if interrupted_runs:
+            print(f"[startup] {interrupted_runs} ta operator sessiyasi INTERRUPTED ga o'tkazildi.")
         stalled = project_runner.recover_interrupted()
         if stalled:
             print(f"[startup] {stalled} ta loyiha bosqichi INTERRUPTED ga o'tkazildi (resume mumkin).")
@@ -2362,6 +2365,11 @@ async def start_operator_goal(req: OperatorGoalRequest):
     planner = operator_planner.make_planner(goal, engine_key=req.engine)
     record: Dict[str, Any] = {"done": False, "goal": goal, "started": time.time(), "steps_file": os.path.join(folder, "steps.jsonl")}
     OPERATOR_RUNS[req.session] = record
+    # 88-A6: holatni bazaga ham yozamiz — restartda soxta "running" qolmasin.
+    try:
+        database.save_operator_run(req.session, goal, "running", steps_file=record["steps_file"])
+    except Exception as exc:  # noqa: BLE001 - baza xatosi operatorni to'xtatmasin
+        LOGGER.warning("Operator holati saqlanmadi: %s: %s", type(exc).__name__, exc)
 
     def _run() -> None:
         try:
@@ -2374,9 +2382,26 @@ async def start_operator_goal(req: OperatorGoalRequest):
                 stop_file=stop_file,
             )
             record.update({"done": True, "result": result})
+            try:
+                database.save_operator_run(
+                    req.session,
+                    goal,
+                    "done" if result.get("success") else "stopped",
+                    steps=int(result.get("steps") or 0),
+                    steps_file=record["steps_file"],
+                    error=str(result.get("stopped") or "")[:200],
+                )
+            except Exception as exc:  # noqa: BLE001 - baza xatosi natijani yo'qotmasin
+                LOGGER.warning("Operator natijasi saqlanmadi: %s: %s", type(exc).__name__, exc)
         except Exception as exc:  # noqa: BLE001 - fon vazifasi API'ni yiqitmasin
             LOGGER.warning("Operator sessiyasi xato bilan tugadi: %s: %s", type(exc).__name__, exc)
             record.update({"done": True, "error": f"{type(exc).__name__}: {exc}"[:500]})
+            try:
+                database.save_operator_run(
+                    req.session, goal, "failed", error=record["error"], steps_file=record["steps_file"]
+                )
+            except Exception as db_exc:  # noqa: BLE001 - xato yozilmasa ham API ishlaydi
+                LOGGER.warning("Operator xatosi saqlanmadi: %s: %s", type(db_exc).__name__, db_exc)
 
     asyncio.create_task(asyncio.to_thread(_run))
     return {
@@ -2393,6 +2418,24 @@ async def get_operator_status(session: str = "operator"):
     """Fon operatorining holati: ishlayaptimi, natija yoki xato."""
     state = OPERATOR_RUNS.get(session)
     if not state:
+        # 88-A6: xotirada yo'q — restartdan oldingi yozuvni bazadan ko'rsatamiz.
+        try:
+            row = database.get_operator_run(session)
+        except Exception as exc:  # noqa: BLE001 - baza xatosi statusni yiqitmasin
+            LOGGER.warning("Operator holati o'qilmadi: %s: %s", type(exc).__name__, exc)
+            row = None
+        if row:
+            return {
+                "session": session,
+                "running": False,
+                "interrupted": row.get("status") == "interrupted",
+                "status": row.get("status"),
+                "goal": row.get("goal", ""),
+                "steps": row.get("steps", 0),
+                "result": None,
+                "error": row.get("error", ""),
+                "updated_at": row.get("updated_at", ""),
+            }
         return {"session": session, "running": False, "result": None}
     payload = {
         "session": session,

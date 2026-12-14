@@ -308,6 +308,20 @@ def _init_db_inner(conn):
         created_at TEXT NOT NULL
     );
     """)
+    # 88-A6: fon operator sessiyalari. Xotiradagi holat restartda yo'qoladi —
+    # shuning uchun holat bazada ham saqlanadi, startupda "running" -> "interrupted".
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS operator_runs (
+        session TEXT PRIMARY KEY,
+        goal TEXT NOT NULL,
+        status TEXT NOT NULL,
+        steps INTEGER NOT NULL DEFAULT 0,
+        steps_file TEXT,
+        error TEXT,
+        started_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    """)
     # 69/B4: sxema versiyasi. Kelajakdagi migratsiyalar shu yozuvga tayanadi:
     # yangi baza -> SCHEMA_VERSION; mavjud baza -> faqat yangi qadamlar qo'llanadi.
     cursor.execute(
@@ -1580,3 +1594,79 @@ def purge_finished_tasks() -> int:
     conn.commit()
     conn.close()
     return len(ids)
+
+
+# ==================== OPERATOR RUNS (88-A6) ====================
+
+def save_operator_run(
+    session: str,
+    goal: str,
+    status: str,
+    steps: int = 0,
+    steps_file: Optional[str] = None,
+    error: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Operator sessiyasi holatini yozadi (restartdan keyin ham ko'rinadi)."""
+    now = datetime.now().isoformat()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO operator_runs (session, goal, status, steps, steps_file, error, started_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(session) DO UPDATE SET goal = excluded.goal, status = excluded.status, "
+        "steps = excluded.steps, steps_file = excluded.steps_file, error = excluded.error, "
+        "updated_at = excluded.updated_at",
+        (session, goal, status, int(steps), steps_file or "", (error or "")[:500], now, now),
+    )
+    conn.commit()
+    conn.close()
+    return {
+        "session": session,
+        "goal": goal,
+        "status": status,
+        "steps": int(steps),
+        "steps_file": steps_file or "",
+        "error": (error or "")[:500],
+        "updated_at": now,
+    }
+
+
+def get_operator_run(session: str) -> Optional[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT session, goal, status, steps, steps_file, error, started_at, updated_at "
+        "FROM operator_runs WHERE session = ?",
+        (session,),
+    )
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def list_operator_runs(limit: int = 20) -> List[Dict[str, Any]]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT session, goal, status, steps, steps_file, error, started_at, updated_at "
+        "FROM operator_runs ORDER BY updated_at DESC LIMIT ?",
+        (int(limit),),
+    )
+    rows = [dict(row) for row in cursor.fetchall()]
+    conn.close()
+    return rows
+
+
+def mark_stale_operator_runs() -> int:
+    """Jarayon o'lgan bo'lsa, "running" yozuvlar "interrupted" ga o'tadi."""
+    now = datetime.now().isoformat()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE operator_runs SET status = 'interrupted', updated_at = ? WHERE status = 'running'",
+        (now,),
+    )
+    changed = cursor.rowcount or 0
+    conn.commit()
+    conn.close()
+    return changed
