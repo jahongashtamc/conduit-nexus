@@ -1,0 +1,56 @@
+"""A1 (wave 88): repo-guard — test paytida repo fayllari o'zgarmasligi.
+
+Guard `conftest.py` da: sessiya boshida `git status --porcelain` + `git diff --numstat`
+barmoq izi olinadi, oxirida farq bo'lsa sessiya `exit=1` bilan yopiladi.
+Bu fayl faqat yordamchi funksiyalarni tekshiradi (mutatsiya sinovi README'da).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import pathlib
+
+CONFTEST = pathlib.Path(__file__).resolve().parent / "conftest.py"
+
+
+def _conftest():
+    spec = importlib.util.spec_from_file_location("nexus_conftest_under_test", CONFTEST)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("conftest yuklanmadi")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_snapshot_diff_detects_new_changes():
+    conf = _conftest()
+    before = ["status:--porcelain: M backend/main.py"]
+    after = before + ["status:--porcelain:?? backend/static/sites/probe.txt"]
+    assert conf._snapshot_diff(before, after) == ["status:--porcelain:?? backend/static/sites/probe.txt"]
+
+
+def test_snapshot_diff_ignores_pre_existing_dirt():
+    """Sessiya boshida iflos repo bo'lsa ham, guard faqat YANGI o'zgarishni ko'rsatadi."""
+    conf = _conftest()
+    dirty = ["status:--porcelain: M README.md", "diff:--numstat:3\t1\tREADME.md"]
+    assert conf._snapshot_diff(dirty, list(dirty)) == []
+
+
+def test_snapshot_diff_ignores_removals():
+    conf = _conftest()
+    assert conf._snapshot_diff(["a", "b"], ["a"]) == []
+
+
+def test_git_fingerprint_is_available_in_repo():
+    conf = _conftest()
+    fingerprint = conf._git_fingerprint()
+    # Git bo'lmasa bo'sh ro'yxat — test muhitida git bor.
+    assert fingerprint, "git fingerprint bo'sh: guard ishlamaydi"
+    assert any(row.startswith("status:--porcelain:") for row in fingerprint)
+    assert any(row.startswith("diff:--numstat:") for row in fingerprint)
+
+
+def test_hooks_are_registered():
+    conf = _conftest()
+    assert callable(conf.pytest_sessionstart)
+    assert callable(conf.pytest_sessionfinish)

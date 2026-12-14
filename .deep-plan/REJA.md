@@ -1070,3 +1070,131 @@ Tugash sharti: demo 10 qadam ichida maqsadga yetadi (skrinshotlar + `steps.jsonl
 halol FAIL sababi qayd etiladi.
 
 Eng sodda variant: LLM faqat "keyingi 1 amal" beradi; refleks qatlami keyingi wave'ga qoldiriladi.
+
+
+## 88. KATTA REJA — mahsulotni "release" darajasiga chiqarish (2026-12-13)
+
+Asos: `docs/PROJECT_MAP.md` (o'lchangan xarita). Maqsad — ilova nafaqat ishlaydigan, balki
+**takror ishlab chiqariladigan va qo'llab-quvvatlanadigan** mahsulot bo'lsin. Har band
+o'lchanadigan tugash sharti bilan. Vaqt taxminlari — bitta operator (men) uchun.
+
+### FAZA A — Ishonch poydevori (2–3 kun)
+
+A1. **Test izolyatsiyasi guard.** `backend/tests/test_repo_untouched.py`: sessiya boshida
+`git status --porcelain` snapshot, oxirida solishtirish; `static/sites`, `workspaces`, `config/`
+o'zgarsa FAIL. Fayllar: yangi test + conftest hook. Tugash: ataylab yozadigan test qo'shilsa
+guard FAIL beradi (mutatsiya bilan tasdiqlanadi). ~3 soat.
+
+A2. **Release darvozasi.** `scripts/release.py`: `pytest → tsc → lint → next build → build_app.py →
+exe --check → gate.py verify`; har qadam vaqti va natijasi JSON'ga. Bitta buyruq, bitta xulosa
+(`{ok:true}`). Tugash: toza klonda `python scripts/release.py` 0/1 qaytaradi va hisobot beradi. ~4 soat.
+
+A3. **CI gigienasi.** `actions/checkout@v5`, `setup-python@v6`, `setup-node@v5`; Python
+**3.12 + 3.14** matritsasi; `concurrency` (eski run bekor); pip/npm cache. Tugash: 6 job ikkala
+Python versiyasida yashil; ogohlantirish 0. ~2 soat.
+
+A4. **Bitta instansiya.** `serve.py` da mutex (`QSharedMemory`/lockfayl): ikkinchi nusxa ishga
+tushsa "allaqachon ishlayapti" + mavjudini fokuslaydi. Tugash: ikki marta ishga tushirish testi;
+ikkinchisi exit 2 va aniq xabar. ~2 soat.
+
+A5. **Jim except lint qoidasi.** `test_no_silent_except` ni ruff `BLE001/S110` bilan tenglashtirish;
+`serve.py` (backend'dan tashqarida) ham qamrab olinadi. Tugash: qoida buzilsa test yiqiladi; kod toza. ~2 soat.
+
+A6. **Holatni persist qilish.** `OPERATOR_RUNS` va WS ro'yxatlarini DB'ga (`runs` jadvali) yozish;
+restartdan keyin "INTERRUPTED" deb tiklash. Tugash: restart testi — yarim qolgan run
+`interrupted` bo'lib ko'rinadi, soxta "running" qolmaydi. ~4 soat.
+
+### FAZA B — Operator (band 3 ni yopish) (2–3 kun)
+
+B1. **Model fallback + cooldown.** `operator_planner`: model zanjiri
+(`nemotron-vl → gemini-flash → …`), bo'sh oqim (kvota) aniqlansa keyingi modelga o'tish,
+`CONDUIT_OPERATOR_MODELS` env. Tugash: bo'sh javob simulyatsiyasida ikkinchi model ishlatiladi (test). ~3 soat.
+
+B2. **Qadam telemetriyasi.** `steps.jsonl` ga `model`, `seconds`, `tokens`, `attempt` yozish.
+Tugash: har qadamda to'liq yozuv; `GET /api/operator/steps` shu maydonlarni qaytaradi. ~2 soat.
+
+B3. **Jonli demo (87.4).** "Saytlar bo'limiga o'tib yangi sayt yarat" — 10 qadam ichida;
+skrinshotlar + `steps.jsonl` dalil. Tugash: PASS yoki halol FAIL sababi (model kvotasi) yoziladi. ~3 soat.
+
+B4. **Operator UI 2.0.** Skrinshot thumbnail, run tarixi (oxirgi 5), "To'xtatish" darhol,
+xato bannerida model nomi. Tugash: `tsc` 0, guard test, qo'lda tekshiruv. ~4 soat.
+
+B5. **Xavfsizlik byudjeti.** Sessiya uchun maksimal vaqt (masalan 10 daq) va maksimal qadam;
+`goto` faqat lokal; amallar allowlist'i maqsadga qarab. Tugash: byudjet oshsa run avtomatik to'xtaydi (test). ~2 soat.
+
+### FAZA C — Mahsulot to'liqligi (4–5 kun)
+
+C1. **Onboarding.** Birinchi ishga tushirishda: engine holati, token, port, "Birinchi vazifa"
+tugmasi; xato bo'lsa aniq sabab. Tugash: yangi foydalanuvchi 2 daqiqada PASS oladi (qo'lda stsenariy). ~5 soat.
+
+C2. **Model galereyasi.** `models_store`: yuklash/o'chirish/eksport, preview thumbnail,
+saytga biriktirish. Tugash: 3 amal API + UI, testlar. ~5 soat.
+
+C3. **Sayt muharriri.** Spec editor + logo + model bir joyda; publish preview; rollback (oxirgi 3 versiya). Tugash: tahrir → publish → rollback testi. ~6 soat.
+
+C4. **Hujjat yakuni.** README (o'rnatish/ishlatish/cheklovlar), `docs/RELEASE_NOTES.md`,
+`docs/TROUBLESHOOTING.md`. Tugash: hujjatlar `PROJECT_MAP` bilan ziddiyatsiz; havolalar ishlaydi. ~3 soat.
+
+### FAZA D — Tarqatish va release (3–4 kun)
+
+D1. **Installer.** Inno Setup: `ConduitStudioSetup-<versiya>.exe`, `%LOCALAPPDATA%\NexusStudio`
+ga o'rnatish, ish stoli yorlig'i, unininstall. Tugash: toza mashinada o'rnatish → ishga tushirish → PASS. ~6 soat.
+
+D2. **Versiya va yangilanish.** `BUILD_INFO.json` + `GET /api/version`; GitHub Releases'dan
+`update.json` (sha256 bilan) va "yangilanish bor" banneri. Tugash: eski versiyada banner chiqadi. ~4 soat.
+
+D3. **Imzo/SmartScreen.** Sertifikat bo'lsa signtool; bo'lmasa README'da aniq ogohlantirish +
+`sha256` nashr. Tugash: hujjat + release skriptida qadam. ~2 soat.
+
+D4. **Portable rejim.** `--portable` (config/workspaces exe yonida) va o'rnatilgan rejim
+(`%LOCALAPPDATA%`). Tugash: ikkala rejimda `--check` yashil. ~3 soat.
+
+### FAZA E — Unumdorlik va xarajat (2–3 kun)
+
+E1. **LLM xarajati.** Operator promptini 27k → <8k tokenga tushirish (qisqa ko'rsatma, tarix
+deltasi), `--session` bilan kontekst qayta ishlatish. Tugash: o'lchangan token soni 3x kamayadi. ~4 soat.
+
+E2. **DB gigienasi.** Operator qarori: **retention YO'Q** (loglar tarixi qoladi). Faqat
+indeks auditi, `VACUUM`, `ANALYZE` va `metrics` endpoint; DB hajmi/so'rov vaqti oldin-keyin
+o'lchanadi. Tugash: sekin so'rovlar ro'yxati va ular uchun indeks; hajm o'zgarishi qayd etiladi. ~3 soat.
+
+E3. **Frontend yuklanishi.** Kod bo'linishi (sites/operator/models lazy), bundle hajmi o'lchovi.
+Tugash: birinchi yuklash JS 20% kamayadi. ~4 soat.
+
+### FAZA F — Xavfsizlik va sifat (2–3 kun)
+
+F1. **Audit.** Token rotatsiyasi (`POST /api/tokens/rotate`), path traversal testlari (models/file,
+inputs), SSRF guard (sayt generatori tashqi URL), upload fuzz (kengaytma/magic/hajm). Tugash: har biri uchun test. ~5 soat.
+
+F2. **Nashr saytlari XSS.** Generator chiqishini sanitizatsiya testlari (inline script, `on*`),
+CSP sarlavhasi statik serverda. Tugash: XSS payload'lari neytrallanadi (test). ~3 soat.
+
+F3. **Backup/restore.** `scripts/backup.py` — DB + workspaces + config arxivi, `--restore`
+bilan tiklanish. Tugash: backup → o'chirish → restore → `--check` yashil. ~3 soat.
+
+F4. **Fuzz/robustlik.** GLB parser, `inspect_model_file`, site_quality uchun buzuq fayl testlari. Tugash: 20 ta buzuq namunada yiqilish yo'q. ~2 soat.
+
+### TARTIB VA CHECKPOINT'LAR
+
+1-hafta: **A** (A1→A2→A3→A4→A5→A6) — "ishonchli poydevor" checkpoint: release.py ishlaydi, CI toza.
+2-hafta: **B** + **C1** — "operator va onboarding" checkpoint: demo PASS + yangi foydalanuvchi oqimi.
+3-hafta: **C2–C4** + **D1–D2** — "mahsulot + installer" checkpoint.
+4-hafta: **D3–D4**, **E**, **F** — "release candidate" checkpoint.
+
+Har band uchun: kod → test → `release.py` → commit → CI; PROGRESS/DEBUG yangilanadi.
+"Tayyor" faqat `release.py` `{ok:true}` va CI 6/6 bergach.
+
+### QABUL MEZONI (release)
+
+- `pytest` 0 failed; `tsc` 0; lint toza; `next build` OK
+- `dist` yig'iladi, `--check` `{ok:true}`, `task PASS` (frozen exe)
+- Installer toza mashinada ishlaydi; versiya banneri ishlaydi
+- Operator demo PASS (10 qadam) yoki hujjatlashtirilgan kvota cheklovi
+- `gate.py verify` OK
+
+### TAKLIF (foydalanuvchi tasdig'i kerak)
+
+- D3 imzo: sertifikat yo'qligi sababli faqat hujjat + sha256 — tasdiqlansa shu qamrovda qoladi.
+- C2 model galereyasi va C3 rollback — hajmi katta; agar 1-hafta natijasi yaxshi bo'lsa, keyingi
+  sprintga surish mumkin.
+- E2 retention muddati (30 kun) — Operator tasdig'i kerak (tarixiy loglar o'chadi).

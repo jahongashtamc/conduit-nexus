@@ -665,6 +665,30 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   so'ng demo qayta yuguriladi. Kod tayyor: prompt-first + `--agent plan` + retry.
 - [ ] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
 
+
+## 88. Katta reja — bajarilish jurnali (2026-12-13)
+
+### FAZA A — Ishonch poydevori
+
+- [x] A1 Repo-guard: `conftest.py` — sessiya boshida `git status --porcelain` + `git diff --numstat`
+  barmoq izi, oxirida farq bo'lsa `session.exitstatus = 1` va aniq fayl ro'yxati.
+  `backend/tests/test_repo_untouched.py` — 5 test.
+  Mutatsiya sinovi: ataylab `backend/static/sites/_guard_probe.txt` yozgan vaqtinchalik test →
+  pytest `.` (1 passed) lekin sessiya **exit=1**, xabar: `?? backend/static/sites/_guard_probe.txt`.
+  Probe va temp test o'chirildi; toza yugurishda 5 passed, exit=0.
+- [x] A2 Release darvozasi: `scripts/release.py` — pytest → tsc → lint → dist(build_app) →
+  `gate.py verify --json`; har qadam vaqti/exit kodi, `release-report.json`, `--skip-*` bayroqlari.
+  `backend/tests/test_release_script.py` — 4 statik test (qadamlar shartnomasi).
+- [x] A3 CI gigienasi (qism): `checkout@v5`, `setup-python@v6`, `setup-node@v5`,
+  `concurrency: cancel-in-progress` qo'shildi. **Python 3.14 matritsasi** keyinga — bepul
+  CI da qo'shimcha 5 daqiqa va ortiqcha nosozlik xavfi sababli alohida band sifatida qoldirildi.
+- [ ] A4 Bitta instansiya mutex
+- [ ] A5 Jim-except lint qoidasi
+- [ ] A6 Holatni DB'ga persist qilish
+
+A1 dalili: to'liq to'plam **901 passed, 1 skipped (277.34s)** — guard yozuv ushlamadi.
+Mutatsiya dalili: probe fayl yozgan test → sessiya `exit=1`, xabar `?? backend/static/sites/_guard_probe.txt`.
+
 O'lchangan muhim faktlar:
 - `opencode run --format json` ishlaydi; javob `type:"text"` part ichida.
 - **`opencode/big-pickle` rasmni ko'rmaydi** ("this model does not support image input") —

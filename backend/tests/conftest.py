@@ -12,6 +12,7 @@ Production kodi o'zgartirilmaydi; test muhiti asyncio bilan qotiriladi.
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -25,6 +26,59 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 _RUNTIME_ROOT = pathlib.Path(tempfile.mkdtemp(prefix="conduit_tests_"))
 os.environ.setdefault("CONDUIT_DB_PATH", str(_RUNTIME_ROOT / "conduit.db"))
 os.environ.setdefault("CONDUIT_RESEARCH_ROOT", str(_RUNTIME_ROOT / "research_root"))
+
+# --------------------------------------------------------------------------- #
+# A1 (wave 88): repo-guard — testlar repo fayllarini o'zgartirmasligi shart.
+# O'lchangan hodisa: `backend/static/sites/zafar-osh-markazi/*` test yugurishida
+# ikki marta qayta yozilgan edi. Endi sessiya oxirida farq bo'lsa exit=1.
+# --------------------------------------------------------------------------- #
+_REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+_REPO_SNAPSHOT: list[str] | None = None
+
+
+def _git_fingerprint() -> list[str]:
+    """Repo holatining barmoq izi: status + numstat (mazmun o'zgarishi ham ko'rinadi)."""
+    rows: list[str] = []
+    for args in (["status", "--porcelain"], ["diff", "--numstat"]):
+        try:
+            result = subprocess.run(
+                ["git", *args],
+                cwd=str(_REPO_ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=60,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return []
+        if result.returncode != 0:
+            return []
+        rows.extend(f"{args[0]}:{args[1]}:{line}" for line in result.stdout.splitlines() if line.strip())
+    return sorted(rows)
+
+
+def _snapshot_diff(before: list[str], after: list[str]) -> list[str]:
+    """Sessiya davomida paydo bo'lgan yangi o'zgarishlar."""
+    return sorted(set(after) - set(before))
+
+
+def pytest_sessionstart(session):  # noqa: ARG001 - hook imzosi
+    global _REPO_SNAPSHOT
+    _REPO_SNAPSHOT = _git_fingerprint()
+
+
+def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 - hook imzosi
+    if _REPO_SNAPSHOT is None:
+        return
+    added = _snapshot_diff(_REPO_SNAPSHOT, _git_fingerprint())
+    if not added:
+        return
+    print("\n[repo-guard] Testlar repo fayllarini o'zgartirdi (ruxsat etilmagan):")
+    for line in added[:20]:
+        print(f"   {line}")
+    print("[repo-guard] Sababni topib, conftest izolyatsiyasini tuzating.")
+    session.exitstatus = 1
 
 # API token testlarda qat'iy belgilanadi: `security.load_token()` env'ni
 # birinchi o'qiydi, shuning uchun `main` import qilinishidan oldin qo'yilishi
