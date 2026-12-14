@@ -33,7 +33,7 @@ from engine.heavy_engine import get_ffmpeg_binary
 
 LOGGER = logging.getLogger("nexus.app_adapter")
 
-APPS_JSON_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "apps.json"))
+APPS_JSON_PATH = os.environ.get("CONDUIT_APPS_JSON") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "apps.json"))
 WORKSPACES_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "workspaces"))
 STATIC_SCREENSHOTS = os.path.abspath(os.path.join(os.path.dirname(__file__), "static", "screenshots"))
 

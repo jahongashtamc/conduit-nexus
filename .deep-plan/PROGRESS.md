@@ -671,6 +671,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 88.A7b `test_repo_untouched`: `tmp_path` + `git init` deterministik fixture — `test_git_fingerprint_sentinels_on_clean_repo`; dalil: 7 passed (2.39s)
 - [x] 88.A6a 88-A6 sifat: lifespan wiring testi, alohida DB, tartib asserti, SCHEMA_VERSION qaydi — dalil: `test_operator_persistence` + `test_repo_untouched` = 12 passed
 - [x] 88.A7c Sayt ombori izolyatsiyasi: `CONDUIT_SITES_ROOT` env override (`site_store.default_root`, `tools.tool_build_site` nusxasi) + conftest; dalil: suite exit=0, repo-guard 0, `git status backend/static/sites` bo'sh
+- [x] 88.A7d Registr izolyatsiyasi: `CONDUIT_APPS_JSON` (apps_manager, app_adapter) + `CONDUIT_SUBAGENTS_ROOT` (subagent_creator) + conftest nusxasi; dalil: toza worktree'da 16 passed, `git status` 0 qator
 - [ ] 88.A6b selektiv `git add` + bitta push + CI 6 job tasdiqi
 
 

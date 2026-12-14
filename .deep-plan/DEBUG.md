@@ -1949,3 +1949,15 @@ Dalil: `git status --porcelain backend/static/sites` faqat `zafar-osh-markazi/{s
 Tuzatish: `CONDUIT_SITES_ROOT` env override — `site_store.default_root()` va `tools.tool_build_site` nusxa ildizida; `backend/tests/conftest.py` uni `_RUNTIME_ROOT/sites` ga qo'yadi (DB va research root kabi).
 
 Tekshiruv: `pytest backend/tests -q` -> 915 passed, 1 skipped, **exit=0**, `[repo-guard]` 0 marta; `git status --porcelain backend/static/sites` bo'sh.
+
+## 2026-12-15 — backend-windows CI: apps.json / subagents registry yozuvi
+
+Alomat: `backend-windows` job "To'liq to'plam (modul bo'yicha)" da 2 modul FAIL: `test_model_error_and_evidence.py` va `test_tabs_and_bugfixes.py` — testlar "11 passed"/"5 passed" bo'lsa ham jarayon exit=1 (run 49404070031).
+
+Ildiz sabab: toza checkout'da shu modullar `apps.json` va `subagents/<id>/app.json` ni real repo yo'liga qayta yozadi (`apps_manager.APPS_JSON_PATH`, `app_adapter.APPS_JSON_PATH`, `subagent_creator.SUBAGENTS_ROOT` qattiq kodlangan), repo-guard yangi `status:` qatorini ko'rib sessiya exit'ini 1 qiladi.
+
+Dalil: toza `git worktree` (a540133) da faqat shu 2 modul yurgizilganda `git status --porcelain` -> `M apps.json`, `M subagents/slack/app.json`; guard `[repo-guard]` qaytardi, testlar 16 passed.
+
+Tuzatish: env override — `CONDUIT_APPS_JSON` (apps_manager, app_adapter) va `CONDUIT_SUBAGENTS_ROOT` (subagent_creator); conftest repo registrining nusxasini `_RUNTIME_ROOT/registry` ga ko'chiradi va env'ni shu yerga qaratadi.
+
+Tekshiruv: toza worktree'da 2 modul -> 16 passed, run oldin/keyin `git status --porcelain` bo'sh (0 qator).

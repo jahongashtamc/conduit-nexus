@@ -33,6 +33,14 @@ os.environ.setdefault("CONDUIT_RESEARCH_ROOT", str(_RUNTIME_ROOT / "research_roo
 _SITES_ROOT = _RUNTIME_ROOT / "sites"
 _SITES_ROOT.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("CONDUIT_SITES_ROOT", str(_SITES_ROOT))
+# Registr fayllari ham repo ichida yozilmasin: testlar `apps.json` va
+# `subagents/<id>/app.json` ni qayta yozadi (repo-guard A1 tripi). Nusxalar vaqtinchalik
+# ildizga ko'chiriladi, env orqali modullar shu yo'lni ko'radi.
+_DATA_ROOT = _RUNTIME_ROOT / "registry"
+shutil.copytree(pathlib.Path(__file__).resolve().parents[2] / "subagents", _DATA_ROOT / "subagents")
+shutil.copy2(pathlib.Path(__file__).resolve().parents[2] / "apps.json", _DATA_ROOT / "apps.json")
+os.environ.setdefault("CONDUIT_APPS_JSON", str(_DATA_ROOT / "apps.json"))
+os.environ.setdefault("CONDUIT_SUBAGENTS_ROOT", str(_DATA_ROOT / "subagents"))
 
 # --------------------------------------------------------------------------- #
 # A1 (wave 88): repo-guard — testlar repo fayllarini o'zgartirmasligi shart.

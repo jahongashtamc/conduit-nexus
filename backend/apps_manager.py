@@ -6,7 +6,7 @@ import shutil
 import psutil
 from typing import List, Dict, Any
 
-APPS_JSON_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "apps.json"))
+APPS_JSON_PATH = os.environ.get("CONDUIT_APPS_JSON") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "apps.json"))
 
 def get_apps_status() -> List[Dict[str, Any]]:
     if not os.path.exists(APPS_JSON_PATH):

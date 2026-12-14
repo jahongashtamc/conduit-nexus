@@ -7,7 +7,9 @@ import security
 
 LOGGER = logging.getLogger("nexus.subagent_creator")
 
-SUBAGENTS_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "subagents"))
+SUBAGENTS_ROOT = os.environ.get("CONDUIT_SUBAGENTS_ROOT") or os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "subagents")
+)
 AGENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 def create_dynamic_subagent(
