@@ -23,7 +23,14 @@ PREVIEW_PREFIX = "site_"
 
 
 def default_root() -> str:
-    """Standart ombor: `<backend>/static/sites`."""
+    """Standart ombor: `CONDUIT_SITES_ROOT`, aks holda `<backend>/static/sites`.
+
+    Env override testlar (va CI) uchun: repo-guard test yugurishida repo fayllari
+    o'zgarmasligini talab qiladi, shuning uchun ombor vaqtinchalik papkaga ko'chiriladi.
+    """
+    override = os.environ.get("CONDUIT_SITES_ROOT")
+    if override:
+        return override
     base = os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base, "static", "sites")
 

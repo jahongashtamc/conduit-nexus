@@ -665,6 +665,14 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   so'ng demo qayta yuguriladi. Kod tayyor: prompt-first + `--agent plan` + retry.
 - [ ] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
 
+## 2026-12-15 — 6 soatlik reja (88.A6/A7)
+
+- [x] 88.A7a `_git_fingerprint`: status+diff sentinel (faqat rc==0), git xatosida `error:git:<rc>` + fail-loud — `backend/tests/conftest.py`; dalil: toza worktree'da 7 passed
+- [x] 88.A7b `test_repo_untouched`: `tmp_path` + `git init` deterministik fixture — `test_git_fingerprint_sentinels_on_clean_repo`; dalil: 7 passed (2.39s)
+- [x] 88.A6a 88-A6 sifat: lifespan wiring testi, alohida DB, tartib asserti, SCHEMA_VERSION qaydi — dalil: `test_operator_persistence` + `test_repo_untouched` = 12 passed
+- [x] 88.A7c Sayt ombori izolyatsiyasi: `CONDUIT_SITES_ROOT` env override (`site_store.default_root`, `tools.tool_build_site` nusxasi) + conftest; dalil: suite exit=0, repo-guard 0, `git status backend/static/sites` bo'sh
+- [ ] 88.A6b selektiv `git add` + bitta push + CI 6 job tasdiqi
+
 
 ## 88. Katta reja — bajarilish jurnali (2026-12-13)
 
@@ -688,7 +696,18 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] A5 Jim-except qamrovi: `serve.py` (9 ta) va `scripts/build_app.py` (2 ta) `pass` → log/print;
   `test_no_silent_except` endi `serve.py`, `resume.py`, `scripts/*.py` ni ham tekshiradi
   (+ regressiya testi: `checked > 30`, skriptlar qamrovda).
-- [ ] A6 Holatni DB'ga persist qilish
+- [x] A6 Holatni DB'ga persist qilish: `database.operator_runs` jadvali +
+  `save_operator_run/get_operator_run/list_operator_runs/mark_stale_operator_runs`;
+  `main.py` — startda `running`, tugashda `done/stopped/failed`, startupda `running → interrupted`;
+  `GET /api/operator/status` xotira bo'sh bo'lsa bazadan o'qiydi (`interrupted: true`).
+  `test_operator_persistence.py` — 4 test (12 passed operator to'plami bilan).
+
+### FAZA A YAKUNI (2026-12-14)
+
+A1–A6 bajarildi. Qo'shimcha gigiena (A4 sababli topilgan): eski sessiyalardan qolgan
+**2 ta supervisor** (`serve.py --no-window`, PID 9600/12404) va ularning watchdog'i
+repo fayllarini yozayotgan edi — to'xtatildi (psutil skript, repo ildizi bo'yicha).
+Endi ikkinchi nusxa umuman ko'tarilmaydi (exit 2).
 
 A2 dalili: `release.py --skip-tests --skip-dist` → tsc 5.8s OK, lint 9.2s OK, gate 0.3s OK;
 to'liq yugurishda dist **503.3 MB**, smoke `--check` `{ok:true}` 12.3s. `npx.CMD` shim tuzatildi

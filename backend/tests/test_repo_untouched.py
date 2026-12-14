@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+import subprocess
 
 CONFTEST = pathlib.Path(__file__).resolve().parent / "conftest.py"
 
@@ -49,6 +50,30 @@ def test_git_fingerprint_is_available_in_repo():
     assert any(row.startswith("status:--porcelain:") for row in fingerprint)
     assert any(row.startswith("diff:--numstat:") for row in fingerprint)
     assert any(row.startswith("tree:backend/static/sites:") for row in fingerprint)
+
+
+def test_git_fingerprint_sentinels_on_clean_repo(tmp_path, monkeypatch):
+    """Toza daraxtda ham status/diff bo'limlari sentinel bilan qaytadi (CI regressiyasi).
+
+    CI toza checkout'da `git status --porcelain` bo'sh bo'ladi; guard baribir bo'lim
+    qatorini berishi shart, aks holda sessiya-boshi/oxiri diff'i ko'r bo'lib qoladi.
+    """
+    repo = tmp_path / "clean"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "-c", "user.email=test@example.com", "-c", "user.name=test", "commit",
+         "--allow-empty", "-q", "-m", "init"],
+        cwd=repo, check=True,
+    )
+
+    conf = _conftest()
+    monkeypatch.setattr(conf, "_REPO_ROOT", repo)
+    fingerprint = conf._git_fingerprint()
+
+    assert "status:--porcelain:<clean>" in fingerprint
+    assert "diff:--numstat:<clean>" in fingerprint
+    assert not any(row.startswith("error:git:") for row in fingerprint)
 
 
 def test_tree_digest_catches_content_change(tmp_path, monkeypatch):

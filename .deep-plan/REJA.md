@@ -1198,3 +1198,11 @@ Har band uchun: kod → test → `release.py` → commit → CI; PROGRESS/DEBUG 
 - C2 model galereyasi va C3 rollback — hajmi katta; agar 1-hafta natijasi yaxshi bo'lsa, keyingi
   sprintga surish mumkin.
 - E2 retention muddati (30 kun) — Operator tasdig'i kerak (tarixiy loglar o'chadi).
+
+### 88.A6/A7 — 2026-12-15: operator persistence yakuni + CI yashil (6 soatlik reja, 1–2 blok)
+
+Nima qilinadi va qaysi fayllar: `backend/tests/conftest.py` (`_git_fingerprint`: `status:` va `diff:` uchun sentinel faqat `returncode==0` da, git xatosida `error:git:<rc>` + fail-loud), `backend/tests/test_repo_untouched.py` (`tmp_path` da haqiqiy `git init` fixture bilan deterministik test), `backend/database.py` + `backend/main.py` + `backend/tests/test_operator_persistence.py` (88-A6: lifespan wiring testi, alohida DB, tartib asserti, SCHEMA_VERSION qaydi), `.deep-plan/{PROGRESS,DEBUG}.md`, selektiv `git add` + bitta push.
+
+Tugash sharti: lokal to'liq `pytest backend/tests -q` 0 failed; toza `git worktree` da `test_repo_untouched` yashil (sentinel'siz holat ham, `git init` fixture ham); bitta push'dan keyin CI 6 job (backend, voice, backend-windows, frontend, ui, setup) `success` yoki aniq log'langan sabab.
+
+Eng sodda variant: sentinel qator (`status:--porcelain:<clean>`, `diff:--numstat:<clean>`) + `git init` fixture; 88-A6 uchun bitta qo'shimcha lifespan testi.

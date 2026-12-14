@@ -3604,8 +3604,12 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
         return {"success": False, "tool": "site_build", "error": str(exc)[:300]}
 
     # Ilova ichida ochish uchun nusxa (file:// o'rniga http orqali ko'riladi).
-    static_root = os.path.dirname(get_static_screenshots_dir())
-    published_dir = os.path.join(static_root, "sites", slug)
+    # Nusxa ildizi ham `CONDUIT_SITES_ROOT`ga bo'ysunadi — testlarda repo `static/sites`
+    # ga yozilmaydi (repo-guard A1 shartnomasi).
+    published_root = os.environ.get("CONDUIT_SITES_ROOT") or os.path.join(
+        os.path.dirname(get_static_screenshots_dir()), "sites"
+    )
+    published_dir = os.path.join(published_root, slug)
     try:
         shutil.copytree(site_dir, published_dir, dirs_exist_ok=True)
         result["published_url"] = f"/static/sites/{slug}/index.html"

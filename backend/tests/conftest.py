@@ -27,6 +27,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 _RUNTIME_ROOT = pathlib.Path(tempfile.mkdtemp(prefix="conduit_tests_"))
 os.environ.setdefault("CONDUIT_DB_PATH", str(_RUNTIME_ROOT / "conduit.db"))
 os.environ.setdefault("CONDUIT_RESEARCH_ROOT", str(_RUNTIME_ROOT / "research_root"))
+# Repo-guard (A1): sayt ombori ham repo ichida bo'lmasin — `tool_build_site` nusxasi va
+# `site_store` default ildizi shu yerga yozilsin, aks holda testlar `static/sites/zafar-osh-markazi/`
+# ni qayta yozib guard'ni qizartiradi (o'lchangan: site.json `created_at` yangilanardi).
+_SITES_ROOT = _RUNTIME_ROOT / "sites"
+_SITES_ROOT.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("CONDUIT_SITES_ROOT", str(_SITES_ROOT))
 
 # --------------------------------------------------------------------------- #
 # A1 (wave 88): repo-guard — testlar repo fayllarini o'zgartirmasligi shart.
@@ -62,7 +68,13 @@ def _tree_digest(relative_dirs: tuple[str, ...] = _GUARD_DIRS) -> list[str]:
 
 
 def _git_fingerprint() -> list[str]:
-    """Repo holatining barmoq izi: status + numstat + muhim papkalar digesti."""
+    """Repo holatining barmoq izi: status + numstat + muhim papkalar digesti.
+
+    Har bo'lim har doim kamida bitta qator beradi: toza daraxtda `<clean>` sentinel, git
+    xatosida esa `error:git:<buyruq>:<rc>` (jim o'chib qolmasligi uchun). Sentinel faqat
+    muvaffaqiyatli buyruqdan keyin qo'shiladi — git umuman ishlamasa, buni soxta "toza"
+    ko'rinishga aylantirmaymiz.
+    """
     rows: list[str] = []
     for args in (["status", "--porcelain"], ["diff", "--numstat"]):
         try:
@@ -76,12 +88,16 @@ def _git_fingerprint() -> list[str]:
                 timeout=60,
             )
         except (OSError, subprocess.SubprocessError):
-            rows = []
+            rows.append(f"error:git:{args[0]}:unavailable")
             break
         if result.returncode != 0:
-            rows = []
+            rows.append(f"error:git:{args[0]}:{result.returncode}")
             break
-        rows.extend(f"{args[0]}:{args[1]}:{line}" for line in result.stdout.splitlines() if line.strip())
+        entries = [line for line in result.stdout.splitlines() if line.strip()]
+        if entries:
+            rows.extend(f"{args[0]}:{args[1]}:{line}" for line in entries)
+        else:
+            rows.append(f"{args[0]}:{args[1]}:<clean>")
     rows.extend(_tree_digest())
     return sorted(rows)
 

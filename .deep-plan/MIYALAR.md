@@ -234,3 +234,42 @@ tarix cheklovi, `--file` faqat mavjud fayl, `--auto` yo'qligi, JSONL aralash qat
   `describe_action`; token/cost jurnali; 10+ test.
 - Rad etildi: refleks qatlami (10-20 Hz) — keyingi wave; `--agent` bilan opencode subagentlar.
 - Ochiq savol: yo'q — Operator engine sifatida opencode'ni tanladi.
+
+## 2026-12-15 — 6 soatlik reja (88.A6/A7) multi-miya tekshiruvi
+
+### 1. Arxitektor
+Muammolar: (a) tartib xato — 88-A6 commit qilinmasa CI fix "tugadi" deb bo'lmaydi, chunki yangi test track qilinmagan;
+(b) ikki push `cancel-in-progress: true` (ci.yml:11-12) sabab birinchi run'ni bekor qiladi va "yashil" dalili yo'qoladi;
+(c) vaqt hisobi to'liq emas: CI 6 job (backend, voice, backend-windows, frontend, ui, setup), backend-windows 56 modul.
+Tavsiya: bitta push + lokal to'liq suite majburiy; gigiena va agent-verify CI kutish oynasida parallel.
+Eslatma: "HEAD uchun CI run yo'q" da'vosi **rad etildi** — `gh run list` HEAD 37765f2 uchun 49214514387 (failure, 2026-12-14T04:45Z) ko'rsatadi.
+
+### 2. Skeptik
+Muammolar: (a) faqat `status:` sentinel qo'shilsa, `diff:--numstat:` asserti (test_repo_untouched.py:50) ham yiqiladi — toza daraxtda ikkala bo'lim bo'sh; (b) `conftest.py:78-83` git xatosida `rows=[]` qiladi — guard jim o'chadi, marker esa bu nuqsonni yashirishi mumkin;
+(c) lokal "yashil" dalil iflos repo (4 M + 1 ??) hisobiga; (d) `git add -A` .deep-plan fayllarini commitga tortadi.
+Tavsiya: ikkala sentinel (status+diff) faqat `returncode==0` da; git xatosida `error:git:<rc>` qatori + fail-loud; selektiv `git add <path>`;
+git bo'lmagan muhit uchun `tmp_path` da haqiqiy `git init` fixture bilan deterministik test.
+
+### 3. Xavfsizlik
+Muammolar: (a) `approvals.unattended_mode: approve` webhook/api/cron turnlarida flaglangan buyruqni odamsiz tasdiqlaydi;
+(b) `hermes-agent` detached HEAD, upstream'ga yozish huquqi yo'q — source patch update'da conflict bilan jimgina yo'qolishi mumkin;
+(c) uv/pnpm keshini o'chirish keyingi installni to'liq qayta yuklashga majbur qiladi.
+Tavsiya: `approvals.deny` ga halokatli naqshlar (`rm -rf /*`, `git reset --hard*`, `git push --force*`) — ular mode=off/yolo'da ham bloklanadi;
+patch'ni `~/patches/error_classifier.patch` ga saqlash + `git apply --check` skripti; keshda faqat `cache/pruned` va 24 soatdan oshgan scratch tozalanadi.
+Eslatma: `unattended_mode: approve` Operator talabiga ko'ra qoldiriladi (ochiq qayd etildi).
+
+### 4. UX
+Muammolar: birinchi hisobot T+60 da (juda kech); trigger faqat "blok tugadi" — cho'zilishda jimlik; hisobot "nima qildim" bo'lib qolishi mumkin.
+Tavsiya: 1-blok 30 daqiqaga; hisobot = blok tugashi YOKI 70 daqiqa; har hisobot 4 qator: natija+dalil / keyingi blok / ETA / qaror (sababi bilan).
+
+### 5. Tester
+Muammolar: (a) 88-A6 testlari startup wiring'ni qoplamaydi (conftest `--lifespan off`) — `mark_stale_operator_runs()` chaqiruvi o'chirilsa test qizarmaydi;
+(b) `test_list_operator_runs_newest_first` tartibni tekshirmaydi, `changed >= 1` juda keng; (c) `SCHEMA_VERSION` o'zgarmagan, eski bazadan upgrade testi yo'q;
+(d) `run_tests_by_module.py` skip'ni OK deb sanaydi; (e) `agent-verify.py` Conduit'ni qoplamaydi, `hermes doctor` exit=1.
+Tavsiya: lifespan fixture bilan seed→startup→interrupted assert; tartibni aniq tekshirish; har testga alohida DB; SCHEMA_VERSION qadamini hujjatlashtirish;
+CI'ni `gh run view <id> --json jobs` bilan 6 job bo'yicha tasdiqlash.
+
+### Qaror
+- Kiritildi: bitta push + lokal to'liq suite; ikkala sentinel + `error:git:<rc>` fail-loud; selektiv `git add`; `git init` fixture; deny globs; patch fayli + apply-check; lifespan test; alohida DB; hisobot har blok/70 daq, 4 qator.
+- Rad etildi: uv/pnpm keshini o'chirish (faqat pruned + 24h scratch); "HEAD CI run yo'q" da'vosi (dalil bilan rad etildi); 88-A6'ni CI fixdan keyin qoldirish.
+- Ochiq savol: yo'q — Operator 6 soatlik rejani tasdiqladi.

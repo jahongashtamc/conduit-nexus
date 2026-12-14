@@ -1925,3 +1925,27 @@ Tekshiruv: `test_operator_planner.py` 30, `test_operator_agent.py` 7, `test_oper
 `{"action":"click","target":"≡"}` bergan, keyin **butunlay bo'sh** javob (0 ta hodisa) qaytardi —
 bepul vision modelda rate limit/kvota belgisi; kod tomonida tuzatish talab qilinmaydi, lekin demo
 mezoniga yetish uchun cooldown yoki boshqa provayder kerak.
+
+## 2026-12-15 — repo-guard fingerprint bo'sh chiqishda qator qo'shmaydi (CI qizil)
+
+Alomat: CI `backend` va `backend-windows` da `tests/test_repo_untouched.py::test_git_fingerprint_is_available_in_repo` yiqiladi (`assert any(row.startswith("status:--porcelain:") ...)` → False); run 49214514387: 891 passed, 1 failed.
+
+Ildiz sabab: `backend/tests/conftest.py::_git_fingerprint` har git buyrug'i chiqishini `if line.strip()` bilan filtrlaydi — toza checkout'da `git status --porcelain` va `git diff --numstat` bo'sh, shuning uchun `status:` va `diff:` prefiksli qator umuman qo'shilmaydi. Test esa muhitdan qat'i nazar shu prefikslar mavjudligini talab qiladi: iflos lokal repo'da o'tadi, CI toza daraxtida yiqiladi.
+
+Dalil: toza `git worktree` (HEAD 37765f2) da `python -m pytest backend/tests/test_repo_untouched.py -q` → `1 failed, 5 passed in 3.45s`, aynan test_repo_untouched.py:49.
+
+Tuzatish: har git bo'limi uchun sentinel qator — chiqish bo'sh bo'lsa `status:--porcelain:<clean>` / `diff:--numstat:<clean>` qo'shiladi (faqat `returncode==0` da); git xatosida `error:git:<buyruq>:<rc>` qatori, shunda guard jim o'chmaydi. `_snapshot_diff` semantikasi o'zgarmaydi (sentinel ikkala snapshotda bir xil).
+
+Tekshiruv: toza `git worktree` (git status bo'sh) da `pytest backend/tests/test_repo_untouched.py -q` -> 7 passed (2.39s); lokal `pytest backend/tests -q` -> 915 passed, 1 skipped (307.09s).
+
+## 2026-12-15 — repo-guard trip: `tool_build_site` nusxasi repo `static/sites` ga yozadi
+
+Alomat: to'liq suite "915 passed, 1 skipped" deb tugasa ham `exit=1`; logda `[repo-guard] Testlar repo fayllarini o'zgartirdi` va `tree:backend/static/sites:<digest>` qatori.
+
+Ildiz sabab: `tools.tool_build_site` qurilishni `out_dir` (testda `tmp_path`) ga yozadi, lekin "ilova ichida ko'rish" nusxasini **har doim** `backend/static/sites/<slug>` ga ko'chiradi; `site_builder.slug_for("menga kafe uchun sayt yarat, menyu bilan")` = `zafar-osh-markazi`, shuning uchun demo saytning `site.json` `created_at` har yugurishda yangilanadi. `site_store.default_root()` esa env override'ni bilmasdi.
+
+Dalil: `git status --porcelain backend/static/sites` faqat `zafar-osh-markazi/{site.json,assets/styles.css}` ni ko'rsatdi; `created_at` qiymatlari 02:16:28 va 02:44:36 (ikki suite run vaqtiga to'g'ri keladi); writer-stack plagini stack bermadi — yozuv nusxa (copytree) bosqichida, `write_site` emas.
+
+Tuzatish: `CONDUIT_SITES_ROOT` env override — `site_store.default_root()` va `tools.tool_build_site` nusxa ildizida; `backend/tests/conftest.py` uni `_RUNTIME_ROOT/sites` ga qo'yadi (DB va research root kabi).
+
+Tekshiruv: `pytest backend/tests -q` -> 915 passed, 1 skipped, **exit=0**, `[repo-guard]` 0 marta; `git status --porcelain backend/static/sites` bo'sh.
