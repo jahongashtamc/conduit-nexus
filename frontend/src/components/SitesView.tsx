@@ -97,6 +97,17 @@ export default function SitesView({ lang }: { lang: Language }) {
     return () => window.clearTimeout(kickoff);
   }, [load]);
 
+  useEffect(() => {
+    // A11y: Escape tuzilma muharririni yopadi (fonni bosish bilan bir xil yo'l).
+    // Ilgari modal faqat sichqoncha bilan yopilardi — klaviaturadan chiqib bo'lmasdi.
+    if (!specDraft) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSpecDraft(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [specDraft]);
+
   const specBlockTypes = ['hero', 'stats', 'features', 'showcase', 'pricing', 'quote', 'faq', 'cta'];
   const specLabels: Record<string, string> = {
     hero: 'Hero',

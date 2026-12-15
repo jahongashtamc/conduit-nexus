@@ -132,3 +132,43 @@ def test_operator_section_is_reachable_and_wired():
     assert "/api/operator/status" in view, "holat pollingi yo'q"
     assert 'role="alert"' in view, "xato ko'rsatilmaydi"
     assert "setInterval(() => void refresh(), 2000)" in view, "2s poll yo'q"
+
+
+def test_icon_only_modal_buttons_have_accessible_name():
+    """Ikonkali (matnsiz) modal tugmalarida nom bo'lishi shart: aria-label yoki title.
+
+    O'lchandi (2026-12-15, dogfood): Evolyusiya oynasidagi yopish tugmasida
+    nom yo'q edi — ekran o'quvchi faqat "button" deb o'qidi (WCAG 4.1.2).
+    """
+    import re
+
+    components = os.path.join(FRONTEND, "src", "components")
+    # Matnsiz tugma: ichida faqat bitta ikonka komponenti bor.
+    pattern = re.compile(
+        r"<button\b[^>]*hover:bg-slate-800[^>]*>\s*<([A-Z]\w+)\s[^>]*?/>\s*</button>", re.S
+    )
+    checked = 0
+    for name in sorted(os.listdir(components)):
+        if not name.endswith(".tsx"):
+            continue
+        source = _read(os.path.join(components, name))
+        for match in pattern.finditer(source):
+            tag = match.group(0)
+            checked += 1
+            assert "aria-label" in tag or "title=" in tag, (
+                f"{name}: ikonkali tugmada nom yo'q ({match.group(1)})"
+            )
+    assert checked >= 4, f"ikonkali modal tugmalari topilmadi (checked={checked})"
+
+
+def test_sites_structure_editor_is_accessible_and_closes_with_escape():
+    """Tuzilma muharriri: dialog semantikasi + Escape bilan yopilish.
+
+    O'lchandi (2026-12-15, dogfood): Escape bosilganda modal ochiq qolardi.
+    """
+    view = _read(os.path.join(FRONTEND, "src", "components", "SitesView.tsx"))
+    assert 'role="dialog"' in view, "muharrir dialog rolini e'lon qilmaydi"
+    assert 'aria-modal="true"' in view, "modal semantikasi yo'q"
+    assert "if (event.key === 'Escape') setSpecDraft(null);" in view, "Escape bilan yopilmaydi"
+    assert "window.addEventListener('keydown', onKey)" in view, "klaviatura tinglovchisi yo'q"
+    assert "removeEventListener('keydown', onKey)" in view, "tinglovchi tozalanmaydi (xotira oqishi)"

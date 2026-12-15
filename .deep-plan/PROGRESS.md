@@ -680,6 +680,23 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   qaratilganda demo qayta yuguriladi (10 qadam mezoni o'zgarmaydi).
 - [ ] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
 
+## 2026-12-15 — Studio sifat o'tkazuvchanligi (dogfood, 13 bo'lim)
+
+- [x] S1 Brauzer skaneri: 13 bo'lim (Evolyusiya, Studiya, Agentlar, Agent tarmog'i, Miya, Xotira,
+  Artefakt, Ilovalar, Loyihalar, Saytlar, Operator, Ko'rsatkichlar, Modellar) — har birida
+  konsol xatosi, gorizontal overflow, `undefined`/`NaN`, nomsiz tugma, `alt`siz rasm tekshirildi.
+  Dalil: 13/13 bo'limda xato 0; 390px va 1440px da `scrollWidth == innerWidth`.
+- [x] S2 Topilgan 2 nuqson tuzatildi: (a) `ConnectionsModal`/`EvolutionModal` yopish tugmasida
+  `aria-label` yo'q edi; (b) "Sayt tuzilmasi" muharriri Escape bilan yopilmasdi (klaviatura yo'li yo'q).
+  DEBUG 2026-12-15 yozuvi (ildiz sabab + dalil). Qo'shimcha: `ConnectionsModal` reload tugmasiga
+  `aria-label`, muharrirga `useEffect` keydown (tinglovchi tozalanadi).
+- [x] S3 Regressiya qo'riqchilari: `test_ui_navigation_guard.py` +2 test (ikonkali tugmada nom,
+  muharrir dialog semantikasi + Escape) -> 14 passed; `tsc --noEmit` exit=0; `npm run lint` exit=0.
+- [x] S4 Interaktiv oqimlar: menyu (≡) → 13 bo'lim, Escape menyuni yopadi, Tab textarea→Boshlash,
+  bo'sh forma "Maqsad juda qisqa" beradi, mavjud bo'lmagan API 404, "Tuzilma" muharriri bloklar
+  bilan ochiladi va "Bekor qilish"/Escape bilan yopiladi. Sayt kartasi: Logo `accept` to'g'ri,
+  statik sayt `/static/sites/zafar-osh-markazi/index.html` -> 200.
+
 ## 2026-12-15 — 6 soatlik reja (88.A6/A7)
 
 - [x] 88.A7a `_git_fingerprint`: status+diff sentinel (faqat rc==0), git xatosida `error:git:<rc>` + fail-loud — `backend/tests/conftest.py`; dalil: toza worktree'da 7 passed

@@ -1977,3 +1977,17 @@ Tuzatish: (1) promptdan `DONE` tokeni olib tashlandi, tugash signali `{"action":
 Tekshiruv: `pytest backend/tests/test_operator_planner.py test_operator_api.py test_operator_persistence.py -q` -> 48 passed; yangi testlar `test_build_prompt_has_no_done_token`, `test_make_planner_surfaces_provider_error`, `test_provider_error_reads_quota_event`; demo qayta yugurildi -> xato endi aniq: `planner xato kodi 1: ... Error: Free usage limit reached.`
 
 Qoldi: 87.4 jonli demo provayder kvotasi tufayli bajarilmadi (kod tomoni tayyor).
+
+## 2026-12-15 — Studio UI: nomsiz modal tugmalari + Escape muharrirni yopmaydi (dogfood)
+
+Alomat: 13 bo'lim skanerida Evolyusiya bo'limida 1 ta nomsiz tugma; "Sayt tuzilmasi" muharriri Escape bilan yopilmadi.
+
+Ildiz sabab: (1) `ConnectionsModal` va `EvolutionModal` yopish tugmalari faqat `<X/>` ikonkasini chizadi, `aria-label` berilmagan — `ApprovalsModal`/`ResourceModal` da bor edi, nusxa ko'chirishda tushib qolgan. (2) `SitesView` muharriri fonni bosish va "Bekor qilish" bilan yopilardi, klaviatura yo'li (Escape) umuman yozilmagan; boshqa modallarda (`AgentChoiceModal`, `TaskComposer`, `Window7Profile`) Escape bor.
+
+Dalil: brauzerda o'lchandi — Evolyusiya `unnamed: 1`; muharrir `dialog after esc: 1` (ochiq qoldi). Tuzatishdan keyin: `unnamed: 0`, `dialog after esc: 0`.
+
+Tuzatish: `aria-label="Yopish"` (2 modal), `aria-label="Qayta yuklash"` (ConnectionsModal reload), `SitesView` ga `useEffect` + keydown Escape (tinglovchi tozalanadi).
+
+Tekshiruv: `test_ui_navigation_guard.py` 14 passed (2 yangi: ikonkali tugmada nom; muharrir dialog semantikasi + Escape); `tsc --noEmit` exit=0; `npm run lint` exit=0; brauzerda 13 bo'lim — konsol xatosi 0, gorizontal overflow 0 (390px va 1440px), `undefined`/`NaN` 0.
+
+Dogfood qamrovi: 13 bo'lim (Evolyusiya → Modellar), menyu/Escape, Tab tartibi, bo'sh forma validatsiyasi ("Maqsad juda qisqa"), mavjud bo'lmagan API 404, statik sayt 200. Topilmadi: konsol xatolari, overflow, NaN. Eslatma: nashr etilgan `zafar-osh-markazi` saytida `assets/models/` yo'q — bu nuqson emas, JS protsedural zaxira shaklni chizadi (`loadFromApi` 401 → `.catch` → zaxira qoladi).
