@@ -682,7 +682,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   Dalil (2026-12-15): `scripts/release.py` **OK 653.7s** — pytest **924 passed, 1 skipped** (291.0s),
   tsc 8.9s OK, lint 9.9s OK, dist **504.0 MB** (183.5s, `--check` -> `{"ok":true,"frozen":true,
   "proxy":true,"seconds":12.3}`), gate verify 160.3s OK. `release-report.json`: `{ok: true,
-  seconds: 653.7, finished_at: 2026-12-15T12:51:09}`. CI kuzatuvi push'dan keyin yoziladi.
+  seconds: 653.7, finished_at: 2026-12-15T12:51:09}`.
+  CI: push `54dcaa4..e8529dd` -> run **49492238955 success, 6/6 job** (frontend 2m6s, ui 4m35s,
+  setup 25s, backend-windows 5m27s, voice 20s, backend 1m35s). Bitta ogohlantirish-annotatsiya:
+  `Event loop is closed` (ResourceWarning, .github:545) — job yashil, funksional xato emas;
+  lokal yugurishlarda takrorlanmadi (`release.py` logida yo'q).
 
 ## 2026-12-15 — Studio sifat o'tkazuvchanligi (dogfood, 13 bo'lim)
 
