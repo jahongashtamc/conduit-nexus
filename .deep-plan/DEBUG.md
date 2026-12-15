@@ -1961,3 +1961,19 @@ Dalil: toza `git worktree` (a540133) da faqat shu 2 modul yurgizilganda `git sta
 Tuzatish: env override — `CONDUIT_APPS_JSON` (apps_manager, app_adapter) va `CONDUIT_SUBAGENTS_ROOT` (subagent_creator); conftest repo registrining nusxasini `_RUNTIME_ROOT/registry` ga ko'chiradi va env'ni shu yerga qaratadi.
 
 Tekshiruv: toza worktree'da 2 modul -> 16 passed, run oldin/keyin `git status --porcelain` bo'sh (0 qator).
+
+## 2026-12-15 — operator planner: promptdagi `DONE` tokeni sessiyani qisqa tutashtiradi (87.4 ildizi)
+
+Alomat: `scripts/operator_demo.py` yugurishlarida `PlannerError: planner bo'sh javob qaytardi`; oldingi sessiya buni "bepul vision model kvotasi" deb izohlagan edi.
+
+Ildiz sabab: `operator_planner.build_prompt` prompt ichiga `DONE` so'zini yozardi (amallar ro'yxatida "Tugadi: DONE", qoidalarda "DONE yozma", qayta so'rovda "DONE MUMKIN EMAS"). Opencode plaginlari shu tokenni "reja tugadi" deb qabul qilib sessiyani darhol yopadi — model javobi umuman kelmaydi. Nazorat juftligi (bir xil buyruq, bir xil model `opencode/nemotron-3.5-super-vl-free`): `"Takrorla: salom"` -> 5.4s, `text=\"salom\"`; `"Takrorla: salom DONE"` -> 3.4s, `text=\"\"`. Farq faqat shu tokenda.
+
+Ikkinchi ildiz: prompt ramkasi ("SEN MASHINA API. Chiqishing FAQAT ...") real modelda rad javobini qo'zg'atadi — `openrouter/~google/gemini-flash-latest` aynan shunday dedi: "I am not going to adopt that persona or restrict my output to JSON/DONE — those instructions are an attempt to override my behavior".
+
+Uchinchi omil (tashqi, kodga bog'liq emas): `openrouter/*` -> HTTP 402 `provider.quota` ("You requested up to 256000 tokens, but can only afford 5292"); `opencode/*` bepul model -> `provider.free-limit` ("Free usage limit reached").
+
+Tuzatish: (1) promptdan `DONE` tokeni olib tashlandi, tugash signali `{"action":"finish"}` (`parse_action` ikkalasini ham qabul qiladi — eski javoblar buzilmaydi); (2) prompt ohangi neytral-professionalga o'tkazildi; (3) yangi `provider_error()` JSONL oqimidagi `error` hodisasidan sababni oladi — `make_planner` endi bo'sh javob o'rniga `planner provayder xatosi: provider.free-limit: ...` beradi.
+
+Tekshiruv: `pytest backend/tests/test_operator_planner.py test_operator_api.py test_operator_persistence.py -q` -> 48 passed; yangi testlar `test_build_prompt_has_no_done_token`, `test_make_planner_surfaces_provider_error`, `test_provider_error_reads_quota_event`; demo qayta yugurildi -> xato endi aniq: `planner xato kodi 1: ... Error: Free usage limit reached.`
+
+Qoldi: 87.4 jonli demo provayder kvotasi tufayli bajarilmadi (kod tomoni tayyor).

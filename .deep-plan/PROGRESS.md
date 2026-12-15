@@ -667,12 +667,17 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 87.3 `OperatorView.tsx` (maqsad, Boshlash/To'xtatish, 2 s poll jurnal) +
   `page.tsx` menyusi + `DesktopTitlebar` tipi; UI guard testi; `tsc` 0.
 - [ ] 87.4 Demo: "Saytlar bo'limiga o't" 2 qadam bilan real opencode.
-  HOLAT: **bajarilmadi**. 9 yugurish o'tkazildi; kod nuqsonlari (5 ta) tuzatildi, lekin oxirgi
-  yugurishlarda javob **butunlay bo'sh** qaytadi — qo'lda ham `--agent plan` chaqiruvi 0 ta hodisa
-  berdi (matn ham, xato ham yo'q). Bu kod xatosi emas: bepul vision modelda **rate limit/kvota**
-  belgisi. Dalil: bir xil buyruq 30 daqiqa oldin `{"action":"click","target":"≡"}` bergan edi.
-  Keyingi qadam: sovutish (cooldown) yoki boshqa vision provayder (`CONDUIT_OPERATOR_MODEL`),
-  so'ng demo qayta yuguriladi. Kod tayyor: prompt-first + `--agent plan` + retry.
+  HOLAT (2026-12-15): **kod nuqsoni topildi va tuzatildi, jonli demo hali yo'q — provayder kvotasi**.
+  Ildiz sabab (DEBUG 2026-12-15): prompt ichidagi `DONE` tokeni opencode plaginini sessiyani
+  yopishga majbur qilardi. Nazorat juftligi: `"Takrorla: salom"` -> `text='salom'` (5.4s),
+  `"Takrorla: salom DONE"` -> `text=''` (3.4s) — farq faqat shu tokenda; 5 xil modelda to'liq
+  prompt 9/10 bo'sh javob berdi. Tuzatish: tugash signali `{"action":"finish"}`, prompt ohangi
+  neytral, yangi `provider_error()` kvota/xato sababini ko'rsatadi.
+  Dalil: `test_operator_planner.py + test_operator_api.py + test_operator_persistence.py` = 48 passed;
+  demo qayta yugurildi -> `planner xato kodi 1: ... Error: Free usage limit reached.` (aniq sabab).
+  Blok: `openrouter/*` -> 402 "can only afford 5292 tokens"; `opencode/*` -> `provider.free-limit`.
+  Keyingi qadam: kvota tiklangach yoki `CONDUIT_OPERATOR_MODEL` boshqa vision provayderga
+  qaratilganda demo qayta yuguriladi (10 qadam mezoni o'zgarmaydi).
 - [ ] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
 
 ## 2026-12-15 — 6 soatlik reja (88.A6/A7)

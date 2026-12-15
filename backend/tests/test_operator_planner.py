@@ -130,12 +130,26 @@ def test_build_command_resolves_npm_shim(monkeypatch):
     assert command[0] == r"C:\npm\opencode.CMD"
 
 
-def test_build_prompt_contains_goal_shot_and_done():
+def test_build_prompt_contains_goal_shot_and_finish_action():
     prompt = operator_planner.build_prompt("Saytlar bo'limiga o't", "/tmp/shot.png", [])
     assert "Saytlar bo'limiga o't" in prompt
     assert "/tmp/shot.png" in prompt
-    assert "DONE" in prompt
+    assert '{"action":"finish"}' in prompt
     assert "click" in prompt and "goto" in prompt
+
+
+def test_build_prompt_has_no_done_token():
+    """Regressiya: promptda `DONE` bo'lsa opencode plagini sessiyani qisqa tutashtiradi.
+
+    O'lchandi (2026-12-15): bir xil buyruq, faqat `DONE` so'zi qo'shilganda
+    model javobi bo'sh qaytdi. Shuning uchun promptda bu token bo'lmasligi shart.
+    """
+    prompt = operator_planner.build_prompt("Saytlar bo'limiga o't", "/tmp/shot.png", [])
+    assert "DONE" not in prompt
+    assert " DONE" not in prompt
+    # Tarix qo'shilganda ham tokenga o'xshash so'z paydo bo'lmasin.
+    history = [{"step": 0, "action": {"action": "click", "target": "Saytlar"}}]
+    assert "DONE" not in operator_planner.build_prompt("goal", "/tmp/s.png", history)
 
 
 def test_build_prompt_caps_history():
@@ -296,7 +310,7 @@ def test_make_planner_done_at_first_step_twice_raises(tmp_path, monkeypatch):
     planner = operator_planner.make_planner("goal", timeout=10)
     with pytest.raises(operator_planner.PlannerError) as exc:
         planner(shot, [])
-    assert "0 qadamda DONE" in str(exc.value)
+    assert "0 qadamda tugatish amalini" in str(exc.value)
 
 
 def test_make_planner_allows_done_after_steps(tmp_path, monkeypatch):
@@ -309,3 +323,34 @@ def test_make_planner_allows_done_after_steps(tmp_path, monkeypatch):
     )
     planner = operator_planner.make_planner("goal", timeout=10)
     assert planner(shot, [{"step": 0, "action": "click"}]) is None
+
+
+def test_parse_action_finish_json_is_none():
+    assert operator_planner.parse_action('{"action":"finish"}') is None
+
+
+def test_provider_error_reads_quota_event():
+    raw = (
+        '{"type":"step_start","part":{}}\n'
+        '{"type":"error","error":{"type":"provider.free-limit","message":"Free usage limit reached."}}\n'
+    )
+    reason = operator_planner.provider_error(raw)
+    assert "provider.free-limit" in reason
+    assert "Free usage limit" in reason
+
+
+def test_provider_error_empty_when_no_error_event():
+    assert operator_planner.provider_error('{"type":"text","part":{"text":"DONE"}}') == ""
+    assert operator_planner.provider_error("") == ""
+
+
+def test_make_planner_surfaces_provider_error(tmp_path, monkeypatch):
+    """Kvota xatosi "bo'sh javob" bo'lib yutilmaydi — sabab ko'rsatiladi."""
+    shot = _shot(tmp_path, monkeypatch)
+    raw = '{"type":"error","error":{"type":"provider.free-limit","message":"Free usage limit reached."}}'
+    monkeypatch.setattr(operator_planner.subprocess, "run", lambda *a, **k: _Proc(stdout=raw))
+    planner = operator_planner.make_planner("goal", timeout=10)
+    with pytest.raises(operator_planner.PlannerError) as exc:
+        planner(shot, [])
+    assert "provayder xatosi" in str(exc.value)
+    assert "free-limit" in str(exc.value)

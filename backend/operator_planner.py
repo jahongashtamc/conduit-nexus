@@ -43,7 +43,7 @@ ACTIONS_HELP = (
     'scroll:{"action":"scroll","dy":400}\n'
     'wait:  {"action":"wait","ms":500}\n'
     'goto:  {"action":"goto","url":"http://127.0.0.1:3000/..."}\n'
-    'Tugadi: DONE'
+    'tugatish: {"action":"finish"}\n'
 )
 
 _FENCE_RE = re.compile(r"```[a-zA-Z0-9_-]*\s*(.*?)```", re.S)
@@ -119,27 +119,32 @@ def build_prompt(
     history: Optional[List[Dict[str, Any]]] = None,
     max_history: int = MAX_HISTORY,
 ) -> str:
-    """Planner uchun qat'iy prompt: bitta JSON yoki DONE."""
+    """Planner uchun qat'iy prompt: bitta JSON obyekt.
+
+    MUHIM (o'lchandi 2026-12-15): promptda `DONE` so'zi ATAYLAB yo'q — opencode
+    plaginlari shu tokenni ko'rsa sessiyani "tugagan" deb qisqa tutashtiradi va
+    javob bo'sh qaytadi (bir xil buyruq, faqat `DONE` qo'shilganda: `salom` ->
+    bo'sh). Tugash signali — `{"action":"finish"}`.
+    """
     lines = [
-        "SEN MASHINA API. Chiqishing FAQAT bitta JSON obyekt yoki DONE so'zi.",
-        "Hech qanday izoh, salomlashuv, tushuntirish, markdown yoki taklif yozma.",
-        "Senga joriy skrinshot biriktirilgan. Faqat KEYINGI BITTA amalni tanla.",
+        "Sen UI avtomatlashtirish plannerisan: skrinshotga qarab keyingi bitta amalni tanlaysan.",
+        "Javob formati qat'iy — faqat bitta JSON obyekt; izoh, salomlashuv va matn yozilmaydi.",
         f"Maqsad: {str(goal or '').strip()}",
         f"Skrinshot fayli: {shot}",
         "",
         "Mavjud amallar:",
         ACTIONS_HELP,
         "",
-        "Misollar (aynan shu formatda):",
+        "Namunalar (aynan shu formatda):",
         '{"action":"click","target":"Saytlar"}',
         '{"action":"wait","ms":400}',
-        "DONE",
+        '{"action":"finish"}',
         "",
         "Qoidalar:",
         "- Amal sahifada haqiqatan ko'rinadigan elementga tayansin.",
-        "- Tarix bo'sh bo'lsa (hali hech narsa qilinmagan), DONE yozma.",
-        "- Maqsad bajarilgan bo'lsa: DONE.",
-        "- Javobing birinchi belgisi `{` yoki `D` bo'lsin.",
+        "- Tarix bo'sh bo'lsa (hali hech narsa qilinmagan), tugatish amalini yozma.",
+        "- Maqsad bajarilgan bo'lsa: {\"action\":\"finish\"}.",
+        "- Javobing birinchi belgisi `{` bo'lsin.",
     ]
     steps = list(history or [])[-max(1, int(max_history)):]
     if steps:
@@ -179,6 +184,33 @@ def extract_text(raw: str) -> str:
     if texts:
         return "".join(texts).strip()
     return "" if saw_json else (raw or "").strip()
+
+
+def provider_error(raw: str) -> str:
+    """`opencode` JSONL oqimidagi `error` hodisasidan odam o'qiydigan sabab.
+
+    Kvota (`provider.quota`, `provider.free-limit`) yoki kalit xatosi bo'sh
+    javob bo'lib ko'rinadi; foydalanuvchi sababni ko'rishi shart.
+    """
+    for line in (raw or "").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict) or event.get("type") != "error":
+            continue
+        info = event.get("error")
+        if not isinstance(info, dict):
+            continue
+        message = str(info.get("message") or "").strip()
+        kind = str(info.get("type") or "").strip()
+        if kind and message:
+            return f"{kind}: {message}"[:200]
+        return (message or kind)[:200]
+    return ""
 
 
 def _first_json_object(text: str) -> str:
@@ -320,6 +352,11 @@ def make_planner(
             except OSError as exc:
                 raise PlannerError(f"planner ishga tushmadi ({engine_key}): {exc}") from exc
             text = extract_text(proc.stdout or "")
+            if not text:
+                reason = provider_error(proc.stdout or "")
+                if reason:
+                    # Jim "bo'sh javob" o'rniga aniq sabab: kvota, kalit, model.
+                    raise PlannerError(f"planner provayder xatosi: {reason}")
             if proc.returncode != 0 and not text:
                 tail = (proc.stderr or "").strip()[-200:]
                 raise PlannerError(f"planner xato kodi {proc.returncode}: {tail}")
@@ -330,14 +367,14 @@ def make_planner(
                 LOGGER.warning("operator planner javobi rad etildi (urinish %s): %s", attempt + 1, exc)
                 continue
             if action is None and not history:
-                # 0 qadamda DONE — maqsad bajarilishi mumkin emas (soxta muvaffaqiyat).
+                # 0 qadamda tugatish amali — maqsad bajarilishi mumkin emas (soxta muvaffaqiyat).
                 last_error = PlannerError(
-                    "model 0 qadamda DONE dedi — amal tanlanishi shart edi"
+                    "model 0 qadamda tugatish amalini berdi — amal tanlanishi shart edi"
                 )
                 LOGGER.warning("operator planner: %s", last_error)
                 command_tail += (
-                    "\n\nTARIX BO'SH: DONE MUMKIN EMAS. Ekranda maqsadga olib boradigan"
-                    " tugmani topib, click amalini JSON qilib yoz."
+                    "\n\nTARIX BO'SH: tugatish amali MUMKIN EMAS. Ekranda maqsadga olib"
+                    " boradigan tugmani topib, click amalini JSON qilib yoz."
                 )
                 continue
             LOGGER.info(
