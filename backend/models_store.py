@@ -85,6 +85,10 @@ def list_models(root: Optional[str] = None, limit: int = 200) -> List[Dict[str, 
                 continue
             rel = os.path.relpath(full, base).replace("\\", "/")
             metrics = _read_glb_header(full)
+            if metrics["triangles"] <= 0:
+                # Buzuq/bo'sh GLB (masalan uzilgan eksport) indeksga tushmaydi:
+                # foydalanuvchi yuklab oladigan ro'yxatda yaroqsiz fayl turmasin.
+                continue
             found.append(
                 {
                     "path": rel,

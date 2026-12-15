@@ -763,6 +763,21 @@ def total_timeout_seconds(engine_meta: dict, cfg: dict) -> int:
     return value if value > 0 else 0
 
 
+def attempt_budget(engine_meta: dict, cfg: dict, subagent: str = "") -> int:
+    """Bitta urinish uchun byudjet: agentning o'z vaqti engine'dan ustun.
+
+    Ildiz sabab (o'lchandi): `opencode` engine uchun `config/engine.json` 600s,
+    painter/designer esa `subagents/<id>/app.json` da 900s. Ilgari faqat engine
+    qiymati ishlatilgan paytda bu ikki agent **600.4-600.5s da BLOCKED** bo'lgan
+    (`conduit.db`, 2026-12-06/07). Agentning aniq byudjeti bo'lsa — u g'olib;
+    bo'lmasa engine/global qiymat (0 = cheksiz).
+    """
+    override = agent_timeout_override(subagent) if subagent else 0
+    if override > 0:
+        return override
+    return total_timeout_seconds(engine_meta, cfg)
+
+
 def resolve_engine(cfg: dict, engine_key: str = None) -> tuple:
     """(engine_key, meta, binary, izoh) qaytaradi.
 
@@ -1060,9 +1075,7 @@ async def run_cli_subprocess(
             # Umumiy vaqt limiti konfiguratsiyada bor (`timeout_seconds`), lekin
             # ilgari hech qaerda o'qilmasdi: 600-900s sozlangan vazifa 120s'da
             # o'chirilardi. Endi urinishning umumiy byudjeti shu yerdan olinadi.
-            total_timeout = agent_timeout_override(subagent) or total_timeout_seconds(
-                engine_meta, cfg
-            )
+            total_timeout = attempt_budget(engine_meta, cfg, subagent)
             attempt_started = time.monotonic()
 
             def remaining_budget() -> Optional[float]:

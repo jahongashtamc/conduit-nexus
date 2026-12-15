@@ -2005,3 +2005,21 @@ Tuzatish: `import logging` + `LOGGER = logging.getLogger("conduit.pipeline")`.
 Tekshiruv: `pytest backend/tests/test_pipeline.py -q` -> 9 passed (2 yangi: nusxa xatosi yutilmaydi, 01_/02_ raqamlash).
 
 Qo'shimcha o'lchov (shu kuni): `pyflakes` butun repo bo'yicha — undefined name 0 (qolgan 63 ogohlantirish: ishlatilmagan import / bo'sh f-string, funksional xato emas); `/openapi.json` bo'yicha 41 GET endpoint sweep: 39x200, 2x422 — ikkalasi ham `path` query parametri talab qiladigan fayl endpointlari (kutilgan).
+
+## 2026-12-15 — model kutubxonasi buzuq GLB ni ko'rsatardi + 600s "devor" haqidagi xato xulosa tuzatildi
+
+Alomat (1): `/api/models` ro'yxatida yaroqsiz fayl — `sculptor/history/20261209-014957_task_84bfb7ab_84066e4e/cube.glb`, 172 B, 0 uchburchak. Foydalanuvchi uni yuklab olardi.
+
+Ildiz sabab: `models_store.list_models` har qanday `*.glb` ni indeksga qo'shardi; `_read_glb_header` buzuq faylda `triangles=0` qaytaradi, lekin bu qiymat filtrlanmasdi (`get_model` ham 0 bilan qaytaradi).
+
+Tuzatish (1): `list_models` `triangles <= 0` bo'lsa o'tkazib yuboradi; `get_model` o'zgarmadi (to'g'ridan-to'g'ri havola ishlaydi). Test: `test_list_models_skips_broken_glb`.
+
+Dalil (1): indeks 48 -> **47**, 0-uchburchakli yozuv **0** (jonli `models_store.list_models`).
+
+Alomat (2): "katta ishlar 600s da kesiladi" degan xulosa (mening hisobotim) — noto'g'ri edi.
+
+Ildiz sabab: 600.4/600.5s BLOCKED yozuvlari `conduit.db` da **2026-12-06/07** sanali, ya'ni agent byudjeti tuzatilishidan (2026-12-08) OLDIN. Joriy kodda `agent_timeout_override` (painter/designer 900, sentinel 1200) engine'ning 600s ini bosib ketadi. 2026-12-09 dan keyingi 94 vazifa: PASS 79 (84%), 10 daqiqadan uzun 5 tadan 2 PASS (873.9s sentinel, 784.8s inspector) — devor yo'q.
+
+Tuzatish (2): kod mantiqi bitta nomli funksiyaga chiqarildi — `cli_runner.attempt_budget(engine_meta, cfg, subagent)` (avval `agent_timeout_override(...) or total_timeout_seconds(...)` inline edi) va 2 test bilan qulflandi: agent byudjeti engine'nikidan ustun.
+
+Dalil (2): `test_agent_timeout_budget.py` — `attempt_budget({"timeout_seconds": 600}, {}, "painter") == 900`, `... "sentinel") == 1200`, agentsiz -> engine qiymati.

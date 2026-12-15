@@ -709,6 +709,21 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   tasdiqlandi); 41 GET endpoint sweep (`/openapi.json`) — 39×200, 2×422 faqat `path` query'si
   yuborilmagani uchun; `test_pipeline.py` 9 passed (2 yangi regressiya testi).
 
+## 2026-12-15 — 3D va katta-vazifa sifat ishlari (Operator tasdig'i)
+
+- [x] T1 Model kutubxonasi: `list_models` buzuq/bo'sh GLB ni indeksga qo'shmaydi
+  (`triangles <= 0` -> skip). Dalil: indeks 48 -> **47**, 0-uchburchakli **0**;
+  `test_models_store.py` 8 passed (yangi `test_list_models_skips_broken_glb`).
+- [x] T2 Byudjet: `cli_runner.attempt_budget()` ajratildi va qulflandi — painter/designer 900s,
+  sentinel 1200s engine'ning 600s idan ustun. 94 yangi vazifada PASS 84% (79/94), 873.9s va 784.8s
+  vazifalar PASS — "600s devor" 2026-12-08 tuzatishidan oldingi yozuvlar edi (DEBUG 2026-12-15).
+- [x] T3 AI 3D holat diagnostikasi: `backend/ai3d/generate.py --status` va `remote.status()` —
+  GPU'siz ham "nega 3D AI o'chiq" ni ko'rsatadi. Dalil (jonli): `any_present=false`,
+  `AI3D_HOME=C:\Users\Kapitan/ai3d`, uch backend ham `present=false`. Testlar: adapter +2,
+  remote +2 (`test_ai3d_adapter.py`, `test_ai3d_remote.py`).
+- [x] T4 Hujjat: `docs/AI_3D_LOKAL.md` ga "Holatni tekshirish" bo'limi (o'lchangan chiqish bilan).
+  Targetli to'plam: 29 passed (4 fayl).
+
 ## 2026-12-15 — 6 soatlik reja (88.A6/A7)
 
 - [x] 88.A7a `_git_fingerprint`: status+diff sentinel (faqat rc==0), git xatosida `error:git:<rc>` + fail-loud — `backend/tests/conftest.py`; dalil: toza worktree'da 7 passed

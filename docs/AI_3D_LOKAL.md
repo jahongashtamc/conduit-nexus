@@ -188,3 +188,20 @@ Bu PC'da GPU yo'q — real ijara serveri bilan jonli sinov **o'tkazilmagan**.
 Tekshirilgan narsa: kontrakt (soxta HTTP ishchi), narx formulasi va xato
 holatlari (`backend/tests/test_ai3d_remote.py`, 4 test). Real provayderda
 birinchi ishga tushirishda endpoint va token to'g'riligini o'zingiz tasdiqlaysiz.
+
+## Holatni tekshirish (GPU'siz ham)
+
+3D AI yoqilgan-yo'qligini kod yozmasdan ko'rish:
+
+    python backend/ai3d/generate.py --status
+
+Chiqish (o'lchangan, bu mashinada):
+
+    {"home": "C:\\Users\\Kapitan/ai3d", "dry": false, "any_present": false,
+     "backends": {"triposr": {"present": false, ...}, "sf3d": {...}, "trellis": {...}}}
+
+    any_present=false -> lokal AI 3D o'rnatilmagan; `model_create` parametrik modelga tushadi.
+    Masofaviy GPU rejimi uchun: `AI3D_REMOTE_URL` (va kerak bo'lsa `AI3D_REMOTE_TOKEN`).
+
+`python -c "import sys; sys.path.insert(0,'backend/ai3d'); import remote; print(remote.status())"`
+`AI3D_REMOTE_URL` sozlanmaganini va narx/timeout qiymatlarini ko'rsatadi.

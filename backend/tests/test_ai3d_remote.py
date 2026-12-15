@@ -139,3 +139,46 @@ def test_worker_contract_matches_docs():
             assert json.loads(response.read())["id"] == "j1"
     finally:
         server.shutdown()
+
+
+def _remote_status(**env):
+    """`ai3d/remote.py` ni berilgan env bilan import qilib, `status()` ni qaytaradi.
+
+    Env modul yuklanishida o'qiladi, shuning uchun status ham shu oynada chaqiriladi
+    (env keyin asl holatiga qaytariladi).
+    """
+    import importlib.util
+
+    old = {key: os.environ.get(key) for key in env}
+    os.environ.update({key: value for key, value in env.items()})
+    try:
+        path = os.path.join(BACKEND, "ai3d", "remote.py")
+        spec = importlib.util.spec_from_file_location("ai3d_remote_probe", path)
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        return module.status()
+    finally:
+        for key, value in old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def test_remote_status_without_url(monkeypatch):
+    monkeypatch.delenv("AI3D_REMOTE_URL", raising=False)
+    monkeypatch.delenv("AI3D_REMOTE_TOKEN", raising=False)
+    info = _remote_status()
+    assert info["configured"] is False
+    assert info["url"] is None
+    assert "AI3D_REMOTE_URL" in info["hint"]
+    assert info["timeout_seconds"] > 0
+
+
+def test_remote_status_with_url_and_token():
+    info = _remote_status(AI3D_REMOTE_URL="http://gpu.local:8080/", AI3D_REMOTE_TOKEN="t0k")
+    assert info["configured"] is True
+    assert info["url"] == "http://gpu.local:8080"
+    assert info["token_set"] is True
+    assert info["hint"] == ""

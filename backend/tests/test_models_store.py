@@ -63,3 +63,17 @@ def test_broken_glb_reports_zero(workspace):
     info = models_store.get_model("sculptor/broken.glb")
     assert info is not None
     assert info["triangles"] == 0
+
+
+def test_list_models_skips_broken_glb(workspace):
+    """Buzuq/bo'sh GLB ro'yxatga tushmasligi shart (0 uchburchakli asset yaroqsiz).
+
+    Ildiz sabab (2026-12-15): `list_models` har qanday `.glb` ni indeksga qo'shardi;
+    `sculptor/history/.../cube.glb` (172 B, 0 uchburchak) `/api/models` da turardi.
+    """
+    (workspace / "sculptor" / "broken.glb").write_bytes(b"glTF\x02\x00\x00\x00" + b"\x00" * 8)
+    items = models_store.list_models()
+    names = [item["name"] for item in items]
+    assert "broken.glb" not in names
+    assert "chair.glb" in names and "vase.glb" in names
+    assert all(item["triangles"] > 0 for item in items)

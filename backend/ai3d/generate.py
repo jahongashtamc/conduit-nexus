@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Any, Dict
 
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BACKEND not in sys.path:
@@ -98,6 +99,31 @@ def _real(backend: str, image: str, prompt: str, out_path: str) -> int:
     return 0
 
 
+def status() -> Dict[str, Any]:
+    """Lokal AI 3D konfiguratsiyasi holati (nega 3D AI o'chiq/yoqilganini ko'rsatadi).
+
+    GPU yo'q mashinada ham xavfsiz: hech narsa yuklamaydi, faqat env va fayl
+    yo'llarini tekshiradi. `python backend/ai3d/generate.py --status`.
+    """
+    backends: Dict[str, Any] = {}
+    for name, spec in DEFAULTS.items():
+        script = os.path.join(HOME, spec["script"])
+        backends[name] = {
+            "script": script,
+            "present": os.path.isfile(script),
+            "needs": spec["needs"],
+        }
+    return {
+        "home": HOME,
+        "python": PYTHON,
+        "timeout_seconds": TIMEOUT,
+        "dry": (os.environ.get("AI3D_DRY") or "") == "1",
+        "backend_env": (os.environ.get("AI3D_BACKEND") or "").strip(),
+        "backends": backends,
+        "any_present": any(item["present"] for item in backends.values()),
+    }
+
+
 def main() -> int:
     # Windows'da konsol cp1251 bo'lishi mumkin: JSON har doim UTF-8 bo'lib chiqsin.
     try:
@@ -108,10 +134,17 @@ def main() -> int:
     parser.add_argument("--backend", default=os.environ.get("AI3D_BACKEND", ""))
     parser.add_argument("--image", default="")
     parser.add_argument("--prompt", default="")
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--out", default="")
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--kind", default="robot", help="dry rejimda shakl turi")
+    parser.add_argument("--status", action="store_true", help="konfiguratsiya holatini JSON qilib chiqaradi")
     args = parser.parse_args()
+
+    if args.status:
+        print(json.dumps(status(), ensure_ascii=False))
+        return 0
+    if not args.out:
+        return _fail("--out ko'rsatilmagan")
 
     backend = (args.backend or "").strip().lower()
     if not backend:

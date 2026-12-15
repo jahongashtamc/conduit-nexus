@@ -51,3 +51,21 @@ def test_swarm_stage_honours_agent_budget(monkeypatch):
     assert kernel._swarm_stage_timeout("scout") == 600
     assert kernel._swarm_stage_timeout() == 600
 
+
+def test_attempt_budget_agent_own_time_wins_over_engine():
+    """Engine 600s bo'lsa ham agentning o'z byudjeti (900/1200) ishlatiladi.
+
+    Ildiz sabab: painter/designer opencode engine'ida 600.4-600.5s da BLOCKED
+    bo'lgan (conduit.db, 2026-12-06/07) — engine chegarasi agent byudjetini
+    bosib ketgan.
+    """
+    opencode_meta = {"timeout_seconds": 600}
+    assert cli_runner.attempt_budget(opencode_meta, {}, "painter") == 900
+    assert cli_runner.attempt_budget(opencode_meta, {}, "designer") == 900
+    assert cli_runner.attempt_budget(opencode_meta, {}, "sentinel") == 1200
+
+
+def test_attempt_budget_without_agent_uses_engine_value():
+    assert cli_runner.attempt_budget({"timeout_seconds": 600}, {}, "scout") == 600
+    assert cli_runner.attempt_budget({"timeout_seconds": 900}, {"timeout_seconds": 300}, "scout") == 900
+    assert cli_runner.attempt_budget({}, {}, "scout") == 0

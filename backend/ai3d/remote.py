@@ -47,6 +47,26 @@ def _json(url: str, payload: Any = None, method: str = "GET") -> Dict[str, Any]:
         return json.loads(response.read().decode("utf-8"))
 
 
+def status() -> Dict[str, Any]:
+    """Masofaviy GPU rejimi sozlanganmi — kod yozmasdan tekshirish.
+
+    `AI3D_REMOTE_URL` bo'sh bo'lsa Conduit 3D AI ishlamaydi (parametrik modelga
+    tushadi). Bu funksiya sababni aniq aytadi: URL/token bor-yo'qligi, timeout,
+    daqiqa narxi.
+    """
+    url = (os.environ.get("AI3D_REMOTE_URL") or "").strip().rstrip("/")
+    token = (os.environ.get("AI3D_REMOTE_TOKEN") or "").strip()
+    return {
+        "configured": bool(url),
+        "url": url or None,
+        "token_set": bool(token),
+        "timeout_seconds": TIMEOUT,
+        "poll_seconds": POLL,
+        "rate_usd_per_min": RATE,
+        "hint": "" if url else "AI3D_REMOTE_URL ko'rsatilmagan (docs/AI_3D_LOKAL.md, 81-bo'lim)",
+    }
+
+
 def generate(backend: str, image: str, prompt: str, out_path: str) -> Dict[str, Any]:
     """Ishchi serverga vazifa yuboradi va GLB ni yuklab oladi."""
     payload: Dict[str, Any] = {"backend": backend, "prompt": prompt}
