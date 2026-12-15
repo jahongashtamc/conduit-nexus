@@ -79,3 +79,5 @@ test_vertical_*.jpg
 config/api_token
 # Runtime artefaktlar (testlar yozadi, commit qilinmaydi)
 backend/workspaces/
+# scripts/release.py har yugurishda yozadi
+release-report.json

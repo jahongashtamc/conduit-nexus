@@ -1991,3 +1991,17 @@ Tuzatish: `aria-label="Yopish"` (2 modal), `aria-label="Qayta yuklash"` (Connect
 Tekshiruv: `test_ui_navigation_guard.py` 14 passed (2 yangi: ikonkali tugmada nom; muharrir dialog semantikasi + Escape); `tsc --noEmit` exit=0; `npm run lint` exit=0; brauzerda 13 bo'lim — konsol xatosi 0, gorizontal overflow 0 (390px va 1440px), `undefined`/`NaN` 0.
 
 Dogfood qamrovi: 13 bo'lim (Evolyusiya → Modellar), menyu/Escape, Tab tartibi, bo'sh forma validatsiyasi ("Maqsad juda qisqa"), mavjud bo'lmagan API 404, statik sayt 200. Topilmadi: konsol xatolari, overflow, NaN. Eslatma: nashr etilgan `zafar-osh-markazi` saytida `assets/models/` yo'q — bu nuqson emas, JS protsedural zaxira shaklni chizadi (`loadFromApi` 401 → `.catch` → zaxira qoladi).
+
+## 2026-12-15 — pipeline: `LOGGER` e'lon qilinmagan (nusxa xatosida NameError)
+
+Alomat: statik tahlil — `backend/pipeline.py:253: undefined name 'LOGGER'` (pyflakes). Runtime'da faqat disk xatosi bo'lganda ko'rinadi.
+
+Ildiz sabab: `stabilize_artifacts` `except OSError` ichida `LOGGER.warning(...)` chaqiradi, lekin modulda na `logging` importi, na `LOGGER` obyekti bor edi — nusxa olinmasa "log yozish" urinishi `NameError` berib, zanjirning butun artefakt bosqichi yiqilardi va asl `OSError` yashirilardi.
+
+Dalil: `pyflakes backend/*.py` -> `undefined name 'LOGGER'`; mutatsiya sinovi: `del pipeline.LOGGER` + `copyfile` OSError -> `NameError: name 'LOGGER' is not defined`.
+
+Tuzatish: `import logging` + `LOGGER = logging.getLogger("conduit.pipeline")`.
+
+Tekshiruv: `pytest backend/tests/test_pipeline.py -q` -> 9 passed (2 yangi: nusxa xatosi yutilmaydi, 01_/02_ raqamlash).
+
+Qo'shimcha o'lchov (shu kuni): `pyflakes` butun repo bo'yicha — undefined name 0 (qolgan 63 ogohlantirish: ishlatilmagan import / bo'sh f-string, funksional xato emas); `/openapi.json` bo'yicha 41 GET endpoint sweep: 39x200, 2x422 — ikkalasi ham `path` query parametri talab qiladigan fayl endpointlari (kutilgan).

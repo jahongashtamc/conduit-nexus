@@ -678,7 +678,11 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   Blok: `openrouter/*` -> 402 "can only afford 5292 tokens"; `opencode/*` -> `provider.free-limit`.
   Keyingi qadam: kvota tiklangach yoki `CONDUIT_OPERATOR_MODEL` boshqa vision provayderga
   qaratilganda demo qayta yuguriladi (10 qadam mezoni o'zgarmaydi).
-- [ ] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
+- [x] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
+  Dalil (2026-12-15): `scripts/release.py` **OK 653.7s** — pytest **924 passed, 1 skipped** (291.0s),
+  tsc 8.9s OK, lint 9.9s OK, dist **504.0 MB** (183.5s, `--check` -> `{"ok":true,"frozen":true,
+  "proxy":true,"seconds":12.3}`), gate verify 160.3s OK. `release-report.json`: `{ok: true,
+  seconds: 653.7, finished_at: 2026-12-15T12:51:09}`. CI kuzatuvi push'dan keyin yoziladi.
 
 ## 2026-12-15 — Studio sifat o'tkazuvchanligi (dogfood, 13 bo'lim)
 
@@ -696,6 +700,10 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   bo'sh forma "Maqsad juda qisqa" beradi, mavjud bo'lmagan API 404, "Tuzilma" muharriri bloklar
   bilan ochiladi va "Bekor qilish"/Escape bilan yopiladi. Sayt kartasi: Logo `accept` to'g'ri,
   statik sayt `/static/sites/zafar-osh-markazi/index.html` -> 200.
+- [x] S5 Kengaytirilgan statik/runtime tekshiruv: `pyflakes` (butun repo) — **undefined name 0**
+  (haqiqiy nuqson `pipeline.py` da topildi va tuzatildi, DEBUG 2026-12-15; mutatsiya sinovi bilan
+  tasdiqlandi); 41 GET endpoint sweep (`/openapi.json`) — 39×200, 2×422 faqat `path` query'si
+  yuborilmagani uchun; `test_pipeline.py` 9 passed (2 yangi regressiya testi).
 
 ## 2026-12-15 — 6 soatlik reja (88.A6/A7)
 

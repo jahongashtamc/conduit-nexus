@@ -64,3 +64,35 @@ class PipelineUpdateGuardTest(unittest.TestCase):
         pipeline._update(pipe["pipeline_id"], status="completed", task_ids="[]")
         got = pipeline.get_pipeline(pipe["pipeline_id"])
         self.assertEqual(got["status"], "completed")
+
+    def test_stabilize_artifacts_survives_copy_failure(self):
+        """Nusxa olinmasa ham funksiya yiqilmaydi va asl yo'lni qaytaradi.
+
+        Regressiya (2026-12-15): `LOGGER` modulda e'lon qilinmagan edi — `OSError`
+        bo'lsa `except` ichida `NameError` chiqib, butun nusxa bosqichi yiqilardi.
+        """
+        from unittest import mock
+
+        source = os.path.abspath(__file__)
+        with mock.patch.object(pipeline.shutil, "copyfile", side_effect=OSError("disk to'la")):
+            out = pipeline.stabilize_artifacts("test_pid_copy_fail", [source])
+        self.assertEqual(out, [source])
+
+
+class PipelineArtifactTest(unittest.TestCase):
+    def test_stabilize_artifacts_copies_and_numbers(self):
+        """Ikki fayl ketma-ket nusxalanadi: 01_, 02_ prefikslari bilan."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            first = os.path.join(tmp, "a.txt")
+            second = os.path.join(tmp, "b.txt")
+            for path in (first, second):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write("x")
+            out = pipeline.stabilize_artifacts("test_pid_numbering", [first, second])
+            self.assertEqual(len(out), 2)
+            self.assertTrue(os.path.isfile(out[0]) and os.path.isfile(out[1]))
+            self.assertNotEqual(out[0], out[1])
+            self.assertTrue(os.path.basename(out[0]).startswith("01_"))
+            self.assertTrue(os.path.basename(out[1]).startswith("02_"))

@@ -1097,3 +1097,19 @@ CI: run 48231139862 (`72efb09`) — success.
 | `pytest backend/tests -q` (to'liq, fix'dan keyin) | **915 passed, 1 skipped, exit=0**, `[repo-guard]` 0 marta (296.68s) |
 | CI run 49411060552 (push 9710631) | **success**, 6/6 job: backend-windows 7m55s, ui 5m17s, backend 1m57s, frontend 1m47s, setup 25s, voice 21s |
 | Tekshirilmagan | `dist` qayta yig'ish; release.py frozen exe sinovi (bu wave qamrovida emas) |
+
+## 2026-12-15 — to'liq xato izlash (deep-plan, "barchasini tekshir")
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `pyflakes backend scripts *.py` (butun repo) | **undefined name 0**; jami 63 ogohlantirish (ishlatilmagan import / bo'sh f-string) |
+| `pytest backend/tests/test_pipeline.py -q` | **9 passed in 1.29s** (2 yangi regressiya testi) |
+| Mutatsiya sinovi (`del pipeline.LOGGER` + `copyfile` -> OSError) | `NameError: name 'LOGGER' is not defined` — test haqiqiy regressiyani ushlaydi |
+| 41 GET endpoint sweep (`/openapi.json`, token bilan) | 39x**200**, 2x**422** (faqat `path` query param yo'qligi: `/api/artifacts/file`, `/api/models/file`) |
+| `pytest backend/tests -q` (to'liq) | **924 passed, 1 skipped, exit=0** (286.96s) |
+| `npx tsc --noEmit` | exit=0 |
+| `npm run lint` | exit=0 |
+| `python scripts/release.py` (5 qadam) | **OK 653.7s**: pytest 291.0s OK, tsc 8.9s OK, lint 9.9s OK, dist 183.5s OK, gate verify 160.3s OK |
+| `dist` hajmi + smoke | **504.0 MB**, `--check` -> `{"ok": true, "frozen": true, "backend": true, "frontend": true, "proxy": true, "seconds": 12.3}` |
+| Brauzer dogfood (13 bo'lim, 390px/1440px) | konsol xatosi 0, gorizontal overflow 0, `undefined`/`NaN` 0, `alt`siz rasm 0 |
+| Tekshirilmagan | CI (push hali yuborilmagan), 87.4 jonli demo (provayder kvotasi) |

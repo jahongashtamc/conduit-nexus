@@ -16,6 +16,7 @@ chaqiradi — shunda WebSocket broadcast va semaphore'lar ishlaydi.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import shutil
@@ -23,6 +24,8 @@ import sqlite3
 import time
 import uuid
 from typing import Any, Awaitable, Callable, Dict, List, Optional
+
+LOGGER = logging.getLogger("conduit.pipeline")
 
 import database
 
