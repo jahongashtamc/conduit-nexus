@@ -556,7 +556,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 58.4 Testlar (7) va targeted 25 yashil.
 - [x] 58.5 To'liq to'plam 777 passed (235.59s).
 - [x] 58.6 CI kuzatuvi: run 49017242402 (05bd6b1) - 6/6 job success.
-- [ ] 58.7 Statik sayt uchun model embed (401 muammosi) — keyingi ish.
+- [x] 58.7 Statik sayt uchun model embed (401 muammosi) — bajarildi (wave 86, `d6fef82`);
+  tekshiruv 2026-12-15: `_embed_site_model` GLB ni `assets/models/` ga nusxalaydi, `index.html`
+  `data-model` oladi, `site.json` `model` yozadi. **e2e dalil** (haqiqiy HTTP, tokensiz):
+  variant=model (`Zafar Osh Markazi`) → GLB 4812 B; statik server: `/index.html` **200** (12973 B),
+  `/assets/models/…glb` **200** (4812 B, lokal bilan teng), `/assets/scene3d_three.js` **200** (11628 B);
+  ildiz sabab tasdiqlandi: `GET /api/models` tokensiz **401**. `test_sites_model_embed.py` 7 passed.
 
 
 ## 59. Fon operatori va plagin kuchaytirish (2026-12-13)
@@ -578,7 +583,12 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] 60.3 `site_quality` brend havolalarini qabul qiladi.
 - [x] 60.4 2 test, targeted 28 passed.
 - [x] 60.5 To'liq to'plam 788 passed (270.54s).
-- [ ] 60.6 Studio'da logo yuklash (keyingi qadam).
+- [x] 60.6 Studio'da logo yuklash — bajarildi (wave 86, `d6fef82`); tekshiruv 2026-12-15:
+  `POST /api/sites/{slug}/logo` (PNG/JPG/WebP, 2 MB, magic-bayt, SVG rad — XSS),
+  `SitesView.tsx` da `uploadLogo` + `accept="image/png,image/jpeg,image/webp"` + `role="alert"`.
+  **Dalil**: `test_sites_logo_api.py` 7 + `test_brand_logo.py` 2 passed (real TestClient POST →
+  `assets/brand/logo.png` yozildi, HTML'da brend belgisi); `npx tsc --noEmit` exit=0;
+  `npm run lint` exit=0.
 
 
 ## 61. Tarqatish: `Conduit Studio.exe` (2026-12-13)
