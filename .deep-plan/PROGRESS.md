@@ -724,6 +724,31 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
 - [x] T4 Hujjat: `docs/AI_3D_LOKAL.md` ga "Holatni tekshirish" bo'limi (o'lchangan chiqish bilan).
   Targetli to'plam: 29 passed (4 fayl).
 
+
+## 2026-12-15 — 89. 3D quvurini 10/10 ga chiqarish (boshlangan)
+
+- [x] 89.1 Rubric: `docs/3D_RUBRIC.md` — 10 mezon, har biriga o'lchov buyrug'i. Joriy: 3/10.
+- [x] 89.3a `backend/ai3d/mesh_qc.py` — GLB ni Conduit muhitida (torch/trimesh'siz) o'qiydi:
+  triangles/vertices/bbox/materials/vertex-color, `validate()` aniq sabab bilan.
+  Dalil: `pytest backend/tests/test_mesh_qc.py` -> **9 passed**.
+- [x] 89.3b `tools.tool_create_model` — AI chiqishi `mesh_qc.validate()` dan o'tadi; yaroqsiz bo'lsa
+  parametrik modelga tushadi (sabab logga). Dalil: `test_model_create_qc.py` 2 passed.
+- [x] 89.3c `backend/ai3d/postprocess.py` — AI venvda trimesh bilan: tekshiruv, normallar, material,
+  LOD (`--lod 0.5 --lod-out ...`), `fast-simplification` bilan decimation. (GPU'da sinaladi)
+- [x] 89.2a Muhit: WSL2 Ubuntu + `uv` + Python 3.11.18; `~/ai3d-venv`:
+  **torch 2.1.2+cu121, cuda=True, NVIDIA GeForce GTX 1080 Ti** (o'lchandi).
+  `transformers 4.35.0`, `trimesh 4.0.5`, `PyMCubes`, `xatlas`, `rembg 2.0.91` o'rnatildi.
+  CUDA kompilyatori yo'qligi sababli `torchmcubes` o'rniga **shim** (PyMCubes -> torch tensorlar)
+  yozildi: `~/ai3d-venv/.../torchmcubes.py`, `marching_cubes(32^3)` sinovi o'tdi.
+- [x] 89.2b `backend/ai3d/wsl_bridge.py` — Windows yo'llarini `/mnt/c/...` ga o'giradi, `wsl.exe`
+  orqali AI skriptini ishga tushiradi, GLB ni qaytarib oladi; `generate.py --backend wsl`.
+  Dalil: `test_wsl_bridge.py` 4 passed (yo'l o'girish + xato yo'llari).
+- [x] 89.2c Haqiqiy rasm -> GLB (TripoSR, GPU): rasm -> `wsl:triposr` -> GLB. Dalil: `chair.png` -> 84 160 uchburchak, 1 684 192 B, **61.06s** (`generate.py --backend wsl`, GTX 1080 Ti), `tools.tool_create_model` orqali 43.0s (`provider=ai3d`);
+  `mesh_qc.validate()` -> ok=true. Yo'lda topilgan nuqson: `--backend wsl` backend tekshiruvidan o'tmasdi (`noma'lum backend`) — tuzatildi + `test_cli_accepts_wsl_backend` regressiya testi;
+  `test_wsl_bridge.py` 7 passed, `test_ai3d_wsl_gpu.py` (AI3D_GPU_TEST=1) 1 passed 40.82s.
+- [x] 89.4 Integratsiya: `models_store` eng yangi model `sculptor/chair.glb` (84 160 tris) -> `GET /api/models` 200, `GET /api/models/file` 200 `model/gltf-binary` 1 684 192 B, traversal 400;
+  `write_site(..., model_path=chair.glb)` -> `assets/models/chair.glb`, `data-model` HTML'da, statik server 200 (glTF magic); Blender 5.2 `BLENDER_EEVEE` 1920 px render valid; `docs/3D_RUBRIC.md` 10/10.
+
 ## 2026-12-15 — 6 soatlik reja (88.A6/A7)
 
 - [x] 88.A7a `_git_fingerprint`: status+diff sentinel (faqat rc==0), git xatosida `error:git:<rc>` + fail-loud — `backend/tests/conftest.py`; dalil: toza worktree'da 7 passed

@@ -3557,9 +3557,24 @@ def tool_create_model(kind: str, out_path: str = None, agent_id: str = None) -> 
                 proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=330)
                 payload = json.loads((proc.stdout or "").strip().splitlines()[-1])
                 if payload.get("success"):
-                    payload.update({"tool": "model_create", "agent": agent, "provider": "ai3d"})
-                    return payload
-                LOGGER.warning("ai3d ishlamadi (%s): parametrik modelga o'tildi", payload.get("error"))
+                    # 89.3: AI chiqishi ishonchsiz — GLB sifat nazoratidan o'tadi.
+                    try:
+                        from ai3d import mesh_qc  # noqa: PLC0415 - ixtiyoriy
+
+                        ok, reasons, metrics = mesh_qc.validate(target)
+                    except Exception as exc:  # noqa: BLE001 - QC bo'lmasa ham model qaytadi
+                        LOGGER.warning("mesh_qc ishlamadi (%s): natija tekshirilmasdan qaytadi", exc)
+                        ok, reasons, metrics = True, [], {}
+                    if ok:
+                        payload.update(
+                            {"tool": "model_create", "agent": agent, "provider": "ai3d", "metrics": metrics}
+                        )
+                        return payload
+                    LOGGER.warning(
+                        "ai3d chiqishi yaroqsiz (%s): parametrik modelga o'tildi", "; ".join(reasons)[:200]
+                    )
+                else:
+                    LOGGER.warning("ai3d ishlamadi (%s): parametrik modelga o'tildi", payload.get("error"))
             except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError, IndexError) as exc:
                 LOGGER.warning("ai3d chaqiruvi xato (%s): parametrik modelga o'tildi", exc)
         result = model_gen.build_model(kind, target)

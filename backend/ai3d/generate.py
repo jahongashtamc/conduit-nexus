@@ -99,12 +99,16 @@ def _real(backend: str, image: str, prompt: str, out_path: str) -> int:
     return 0
 
 
-def status() -> Dict[str, Any]:
+def status(probe: bool | None = None) -> Dict[str, Any]:
     """Lokal AI 3D konfiguratsiyasi holati (nega 3D AI o'chiq/yoqilganini ko'rsatadi).
 
-    GPU yo'q mashinada ham xavfsiz: hech narsa yuklamaydi, faqat env va fayl
-    yo'llarini tekshiradi. `python backend/ai3d/generate.py --status`.
+    `probe=None` — `AI3D_STATUS_PROBE=0` bo'lmasa WSL ichidagi skript/python ham
+    tekshiriladi (bitta subprocess, ~2 s). GPU yo'q mashinada ham xavfsiz: model
+    yuklanmaydi, faqat env va fayl yo'llari ko'riladi.
+    `python backend/ai3d/generate.py --status`.
     """
+    if probe is None:
+        probe = (os.environ.get("AI3D_STATUS_PROBE") or "1").strip() != "0"
     backends: Dict[str, Any] = {}
     for name, spec in DEFAULTS.items():
         script = os.path.join(HOME, spec["script"])
@@ -113,15 +117,53 @@ def status() -> Dict[str, Any]:
             "present": os.path.isfile(script),
             "needs": spec["needs"],
         }
+    wsl = _wsl_status(probe)
+    if wsl.get("script_present"):
+        # 89.2: Windows'da MSVC yo'q — skript WSL ichida; Windows tomonidagi nusxa bo'sh.
+        backends["triposr"].update({"present": True, "via": "wsl"})
     return {
         "home": HOME,
         "python": PYTHON,
         "timeout_seconds": TIMEOUT,
         "dry": (os.environ.get("AI3D_DRY") or "") == "1",
         "backend_env": (os.environ.get("AI3D_BACKEND") or "").strip(),
+        "backend": "wsl",
+        "probe": probe,
         "backends": backends,
         "any_present": any(item["present"] for item in backends.values()),
+        "wsl": wsl,
     }
+
+
+def _wsl_status(probe: bool = True):
+    """WSL ko'prigi holati.
+
+    `probe=True` — `wsl_bridge.status()` chaqiriladi (GPU ko'rinishi, skript/python
+    borligi). `probe=False` — faqat konfiguratsiya, subprocess yo'q.
+    """
+    try:
+        import shutil
+
+        import wsl_bridge  # noqa: PLC0415 - ixtiyoriy
+
+        info: Dict[str, Any] = {
+            "wsl_exe": shutil.which("wsl") or shutil.which("wsl.exe"),
+            "python": wsl_bridge.DEFAULT_PYTHON,
+            "script": wsl_bridge.DEFAULT_SCRIPT,
+            "args": wsl_bridge.DEFAULT_ARGS,
+            "timeout_seconds": wsl_bridge.TIMEOUT,
+        }
+        if probe:
+            live = wsl_bridge.status()
+            info.update({
+                "script_present": bool(live.get("script_present")),
+                "python_present": bool(live.get("python_present")),
+                "gpu": live.get("gpu") or "",
+                "error": live.get("error") or "",
+            })
+        return info
+    except Exception as exc:  # noqa: BLE001 - WSL yo'q muhit
+        return {"wsl_exe": None, "error": str(exc)[:200]}
 
 
 def main() -> int:
@@ -138,10 +180,11 @@ def main() -> int:
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--kind", default="robot", help="dry rejimda shakl turi")
     parser.add_argument("--status", action="store_true", help="konfiguratsiya holatini JSON qilib chiqaradi")
+    parser.add_argument("--no-probe", action="store_true", help="--status'da WSL'ni tekshirmaslik (subprocess'siz, tez)")
     args = parser.parse_args()
 
     if args.status:
-        print(json.dumps(status(), ensure_ascii=False))
+        print(json.dumps(status(probe=False if args.no_probe else None), ensure_ascii=False))
         return 0
     if not args.out:
         return _fail("--out ko'rsatilmagan")
@@ -150,8 +193,10 @@ def main() -> int:
     if not backend:
         return _fail("backend ko'rsatilmagan (AI3D_BACKEND yoki --backend)")
     dry = args.dry or os.environ.get("AI3D_DRY") == "1"
-    if backend != "dry" and backend != "remote" and backend not in DEFAULTS:
-        return _fail(f"noma'lum backend: {backend}. Mavjud: {', '.join(DEFAULTS)} (yoki 'dry', 'remote')")
+    if backend not in ("dry", "remote", "wsl") and backend not in DEFAULTS:
+        return _fail(
+            f"noma'lum backend: {backend}. Mavjud: {', '.join(DEFAULTS)} (yoki 'dry', 'remote', 'wsl')"
+        )
     out_path = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     if dry or backend == "dry":
@@ -165,6 +210,17 @@ def main() -> int:
             result = remote.generate(inner, args.image, args.prompt, out_path)
         except Exception as exc:  # noqa: BLE001 - tashqi xizmat
             return _fail(f"remote: {type(exc).__name__}: {exc}")
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+    if backend == "wsl":
+        # 89.2: Windows'da MSVC yo'q — GPU WSL2 ichida ishlatiladi.
+        import wsl_bridge
+
+        inner = (os.environ.get("AI3D_WSL_BACKEND") or "triposr").strip()
+        try:
+            result = wsl_bridge.generate(inner, args.image, args.prompt, out_path)
+        except Exception as exc:  # noqa: BLE001 - WSL/GPU chegarasi
+            return _fail(f"wsl: {type(exc).__name__}: {exc}")
         print(json.dumps(result, ensure_ascii=False))
         return 0
     return _real(backend, args.image, args.prompt, out_path)

@@ -1206,3 +1206,36 @@ Nima qilinadi va qaysi fayllar: `backend/tests/conftest.py` (`_git_fingerprint`:
 Tugash sharti: lokal to'liq `pytest backend/tests -q` 0 failed; toza `git worktree` da `test_repo_untouched` yashil (sentinel'siz holat ham, `git init` fixture ham); bitta push'dan keyin CI 6 job (backend, voice, backend-windows, frontend, ui, setup) `success` yoki aniq log'langan sabab.
 
 Eng sodda variant: sentinel qator (`status:--porcelain:<clean>`, `diff:--numstat:<clean>`) + `git init` fixture; 88-A6 uchun bitta qo'shimcha lifespan testi.
+
+## 89. 3D model yaratish: 10/10 darajaga chiqarish (2026-12-15, Operator tasdig'i)
+
+Maqsad: 3D model yaratish quvurini o'lchanadigan 10 mezonga yetkazish (hozir 3.8/10).
+Muhit o'lchandi: GTX 1080 Ti 11 GB, Xeon 14 yadro, 32 GB RAM, C: 29.7 GB bo'sh,
+WSL2 Ubuntu 26.04 ichida GPU ko'rinadi (`nvidia-smi -L`), Windows'da MSVC yo'q.
+
+### 89.1 Mezonlar (rubric)
+Nima qilinadi va qaysi fayllar: `docs/3D_RUBRIC.md` — 10 mezon, har biriga o'lchov buyrug'i/testi; holat ustuni.
+Tugash sharti: 10 mezon yozilgan, har birida o'lchov usuli va joriy holat (`[x]`/`[ ]`) ko'rsatilgan.
+Eng sodda variant: bitta jadval: mezon | o'lchov | dalil.
+
+### 89.2 Lokal AI 3D (WSL + TripoSR)
+Nima qilinadi va qaysi fayllar: WSL'da python3.11 (uv) + torch cu121 + TripoSR; `backend/ai3d/wsl_bridge.py`
+(Windows -> WSL yo'l ko'prigi), `backend/ai3d/generate.py` (backend `triposr`), env: `AI3D_HOME`,
+`AI3D_PYTHON`, `AI3D_BACKEND`.
+Tugash sharti: rasm -> haqiqiy GLB (triangles > 1000), o'lchangan vaqt; `generate.py --status` da
+`triposr.present=true`; GPU ishlatilgani logda ko'rinadi.
+Eng sodda variant: TripoSR `run.py` ni subprocess bilan chaqirish (mavjud shartnoma).
+
+### 89.3 Mesh QC: validatsiya, LOD, material
+Nima qilinadi va qaysi fayllar: `backend/ai3d/postprocess.py` (AI venvda `trimesh`) — triangles/bbox/NaN
+tekshiruvi, decimation (2 LOD), normallar, material; Conduit tomonida `backend/ai3d/mesh_qc.py`.
+Tugash sharti: buzuq mesh rad etiladi (aniq sabab bilan), 2 LOD chiqadi, GLB material/vertex-color
+bilan saqlanadi; testlar yashil.
+Eng sodda variant: `trimesh.load` + `simplify_quadric_decimation` + `export(glb)`.
+
+### 89.4 Integratsiya va dalil
+Nima qilinadi va qaysi fayllar: `tools.tool_model_create` (ai3d -> parametrik fallback), `/api/models`,
+sayt embed; `.deep-plan/{TEST,DEBUG,PROGRESS}.md`.
+Tugash sharti: model kutubxonada ko'rinadi va yuklab olinadi, saytga embed 200, to'liq pytest yashil,
+CI 6/6 yashil.
+Eng sodda variant: mavjud `_embed_site_model` va `models_store` yo'llarini qayta ishlatish.

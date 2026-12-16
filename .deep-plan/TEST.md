@@ -1113,3 +1113,21 @@ CI: run 48231139862 (`72efb09`) — success.
 | `dist` hajmi + smoke | **504.0 MB**, `--check` -> `{"ok": true, "frozen": true, "backend": true, "frontend": true, "proxy": true, "seconds": 12.3}` |
 | Brauzer dogfood (13 bo'lim, 390px/1440px) | konsol xatosi 0, gorizontal overflow 0, `undefined`/`NaN` 0, `alt`siz rasm 0 |
 | Tekshirilmagan | CI (push hali yuborilmagan), 87.4 jonli demo (provayder kvotasi) |
+
+## 2026-12-16 — 89. Yakun: rasm -> 3D GPU (WSL/TripoSR), LOD, integratsiya, rubric 10/10
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `wsl ~/ai3d-venv/bin/python run.py examples/chair.png --model-save-format glb` | **32.88s**; `mesh.glb` 1 684 192 B |
+| `generate.py --backend wsl --image chair.png --out chair_ai.glb` | `{"success": true, "bytes": 1684192, "backend": "wsl:triposr", "seconds": 61.06}` |
+| `mesh_qc.validate(chair_ai.glb)` | ok=true; **84 160** uchburchak, 42 078 vertex, bbox 1.066 x 0.569 x 0.604, `colored_primitives=1` |
+| `tools.tool_create_model('chair')` (`AI3D_BACKEND=wsl`, `AI3D_IMAGE=chair.png`) | `provider=ai3d`, 84 160 tris, **43.0s**, `workspaces/sculptor/chair.glb` |
+| `postprocess.py --lod 0.5 --lod 0.2` (AI venv, WSL) | 2.7s; `material="vertex"`, `watertight=true`; LOD 0.5 -> **42 080** (842 572 B), 0.2 -> **16 830** (337 568 B) |
+| `GET /api/models` + `GET /api/models/file?path=sculptor/chair.glb` | 200 (1 684 192 B, 84 160 tris); fayl 200 `model/gltf-binary`; traversal -> **400** |
+| Sayt embed: `write_site(..., model_path=chair.glb)` + statik HTTP server | `assets/models/chair.glb` nusxa, `data-model` HTML'da, index 200, model 200 (`glTF` magic) |
+| Blender: `execute_blender_headless` (bpy kub) | success, `BLENDER_EEVEE`, **1920 px**, `validation.valid=true`; `test_blender_headless_execution` 1 passed (10.91s) |
+| `generate.py --status` | `any_present=true`, `triposr.present=true, via=wsl`, `GPU 0: NVIDIA GeForce GTX 1080 Ti` |
+| `AI3D_GPU_TEST=1 AI3D_GPU_IMAGE=chair.png pytest tests/test_ai3d_wsl_gpu.py -q` | **1 passed** (40.82s) |
+| Targeted: test_wsl_bridge 7, test_mesh_qc 9, test_model_create_qc 2, test_ai3d_adapter 9, test_model_gen 9, test_sites_model_embed 7, test_models_store 7 | hammasi passed |
+| `pytest backend/tests -q` (to'liq) | **949 passed, 2 skipped, exit=0** (309.30s) |
+| Tekshirilmagan | CI yashilligi (push keyingi qadam), frontend (o'zgarmadi) |

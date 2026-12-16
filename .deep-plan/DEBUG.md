@@ -2023,3 +2023,15 @@ Ildiz sabab: 600.4/600.5s BLOCKED yozuvlari `conduit.db` da **2026-12-06/07** sa
 Tuzatish (2): kod mantiqi bitta nomli funksiyaga chiqarildi — `cli_runner.attempt_budget(engine_meta, cfg, subagent)` (avval `agent_timeout_override(...) or total_timeout_seconds(...)` inline edi) va 2 test bilan qulflandi: agent byudjeti engine'nikidan ustun.
 
 Dalil (2): `test_agent_timeout_budget.py` — `attempt_budget({"timeout_seconds": 600}, {}, "painter") == 900`, `... "sentinel") == 1200`, agentsiz -> engine qiymati.
+
+## 2026-12-16 — `ai3d --backend wsl`: GPU yo'li backend tekshiruvidan o'tmasdi
+
+Alomat: `python backend/ai3d/generate.py --backend wsl --image chair.png --out chair.glb` -> `{"success": false, "error": "noma'lum backend: wsl. Mavjud: triposr, sf3d, trellis (yoki 'dry', 'remote')"}`, chiqish kodi 1 (0.36s). WSL, TripoSR va GPU tayyor bo'lsa ham hech qaysi qadam bajarilmadi.
+
+Ildiz sabab: `main()` dagi backend validatsiyasi `backend not in DEFAULTS` shartini ishlatardi (`DEFAULTS` faqat triposr/sf3d/trellis), keyin esa alohida `if backend == "wsl"` shoxobchasi bor edi. `wsl` hech qachon shu shoxobchaga yetib bormasdi: `dry` va `remote` istisno sifatida sanalgan, `wsl` esa 89.2b da qo'shilganda ro'yxatga kirmagan. Testlar buni ushlamagan — `test_wsl_bridge.py` faqat `wsl_bridge` funksiyalarini sinardi, wrapper CLI'sini emas.
+
+Dalil: `--status` `backends.triposr.present=true, via=wsl` va `wsl.gpu="GPU 0: NVIDIA GeForce GTX 1080 Ti"` berardi (ya'ni muhit tayyor); wrapper baribir `noma'lum backend: wsl` dedi. Tuzatishdan keyin aynan shu buyruq `{"success": true, "bytes": 1684192, "backend": "wsl:triposr", "seconds": 61.06}` qaytardi.
+
+Tuzatish: validatsiya sharti `backend not in ("dry", "remote", "wsl") and backend not in DEFAULTS` ga o'zgartirildi, xato matniga `wsl` qo'shildi. Regressiya testi `test_cli_accepts_wsl_backend` (rasm berilmagani uchun subprocess ochilmaydi — muhitdan mustaqil): `--backend wsl` -> `rasm kerak`, `noma'lum backend` emas.
+
+Tekshiruv: `pytest backend/tests/test_wsl_bridge.py tests/test_mesh_qc.py tests/test_model_create_qc.py tests/test_ai3d_adapter.py -q` -> 26 passed (11.16s); jonli GPU yo'li `AI3D_GPU_TEST=1` `test_ai3d_wsl_gpu.py` -> 1 passed (40.82s); `tools.tool_create_model('chair')` -> `provider=ai3d`, 84 160 uchburchak, 43.0s.

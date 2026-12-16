@@ -2,7 +2,8 @@
 
 Maqsad: tashqi SaaS (Meshy, Tripo, Rodin) API'sisiz, **o'z mashinada** matn yoki rasmdan
 3D model yasash va uni Conduit studio ichidan chaqirish. Bu hujjat aniq o'rnatish va
-integratsiya shartnomasini beradi; kod qismi (`backend/ai3d/`) hali yozilmagan.
+integratsiya shartnomasini beradi; kod `backend/ai3d/` da (`generate.py` wrapper,
+`wsl_bridge.py`, `mesh_qc.py`, `postprocess.py`, `remote.py`).
 
 ## 1. Halol chegara (avval buni o'qing)
 
@@ -195,13 +196,91 @@ birinchi ishga tushirishda endpoint va token to'g'riligini o'zingiz tasdiqlaysiz
 
     python backend/ai3d/generate.py --status
 
-Chiqish (o'lchangan, bu mashinada):
+Chiqish (o'lchangan, bu mashinada, 2026-12-16):
 
-    {"home": "C:\\Users\\Kapitan/ai3d", "dry": false, "any_present": false,
-     "backends": {"triposr": {"present": false, ...}, "sf3d": {...}, "trellis": {...}}}
+    {"backend": "wsl", "any_present": true,
+     "backends": {"triposr": {"present": true, "via": "wsl"}, "sf3d": {"present": false}, "trellis": {"present": false}},
+     "wsl": {"wsl_exe": "C:\\Windows\\system32\\wsl.EXE", "script_present": true, "python_present": true,
+             "gpu": "GPU 0: NVIDIA GeForce GTX 1080 Ti (UUID: ...)"}}
 
     any_present=false -> lokal AI 3D o'rnatilmagan; `model_create` parametrik modelga tushadi.
+    `--no-probe` (yoki `AI3D_STATUS_PROBE=0`) WSL'ga subprocess ochmaydi — tez, faqat konfiguratsiya.
     Masofaviy GPU rejimi uchun: `AI3D_REMOTE_URL` (va kerak bo'lsa `AI3D_REMOTE_TOKEN`).
 
 `python -c "import sys; sys.path.insert(0,'backend/ai3d'); import remote; print(remote.status())"`
 `AI3D_REMOTE_URL` sozlanmaganini va narx/timeout qiymatlarini ko'rsatadi.
+
+## 10. WSL2 + TripoSR: Windows'da GPU yo'li (o'lchangan, 2026-12-16)
+
+Windows'da MSVC/CUDA kompilyatori yo'q, shuning uchun TripoSR **WSL2 ichida** ishlatiladi:
+Conduit Windows Python'da qoladi, `wsl.exe` orqali Linux venvga buyruq yuboradi va GLB ni
+qaytarib oladi (`backend/ai3d/wsl_bridge.py`).
+
+### 10.1 Nima o'rnatilgan (bu mashinada)
+
+| Narsa | Qiymat |
+|---|---|
+| Distro | WSL2 Ubuntu, Python 3.11.18 (`uv` bilan) |
+| Venv | `~/ai3d-venv` — torch **2.1.2+cu121** (`cuda.is_available() == True`) |
+| Model | `~/ai3d/TripoSR` (`run.py`), vaznlar HF keshida (~1.6 GB) |
+| GPU | NVIDIA GeForce GTX 1080 Ti, 11 GB (WSL ichida `nvidia-smi` ko'rinadi) |
+| Qo'shimcha | `trimesh 4.0.5`, `PyMCubes`, `rembg`, `fast_simplification`, `scipy` |
+| CUDA kompilyatorisiz | `torchmcubes` o'rniga shim (`PyMCubes` -> torch tensorlar) |
+
+### 10.2 Ishlatish
+
+```bash
+# 1 rasm -> 1 GLB (GPU, o'lchandi: 61.06s, 84 160 uchburchak, 1 684 192 B)
+python backend/ai3d/generate.py --backend wsl --image C:/rasm/chair.png --out chair.glb
+
+# Conduit tool zanjiri orqali (AI chiqishi mesh_qc.validate dan o'tadi)
+AI3D_BACKEND=wsl AI3D_IMAGE=C:/rasm/chair.png python tools.py model_create chair
+
+# Ixtiyoriy GPU regressiya testi (oddiy to'plamda skip)
+AI3D_GPU_TEST=1 AI3D_GPU_IMAGE=C:/rasm/chair.png pytest backend/tests/test_ai3d_wsl_gpu.py -q
+```
+
+Env o'zgaruvchilari:
+
+| Nom | Ma'nosi |
+|---|---|
+| `AI3D_BACKEND=wsl` | Conduit provayder zanjirini WSL ko'prigiga o'zgartiradi |
+| `AI3D_WSL_DISTRO` | WSL distro nomi (default: birinchi running distro) |
+| `AI3D_WSL_PYTHON` | WSL ichidagi python (default `~/ai3d-venv/bin/python`) |
+| `AI3D_WSL_SCRIPT` | WSL ichidagi skript (default `~/ai3d/TripoSR/run.py`) |
+| `AI3D_WSL_ARGS` | qo'shimcha argumentlar (default `--model-save-format glb` — TripoSR `.obj` yozmasin) |
+| `AI3D_WSL_TIMEOUT` | umumiy kutish, sekund (default 600) |
+| `AI3D_WSL_BACKEND` | WSL ichidagi mantiqiy backend nomi (default `triposr`) |
+
+### 10.3 Sifat nazorati va LOD
+
+```bash
+# Conduit muhitida (torch/trimesh kerak emas): sarlavha, chunklar, bbox, material
+python -c "import sys; sys.path.insert(0,'backend'); from ai3d import mesh_qc; print(mesh_qc.validate('chair.glb'))"
+```
+
+`mesh_qc.validate()` rad etadi: 200 dan kam uchburchak, 0 vertex, NaN/Inf bbox, nol o'lchamli
+geometriya, 80 MB dan katta fayl, uzilgan GLB. `tools.tool_create_model` yaroqsiz AI chiqishini
+logga yozib, parametrik modelga qaytadi.
+
+LOD va material (AI venvda, trimesh bor — o'lchandi: 2.7s):
+
+```bash
+wsl -- ~/ai3d-venv/bin/python backend/ai3d/postprocess.py --in chair.glb --out clean.glb \
+    --lod 0.5 --lod-out chair.half.glb --lod 0.2 --lod-out chair.low.glb
+# 0.5 -> 42 080 uchburchak (842 572 B), 0.2 -> 16 830 (337 568 B); material="vertex", watertight=true
+```
+
+### 10.4 Saytga embed
+
+`write_site(..., model_path=chair.glb)` (yoki `three_variant == "model"` bo'lganda kutubxonadagi
+eng yangi GLB) modelni `assets/models/<nom>.glb` ga nusxalaydi, `data-model` atributini yozadi va
+`site.json` ga `model` qo'shadi — statik sayt `/api/models` tokenisiz ham modelni ko'rsatadi
+(o'lchandi: statik server 200, `glTF` magic).
+
+### 10.5 Halol cheklovlar
+
+- TripoSR **faqat rasm** oladi (`--prompt` ishlatilmaydi); matn -> 3D uchun TRELLIS sinfi kerak.
+- Birinchi ishga tushirish ~12s model yuklash bilan o'tadi; keyingi qadamlar ~20s.
+- Sifat: siluet yaxshi, mayda detallar yo'q — 84k uchburchakli xom chiqish; sayt uchun LOD 0.2 ishlatiladi.
+- WSL distro o'chirilgan bo'lsa birinchi `wsl.exe` chaqiruvi sekinroq bo'ladi.

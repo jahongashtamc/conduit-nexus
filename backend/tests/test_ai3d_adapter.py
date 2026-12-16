@@ -95,9 +95,13 @@ def test_tool_uses_ai3d_when_backend_is_set(tmp_path, monkeypatch):
 
 def test_status_flag_reports_backends_without_gpu(tmp_path):
     """`--status` GPU'siz ham konfiguratsiyani ko'rsatadi (3D AI nega o'chiq)."""
-    code, payload = _run(["--status"], env={"AI3D_HOME": str(tmp_path / "yoq_home")})
+    code, payload = _run(
+        ["--status"],
+        env={"AI3D_HOME": str(tmp_path / "yoq_home"), "AI3D_STATUS_PROBE": "0"},
+    )
     assert code == 0
     assert payload["any_present"] is False
+    assert payload["probe"] is False
     assert set(payload["backends"]) == {"triposr", "sf3d", "trellis"}
     assert payload["home"].endswith("yoq_home")
     assert payload["timeout_seconds"] > 0
@@ -107,7 +111,7 @@ def test_status_flag_marks_present_backend(tmp_path):
     home = tmp_path / "ai3d"
     (home / "TripoSR").mkdir(parents=True)
     (home / "TripoSR" / "run.py").write_text("print('stub')", encoding="utf-8")
-    code, payload = _run(["--status"], env={"AI3D_HOME": str(home)})
+    code, payload = _run(["--status", "--no-probe"], env={"AI3D_HOME": str(home)})
     assert code == 0
     assert payload["any_present"] is True
     assert payload["backends"]["triposr"]["present"] is True
