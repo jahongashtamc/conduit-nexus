@@ -717,3 +717,9 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - Foto fayllari qayta yig'ishda saqlanadi (tarmoqqa chiqilmaydi).
 - UI: "Tuzilma" modali - blok yuqori/past, qo'shish/o'chirish, density, headline/subhead.
 - Testlar: 7 backend (`test_sites_spec.py`), Playwright `ui_sites_spec_probe.js`, 708 to'liq.
+
+### 89 — 3D quvuri 10/10 (2026-12-16)
+- GPU yo'li Windows'da WSL2 orqali: `backend/ai3d/wsl_bridge.py` (`wsl.exe` -> `~/ai3d-venv/bin/python` -> `~/ai3d/TripoSR/run.py --model-save-format glb`), `generate.py --backend wsl`; `--status` WSL/GPU ni ko'rsatadi (`--no-probe` tez rejim).
+- `ai3d/mesh_qc.py` GLB ni torch/trimesh'siz tekshiradi (200+ uchburchak, NaN/Inf bbox, 80 MB chegara); `tools.tool_create_model` yaroqsiz AI chiqishida parametrik modelga tushadi. `ai3d/postprocess.py` (AI venv) LOD 0.5/0.2 va material beradi.
+- O'lchangan: chair.png -> 84 160 tris, 1 684 192 B, 61.06s (GTX 1080 Ti); LOD 42 080/16 830; `/api/models` 200, sayt embed `assets/models/chair.glb` statik 200, Blender 5.2 EEVEE 1920px.
+- `docs/3D_RUBRIC.md` 10/10; `docs/AI_3D_LOKAL.md` 10-bo'lim (WSL). To'liq to'plam 949 passed/2 skipped; CI 49817948100 (50a220d) 6/6. Ochiq: 87.4 operator jonli demo (provayder kvotasi).
