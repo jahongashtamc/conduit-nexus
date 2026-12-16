@@ -748,6 +748,7 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   `test_wsl_bridge.py` 7 passed, `test_ai3d_wsl_gpu.py` (AI3D_GPU_TEST=1) 1 passed 40.82s.
 - [x] 89.4 Integratsiya: `models_store` eng yangi model `sculptor/chair.glb` (84 160 tris) -> `GET /api/models` 200, `GET /api/models/file` 200 `model/gltf-binary` 1 684 192 B, traversal 400;
   `write_site(..., model_path=chair.glb)` -> `assets/models/chair.glb`, `data-model` HTML'da, statik server 200 (glTF magic); Blender 5.2 `BLENDER_EEVEE` 1920 px render valid; `docs/3D_RUBRIC.md` 10/10.
+  To'liq to'plam: **949 passed, 2 skipped** (308.24s); CI run **49817948100** (push 50a220d) — **success**, 6/6 job.
 
 ## 2026-12-15 — 6 soatlik reja (88.A6/A7)
 

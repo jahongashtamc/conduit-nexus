@@ -1129,5 +1129,6 @@ CI: run 48231139862 (`72efb09`) — success.
 | `generate.py --status` | `any_present=true`, `triposr.present=true, via=wsl`, `GPU 0: NVIDIA GeForce GTX 1080 Ti` |
 | `AI3D_GPU_TEST=1 AI3D_GPU_IMAGE=chair.png pytest tests/test_ai3d_wsl_gpu.py -q` | **1 passed** (40.82s) |
 | Targeted: test_wsl_bridge 7, test_mesh_qc 9, test_model_create_qc 2, test_ai3d_adapter 9, test_model_gen 9, test_sites_model_embed 7, test_models_store 7 | hammasi passed |
-| `pytest backend/tests -q` (to'liq) | **949 passed, 2 skipped, exit=0** (309.30s) |
-| Tekshirilmagan | CI yashilligi (push keyingi qadam), frontend (o'zgarmadi) |
+| `pytest backend/tests -q` (to'liq) | **949 passed, 2 skipped, exit=0** (309.30s); yakuniy kod bilan qayta yugurish: 949 passed, 2 skipped (308.24s) |
+| CI run 49817948100 (push 50a220d) | **success**, 6/6 job: ui 8m14s, backend-windows 8m13s, backend 2m3s, frontend 1m46s, voice 23s, setup 23s |
+| Tekshirilmagan | frontend (`tsc`/`lint`/`build`) — bu bo'limda frontend fayli o'zgarmadi |
