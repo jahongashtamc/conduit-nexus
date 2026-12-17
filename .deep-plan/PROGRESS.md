@@ -843,6 +843,7 @@ O'lchangan muhim faktlar:
   Jonli generatsiya (CONDUIT_SITE_COPY=0, CONDUIT_SITE_IMAGES=code): "menga kafe uchun sayt yarat, menyu bilan" -> niche=restaurant, `<h2>Stol band qilish</h2>`, hero-badge "Bugun kechki stollar mavjud", `quality.copy {source: template, generic: []}`, warnings `[]`, nav: Imkoniyatlar / Tarkib / Savollar / Biz haqimizda / **Aloqa (contact.html)** / Bog'lanish (contact.html), contact-row "Har kuni 10:00–23:00 ochiq".
   Brauzer (Playwright headless, `--disable-gpu`, 1440x900): `overflow=0`, `.hero-badge` 210x35 inline-flex pill, h1 top 339px; skrinshot vizual bahosi ~7/10 (kompozitsiya o'qiladi; 3D world fonidagi float-card kontrasti 92.1/92.3 dan qolgan eski nuqson).
   Ochiq: LLM bilan jonli matn (opencode) sinalmadi — 92.11 jonli E2E'da; "sartaroshxona" `\bsartarosh\b` kalitiga mos kelmaydi (aniqlandi, 92.5 doirasidan tashqari).
+  CI 50090831424 (push ef66ec0) — **6/6 success**: backend 2m11s, backend-windows 6m10s, ui 4m47s, frontend 1m19s, voice 23s, setup 22s.
 - [ ] 92.6 Sayt fotolari: web default, alohida so'rov, takror yo'q, credits, art fallback 3 xil.
 - [ ] 92.7 Tipografiya (mahalliy WOFF2) + kompozitsiya (FAQ 2 ustun, kontrast, halfEmpty).
 - [ ] 92.8 Designer: HTML mockup -> PNG 1600x1000.
