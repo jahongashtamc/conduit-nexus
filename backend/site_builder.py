@@ -181,6 +181,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "portfolio": {
         "label": "Portfolio",
         "brand": "Sardor Aliyev",
+        "hero_badge": "Yangi loyihalarga ochiq — aprel",
+        "note": "Brif bepul — 30 daqiqada loyiha hajmi va muddatini aniqlaymiz.",
+        "features_title": "Dizayn, kod va foydalanuvchi — bitta qo'lda",
+        "features_lede": "Har bosqich aniq natija bilan tugaydi: tadqiqot, prototip, topshirish.",
+        "cta_title": "Loyihangiz haqida gaplashamizmi?",
+        "cta_text": "Qisqa brif yuboring — 1 ish kuni ichida hajm, muddat va narx bo'yicha javob beraman.",
+        "contact_hint": "Ish kunlari 9:00–18:00 javob beraman",
         "headline": "G'oyani esda qoladigan <span class=\"grad\">vizual tajribaga</span> aylantiraman",
         "subhead": "Mahsulot dizayni, brend identifikatsiyasi va tez ishlaydigan interfeyslar. Har bir loyiha aniq natija uchun quriladi — chiroyli maket bilan tugamaydi.",
         "primary": "Loyihalarni ko'rish",
@@ -206,6 +213,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "agency": {
         "label": "Agentlik",
         "brand": "Nova Studio",
+        "hero_badge": "Yangi hamkorliklar uchun 2 joy bor",
+        "note": "Birinchi uchrashuv bepul — 45 daqiqada taklif va muddatni aytamiz.",
+        "features_title": "Strategiyadan saytgacha — bitta jamoa",
+        "features_lede": "Bitta jamoa, bitta javobgar — vositachi va yo'qolgan xabarlarsiz.",
+        "cta_title": "Keyingi loyihani birga boshlaymiz",
+        "cta_text": "Vazifa va byudjetni aytib qo'ying — 1 ish kuni ichida kanal, muddat va taklif tayyorlaymiz.",
+        "contact_hint": "Ish kunlari 9:00–18:00",
         "headline": "Brendingizni <span class=\"grad\">keyingi bosqichga</span> olib chiqamiz",
         "subhead": "Strategiya, dizayn va ishlab chiqish — bitta jamoada. Reklama kampaniyalari emas, o'lchanadigan natija uchun ishlaymiz.",
         "primary": "Loyihani muhokama qilish",
@@ -231,6 +245,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "saas": {
         "label": "SaaS",
         "brand": "Flowdesk",
+        "hero_badge": "14 kun bepul sinov — karta kerak emas",
+        "note": "14 kun bepul sinov — karta talab qilinmaydi.",
+        "features_title": "Kundalik ishni yengillashtiradigan uchta narsa",
+        "features_lede": "Tez boshlash, xavfsizlik va ko'rinadigan natija — qolgani keyin.",
+        "cta_title": "Karta kerak emas — 14 kun bepul sinang",
+        "cta_text": "Ro'yxatdan o'tish 2 daqiqa oladi. Istalgan vaqtda bekor qilasiz.",
+        "contact_hint": "Yordam: ish kunlari 9:00–18:00",
         "headline": "Jamoangiz ishini <span class=\"grad\">bir joyga</span> jamlang",
         "subhead": "Vazifalar, hujjatlar va muloqot — bitta tez panelda. Kunlik 30 daqiqa vaqtni tejaydigan ish oqimi.",
         "primary": "Bepul sinab ko'rish",
@@ -256,6 +277,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "restaurant": {
         "label": "Restoran",
         "brand": "Zafar Osh Markazi",
+        "hero_badge": "Bugun kechki stollar mavjud",
+        "note": "Dam olish kuni stolni 2 kun oldin band qilishni tavsiya qilamiz.",
+        "features_title": "Nega mehmonlar qaytib keladi",
+        "features_lede": "Mahsulot, jarayon va joy — mehmon uchun muhim bo'lgan uchta narsa.",
+        "cta_title": "Stol band qilish",
+        "cta_text": "Telefon yoki Telegram orqali yozing — bo'sh joyni darhol tasdiqlaymiz.",
+        "contact_hint": "Har kuni 10:00–23:00 ochiq",
         "headline": "Har bir taom — <span class=\"grad\">an'ana va yangilik</span> uyg'unligi",
         "subhead": "Ochiq o'tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo'stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.",
         "primary": "Stol band qilish",
@@ -281,13 +309,20 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "shop": {
         "label": "Do'kon",
         "brand": "Meros Market",
+        "hero_badge": "Bugun buyurtma — ertaga eshikka",
+        "note": "300 000 so'mdan yuqori xaridga yetkazib berish bepul.",
+        "features_title": "Nega bizdan xarid qilishadi",
+        "features_lede": "Yetkazib berish, kafolat va yordam — xariddan keyin ham.",
+        "cta_title": "Buyurtmangizni qabul qilamiz",
+        "cta_text": "Katalogdan tanlang yoki yozib qo'ying — buyurtmani telefon orqali tasdiqlaymiz.",
+        "contact_hint": "Buyurtmalar: dushanba–shanba 9:00–19:00",
         "headline": "Kundalik kerakli narsalar — <span class=\"grad\">halol narxda</span>",
         "subhead": "Uy, oshxona va sovg'alar uchun tanlangan mahsulotlar. Sotuvdan keyingi xizmat va 14 kunlik qaytarish kafolati.",
         "primary": "Katalogni ko'rish",
         "secondary": "Maslahat olish",
         "stats": [("1 200+", "Mahsulot turi"), ("24 soat", "Yetkazib berish"), ("14 kun", "Qaytarish"), ("4.8", "Xaridor bahosi")],
         "features": [
-            ("truck", "Tez yetkazib berish", "Shahar bo'ylab 24 soat ichida, 300 000 so'mdan yuqori xaridga bepul."),
+            ("truck", "Tez yetkazib berish", "Shahar bo'ylab bir kunda yetkazamiz, 300 000 so'mdan yuqori xaridga bepul."),
             ("shield", "Kafolat", "Har bir mahsulot uchun rasmiy kafolat va 14 kunlik qaytarish huquqi."),
             ("phone", "Yordam", "Telegram va telefon orqali haqiqiy operator — bot emas."),
         ],
@@ -306,6 +341,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "event": {
         "label": "Tadbir",
         "brand": "Nexus Summit",
+        "hero_badge": "Erta ro'yxat 20-maygacha — joylar cheklangan",
+        "note": "Guruh uchun 5+ chiptada 15% chegirma.",
+        "features_title": "Nega bu yilgi sammit boshqacha",
+        "features_lede": "Amaliyot, tanishuv va yozuvlar — chiptaga kiradi.",
+        "cta_title": "Chiptani hoziroq band qiling",
+        "cta_text": "Guruh uchun 5+ chiptada 15% chegirma, kompaniyaga rasmiy hisob-faktura beriladi.",
+        "contact_hint": "Chipta va hamkorlik: ish kunlari 10:00–19:00",
         "headline": "Kelajak texnologiyalari haqida <span class=\"grad\">bir kunda</span>",
         "subhead": "12 ma'ruza, 4 amaliy seminar va 600 nafar mutaxassis bilan tanishuv. Toshkent, 18–19 aprel.",
         "primary": "Chipta olish",
@@ -331,6 +373,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "fitness": {
         "label": "Fitnes",
         "brand": "Atlas Gym",
+        "hero_badge": "Birinchi mashg'ulot bepul — bugun",
+        "note": "Birinchi mashg'ulot bepul — tana tahlili bilan.",
+        "features_title": "Natijaga olib keladigan tizim",
+        "features_lede": "Reja, nazorat va jamoa — uch oyda ko'rinadigan natija.",
+        "cta_title": "Birinchi mashg'ulotga yoziling",
+        "cta_text": "Qulay vaqtni tanlang — tana tahlili bilan birinchi mashg'ulot bepul.",
+        "contact_hint": "Dushanba–shanba 6:00–23:00",
         "headline": "Kuchliroq bo'lish <span class=\"grad\">bugundan</span> boshlanadi",
         "subhead": "Shaxsiy trener, ozuqaviy reja va haftalik nazorat. Birinchi mashg'ulot bepul.",
         "primary": "Bepul mashg'ulot",
@@ -356,6 +405,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "barber": {
         "label": "Sartaroshxona",
         "brand": "Sardor Barber",
+        "hero_badge": "Bugun 3 ta bo'sh vaqt bor",
+        "note": "Telegram orqali 1 daqiqada navbat oling.",
+        "features_title": "Sifatni ushlab turadigan uch narsa",
+        "features_lede": "Usta, steril asbob va aniq vaqt — har tashrifda bir xil.",
+        "cta_title": "Navbatingizni oling",
+        "cta_text": "Usta va vaqtni tanlang — Telegram orqali 1 daqiqada tasdiqlanadi.",
+        "contact_hint": "Dushanba–shanba 9:00–21:00",
         "headline": "Soch va soqol — <span class=\"grad\">aniq qo'lda</span>",
         "subhead": "Tajribali ustalar, steril asboblar va aniq vaqt. Navbatsiz, oldindan yozilish bilan.",
         "primary": "Navbat olish",
@@ -381,6 +437,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "education": {
         "label": "Ta'lim",
         "brand": "Bilim Markazi",
+        "hero_badge": "Yangi guruh — 12-martdan",
+        "note": "Birinchi 2 darsdan keyin yoqmasa — to'liq qaytarish.",
+        "features_title": "Natijaga ishlaydigan o'quv tizimi",
+        "features_lede": "Kichik guruh, real loyiha va ishga joylashishga yordam.",
+        "cta_title": "Yangi guruhga yoziling",
+        "cta_text": "Yo'nalishni tanlang — guruh jadvali va to'lov shartlarini yuboramiz.",
+        "contact_hint": "Qabul: dushanba–shanba 9:00–20:00",
         "headline": "Amaliy ko'nikmalar <span class=\"grad\">3 oyda</span>",
         "subhead": "Kichik guruhlar, real loyihalar va ish topishga yordam. Har dars yozib olinadi.",
         "primary": "Kursga yozilish",
@@ -406,6 +469,13 @@ NICHES: Dict[str, Dict[str, Any]] = {
     "default": {
         "label": "Biznes",
         "brand": "Yangi Brend",
+        "hero_badge": "Bepul konsultatsiya — 20 daqiqa",
+        "note": "Bepul konsultatsiya — 20 daqiqada javob beramiz.",
+        "features_title": "Nima uchun biz bilan ishlashadi",
+        "features_lede": "Aniq xabar, tez ishlash va ishonch — bitta saytda.",
+        "cta_title": "Loyihangiz haqida gaplashamiz",
+        "cta_text": "Bir xabar yuboring — 1 ish kuni ichida muddat va narx bilan javob beramiz.",
+        "contact_hint": "Ish kunlari 9:00–18:00 javob beramiz",
         "headline": "Ishingizni <span class=\"grad\">aniq va ishonchli</span> ko'rsatamiz",
         "subhead": "Sizning sohangiz uchun qurilgan tez, moslashuvchan va tushunarli sayt. Kontent, tuzilma va dizayn — bir tizimda.",
         "primary": "Bog'lanish",
@@ -429,6 +499,19 @@ NICHES: Dict[str, Dict[str, Any]] = {
         ],
     },
 }
+
+# 92.5: shablon (generic) matn — nishaga aloqasi bo'lmagan SaaS uslubidagi
+# iboralar. Avval bular barcha saytga qotib qolgan edi (restoran saytida ham
+# "birinchi qadam bepul"); endi matn NICHES dan olinadi, bu iboralar esa
+# `site_quality` tomonidan ushlanadi.
+GENERIC_COPY: Tuple[str, ...] = (
+    "Birinchi qadam bepul",
+    "24 soat ichida",
+    "reja va aniq taklif",
+    "Boshlashga tayyormisiz",
+    "Ishonch bilan tanlash uchun uchta sabab",
+    "Har bir detal sizga vaqt va natija tejash uchun qurilgan",
+)
 
 _NICHE_KEYWORDS: List[Tuple[str, Tuple[str, ...]]] = [
     # Restoran birinchi turadi: "kofe va nonushta" kabi iboralar "studio"
@@ -683,6 +766,14 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         "showcase": content["showcase"],
         "quote": content["quote"],
         "faq": content["faq"],
+        # 92.5: nisha matni — qotib qolgan shablon o'rniga har nishaning o'z gapi.
+        "hero_badge": content["hero_badge"],
+        "note": content["note"],
+        "features_title": content["features_title"],
+        "features_lede": content["features_lede"],
+        "cta_title": content["cta_title"],
+        "cta_text": content["cta_text"],
+        "contact_hint": content["contact_hint"],
         "sections": _detect_sections(goal),
         "contact": _detect_contact(goal),
         "theme": theme,
@@ -855,6 +946,7 @@ HERO_SECTION = Template("""  <section class="hero$hero_modifier">
     <div class="container hero-grid">
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+        <p class="hero-badge">$hero_badge</p>
         <h1>$headline</h1>
         <p class="lede">$subhead</p>
         <div class="hero-actions">
@@ -884,6 +976,7 @@ HERO_CENTER_SECTION = Template("""  <section class="hero$hero_modifier">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="container hero-center">
       <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+      <p class="hero-badge">$hero_badge</p>
       <h1>$headline</h1>
       <p class="lede">$subhead</p>
       <div class="hero-actions">
@@ -904,6 +997,7 @@ HERO_EDITORIAL_SECTION = Template("""  <section class="hero$hero_modifier">
     <div class="container hero-editorial">
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+        <p class="hero-badge">$hero_badge</p>
         <h1>$headline</h1>
         <p class="lede">$subhead</p>
         <div class="hero-actions">
@@ -928,6 +1022,7 @@ HERO_BAND_SECTION = Template("""  <section class="hero$hero_modifier">
     <div class="container hero-band">
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span>$label · $brand</p>
+        <p class="hero-badge">$hero_badge</p>
         <h1>$headline</h1>
         <p class="lede">$subhead</p>
         <div class="hero-actions">
@@ -1220,6 +1315,12 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   color: var(--muted); font-weight: 600; margin-bottom: 18px;
 }
 .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--glow-1); }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 0 0 18px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); font-size: 0.78rem; font-weight: 600; color: var(--ink);
+}
+.hero-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--glow-1); }
 .hero-copy h1 { margin-bottom: 20px; }
 .lede { font-size: clamp(1.02rem, 1.4vw, 1.15rem); color: var(--muted); max-width: 52ch; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
@@ -2634,8 +2735,12 @@ def _build_contact_rows(brief: Dict[str, Any]) -> str:
         rows.append(f'<p class="contact-row">{_icon("users", 18)}<span>{contact["telegram"]}</span></p>')
     if not rows:
         # Aloqa ma'lumoti berilmagan bo'lsa, bo'sh ustun qoldirmaymiz va
-        # o'ylab topilgan telefon/emailni ham yozmaymiz.
-        rows.append(f'<p class="contact-row">{_icon("clock", 18)}<span>24 soat ichida javob beramiz</span></p>')
+        # o'ylab topilgan telefon/emailni ham yozmaymiz. 92.5: shablon
+        # "24 soat ichida javob beramiz" o'rniga nishaning ish vaqti.
+        content = NICHES.get(brief.get("niche") or "default", NICHES["default"])
+        hint = brief.get("contact_hint") or content.get("contact_hint") or ""
+        if hint:
+            rows.append(f'<p class="contact-row">{_icon("clock", 18)}<span>{html.escape(str(hint))}</span></p>')
     return "".join(rows)
 
 
@@ -2710,6 +2815,12 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     title = f'{brief["brand"]} — {brief["label"]}'
     description = re.sub(r"<[^>]+>", "", brief["subhead"])[:155]
     stats = brief["stats"]
+    # 92.5: matn manbai — brif (LLM/tahrir) ustun, bo'lmasa nisha matni.
+    niche_content = NICHES.get(str(brief.get("niche") or "default"), NICHES["default"])
+
+    def _copy(key: str) -> str:
+        value = brief.get(key) or niche_content.get(key) or ""
+        return html.escape(str(value))
 
     # 68-bo'lim: animatsiya qatlami (repo ichidan, CDN emas).
     anime_js = _bundled_asset(os.path.join("vendor", "anime.min.js"))
@@ -2777,19 +2888,20 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "stat3_value": stats[3][0], "stat3_label": stats[3][1],
         "icon_star": _icon("star", 16),
         "stats": _build_stats(brief),
-        "features_title": "Ishonch bilan tanlash uchun uchta sabab",
-        "features_lede": "Har bir detal sizga vaqt va natija tejash uchun qurilgan.",
+        "hero_badge": _copy("hero_badge"),
+        "features_title": _copy("features_title"),
+        "features_lede": _copy("features_lede"),
         "feature_class": FEATURE_CLASSES.get(variant, "cards"),
         "feature_cards": _build_features(brief, variant),
         "quote_text": html.escape(brief["quote"][0]),
         "quote_author": html.escape(brief["quote"][1]),
         "quote_role": html.escape(brief["quote"][2]),
-        "cta_title": "Boshlashga tayyormisiz?",
-        "cta_text": "Bir xabar yuboring — 24 soat ichida reja va aniq taklif bilan javob beramiz.",
+        "cta_title": _copy("cta_title"),
+        "cta_text": _copy("cta_text"),
         "contact_href": html.escape(contact_href),
         "contact_label": html.escape(contact_label),
         "contact_rows": _build_contact_rows(brief),
-        "note": "Birinchi qadam bepul — 24 soat ichida javob beramiz.",
+        "note": _copy("note"),
     }
 
     art = site_art.build_art_files(brief)
@@ -2830,11 +2942,23 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
 
     # 75-bo'lim: ko'p sahifali sayt - kamida "Biz haqimizda" va "Aloqa" sahifalari.
     brief.setdefault("pages", ["about", "contact"])
+    # 92.5: aloqa ma'lumoti berilmagan bo'lsa, header'dagi "Bog'lanish"
+    # tugmasi aloqa sahifasiga olib boradi — nav'da #aloqa va sahifa
+    # havolasi takrorlanmaydi.
+    if contact_href == "#aloqa" and "contact" in brief["pages"]:
+        contact_href = "contact.html"
     page_links = ""
     if "about" in brief["pages"]:
         page_links += '<a href="about.html">Biz haqimizda</a>'
     if "contact" in brief["pages"]:
-        page_links += '<a href="contact.html">Aloqa sahifasi</a>'
+        # 92.5: nav'da "Aloqa" (#aloqa) va "Aloqa sahifasi" (contact.html)
+        # takrorlanmasin — bitta havola, aloqa sahifasiga.
+        nav_links = "".join(
+            f'<a href="{href}">{label}</a>'
+            for href, label in _nav_items(brief)
+            if href != "#aloqa"
+        )
+        page_links += '<a href="contact.html">Aloqa</a>'
     nav_links = nav_links + page_links
 
     base_params = dict(
@@ -3151,6 +3275,12 @@ def site_quality(
     if premium and not (motion["vendor"] and motion["linked"]):
         warnings.append("Animatsiya qatlami ulanmagan (anime.js + motion.js)")
 
+    # 92.5: shablon (generic) iboralar — nishaga aloqasi yo'q SaaS matni.
+    lowered_html = html_text.lower()
+    generic_hits = [phrase for phrase in GENERIC_COPY if phrase.lower() in lowered_html]
+    if generic_hits:
+        warnings.append("Shablon matni qoldi: " + ", ".join(generic_hits))
+
     return {
         "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 3.0,
         "ink_ratio": ink_ratio,
@@ -3177,6 +3307,10 @@ def site_quality(
             "linked": "assets/scene3d_three.js" in html_text,
         },
         # 75-bo'lim: ko'p sahifali sayt.
+        "copy": {
+            "source": brief.get("copy_source", "template"),
+            "generic": generic_hits,
+        },
         "pages": {
             "count": len([name for name in files if name.endswith(".html")]),
             "linked": "about.html" in html_text and "contact.html" in html_text,

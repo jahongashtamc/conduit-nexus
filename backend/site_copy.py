@@ -57,6 +57,12 @@ def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
         '["zap", "sarlavha", "matn"]],\n'
         '  "showcase": [["nom", "tavsif"], ["nom", "tavsif"], ["nom", "tavsif"]],\n'
         '  "quote": {"text": "mijoz fikri", "author": "ism", "role": "lavozim"},\n'
+        '  "hero_badge": "sarlavha ustidagi qisqa e\'lon (<= 40 belgi)",\n'
+        '  "note": "asosiy tugma ostidagi bir qatorli izoh (<= 80 belgi)",\n'
+        '  "features_title": "imkoniyatlar bo\'limi sarlavhasi (<= 60 belgi)",\n'
+        '  "features_lede": "imkoniyatlar bo\'limi izohi (<= 120 belgi)",\n'
+        '  "cta_title": "yakuniy chaqiriq sarlavhasi (<= 60 belgi)",\n'
+        '  "cta_text": "yakuniy chaqiriq matni (<= 160 belgi)",\n'
         '  "faq": [["savol", "javob"], ["savol", "javob"], ["savol", "javob"]]\n'
         "}\n"
         "icon faqat shu ro'yxatdan: " + ", ".join(sorted(ICONS)) + "."
@@ -220,6 +226,14 @@ def normalize(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "showcase": showcase,
         "quote": quote,
         "faq": faq,
+        # 92.5: bo'lim sarlavhalari va hero e'loni — ixtiyoriy, bo'sh bo'lsa
+        # nisha matni (NICHES) qoladi.
+        "hero_badge": _text(payload.get("hero_badge"), 60),
+        "note": _text(payload.get("note"), 120),
+        "features_title": _text(payload.get("features_title"), 80),
+        "features_lede": _text(payload.get("features_lede"), 160),
+        "cta_title": _text(payload.get("cta_title"), 80),
+        "cta_text": _text(payload.get("cta_text"), 200),
     }
     # Majburiy minimal: sarlavha + tavsif + kamida 2 feature.
     if not copy["headline"] or not copy["subhead"] or len(features) < 2:
@@ -256,12 +270,16 @@ def generate_copy(
 
 
 def apply_copy(brief: Dict[str, Any], copy: Dict[str, Any]) -> Dict[str, Any]:
-    """LLM matnini brifga qo'llaydi (bo'sh maydonlar tegilmаydi)."""
+    """LLM matnini brifga qo'llaydi (bo'sh maydonlar tegilmaydi)."""
     result = dict(brief)
     if copy.get("brand"):
         result["brand"] = copy["brand"]
         result["initial"] = (copy["brand"].strip()[:1] or "N").upper()
-    for field in ("label", "headline", "subhead", "primary", "secondary"):
+    for field in (
+        "label", "headline", "subhead", "primary", "secondary",
+        # 92.5: bo'lim sarlavhalari va hero e'loni (bo'sh bo'lsa tegilmaydi).
+        "hero_badge", "note", "features_title", "features_lede", "cta_title", "cta_text",
+    ):
         if copy.get(field):
             result[field] = copy[field]
     for field in ("stats", "features", "showcase", "faq"):
