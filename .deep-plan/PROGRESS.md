@@ -889,6 +889,7 @@ O'lchangan muhim faktlar:
   Dalil: `pytest backend/tests/test_design_studio.py -q` -> **25 passed**; 4 fayl (design_studio, visual_review, evidence_gate, offline_integrations) -> **95 passed** (31.61s); to'liq to'plam GPU'siz -> **1081 passed, 2 skipped, 0 failed** (386.25s). Playwright: 4 ekran 1600x1000, scroll 1600x1000, chegaradan chiqqan element 0, shriftlar Sora+Inter loaded; dark login/pricing ham render bo'ldi (bg #111827, accent #6D8DFF / #16A34A).
   Vizual baho (vision, 600-680px): login 8.4, dashboard 8.5 (avval 8.0-8.2), landing 8.5 (avval 8.0, footer bilan), pricing 8.5; dark login 8.0. Eski uslub: 8.5 / 8.0 / 8.7 / 8.5 — ballar shovqinli, lekin yangi ko'rinish ancha jiddiy (redaksion, bezaksiz).
   Ochiq: vision baribir kichik matnlar kontrasti va "footer juda minimal" deb eslatdi (qisman subyektiv); 4 ekran hali statik mockup — interaktiv holatlar (xato, loading) yo'q.
+  CI 50174680698 (push af72f7e) — **6/6 success**: backend, backend-windows, ui, frontend, voice, setup.
 - [ ] 92.9 Routing + UI auto (sayt->designer, 3D->sculptor, primitiv->inst_blender).
 - [ ] 92.10 (ixtiyoriy) Token hisobi to'g'riligi.
 - [ ] 92.11 Yakuniy tekshiruv: to'liq pytest, tsc/lint/build, 3 E2E, docs/QUALITY.md, gate verify, CI 6/6.
