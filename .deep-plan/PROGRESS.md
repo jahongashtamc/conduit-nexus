@@ -855,6 +855,7 @@ O'lchangan muhim faktlar:
   Hint so'rovlari jonli tasdiqlandi (kvota tugashidan oldin): `pilaf rice dish` -> "Turkish Pilaf Rice", `grilled meat dish` -> "Grilled Chicken", `dessert plate` -> "Shared Dessert Plate", `breakfast table` -> "Christmas breakfast table", `fresh baked bread` -> "Fresh baked bread".
   O'lchangan limit: Openverse anonim `anon_search` = **10 qidiruv/kun** (429 javobi: `x-ratelimit-limit-anon_search: 10/day`, `retry-after 84982`); 1 sayt = 4 qidiruv -> ~2 sayt/kun. Kvota tugagach generatsiya: 2 foto (cta coffee cup, work-3 Shared Dessert Plate — "Uy shirinliklari" kartasida, mos) + work-1/2 o'z SVG arti; `src` takrori 0, warnings `[]` — indeks xaritasi ishladi. Tarmoqsiz rejim (`CONDUIT_SITE_IMAGES=code`): 0.54s, 3 xil `work-N.svg`, img src takrori 0.
   Ochiq: hintlardan keyingi TO'LIQ 4 foto generatsiyasi bugun ko'rilmadi (anonim kvota tugagan) — ertaga yoki `OPENVERSE_API_TOKEN` bilan qayta o'lchanadi; token yo'li bilan jonli so'rov sinalmadi (faqat header unit testi).
+  CI 50103834880 (push 867ac00) — **6/6 success**: backend 1m50s, backend-windows 8m44s, ui 4m50s, frontend 1m26s, voice 18s, setup 21s.
 - [ ] 92.7 Tipografiya (mahalliy WOFF2) + kompozitsiya (FAQ 2 ustun, kontrast, halfEmpty).
 - [ ] 92.8 Designer: HTML mockup -> PNG 1600x1000.
 - [ ] 92.9 Routing + UI auto (sayt->designer, 3D->sculptor, primitiv->inst_blender).
