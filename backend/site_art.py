@@ -240,18 +240,24 @@ def backdrop_art(brief: Dict[str, Any]) -> str:
     return _svg(f"{brand} — fon", 1600, 900, body, "Abstrakt fon")
 
 
-def shot_art(brief: Dict[str, Any], index: int) -> str:
-    """Showcase kartochkasi uchun rasm (brend palitrasida, har xil kompozitsiya)."""
+def shot_art(brief: Dict[str, Any], index: int, title: str = "") -> str:
+    """Showcase kartochkasi uchun rasm (brend palitrasida, har xil kompozitsiya).
+
+    92.6: seed karta NOMI hash'idan olinadi (indeks ham qo'shiladi — bir xil
+    nomli ikki karta bir xil rasm olmasin). Shu bilan rasm mazmunga bog'lanadi
+    va ro'yxat tartibi o'zgarsa ham o'sha karta o'sha rasmni oladi.
+    """
     colors = brief["theme"]["colors"]
     brand = str(brief.get("brand") or "")
     niche = str(brief.get("niche") or "default")
-    body = _layers(colors, _seed(f"shot:{brand}:{index}"), niche, 900, 620)
+    label = str(title or "").strip() or f"namuna {index}"
+    body = _layers(colors, _seed(f"shot:{brand}:{index}:{label}"), niche, 900, 620)
     return _svg(
-        f"{brand} — namuna {index}",
+        f"{brand} — {label}",
         900,
         620,
         body,
-        f"{brand}: namuna {index}",
+        f"{brand}: {label}",
     )
 
 
@@ -261,7 +267,10 @@ def build_art_files(brief: Dict[str, Any]) -> Dict[str, str]:
         "assets/art/hero.svg": hero_art(brief),
         "assets/art/backdrop.svg": backdrop_art(brief),
     }
-    count = max(1, len(brief.get("showcase") or [("", "")]))
+    showcase = list(brief.get("showcase") or [])
+    count = max(1, len(showcase))
     for index in range(1, count + 1):
-        files[f"assets/art/work-{index}.svg"] = shot_art(brief, index)
+        item = showcase[index - 1] if index <= len(showcase) else None
+        title = item[0] if isinstance(item, (list, tuple)) and item else ""
+        files[f"assets/art/work-{index}.svg"] = shot_art(brief, index, str(title or ""))
     return files

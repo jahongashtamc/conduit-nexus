@@ -2588,12 +2588,24 @@ def _build_showcase(
         return ""
     paths = art_paths or []
     photos = photo_paths or []
+    # 92.6: foto fayli indeks bo'yicha bog'lanadi (`work-2.jpg` -> 2-karta).
+    # Ro'yxatda bo'shliq bo'lsa (masalan work-2 topilmadi) keyingi karta
+    # boshqa kartaning fotosini olib qolmaydi — o'rniga o'z SVG arti chiqadi.
+    photo_map: Dict[int, str] = {}
+    for path in photos:
+        match = re.match(r"work-(\d+)\.", os.path.basename(str(path)))
+        if match:
+            photo_map[int(match.group(1)) - 1] = str(path)
 
     def card(index: int, title: str, text: str) -> str:
-        if index < len(photos):
+        photo = photo_map.get(index) or ""
+        if not photo and not photo_map and index < len(photos):
+            # work-N nomli fayllar yo'q (tashqi ro'yxat) — tartib bo'yicha olamiz.
+            photo = str(photos[index] or "")
+        if photo:
             # 64-bo'lim: internetdan topilgan haqiqiy foto ustuvor.
             visual = (
-                f'<div class="work-thumb"><img class="work-img" src="{photos[index]}" '
+                f'<div class="work-thumb"><img class="work-img" src="{photo}" '
                 f'alt="{html.escape(title)}" width="900" height="620" loading="lazy" decoding="async"></div>'
             )
         elif index < len(paths):
@@ -3224,8 +3236,17 @@ def site_quality(
         warnings.append(f"Rasm qatlami kam: {image_tags} ta <img> (kamida 3 kutilgan)")
     if not art_files and not photo_files:
         warnings.append("Rasm fayllari yo'q (assets/art yoki assets/photos)")
+    # 92.6: bitta rasm fayli ikki kontent kartasida takrorlanmasin. Brend
+    # logotipi hisobga olinmaydi — u header va footerda qonuniy turadi.
+    img_srcs = re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', html_text)
+    content_srcs = [src for src in img_srcs if not src.startswith("assets/brand/")]
+    duplicate_srcs = sorted({src for src in content_srcs if content_srcs.count(src) > 1})
+    if duplicate_srcs:
+        warnings.append("Takroriy rasm: " + ", ".join(duplicate_srcs))
     images = {
         "count": image_tags,
+        "duplicates": duplicate_srcs,
+        "unique": not duplicate_srcs,
         "files": art_files + photo_files,
         # 64-bo'lim: internetdan olingan haqiqiy foto bo'lsa "web", aks holda "code".
         "provider": "web" if photo_files else "code",

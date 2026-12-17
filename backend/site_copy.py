@@ -37,7 +37,7 @@ def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
         "Sen professional kopirayter va brend strategisan. Quyidagi biznes uchun "
         "bir sahifali sayt matnini yoz.\n\n"
         f"BIZNES TALABI: {goal}\n"
-        f"BREND: {brand}\nSOHА: {niche} ({label})\n\n"
+        f"BREND: {brand}\nSOHA: {niche} ({label})\n\n"
         "Qoidalar:\n"
         "- Matn tili: talab qaysi tilda yozilgan bo'lsa, o'sha tilda (o'zbekcha bo'lsa o'zbekcha).\n"
         "- Aniq, sotuvchi, umumiy gaplarsiz. 'Lorem', 'namuna matn', 'bu yerda' kabi so'zlar taqiqlanadi.\n"

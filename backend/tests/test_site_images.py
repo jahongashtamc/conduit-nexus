@@ -45,11 +45,15 @@ def test_queries_follow_niche_and_showcase_titles():
     queries = site_images.build_queries(brief, "Kapitan Coffee uchun sayt: kofe")
     # 65-bo'lim: so'rovlar soha uchun tayyor inglizcha to'plamdan olinadi —
     # o'zbekcha karta sarlavhasi API'ga yuborilmaydi (tasodifiy foto kelardi).
+    # 92.6: karta nomidagi kalit so'zga mos `TITLE_HINTS` so'rovi ham qonuniy.
+    allowed = set(site_images.NICHE_PHOTOS["restaurant"]) | {
+        query for _key, query in site_images.TITLE_HINTS
+    }
     assert queries["cta"] in site_images.NICHE_PHOTOS["restaurant"]
     work_keys = [key for key in queries if key.startswith("work-")]
     assert len(work_keys) == len(brief["showcase"])
     for key in work_keys:
-        assert queries[key] in site_images.NICHE_PHOTOS["restaurant"], key
+        assert queries[key] in allowed, key
     assert len(set(queries[key] for key in work_keys)) == len(work_keys)
 
 

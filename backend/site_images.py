@@ -22,9 +22,10 @@ import json
 import logging
 import os
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 LOGGER = logging.getLogger("site.images")
 
@@ -73,6 +74,56 @@ _STOP = {
     "the", "and", "for", "with", "site", "website", "page", "that", "this",
 }
 
+# 92.6: karta NOMI ichidagi o'zbekcha kalit so'z -> qidiruv so'rovi (inglizcha).
+# Tartib muhim: aniqroq kalit oldin turadi ("oshxona" "osh" dan oldin, "tandir
+# osh" "osh" dan oldin). Nom bo'yicha mos so'rov topilmasa — soha to'plamidan
+# nom hash'i bo'yicha tanlanadi.
+TITLE_HINTS: Tuple[Tuple[str, str], ...] = (
+    # restoran
+    ("tandir osh", "pilaf rice dish"),
+    ("oshxona", "kitchen utensils"),
+    ("shirinlik", "dessert plate"),
+    ("qovurma", "grilled meat dish"),
+    ("nonushta", "breakfast table"),
+    ("tandir non", "fresh baked bread"),
+    ("kofe", "fresh coffee cup"),
+    ("qahva", "fresh coffee cup"),
+    ("non", "fresh baked bread"),
+    ("osh", "pilaf rice dish"),
+    # do'kon
+    ("gul", "fresh flowers bouquet"),
+    ("sovg'a", "product display"),
+    ("uy uchun", "shop interior shelves"),
+    ("katalog", "store counter"),
+    # portfolio / agentlik
+    ("brend", "brainstorming whiteboard"),
+    ("ilova", "laptop design work"),
+    ("sayt", "laptop design work"),
+    ("foto", "creative studio"),
+    ("jamoa", "creative team meeting"),
+    # saas
+    ("vazifa", "saas dashboard"),
+    ("hujjat", "startup office desk"),
+    ("hisobot", "laptop analytics screen"),
+    # tadbir
+    ("amaliyot", "concert stage lights"),
+    ("networking", "event celebration"),
+    ("ma'ruza", "concert stage lights"),
+    ("kechki", "party table"),
+    # fitnes
+    ("kuch", "fitness equipment"),
+    ("funksional", "gym training"),
+    ("tiklanish", "stretching exercise"),
+    # sartarosh
+    ("soqol", "beard shave barber"),
+    ("soch", "haircut barber"),
+    # ta'lim
+    ("frontend", "student learning"),
+    ("kod", "student learning"),
+    ("dizayn", "design workspace desk"),
+    ("tahlil", "classroom study"),
+)
+
 
 def _latin_keywords(goal: str, limit: int = 3) -> List[str]:
     """Brifdan lotin harfli mazmunli so'zlar (API ingliz tilida yaxshiroq)."""
@@ -87,28 +138,121 @@ def _latin_keywords(goal: str, limit: int = 3) -> List[str]:
     return out
 
 
+def _name_seed(text: str) -> int:
+    """Karta nomidan barqaror son (sha256 boshidan)."""
+    return int(hashlib.sha256((text or "").encode("utf-8")).hexdigest()[:8], 16)
+
+
+def _hint_query(title: str) -> str:
+    """Karta nomidagi o'zbekcha kalit so'zga mos inglizcha so'rov (bo'lmasa "").
+
+    Kalit so'z so'z boshidan qidiriladi: "osh" "boshqa" ichida mos kelmaydi,
+    "shirinlik" esa "shirinliklari" boshida mos keladi.
+    """
+    low = (title or "").lower()
+    if not low:
+        return ""
+    for key, query in TITLE_HINTS:
+        if re.search(r"(?<![a-z'])" + re.escape(key), low):
+            return query
+    return ""
+
+
 def build_queries(brief: Dict[str, Any], goal: str) -> Dict[str, str]:
-    """CTA foni va 3 ta ish kartasi uchun qidiruv so'rovlari.
+    """CTA foni va har showcase elementi uchun qidiruv so'rovlari.
 
     65-bo'lim: sarlavha o'zbekcha bo'lgani uchun uni API'ga yubormaymiz;
-    soha uchun tayyor inglizcha so'rovlar to'plamidan olamiz. Brend nomi
-    bo'yicha siljitish har xil brendga har xil tartib beradi.
+    soha uchun tayyor inglizcha so'rovlar to'plamidan olamiz.
+
+    92.6: har bir showcase elementi so'rovi NOMIGA bog'lanadi:
+    1) nomdagi kalit so'z `TITLE_HINTS` da bo'lsa — o'sha aniq inglizcha so'rov
+       ("Uy shirinliklari" -> "dessert plate"); bunday so'rovlar birinchi
+       bo'lib band qilinadi, to'plamdan tanlash ularni egallab qo'ymaydi;
+    2) qolgan kartalar soha to'plamidan nom hash'i bo'yicha bo'sh so'rov oladi
+       (tartib o'zgarsa ham o'sha karta o'sha so'rovni oladi);
+    3) hammasi band bo'lsa — indeks bilan farqlanadigan zaxira so'rov.
+    CTA so'rovi to'plamdan, kartalarnikidan boshqa qilib olinadi. Shunday
+    qilib bir xil so'rov (va bir xil foto) ikki kartada takrorlanmaydi.
     """
     niche = str(brief.get("niche") or "default")
     pool = NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["default"]
     brand = str(brief.get("brand") or "")
     shift = sum(ord(ch) for ch in brand) % len(pool)
     ordered = pool[shift:] + pool[:shift]
-    queries = {"cta": ordered[0]}
-    for index in range(1, len(brief.get("showcase") or []) + 1):
-        queries[f"work-{index}"] = ordered[index % len(ordered)]
-    return queries
+    items = list(brief.get("showcase") or [])
+    titles: List[str] = []
+    for item in items:
+        if isinstance(item, (list, tuple)) and item:
+            titles.append(str(item[0] or ""))
+        elif isinstance(item, str):
+            titles.append(item)
+        else:
+            titles.append("")
+    queries: Dict[str, str] = {}
+    used: set = set()
+    # 1-pass: nom bo'yicha aniq kalit so'zlar.
+    for index, title in enumerate(titles, start=1):
+        query = _hint_query(title)
+        if query and query not in used:
+            used.add(query)
+            queries[f"work-{index}"] = query
+    # 2-pass: qolganlariga soha to'plamidan nom hash'i bo'yicha so'rov.
+    for index, title in enumerate(titles, start=1):
+        key = f"work-{index}"
+        if key in queries:
+            continue
+        start = _name_seed(title or f"work-{index}") % len(ordered)
+        query = ""
+        for step in range(len(ordered)):
+            candidate = ordered[(start + step) % len(ordered)]
+            if candidate not in used:
+                query = candidate
+                break
+        if not query:
+            # To'plamdagi barcha so'rovlar band (elementlar to'plamdan ko'p).
+            query = f"{ordered[start]} {index}"
+        used.add(query)
+        queries[key] = query
+    cta = ""
+    for candidate in ordered:
+        if candidate not in used:
+            cta = candidate
+            break
+    # CTA birinchi bo'lib yuklanadi (fon rasmi sayt uchun muhimroq).
+    return {"cta": cta or ordered[0], **queries}
+
+
+def _auth_headers() -> Dict[str, str]:
+    """Openverse so'rov sarlavhalari; token bo'lsa — Bearer.
+
+    Anonim API da `anon_search` limiti 10 qidiruv/kun (o'lchandi: 429 bilan
+    `x-ratelimit-limit-anon_search: 10/day` qaytadi). `OPENVERSE_API_TOKEN`
+    (yoki `CONDUIT_OPENVERSE_TOKEN`) berilsa limit sezilarli oshadi.
+    """
+    headers = {"User-Agent": USER_AGENT}
+    token = (os.environ.get("OPENVERSE_API_TOKEN") or os.environ.get("CONDUIT_OPENVERSE_TOKEN") or "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 
 def _request_json(url: str, timeout: int = TIMEOUT) -> Dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="replace"))
+    req = urllib.request.Request(url, headers=_auth_headers())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:200]
+            except Exception:  # noqa: BLE001 - tana o'qilmasa ham asosiy xato qoladi
+                detail = ""
+            LOGGER.warning(
+                "Openverse limiti tugadi (anonim: 10 qidiruv/kun; OPENVERSE_API_TOKEN bilan oshadi): %s",
+                detail or "429",
+            )
+        raise
 
 
 def search_openverse(query: str, count: int = 4, timeout: int = TIMEOUT) -> List[Dict[str, Any]]:
