@@ -866,6 +866,7 @@ O'lchangan muhim faktlar:
   Jonli (Playwright headless, `--disable-gpu`, 1440x900): `document.fonts` — `Playfair Display:loaded`, `Inter:loaded`; h1 `font-family: "Playfair Display"`; html'da `fonts.googleapis` 0; `overflow=0`; `halfEmpty=0`; console xatolari 0; FAQ geometriyasi — 1/2-savol 572px (x=140/728) yonma-yon, 3-savol 1160px `grid-column: 1 / -1`.
   Vizual baho (to'liq sahifa 3 qismga bo'lib vision tahlili, 720px kesim): 8/10, 8.5/10, 8/10 -> o'rtacha **8.17/10**. Avvalgi iteratsiya 7.5/10 edi (bir xil SVG art, muted 4.39, kichik eyebrow) — uchala nuqson tuzatildi.
   Ochiq: vizual tanqiddagi kichik eslatmalar (apostrof tipografiyasi `'` vs `’`, 3D obyekt mavhumligi, footer o'ng bo'shligi, statistik izohlar) — matn/3D dizayn qarorlari, 92.7 doirasidan tashqari; web-foto rejimida vizual qayta baholash Openverse kvotasi (10/kun) tufayli qilinmadi.
+  CI 50119858603 (push 5e73a6e) — **6/6 success**: backend 2m11s, backend-windows 7m4s, ui 5m34s, frontend 2m5s, voice 21s, setup 23s.
 - [ ] 92.8 Designer: HTML mockup -> PNG 1600x1000.
 - [ ] 92.9 Routing + UI auto (sayt->designer, 3D->sculptor, primitiv->inst_blender).
 - [ ] 92.10 (ixtiyoriy) Token hisobi to'g'riligi.
