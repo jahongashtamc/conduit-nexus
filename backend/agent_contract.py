@@ -65,3 +65,18 @@ UNIVERSAL_AGENT_CONTRACT = """## Umumiy kontrakt (barcha subagentlar uchun majbu
 def build_agent_contract() -> str:
     """Promptga qo'shiladigan kontrakt bloki (yakunida bo'sh qator bilan)."""
     return UNIVERSAL_AGENT_CONTRACT + "\n"
+
+
+def build_sculptor_quality_contract(subagent: str) -> str:
+    """92.2: sculptor promptiga qo'shiladigan 3D geometriya sifati shartnomasi.
+
+    Matn bitta manbada — `blender_standards.QUALITY_CONTRACT` (wrapper shu
+    standart bilan ishlaydi). Boshqa subagentlarga bo'sh satr qaytadi.
+    """
+    if subagent != "sculptor":
+        return ""
+    try:
+        from blender_standards import QUALITY_CONTRACT
+    except ImportError:
+        return ""
+    return "## 3D geometriya sifati (majburiy)\n" + QUALITY_CONTRACT + "\n"

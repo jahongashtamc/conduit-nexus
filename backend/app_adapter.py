@@ -26,6 +26,7 @@ import urllib.error
 import urllib.parse
 
 import security
+import blender_standards
 from typing import Dict, Any, List, Optional
 from PIL import Image, ImageDraw, ImageStat
 
@@ -36,6 +37,26 @@ LOGGER = logging.getLogger("nexus.app_adapter")
 APPS_JSON_PATH = os.environ.get("CONDUIT_APPS_JSON") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "apps.json"))
 WORKSPACES_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "workspaces"))
 STATIC_SCREENSHOTS = os.path.abspath(os.path.join(os.path.dirname(__file__), "static", "screenshots"))
+
+STUDIO_HDRI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "hdri")
+STUDIO_HDRI_NAME = "studio_small_03_1k.hdr"
+
+
+def studio_hdri_path() -> str:
+    """92.1: studiya HDRI fayli (Poly Haven, CC0) — mavjud bo'lmasa bo'sh satr.
+
+    Env: `CONDUIT_STUDIO_HDRI` — boshqa fayl yo'li, yoki `0` (HDRI o'chirilgan).
+    HDRI yo'q bo'lsa wrapper eski (tekis fon) yo'lida ishlayveradi — render yiqilmaydi.
+    """
+    override = os.environ.get("CONDUIT_STUDIO_HDRI")
+    if override is not None:
+        override = override.strip()
+        if override in ("0", "off", "false"):
+            return ""
+        if override:
+            return override if os.path.isfile(override) else ""
+    path = os.path.join(STUDIO_HDRI_DIR, STUDIO_HDRI_NAME)
+    return path if os.path.isfile(path) else ""
 
 
 def _utf8_child_env() -> Dict[str, str]:
@@ -524,6 +545,8 @@ def build_blender_headless_script(
     min_dim = int(profile["min_dimension"])
     engine = str(profile["engine"])
     body = _indent_python(script_code)
+    hdri = studio_hdri_path()
+    finishing = blender_standards.FINISHING_SOURCE
 
     return f'''# Nexus Blender headless wrapper (avtomatik, tahrirlanmaydi)
 import bpy as _nexus_bpy
@@ -532,7 +555,7 @@ import math as _nexus_math
 import os as _nexus_os
 import traceback as _nexus_traceback
 import mathutils as _nexus_mathutils
-
+{finishing}
 _NEXUS_REAL_RENDER = _nexus_bpy.ops.render.render
 
 def _nexus_noop_render(*_args, **_kwargs):
@@ -541,6 +564,13 @@ def _nexus_noop_render(*_args, **_kwargs):
 
 _nexus_bpy.ops.render.render = _nexus_noop_render
 _nexus_error = None
+# 92.2: Blender startup sahnasi (Cube/Camera/Light) tozalanadi — agent skripti
+# toza sahnadan boshlanadi, default kub render/GLB ga tushmaydi.
+try:
+    for _nexus_default_obj in list(_nexus_bpy.data.objects):
+        _nexus_bpy.data.objects.remove(_nexus_default_obj, do_unlink=True)
+except Exception:
+    _nexus_traceback.print_exc()
 
 try:
 {body}
@@ -550,6 +580,21 @@ except Exception as _nexus_exc:
 finally:
     _nexus_bpy.ops.render.render = _NEXUS_REAL_RENDER
     _nexus_scene = _nexus_bpy.context.scene
+    # 92.2: pol/backdrop — wrapper bosqichi. Agent qo'shgan bo'lsa ham olib
+    # tashlanadi: sahnada faqat studiya poli (40 m, kulrang) qoladi va GLB ga
+    # begona pol (masalan 5 m oq Floor) tushmaydi.
+    try:
+        _nexus_stage_words = ('floor', 'plane', 'ground', 'backdrop', 'cyclorama')
+        for _nexus_stage_obj in list(_nexus_scene.objects):
+            if _nexus_stage_obj.type == 'MESH' and any(_w in _nexus_stage_obj.name.lower() for _w in _nexus_stage_words):
+                _nexus_bpy.data.objects.remove(_nexus_stage_obj, do_unlink=True)
+    except Exception:
+        _nexus_traceback.print_exc()
+    try:
+        _nexus_finish_stats = nexus_finish()
+    except Exception:
+        _nexus_traceback.print_exc()
+        _nexus_finish_stats = {{}}
 
     # Agent o'lchamini saqlab, minimal sifat o'lchamiga ko'taramiz.
     try:
@@ -613,14 +658,92 @@ finally:
                 _nexus_scene.collection.objects.link(_lo)
         except Exception:
             _nexus_traceback.print_exc()
-    if _nexus_scene.world is None:
-        try:
-            _nexus_world = _nexus_bpy.data.worlds.new('NexusWorld')
+    # --- 92.1: studiya retsepti — HDRI dunyo, AgX, EEVEE sifat, pol ---
+    _nexus_hdri_path = {hdri!r}
+    _nexus_hdri_applied = False
+    try:
+        if _nexus_hdri_path and _nexus_os.path.isfile(_nexus_hdri_path):
+            _nexus_world = _nexus_scene.world
+            if _nexus_world is None:
+                _nexus_world = _nexus_bpy.data.worlds.new('NexusStudioWorld')
+                _nexus_scene.world = _nexus_world
             _nexus_world.use_nodes = True
-            _nexus_world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.02, 0.02, 0.03, 1.0)
-            _nexus_scene.world = _nexus_world
-        except Exception:
-            _nexus_traceback.print_exc()
+            _nexus_nt = _nexus_world.node_tree
+            if _nexus_nt is not None and not any(_n.type == 'TEX_ENVIRONMENT' for _n in _nexus_nt.nodes):
+                _nexus_bg = next((_n for _n in _nexus_nt.nodes if _n.type == 'BACKGROUND'), None)
+                if _nexus_bg is None:
+                    _nexus_bg = _nexus_nt.nodes.new('ShaderNodeBackground')
+                    _nexus_out = next((_n for _n in _nexus_nt.nodes if _n.type == 'OUTPUT_WORLD'), None)
+                    if _nexus_out is not None:
+                        _nexus_nt.links.new(_nexus_bg.outputs['Background'], _nexus_out.inputs['Surface'])
+                _nexus_env = _nexus_nt.nodes.new('ShaderNodeTexEnvironment')
+                _nexus_env.image = _nexus_bpy.data.images.load(_nexus_hdri_path, check_existing=True)
+                _nexus_nt.links.new(_nexus_env.outputs['Color'], _nexus_bg.inputs['Color'])
+                _nexus_bg.inputs['Strength'].default_value = 0.35
+                _nexus_hdri_applied = True
+    except Exception:
+        _nexus_traceback.print_exc()
+
+    _nexus_vt = ''
+    try:
+        _nexus_scene.view_settings.view_transform = 'AgX'
+    except Exception:
+        pass
+    try:
+        _nexus_vt = str(_nexus_scene.view_settings.view_transform)
+    except Exception:
+        _nexus_vt = ''
+    if _nexus_vt == 'AgX':
+        for _nexus_look in ('AgX - Medium High Contrast', 'AgX - Base Contrast', 'Medium High Contrast'):
+            try:
+                _nexus_scene.view_settings.look = _nexus_look
+                break
+            except Exception:
+                continue
+
+    if _nexus_scene.render.engine == 'BLENDER_EEVEE':
+        for _nexus_attr in ('use_raytracing', 'use_shadows', 'use_fast_gi'):
+            try:
+                setattr(_nexus_scene.eevee, _nexus_attr, True)
+            except Exception:
+                pass
+
+    _nexus_floor_added = None
+    try:
+        _nexus_floor_words = ('floor', 'plane', 'ground', 'backdrop', 'cyclorama')
+        _nexus_has_floor = any(
+            _o.type == 'MESH' and any(_w in _o.name.lower() for _w in _nexus_floor_words)
+            for _o in _nexus_scene.objects
+        )
+        if not _nexus_has_floor:
+            _nexus_zmin = None
+            for _o in _nexus_scene.objects:
+                if _o.type != 'MESH':
+                    continue
+                for _c in _o.bound_box:
+                    _wz = (_o.matrix_world @ _nexus_mathutils.Vector(_c)).z
+                    _nexus_zmin = _wz if _nexus_zmin is None else min(_nexus_zmin, _wz)
+            if _nexus_zmin is None:
+                _nexus_zmin = 0.0
+            _nexus_bpy.ops.mesh.primitive_plane_add(size=40.0, location=(0.0, 0.0, _nexus_zmin - 0.001))
+            _nexus_floor = _nexus_bpy.context.active_object
+            if _nexus_floor is not None:
+                _nexus_floor.name = 'NexusStudioFloor'
+                _nexus_fmat = _nexus_bpy.data.materials.new('NexusStudioFloorMat')
+                _nexus_fmat.use_nodes = True
+                _nexus_fbsdf = _nexus_fmat.node_tree.nodes.get('Principled BSDF')
+                if _nexus_fbsdf is not None:
+                    _nexus_fbsdf.inputs['Base Color'].default_value = (0.38, 0.38, 0.40, 1.0)
+                    _nexus_fbsdf.inputs['Roughness'].default_value = 0.7
+                _nexus_floor.data.materials.append(_nexus_fmat)
+                _nexus_floor_added = _nexus_floor.name
+    except Exception:
+        _nexus_traceback.print_exc()
+
+    try:
+        _nexus_scene.render.film_transparent = False
+    except Exception:
+        pass
 
     # Avtomatik kadrlash: obyekt to'liq kadrga tushishi uchun kamerani
     # faqat kesilgan bo'lsa orqaga suramiz (agent kadrni o'zi qo'ygan bo'lsa,
@@ -731,6 +854,16 @@ finally:
         else:
             _nexus_error = _nexus_error or f"render: {{_nexus_render_exc}}"
 
+    # 92.2: wrapper qo'shgan studiya polini eksportdan oldin olib tashlaymiz —
+    # aks holda GLB 40 m pol bilan chiqadi (model o'lchami 40x40x0.6 bo'lib qoladi).
+    if _nexus_floor_added:
+        try:
+            _nexus_floor_obj = _nexus_scene.objects.get(_nexus_floor_added)
+            if _nexus_floor_obj is not None:
+                _nexus_bpy.data.objects.remove(_nexus_floor_obj, do_unlink=True)
+        except Exception:
+            _nexus_traceback.print_exc()
+
     # Render muvaffaqiyatli bo'lsa, sahnani GLB sifatida ham eksport qilamiz.
     # 3D vazifada faqat PNG yetarli emas: keyingi vosita/marketplace uchun
     # haqiqiy model fayli (mesh/poligon) dalil bo'lishi shart.
@@ -740,7 +873,7 @@ finally:
         try:
             if any(_o.type == 'MESH' for _o in _nexus_scene.objects):
                 _nexus_bpy.ops.export_scene.gltf(
-                    filepath=_nexus_model_path, export_format='GLB'
+                    filepath=_nexus_model_path, export_format='GLB', export_apply=True
                 )
                 _nexus_model_ok = _nexus_os.path.isfile(_nexus_model_path)
         except Exception:
@@ -758,6 +891,12 @@ finally:
         "fallback": _nexus_render_fallback,
         "script_error": _nexus_error,
         "framing": _nexus_framing,
+        "view_transform": _nexus_vt,
+        "look": str(_nexus_scene.view_settings.look),
+        "hdri": _nexus_os.path.basename(_nexus_hdri_path) if _nexus_hdri_applied else None,
+        "floor": _nexus_floor_added,
+        "finishing": _nexus_finish_stats,
+        "raytracing": bool(getattr(_nexus_scene.eevee, "use_raytracing", False)) if _nexus_scene.render.engine == "BLENDER_EEVEE" else None,
     }}))
 '''
 

@@ -273,3 +273,29 @@ CI'ni `gh run view <id> --json jobs` bilan 6 job bo'yicha tasdiqlash.
 - Kiritildi: bitta push + lokal to'liq suite; ikkala sentinel + `error:git:<rc>` fail-loud; selektiv `git add`; `git init` fixture; deny globs; patch fayli + apply-check; lifespan test; alohida DB; hisobot har blok/70 daq, 4 qator.
 - Rad etildi: uv/pnpm keshini o'chirish (faqat pruned + 24h scratch); "HEAD CI run yo'q" da'vosi (dalil bilan rad etildi); 88-A6'ni CI fixdan keyin qoldirish.
 - Ochiq savol: yo'q — Operator 6 soatlik rejani tasdiqladi.
+
+## 7. Multi-miya: sifat rejasi (92-bo'lim) tanqidi (2026-12-16)
+
+### 1. Arxitektor
+Muammo: 92.1-92.4 retsept va tanqid halqasi qo'shadi, lekin geometriya sifati baribir LLM yozgan skriptga bog'liq; shartnoma bajarilmasa subsurf/bevel bo'lmaydi va eski natija qaytadi.
+Tavsiya: `nexus_finish()` va `quality` pasportini gate'da majburiy qilish (qismsiz/material'siz/model'siz PASS yo'q); `export_apply=True` ni wrapper tekshirsin.
+
+### 2. Skeptik
+Muammo: vizual baho subyektiv — bir render bir modelda 7, boshqasida 9 bo'lishi mumkin; "score >= 7" soxta ishonch beradi. HDRI va shriftlarni yuklab olish tashqi manbaga bog'liq; LLM vision'ga rasm yuborish maxfiylik savoli.
+Tavsiya: asosiy mezon o'lchanadigan bo'lsin (triangles, parts, materials, views, HDRI bor, kontrast); vision ball faqat yordamchi va 2 marta o'lchovda barqarorligi tekshirilsin; HDRI/shriftlar repo ichida, litsenziyasi yozilgan; rasm yuborish faqat lokal model yoki operator roziligi bilan.
+
+### 3. Xavfsizlik
+Muammo: yangi yuklab olinadigan fayllar (hdr, woff2) manba va litsenziya ko'rsatilmasa keyin muammo bo'ladi; `visual_review` subprocess chaqiruvi "buyruq in'ektsiyasi" yuzasini ochishi mumkin (fayl yo'li, matn).
+Tavsiya: fayllarni qo'lda bir marta yuklab, sha256 ni testda qulflash; `visual_review` argumentlarni ro'yxat bilan uzatadi (shell yo'q), yo'lni `safe_join` bilan tekshiradi, timeout va chiqish hajmi cheklanadi.
+
+### 4. Foydalanuvchi va UX
+Muammo: foydalanuvchi sifatni qayerdan ko'radi? Hozir vazifa kartasida faqat PASS/vaqt bor; ball, ko'rinishlar, "qabul/rad" yo'q. UI'da agentlar ko'payganda chalkashlik.
+Tavsiya: vazifa kartasida sifat bloki (score, tri, views) va "Qabul/Rad" tugmasi; select `auto` standart va izohli.
+
+### 5. Tester
+Muammo: vizual sifatni avtomatik test qilib bo'lmaydi; regression faqat meta/fayl borligini tekshiradi. Bevel/subsurf bloki ishlamasa test yashil qolishi mumkin.
+Tavsiya: mutatsiya sinovi: subsurf/bevel o'chirilgan skript -> `finishing.bevel == 0` -> test yiqilishi shart; har bosqichda oldin/keyin skrinshot saqlanadi; to'liq pytest + CI.
+
+### 6. Qaror
+Kiritilgan o'zgarishlar: 92.1 HDRI/AgX/raytracing; 92.2 finishing bloki + sifat shartnomasi; 92.3 3 ko'rinish + quality pasporti; 92.4 vision review (gate'da majburiy yozuv, lekin ball asosiy mezon emas — o'lchovlar asosiy); 92.5-92.7 kontent/foto/shrift/kompozitsiya; 92.8 HTML mockup; 92.9 routing + UI auto; 92.10 token hisobi; 92.11 yakun; 92.12 SF3D/Hunyuan sinovi — TAKLIF, operator tasdig'i kerak.
+Ochiq savollar: (1) Operator uchun etalon sayt/3D namunalari; (2) 92.12 uchun ruxsat (HF token / model yuklab olish); (3) vizual ball chegarasi 7 dan boshlanadi va birinchi operator bahosidan keyin sozlanadi.

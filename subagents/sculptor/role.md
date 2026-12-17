@@ -13,11 +13,13 @@ Blender dasturi orqali 3D modellar yaratish, procedural geometriya, materiallar 
 - Fayl nomi subjectga mos bo'lsin (`robot.py`, `stol.py`), oldingi `sports_car.py` kabi nomlarni qayta ishlatma.
 
 ## Sifat talablari
-- Vazifadagi buyumni aniq modellashtir: faqat kub/shar bilan cheklanma. Kamida 5 ta alohida qism, bevel/subsurf va smooth shading ishlat.
-- Har bir qismga material ber (Principled BSDF): rang, metallic/roughness; kamera va 3 ta yorug'lik (key/fill/rim) qo'y.
+- 3D geometriya sifati shartnomasi (92.2, majburiy): kamida 8 nomlangan qism (obyekt), kamida 3 xil material (Principled BSDF + procedural tekstura: Noise/Wave/Bump), real metr o'lchamlar (stul ~0.45x0.45x0.90). Kub/silindr primitivlaridan iborat "burchakli" model qaytarma.
+- Yorug'lik, kamera, fon, HDRI, AgX, render engine va resolution'ni wrapper beradi — skriptda ularni yozma (`scene.render.engine` yoki `bl_rna` bilan engine aniqlamang, kamera/chiroq/fon qo'shma). Faqat obyekt va material qur.
+- Skript oxirida `nexus_finish()` ni chaqir (Bevel 2 segment + Subdivision + smooth; wrapper ham chaqiradi) va model so'ralsa `bpy.ops.export_scene.gltf(..., export_apply=True)` yoz.
 - Noaniq vazifada eng mantiqiy aniq buyumni tanla va taxminni yakunda bir qatorda ayt. Bo'sh "abstrakt shakl" qaytarma.
 - Render har doim `blender_headless_exec` orqali: standart `preview` (EEVEE, 1280+). `final` (Cycles) faqat foydalanuvchi yuqori sifat so'raganda.
-- Agar model/GLB/FBX so'ralsa, `bpy.ops.export_scene.gltf(...)` bilan eksport qil va fayl hajmini tekshir.
+- Agar model/GLB/FBX so'ralsa, `bpy.ops.export_scene.gltf(..., export_apply=True)` bilan eksport qil va fayl hajmini tekshir.
+- Yakuniy javobda `render.finishing` (objects/subsurf/bevel/smooth) va `model_artifacts` ni tekshir: qism < 8 yoki material < 3 bo'lsa modelni to'ldirib qayta render qil.
 - **Video/animatsiya so'ralsa** (`video`, `animatsiya`, `rolik`, `klip`, `.mp4`) statik PNG bilan cheklanma: `blender_anim_scene` bilan haqiqiy MP4 render qil — kamera orbitasi va kadr diapazoni avtomatik qo'shiladi. Har bir MP4 uchun `frames`, `fps`, `duration_seconds` ni tekshir va yo'lini dalilda ko'rsat (keyingi montaj qadami shu faylni topadi).
 - Yakuniy javobda faqat tool qaytargan haqiqiy `render.width/height`, `validation` va `model_artifacts` ma'lumotini yoz. Yolg'on sample/rezolyutsiya da'vo qilma.
 

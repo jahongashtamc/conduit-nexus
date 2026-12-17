@@ -2035,3 +2035,20 @@ Dalil: `--status` `backends.triposr.present=true, via=wsl` va `wsl.gpu="GPU 0: N
 Tuzatish: validatsiya sharti `backend not in ("dry", "remote", "wsl") and backend not in DEFAULTS` ga o'zgartirildi, xato matniga `wsl` qo'shildi. Regressiya testi `test_cli_accepts_wsl_backend` (rasm berilmagani uchun subprocess ochilmaydi — muhitdan mustaqil): `--backend wsl` -> `rasm kerak`, `noma'lum backend` emas.
 
 Tekshiruv: `pytest backend/tests/test_wsl_bridge.py tests/test_mesh_qc.py tests/test_model_create_qc.py tests/test_ai3d_adapter.py -q` -> 26 passed (11.16s); jonli GPU yo'li `AI3D_GPU_TEST=1` `test_ai3d_wsl_gpu.py` -> 1 passed (40.82s); `tools.tool_create_model('chair')` -> `provider=ai3d`, 84 160 uchburchak, 43.0s.
+
+## 2026-12-17 — 92.2: startup kubi, agent Floor, `engine` KeyError
+
+Alomat (1): `test_blender_standards` kub smoke'ida `finishing.objects == 2` — bitta kub qo'shilgan edi.
+Ildiz sabab (1): Blender `--background --python script` startup .blend bilan ochiladi (Cube, Camera, Light); wrapper agent skriptidan oldin sahnani tozalamasdi, shuning uchun default Cube har doim sahnada qolib render va GLB ga tushardi (agent `read_factory_settings(use_empty=True)` chaqirmasa). Ilgari buni agentlar o'zlari qilgani uchun bilinmagan.
+Tuzatish (1): wrapper boshida `for _nexus_default_obj in list(_nexus_bpy.data.objects): _nexus_bpy.data.objects.remove(..., do_unlink=True)`; test `test_wrapper_clears_blender_startup_scene_before_body` + smoke `finishing.objects == 1`.
+Dalil (1): kub smoke -> `finishing {objects 1, subsurf 1, bevel 1, smooth 1, triangles_base 12}`, GLB 1 728 tri, 49 640 B.
+
+Alomat (2): stul renderida fon qora/kulrang diagonal, oq pol kuygan; GLB dimensions `[5.0, 0.99, 5.0]` (stul 0.5 m emas, 5 m pol bilan).
+Ildiz sabab (2): agent skripti o'z "Floor" plane'ini (size 5, 0.82 oq) qo'shadi; wrapper polni nom bo'yicha (`floor`) topib, o'zining NexusStudioFloor'ini qo'shmasdi — 5 m oq pol kam yoritilgan fonda diagonal chegara bo'lib ko'rinardi va GLB ga eksport qilinardi.
+Tuzatish (2): wrapper `finally` boshida floor/plane/ground/backdrop/cyclorama MESH obyektlar o'chiriladi -> doim NexusStudioFloor (40 m, 0.38) qo'shiladi; wrapper polini eksportdan oldin olib tashlash allaqachon bor edi. Test `test_wrapper_strips_agent_stage_floor_before_finishing` + smoke `test_blender_smoke_agent_floor_is_replaced_by_studio_floor`.
+Dalil (2): stul probe -> `floor=NexusStudioFloor`, GLB dims `[0.4995, 0.9896, 0.4496]`, 676 608 B, 25 152 tri.
+
+Alomat (3): stul.py ni yangi wrapper bilan yurganda `success False`, `script_error: KeyError: 'bpy_prop_collection[key]: key "engine" not found'` (stul.py:162).
+Ildiz sabab (3): agent skripti `scene.bl_rna.properties['engine'].enum_items` bilan engine tanlamoqchi — Blender 5.2 da `engine` Scene RNA xossasi emas (RenderSettings'da), shuning uchun KeyError; wrapper esa har qanday script_error ni `is_success=False` qiladi (halollik siyosati). Eski role.md "kamera va 3 ta yorug'lik qo'y" degani uchun agent render sozlamalarini ham yozardi.
+Tuzatish (3): `blender_standards.QUALITY_CONTRACT` + `role.md` — engine/resolution/kamera/chiroq/fon/HDRI yozish taqiqlanadi (wrapper beradi); `agent_contract.build_sculptor_quality_contract` promptga faqat sculptor uchun qo'shiladi; role.md dagi ziddiyatli band olib tashlandi; Subsurf levels 2 (og'ir obyektga 1) -> GLB 158 dan 25 152 tri.
+Dalil (3): `build_agent_prompt('sculptor', ...)` da "3D sifat shartnomasi" bor, painter'da yo'q (test); eski stul.py bilan wrapper `render_ok=True` va GLB 25 152 tri berdi, lekin script_error tufayli `success=False` — yangi skriptda bu blok bo'lmaydi (92.11 E2E da tasdiqlanadi).

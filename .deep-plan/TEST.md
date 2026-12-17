@@ -1132,3 +1132,15 @@ CI: run 48231139862 (`72efb09`) — success.
 | `pytest backend/tests -q` (to'liq) | **949 passed, 2 skipped, exit=0** (309.30s); yakuniy kod bilan qayta yugurish: 949 passed, 2 skipped (308.24s) |
 | CI run 49817948100 (push 50a220d) | **success**, 6/6 job: ui 8m14s, backend-windows 8m13s, backend 2m3s, frontend 1m46s, voice 23s, setup 23s |
 | Tekshirilmagan | frontend (`tsc`/`lint`/`build`) — bu bo'limda frontend fayli o'zgarmadi |
+
+## 2026-12-17 — 92.2 Geometriya sifati: bevel/subsurf/smooth, studiya pol, shartnoma
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `pytest backend/tests/test_blender_standards.py -q` | **14 passed** (2 Blender Cycles CPU smoke shu jumladan) |
+| `pytest backend/tests/test_bpy_studio_recipe.py -q` | **7 passed** |
+| 6 fayl birga (standards, recipe, faza4, universality, studio_link, routing) | **87 passed** (73.88s) |
+| Kub smoke (Cycles CPU, 160 px) | `finishing {objects 1, subsurf 1, bevel 1, smooth 1, triangles_base 12}`, `floor=NexusStudioFloor`, GLB 1 728 tri (49 640 B), dims 0.6 |
+| `execute_blender_headless(stul.py)` (task_6a346255) | `render_ok=true` 1920x1080, AgX, HDRI, `floor=NexusStudioFloor`, finishing 13/13/13/13, GLB **25 152 tri**, 3 material, dims 0.50x0.99x0.45, `mesh_qc.validate` ok; `script_error` (eski skript) -> `success=false` |
+| Vision (chair_finish_probe.png) | 6/10 — toza studiya fon, bevel/smooth bor; material teksturasi yo'q, soya zaif |
+| Tekshirilmagan | to'liq pytest (92.11 da), frontend (o'zgarmadi), yangi "3D stul" E2E (92.11) |

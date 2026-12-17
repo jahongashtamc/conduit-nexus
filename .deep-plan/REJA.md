@@ -1239,3 +1239,101 @@ sayt embed; `.deep-plan/{TEST,DEBUG,PROGRESS}.md`.
 Tugash sharti: model kutubxonada ko'rinadi va yuklab olinadi, saytga embed 200, to'liq pytest yashil,
 CI 6/6 yashil.
 Eng sodda variant: mavjud `_embed_site_model` va `models_store` yo'llarini qayta ishlatish.
+
+## 92. Sifat rejasi: 3D, sayt, dizayn — ekspert darajasi (2026-12-16)
+
+### DEEPX — o'lchangan faktlar (tahlil, kod emas)
+
+Maqsad: "vaqt emas, sifat". Hozirgi natijalar o'lchandi:
+- 3D render (task_6a346255): vizual baho — havaskor: materiallar plastik, soya/AO zaif, joinery yo'q, fon diagonali qattiq, kompozitsiya bo'sh. GLB 14 mesh / 158 uchburchak / 16 464 B. `model_gen` stul 72 uchburchak (5.3 ms), `subsurf`/`bevel`/`smooth` umuman yo'q.
+- `app_adapter.build_blender_headless_script`: HDRI yo'q (world 0.02,0.02,0.03), `view_transform` o'rnatilmaydi (AgX emas), EEVEE `use_raytracing`/`use_shadows` yoqilmaydi, zaxira 3 AREA chiroq, tekis fon.
+- Sayt (zafar-osh-markazi): `copy_source: template`; `assets/` da faqat `art/*.svg` (fotos yo'q); `site_builder.py:2790-2792` da qotib qolgan SaaS matni; nav'da "Aloqa"+"Aloqa sahifasi"; FAQ/features chap yarimda; kontrast past; vizual baho ~7.5/10 (shablon izlari). Shriftlar Google CDN'dan (`site_builder.py:798-800`).
+- Designer: SVG frame mockup (108 KB PNG). Routing: "sayt yarat"->scout, "3D model yarat"->inst_blender (kub), "dizayn qil login sahifa"->scout. UI `Window5Workspace.tsx:296-305`: 5 agent, standart "Scout", "auto" yo'q.
+- Token: `resource_ledger` 450 (painter) 37 489 token, 447 (slack) 37 138; opencode vazifalari 100-190 ko'rsatadi (hisob to'liq emas).
+- Blender 5.2.2 probe: `view_transform='AgX'` ishlaydi; EEVEE Next da `use_raytracing`, `use_fast_gi`, `use_shadows`, `taa_render_samples` bor, `use_gtao` yo'q.
+- Tarmoq: Poly Haven API 200, `studio_small_03_1k.hdr` 200; Openverse 200.
+- Rasm->3D: TripoSR 61s, 84 160 tri, tekstura yo'q. SF3D ~6 GB VRAM (HF gated), Hunyuan3D-2mini 3-8 GB (low_vram_mode) — sinov uchun.
+
+Tanlangan yechim: uchta qavat — (A) aktivlar (HDRI, shriftlar, foto), (B) kanonik sahna/kompozitsiya retsepti, (C) vizual tanqid halqasi. Har qadam o'lchangan mezon bilan. Ishonch: o'rta-yuqori.
+
+### 92.1 3D studiya sahnasi: HDRI, AgX, yorug'lik, fon
+
+Nima qilinadi va qaysi fayllar: `backend/assets/hdri/studio_small_03_1k.hdr` (Poly Haven, CC0; litsenziya `docs/THIRD_PARTY.md` ga); `backend/app_adapter.py::build_blender_headless_script` — agent skriptidan keyin World ga Environment Texture (HDRI, strength 1.0), `view_settings.view_transform='AgX'` (mavjud bo'lsa), `look` mavjud bo'lsa "AgX - Medium High Contrast", `film_transparent=False`; EEVEE: `use_raytracing=True`, `use_shadows=True`, `use_fast_gi=True`, `taa_render_samples>=64`; MESH floor/backdrop bo'lmasa 20 m kulrang pol qo'shiladi, mavjud bo'lsa tegilmaydi; render meta ga `view_transform`, `hdri`, `raytracing`, `floor` yoziladi. Yangi test `backend/tests/test_bpy_studio_recipe.py`.
+Tugash sharti: `blender_headless_exec` bilan yalang'och kub: `render.view_transform=="AgX"`, `render.hdri=="studio_small_03_1k.hdr"`, `render.raytracing is True`, rasm >= 1600x1200, qattiq diagonal fon yo'q (vizual baho), HDRI tashqi tarmoqsiz ishlaydi.
+Eng sodda variant: wrapper ga faqat HDRI + AgX + EEVEE raytracing blokini qo'shish.
+
+### 92.2 Geometriya: subsurf, bevel, smooth, material (burchakli shakl yo'q)
+
+Nima qilinadi va qaysi fayllar: yangi `backend/blender_standards.py` — `FINISHING_BLOCK` (bpy kodi: har MESH obyektga `SUBSURF` levels 1/render 2, `BEVEL` width=bbox diagonali*0.006, segments 2, angle 30°, `shade_smooth`, masshtabni apply qilish; floor/backdrop istisno) va `nexus_finish()` yordamchisi (agent skripti eksportdan oldin chaqiradi); `app_adapter.build_blender_headless_script` finishing blokini renderdan oldin, `render` meta ga `finishing={objects, subsurf, bevel, smooth}`; `subagents/sculptor/role.md` va `backend/agent_contract.py` ga "3D sifat shartnomasi": >=8 nomlangan qism, >=3 material (Principled + noise/wave procedural), metr o'lcham, `nexus_finish()` + `export_scene.gltf(export_apply=True)`. Test `backend/tests/test_blender_standards.py`.
+Tugash sharti: yalang'och kub skripti: meta `finishing.subsurf==1`, `bevel==1`, `smooth>=1`, renderda qirralar qirqilmagan; "3D stul" vazifasi GLB >= 20 000 uchburchak (avval 158), qism >= 8, material >= 3; `mesh_qc.validate` ok.
+Eng sodda variant: faqat wrapperdagi finishing bloki + `export_apply=True` talabi.
+
+### 92.3 3D sifat pasporti va 3 ko'rinishli render
+
+Nima qilinadi va qaysi fayllar: `app_adapter.execute_blender_headless` asosiy renderdan keyin yana 2 burchak render qiladi (`render_three_quarter.png`, `render_side.png` — kamera obyekt markazi atrofida 45° va 90°); natijada `views` ro'yxati va `quality` bloki `{triangles, parts, materials, modifiers, views, engine, hdri, view_transform, resolution, seconds}`; `backend/ai3d/mesh_qc.py::inspect` ga `parts` (mesh soni) qo'shiladi; `backend/tools.py::tool_blender_headless` javobiga `quality`; `evidence_gate` 3D vazifada kamida 2 valid ko'rinishni talab qiladi. Testlar `backend/tests/test_render_views.py`.
+Tugash sharti: bitta sculptor vazifasi: 3 ta PNG (>=1280px, blank emas), `quality.views` 3, evidence JSON da pasport; testlar yashil.
+Eng sodda variant: faqat hero + side (2 ko'rinish) va quality dict.
+
+### 92.4 Vizual tanqid halqasi (render -> baho -> tuzatish)
+
+Nima qilinadi va qaysi fayllar: yangi `backend/visual_review.py` — `review(image_path, brief, timeout)` ochiq CLI (`opencode run --agent plan --model opencode/nemotron-3.5-super-vl-free --file <img>`) orqali qat'iy JSON `{"score":0-10,"verdict":"accept|revise","defects":[...]}`; CLI yo'q xato bo'lsa `{"error":...}` (jim PASS yo'q); `backend/engine/cli_runner.py` — sculptor/designer vazifasida doer'dan keyin review; `score < 7` (`CONDUIT_VISUAL_MIN_SCORE`, default 7) va urinish < 2 bo'lsa doerga nuqsonlar ro'yxati bilan qayta urinish; yakunda review JSON evidence'ga; `evidence_gate` vizual vazifada review yozuvi bo'lmasa yoki score < 7 bo'lsa PASS bermaydi. Testlar `backend/tests/test_visual_review.py` (stub runner).
+Tugash sharti: "3D stul" vazifasi: evidence'da `visual_review` JSON, score >= 7; past ball sinovida (stub) ikkinchi urinish bo'ladi; testlar yashil.
+Eng sodda variant: faqat review natijasini evidence'ga yozish va past ballda 1 marta qayta urinish.
+
+### 92.5 Sayt kontenti: nisha matni, shablon so'zlarni yo'q qilish
+
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` da `NICHES` ga har nisha uchun `note`, `cta_title`, `cta_text`, `features_title`, `features_lede`, `hero_badge` maydonlari; 2790-2792 qatordagi qotib qolgan SaaS matni olib tashlanadi; `GENERIC_COPY` ro'yxati — restoran uchun "birinchi qadam bepul", "24 soat ichida", "reja va aniq taklif"; `site_copy` LLM matni standart yoqiladi (`CONDUIT_SITE_COPY` default 1 — testlarda 0), `copy_source` yoziladi; nav'dagi "Aloqa"+"Aloqa sahifasi" takrori tuzatiladi. Test `backend/tests/test_site_copy_quality.py`.
+Tugash sharti: "menga kafe uchun sayt yarat, menyu bilan": `copy_source` LLM (yoki template), `GENERIC_COPY` iboralari 0, CTA "Stol band qilish", nav'da bitta aloqa havolasi; testlar yashil.
+Eng sodda variant: faqat hardcoded matnlarni NICHES ga ko'chirish + taqiqlangan iboralar testi.
+
+### 92.6 Sayt fotolari: haqiqiy foto, takror SVG yo'q
+
+Nima qilinadi va qaysi fayllar: `backend/site_images.py` — `CONDUIT_SITE_IMAGES` standarti "web" (tarmoq bor bo'lsa; testlarda "code"); har showcase elementiga o'z so'rovi (nom bo'yicha), bir xil fayl qayta ishlatilmaydi; `backend/site_builder.py` showcase `<img>` (alt, lazy, width/height) va `credits`; `backend/site_art.py` — foto topilmasa har element uchun alohida (nom hash'idan seed) SVG, ro'yxatda 3 xil fayl. Test `backend/tests/test_site_photos_quality.py`.
+Tugash sharti: generatsiya: >=3 `<img>` (yoki 3 xil art), `src` takrorlanmaydi, `CREDITS.json` va footer atributsiya bor; vaqt <= 20s; tarmoqsiz rejimda 3 xil SVG.
+Eng sodda variant: Openverse so'rovini element nomi va seed bilan farqlash.
+
+### 92.7 Sayt tipografiyasi va kompozitsiyasi
+
+Nima qilinadi va qaysi fayllar: `backend/assets/fonts/` ga WOFF2 (Playfair Display / Inter, OFL — litsenziya fayli bilan), `site_builder.py` `<head>` dan Google Fonts havolalari olib tashlanib `@font-face` + `preload`; FAQ 2 ustun grid, `features` va quote to'liq kenglik markazlashtirilgan; `--muted` token kontrasti >= 4.5 (mavjud `contrast_ratio` bilan); `tools.measure_site_layout` ga `halfEmpty` o'lchovi (bo'lim kontenti konteynerning 50% dan kami va markazlashtirilmagan bo'lsa sanaladi). Testlar `backend/tests/test_site_typography.py`.
+Tugash sharti: html'da `fonts.googleapis` 0, mahalliy shrift yuklanadi; `overflow==0`; kontrast ogohlantirishi 0; `halfEmpty==0`; vizual baho >= 8/10.
+Eng sodda variant: faqat shriftlarni mahalliylashtirish + FAQ grid.
+
+### 92.8 Designer: HTML mockup (SVG o'rniga)
+
+Nima qilinadi va qaysi fayllar: yangi `backend/design_studio.py` — maqsad matnidan ekranlar (login, dashboard, landing, pricing) HTML/CSS mockup (dizayn tokenlari, real matn, 12 kolonka), Playwright bilan PNG 1600x1000; `backend/tools.py::tool_figma_local_spec` HTML yo'liga o'tadi (Playwright yo'q bo'lsa SVG zaxira); `subagents/designer/role.md` yangilanadi. Test `backend/tests/test_design_studio.py`.
+Tugash sharti: "login sahifa dizayni" vazifasi: HTML + PNG 1600x1000, placeholder matn yo'q, vizual baho >= 8/10, evidence'da `render` + `mockup.html`.
+Eng sodda variant: site_builder komponentlarini qayta ishlatib bitta sahifa HTML.
+
+### 92.9 Routing va UI: ish taqsimoti
+
+Nima qilinadi va qaysi fayllar: `backend/manager_router.py::route_task` — yangi qoidalar: "sayt", "veb sayt", "landing", "landing page" -> designer; "dizayn", "ui", "mockup", "figma" -> designer; 3D ("3d model", "3d ...", "render") -> sculptor; `inst_blender` faqat aniq primitiv so'ralganda ("kub", "sfera", "silindr", "konus", "torus" + "yarat"); `frontend/src/components/Window5Workspace.tsx` select: `auto` (standart), designer, sculptor, painter, editor, animator, scout, inspector, sentinel; `Window5Workspace.tsx` 87-qatordagi chip va `TaskComposer.tsx` shablonlari moslanadi. Testlar `backend/tests/test_routing_quality.py` (12 maqsad) + `test_ui_navigation_guard.py` yangilanishi.
+Tugash sharti: "sayt yarat"->designer, "3D model yarat"->sculptor, "kub yarat"->inst_blender, "dizayn qil login"->designer; UI'da `auto` standart; testlar yashil.
+Eng sodda variant: faqat router qoidalari + select ga auto.
+
+### 92.10 Token hisobi (ixtiyoriy, past ustuvorlik)
+
+Operator qarori: token harajati muhim emas — sifat birinchi. Shuning uchun bu qadam faqat hisobning to'g'riligi uchun: `backend/engine/cli_runner.py` — opencode JSONL `step_finish` dan haqiqiy token/cost o'qilib `resource_ledger` ga yoziladi (hozir 100-190 ko'rsatadi); prompt hajmi faqat o'lchanadi va logga yoziladi, qisqartirish shart emas. Testlar `backend/tests/test_token_usage_accounting.py`.
+Tugash sharti: opencode vazifasi yozuvi haqiqiy token (sanash +-10%) va hisobotda ko'rinadi; testlar yashil. Prompt qisqartirish talabi yo'q.
+Eng sodda variant: faqat JSONL dan token o'qish + o'lchovni logga yozish.
+
+### 92.11a Testlar GPU'siz (qaror, 2026-12-16)
+
+Barcha yangi testlar CPU'da yurishi shart: 92.1-92.3 uchun wrapper matni va meta bo'yicha unit testlar + Blender smoke faqat Blender mavjud bo'lsa (Cycles CPU, 480x360, 16 sample — o'lchandi 1.03s; Blender yo'q muhitda skip, CI'da shunday). `AI3D_GPU_TEST=1` (TripoSR/SF3D, 92.12) — standart to'plamga kirmaydi. 92.4 visual_review testlari stub runner bilan (tashqi LLM chaqirilmaydi). GPU faqat jonli qabul E2E'sida kerak (haqiqiy render va rasm->3D).
+Nima qilinadi va qaysi fayllar: yangi testlar `backend/tests/test_bpy_studio_recipe.py`, `test_blender_standards.py`, `test_render_views.py` da `skipif(not blender)` qo'llanadi; GPU talab qiluvchi testlar `AI3D_GPU_TEST` ortida qoladi.
+Tugash sharti: GPU'siz (Blender o'rnatilmagan CI kabi) muhitda to'liq `pytest backend/tests -q` 0 failed, GPU testlari skip.
+Eng sodda variant: Blender smoke testlarini `pytest.mark.skipif` bilan o'rash, qolganini sof Python test qilish.
+
+### 92.11 Yakuniy tekshiruv va hujjat
+
+Nima qilinadi va qaysi fayllar: to'liq `pytest backend/tests -q`, frontend `tsc`/`lint`/`build`; jonli E2E: (1) UI'dan "3D stul..." -> 3 ko'rinish + review JSON; (2) "kafe uchun sayt" -> foto + mahalliy shrift + skrinshot; (3) "login sahifa dizayni" -> HTML+PNG; `docs/QUALITY.md` (mezonlar va o'lchov buyruqlari); `.deep-plan/{TEST,DEBUG,PROGRESS}.md`; `gate.py verify`; commit+push; CI 6/6.
+Tugash sharti: 3 ta E2E dalili (skrinshot + JSON), to'liq to'plam 0 failed, CI 6/6, `gate.py verify` OK.
+Eng sodda variant: E2E'larni API darajasida + bitta UI skrinshot.
+
+### 92.12 TAKLIF (foydalanuvchi tasdig'i kerak): rasm->3D sifatini ko'tarish
+
+Hozir TripoSR: 61s, 84 160 tri, tekstura yo'q. Kuchliroq variantlar: Stable Fast 3D (~6 GB VRAM, HF gated — token kerak) yoki Hunyuan3D-2mini (3-8 GB, low_vram_mode). Sinov: bir xil 3 rasmda uchala natija vizual baholanadi va vaqt/VRAM o'lchanadi; g'olib `AI3D_BACKEND` standartiga aylanadi.
+Tugash sharti: qiyoslash jadvali (ball, vaqt, VRAM, tri) va bitta tanlov.
+Eng sodda variant: faqat SF3D ni sinash, yaxshi bo'lsa backend sifatida qo'shish.
+
+Taxminiy vaqt: 92.1-92.4 — 3 kun; 92.5-92.7 — 2.5 kun; 92.8 — 1 kun; 92.9 — 0.5 kun; 92.10 — 1 kun; 92.11 — 0.5 kun. Jami ~8.5 kun (92.12 alohida, ~0.5-1 kun).
+

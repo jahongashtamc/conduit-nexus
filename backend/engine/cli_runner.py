@@ -29,6 +29,7 @@ try:  # Umumiy agent kontrakti (universallik + halollik) — bitta manbadan.
     from agent_contract import (
         VISUAL_GOAL_WORDS as _VISUAL_GOAL_WORDS,
         build_agent_contract,
+        build_sculptor_quality_contract,
         goal_is_visual as _goal_is_visual,
     )
 except ImportError:  # modul yo'q bo'lsa prompt kontraktsiz yig'iladi
@@ -39,6 +40,9 @@ except ImportError:  # modul yo'q bo'lsa prompt kontraktsiz yig'iladi
     )
 
     def build_agent_contract() -> str:  # type: ignore[misc]
+        return ""
+
+    def build_sculptor_quality_contract(subagent: str) -> str:  # type: ignore[misc]
         return ""
 
     def _goal_is_visual(task_goal: str) -> bool:  # type: ignore[misc]
@@ -1463,6 +1467,7 @@ def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
         load_inner_guides(subagent),
         build_skills_block(subagent, task_goal),
         build_agent_contract(),
+        build_sculptor_quality_contract(subagent),
         build_deliverable_contract(subagent),
         f"## Vazifa\n{task_goal}\n\n",
     ]

@@ -9,10 +9,10 @@ Vazifani tahlil qil:
 1. Murakkab bpy skriptni workspace'da alohida `.py` faylga yoz (masalan `model.py`), keyin ishga tushir:
    `python tools.py blender_headless_exec "exec(open('model.py').read())" "model_name" preview`
 2. Render faqat bir marta, tool ichida bajariladi. Skript ichida `bpy.ops.render.render()` chaqirish shart emas (bloklanadi).
-3. Natijadagi JSON'ni o'qi: `success`, `validation.valid`, `render.width/height`, `render.engine`, `model_artifacts`.
+3. Natijadagi JSON'ni o'qi: `success`, `validation.valid`, `render.width/height`, `render.engine`, `render.finishing` (objects/subsurf/bevel/smooth), `model_artifacts`.
    `validation.valid=false` bo'lsa — sababni tuzat va qayta render qil.
-4. Model/GLB so'ralgan bo'lsa, skriptda eksport qil:
-   `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB')` va fayl mavjudligini tekshir.
+4. Model/GLB so'ralgan bo'lsa, `nexus_finish()` dan keyin skriptda eksport qil:
+   `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)` va fayl mavjudligini tekshir.
 5. Yakunda haqiqiy dalil bilan tekshir:
    `python tools.py check_goal "<vazifa>" "{\"render\":\"<abs render path>\",\"model\":\"<abs glb path>\"}"`
 6. Chiqish loglari va haqiqiy vaqtni qayd et. VERDICT faqat real natijaga asoslanadi.

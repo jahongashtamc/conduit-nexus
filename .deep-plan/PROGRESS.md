@@ -814,3 +814,23 @@ O'lchangan muhim faktlar:
 - **`--agent plan` majburiy**: usiz opencode agenti vosita ishlatib sessiyaga fayl yozdi
   (`001-next.png` = "DONE"). Read-only agent bilan faqat JSON qaytadi (test bilan qulflandi).
 - `operator_agent.run` 0 qadamda DONE ni endi success demaydi (`planner_done_immediately`).
+
+
+## 2026-12-16 — 92. Sifat rejasi: 3D, sayt, dizayn (Operator tasdiqladi)
+
+- [x] 92.1 3D studiya sahnasi: `backend/assets/hdri/studio_small_03_1k.hdr` (Poly Haven CC0, sha256 `30933d55…`, THIRD_PARTY.md ga yozildi); `app_adapter.build_blender_headless_script` — World HDRI (strength 0.35), AgX + `AgX - Medium High Contrast`, EEVEE raytracing/shadows/fast_gi, pol yo'q bo'lsa `NexusStudioFloor` (40 m, 0.38 kulrang), film_transparent=False; meta: view_transform/look/hdri/floor/raytracing; `CONDUIT_STUDIO_HDRI` env (0 = o'chirish).
+  Dalil (jonli): EEVEE 1920x1080 — `view_transform=AgX, look=AgX - Medium High Contrast, hdri=studio_small_03_1k.hdr, floor=NexusStudioFloor, raytracing=true`; `test_bpy_studio_recipe.py` 7 passed (Cycles CPU smoke 320x180, 8.2s); `test_faza4_adapters_and_sculptor.py` bilan 23 passed. Tunning: HDRI strength 1.0 → mean 240.6 (oq kuygan), 0.35 da mean ~219, vizual 7.5/10 (oq kub uchun).
+- [x] 92.2 Geometriya: `backend/blender_standards.py` — `FINISHING_SOURCE` (`nexus_finish()`: Bevel 2 seg / 30° / width=diag*0.006, Subsurf levels 2 (6000+ tri obyektga 1), shade_smooth + 40° sharp, scale apply; idempotent) + `QUALITY_CONTRACT`; `agent_contract.build_sculptor_quality_contract` -> `cli_runner.build_agent_prompt` (faqat sculptor); `subagents/sculptor/{role.md,inner.md}`; wrapper: startup Cube/Camera/Light tozalanadi, agent Floor/Plane o'chiriladi, NexusStudioFloor 40 m, `nexus_finish()` renderdan oldin, meta `finishing`, GLB `export_apply=True`.
+  Dalil (jonli): kub smoke — `finishing {objects 1, subsurf 1, bevel 1, smooth 1, triangles_base 12}`, GLB 1 728 tri (49 640 B); "3D stul" skripti (task_6a346255 `stul.py`) — finishing 13 obyekt (subsurf/bevel/smooth 13/13/13), GLB **25 152 tri** (avval 158), 3 material, 13 qism, dims 0.50x0.99x0.45, `mesh_qc.validate` ok (676 608 B). Render 1920x1080 AgX + HDRI, floor NexusStudioFloor, `render_ok=true`, `script_error`: `KeyError: 'bpy_prop_collection[key]: key "engine" not found'` (eski skriptning o'z xatosi -> `success=false`), vision 6/10 (yaxshi: toza studiya fon; zaif: material teksturasi yo'q — agentning yangi shartnomadagi ishi).
+  Testlar: `test_blender_standards.py` 14 passed (2 Blender smoke shu jumladan), `test_bpy_studio_recipe.py` 7 passed; 6 fayl birga **87 passed** (73.88s).
+  Ochiq: eski stul.py dagi `scene.bl_rna.properties['engine']` KeyError — yangi shartnomada engine/render sozlamalarini yozish taqiqlangan; yangi skript bilan tasdiq 92.11 E2E da.
+- [ ] 92.3 3 ko'rinishli render + `quality` pasporti + mesh_qc.parts + gate talabi.
+- [ ] 92.4 `visual_review.py` + cli_runner tanqid halqasi (score<7 -> qayta urinish) + gate.
+- [ ] 92.5 Sayt kontenti: NICHES matnlari, GENERIC_COPY taqiq, LLM copy default, nav takrori.
+- [ ] 92.6 Sayt fotolari: web default, alohida so'rov, takror yo'q, credits, art fallback 3 xil.
+- [ ] 92.7 Tipografiya (mahalliy WOFF2) + kompozitsiya (FAQ 2 ustun, kontrast, halfEmpty).
+- [ ] 92.8 Designer: HTML mockup -> PNG 1600x1000.
+- [ ] 92.9 Routing + UI auto (sayt->designer, 3D->sculptor, primitiv->inst_blender).
+- [ ] 92.10 (ixtiyoriy) Token hisobi to'g'riligi.
+- [ ] 92.11 Yakuniy tekshiruv: to'liq pytest, tsc/lint/build, 3 E2E, docs/QUALITY.md, gate verify, CI 6/6.
+- [ ] 92.12 (TAKLIF, tasdiqlangan) rasm->3D: SF3D/Hunyuan sinovi, qiyoslash.

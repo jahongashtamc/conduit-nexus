@@ -18,6 +18,7 @@ kutubxonalar va ularning mualliflik litsenziyalari to'g'risidagi rasmiy reyestrd
 | Asbob | Manba | Litsenziya | Fayllar | Holat |
 |---|---|---|---|---|
 | **Conduit Studio** (asosiy kod) | ushbu repo | belgilanmagan | `backend/`, `frontend/`, `subagents/` | Mavjud |
+| **HDRI** `studio_small_03_1k.hdr` | Poly Haven — https://polyhaven.com/a/studio_small_03 | CC0 | `backend/assets/hdri/studio_small_03_1k.hdr` (1 686 299 B, sha256 `30933d55e45f0795daf49f3cbefbe0e5ebcb821ee04fb0a2818c02ffc3938817`) | Mavjud (92.1, 3D studiya yorug'ligi) |
 
 Conduit ichida ishlatiladigan tashqi **Python/Node paketlar** alohida fayllarda qayd etiladi:
 `backend/requirements.txt` (FastAPI, uvicorn, pydantic, psutil, pillow, httpx) va
