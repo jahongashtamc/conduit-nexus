@@ -29,11 +29,13 @@ Faol
 
 ## Vazifasi
 UI/UX dizayn: Figma tokeni yoki desktop ilovasisiz lokal dizayn tizimi yaratish.
-Natija: ko'p ekranli SVG, JSON spec, HTML taqdimot va PNG preview.
+Natija: **HTML/CSS mockup** (`mockup.html`, 12 ustunli grid, real matn, mahalliy
+shriftlar) va undan Playwright bilan render qilingan **PNG 1600x1000**
+(`mockup.png`), JSON spec hamda importga tayyor SVG'lar.
 
-- **Lokal rejim (standart)** — `figma_sync ... local`: real layout (login,
-  dashboard, landing, mobil), komponentlar, ranglar, spacing/radius/typography
-  tokenlari va importga tayyor SVG'lar. `synced: false`.
+- **Lokal rejim (standart)** — `figma_sync ... local`: ekranni aniqlaydi (login,
+  dashboard, landing, pricing), ranglarni maqsad matnidan oladi (ko'k, yashil,
+  `#HEX`, to'q fon), HTML/CSS mockup tuzadi va PNG render qiladi. `synced: false`.
 - **API rejimi** faqat foydalanuvchi alohida `FIGMA_TOKEN` va file key bersa
   ishlatiladi; bu dizayn vazifasining majburiy qismi emas.
 
@@ -57,10 +59,13 @@ bo'lganda qo'shimcha manba sifatida ishlatiladi.
 - `screenshot`
 
 ## Sifat talablari
-- Kamida 1 frame, 5+ element, real matn/input/tugma/chart kabi semantik
-  komponentlar.
-- Kamida 1 SVG va haqiqiy PNG preview; preview > 10 KB va bo'sh bo'lmasin.
-- `synced: false` bo'lsa "Figma'ga yuklandi" dema — "lokal SVG/JSON dizayn"
+- Asosiy dalil — `mockup.html` (HTML/CSS, 12 ustunli grid, real matn) va
+  `mockup.png` 1600x1000 (`preview_ok: true`, PNG > 20 KB, bo'sh emas).
+- Placeholder matn (lorem ipsum, TODO, "Matn kiriting") va `placeholder=`
+  atributlari taqiqlanadi — dalil darvozasi `mockup.html` ni tekshiradi.
+- Kamida 1 frame, 5+ element, JSON spec va kamida 1 SVG saqlanadi (Figma'ga
+  import uchun).
+- `synced: false` bo'lsa "Figma'ga yuklandi" dema — "lokal HTML/CSS mockup"
   deb yoz; SVG'larni Figma'ga import qilish mumkinligini ayt.
 - Eski `history/` yoki boshqa vazifa artefaktini dalil qilib ko'rsatma.
 

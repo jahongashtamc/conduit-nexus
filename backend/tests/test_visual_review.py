@@ -336,11 +336,29 @@ def test_gate_respects_min_score_env(tmp_path, monkeypatch):
     assert "ball 8 < 9" in result["evidence"], result["evidence"]
 
 
+def _mockup_html(ws, name="mockup.html"):
+    """92.8: designer HTML mockup (real matn, tuzilma to'liq, placeholder yo'q)."""
+    rows = "".join(
+        f"<li>Buyurtma #{1000 + i} — Dilnoza Karimova — 1 250 000 so'm — To'landi</li>"
+        for i in range(40)
+    )
+    document = (
+        "<!doctype html><html lang=\"uz\"><head><meta charset=\"utf-8\"><title>Nexus — login</title>"
+        "<style>.card{padding:24px;border-radius:16px;border:1px solid #E5E7EB}</style></head>"
+        "<body><main class=\"card\"><h1>Hisobingizga kiring</h1>"
+        "<p>Email va parolingizni kiriting — panel ochiladi.</p><ul>" + rows + "</ul></main></body></html>"
+    )
+    path = ws / name
+    path.write_text(document, encoding="utf-8")
+    return str(path)
+
+
 def test_gate_designer_requires_visual_review(tmp_path):
     ws = _gate_ws(tmp_path, agent="designer")
     image = _image(ws / "mockup.png")
+    mockup = _mockup_html(ws)
     evidence_gate.mark_task_start("task_des_01", str(ws))
-    evidence = {"render": image, "evidence": "login sahifa mockupi"}
+    evidence = {"render": image, "mockup": mockup, "evidence": "login sahifa mockupi"}
     blocked = evidence_gate.finalize_task("task_des_01", "PASS", evidence, "dizayn qil: login sahifa", str(ws))
     assert blocked["status"] == "NEEDS_INSPECTION", blocked
     assert "vizual tanqid" in blocked["evidence"], blocked["evidence"]

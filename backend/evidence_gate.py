@@ -9,6 +9,7 @@ o'tishi shart.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
 import os
@@ -35,6 +36,9 @@ FAIL_MARKERS = (
 MODEL_KEYS = ("model", "glb", "model_path", "glb_path", "output_model")
 RENDER_KEYS = ("render", "blender_render", "render_path", "screenshot", "render_snapshot")
 VIEW_KEYS = ("views", "renders", "render_views", "view_paths", "view_images")
+# 92.8: designer endi SVG o'rniga HTML/CSS mockup topshiradi.
+MOCKUP_KEYS = ("mockup", "mockup_path", "mockup_html", "html", "html_path")
+MOCKUP_EXTS = (".html", ".htm")
 MODEL_EXTS = (".glb", ".gltf", ".fbx", ".obj", ".stl", ".blend")
 RENDER_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -420,6 +424,40 @@ def _validate_text_artifact(path: str) -> dict:
     return result
 
 
+def _validate_html_mockup(path: str) -> dict:
+    """92.8: designer HTML mockup tekshiruvi — tuzilma bor, placeholder yo'q.
+
+    Style/skript va base64 data-URI ichidagi belgilar hisobga olinmaydi:
+    faqat foydalanuvchi ko'radigan matn tekshiriladi.
+    """
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError as exc:
+        return {"valid": False, "issues": [f"o'qilmadi: {exc}"]}
+    issues: List[str] = []
+    size = len(text.encode("utf-8"))
+    lowered = text.lower()
+    if size < 3000:
+        issues.append(f"juda kichik HTML ({size} B < 3000 B)")
+    if "<html" not in lowered or "<style" not in lowered or "<body" not in lowered:
+        issues.append("HTML/CSS tuzilmasi to'liq emas (html/style/body kerak)")
+    markup = re.sub(r"<(style|script)\b[^>]*>.*?</\1>", " ", text, flags=re.S | re.I)
+    markup = re.sub(r"data:[^\"'\s)]+", " ", markup)
+    element_count = len(re.findall(r"<[a-z][a-z0-9]*[\s>]", markup))
+    visible = re.sub(r"<[^>]+>", " ", markup)
+    plain = re.sub(r"\s+", " ", html.unescape(visible)).lower()
+    for marker in ("lorem ipsum", "lorem", "namuna matn", "todo", "fixme", "tbd"):
+        if re.search(r"(?<![a-z])" + re.escape(marker) + r"(?![a-z])", plain):
+            issues.append(f"placeholder matn aniqlandi: {marker}")
+    if re.search(r"\bplaceholder\s*=", lowered):
+        issues.append("placeholder atributi aniqlandi (real matn kerak)")
+    if element_count < 10:
+        issues.append(f"juda kam element ({element_count} < 10)")
+    return {"valid": not issues, "issues": issues, "bytes": size, "elements": element_count,
+            "visible_chars": len(plain)}
+
+
 def _validate_json_report(path: str) -> dict:
     result: Dict[str, Any] = {"valid": False, "issues": []}
     try:
@@ -721,6 +759,32 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
     # Har bir agent o'z ishining HAQIQIY mahsulotini qoldirishi shart. Matn-only
     # PASS endi hech qayerda o'tmaydi: painter rasm, animator animatsiya,
     # editor video, notion/slack qoralama, sentinel hisobot, voice audio.
+    # 92.8: designer #1 mahsuloti — HTML/CSS mockup (SVG emas). Dalilda yoki
+    # vazifa papkasida `mockup.html` bo'lishi va placeholder matnsiz bo'lishi shart.
+    if agent_name == "designer":
+        if not _candidate_paths(evidence, MOCKUP_KEYS, MOCKUP_EXTS) and started is not None:
+            discovery_dir = _task_scope_dir(ws, task_id) or ws
+            for name in ("mockup.html",):
+                discovered = os.path.join(discovery_dir, name)
+                try:
+                    fresh = (
+                        os.path.isfile(discovered)
+                        and os.stat(discovered).st_mtime_ns >= started - 2_000_000_000
+                        and _sha256(discovered) not in fixture_hashes
+                    )
+                except OSError:
+                    fresh = False
+                if fresh:
+                    checks.append(f"mockup: vazifa papkasidan topildi: {name}")
+                    if isinstance(evidence, dict):
+                        evidence = dict(evidence)
+                        evidence["mockup"] = discovered
+                    elif isinstance(evidence, str):
+                        evidence = evidence + f" mockup={discovered}"
+                    break
+        require("mockup", MOCKUP_KEYS, MOCKUP_EXTS, _validate_html_mockup,
+                "designer uchun HTML mockup (mockup.html) topilmadi.",
+                dest_name="mockup.html")
     if agent_name == "painter":
         require("image", IMAGE_KEYS, IMAGE_EXTS, _validate_image_artifact,
                 "painter uchun haqiqiy rasm (PNG/JPG) topilmadi.")
@@ -798,7 +862,7 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
     if copied or render or model:
         allowed_keys = {
             "render", "model", "screenshot", "image", "animation",
-            "video", "audio", "draft", "blocks", "report", "captured_at",
+            "video", "audio", "draft", "blocks", "report", "mockup", "captured_at",
         }
         goal_check_evidence = {
             key: value for key, value in goal_check_evidence.items()

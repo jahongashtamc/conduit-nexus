@@ -2153,7 +2153,7 @@ async def _run_agent_loop_inner(
                     else:
                         doer_out_summary = f"web_search xato: {sr.get('error')}"
             elif inst == "inst_figma":
-                database.add_log(task_id, inst, "INFO", "Doer lokal Figma SVG dizaynini yaratmoqda...")
+                database.add_log(task_id, inst, "INFO", "Doer HTML/CSS dizayn mockupini yaratmoqda...")
                 fig = tools.tool_figma_sync(requirement=task_goal, mode="local", agent_id="inst_figma")
                 inst_ok = bool(fig.get("success")) and bool(fig.get("preview_ok"))
                 if inst_ok:
@@ -2176,9 +2176,13 @@ async def _run_agent_loop_inner(
                         fig = {**fig, "error": f"Preview nusxalanmadi: {exc}"}
                 fig_status = fig.get("status") or ("ok" if inst_ok else "xato")
                 fig_error = str(fig.get("error") or "").strip()
+                fig_kind = "HTML/CSS mockup + PNG 1600x1000" if fig.get("mockup_render_ok") else "lokal SVG/JSON dizayn"
                 doer_out_summary = (
-                    f"Amal: tools.py figma_sync (lokal SVG dizayn)\n"
+                    f"Amal: tools.py figma_sync ({fig_kind})\n"
                     f"Holat: {fig_status}\n"
+                    f"Ekran: {fig.get('screen') or '-'} | Grid: {fig.get('grid_columns') or '-'} ustun\n"
+                    f"Mockup: {fig.get('mockup_path') or '-'}\n"
+                    f"PNG: {fig.get('preview_path') or '-'}\n"
                     f"Frames: {fig.get('frames')}, elementlar: {fig.get('elements')}\n"
                     f"SVG: {len(fig.get('svg_paths') or [])} ta\n"
                     f"Spec: {fig.get('spec_path')}\n"
@@ -2197,7 +2201,7 @@ async def _run_agent_loop_inner(
             if not inst_ok:
                 doer_failure = doer_out_summary
         elif subagent == "designer":
-            database.add_log(task_id, subagent, "INFO", "Doer lokal Figma SVG dizaynini yaratmoqda...")
+            database.add_log(task_id, subagent, "INFO", "Doer HTML/CSS dizayn mockupini yaratmoqda...")
             figma_res = tools.tool_figma_sync(requirement=task_goal, mode="local", agent_id="designer")
             from app_adapter import STATIC_SCREENSHOTS
             preview_png = os.path.join(STATIC_SCREENSHOTS, "designer_preview.png")
@@ -2230,8 +2234,13 @@ async def _run_agent_loop_inner(
                     figma_res = {**figma_res, "error": f"Preview nusxalanmadi: {exc}"}
             dur_doer = round(time.time() - t_doer_start, 2)
             if designer_ok:
+                design_kind = ("HTML/CSS mockup" if figma_res.get("mockup_render_ok")
+                               else "lokal SVG dizayn")
                 doer_out_summary = (
-                    f"Amal: Figma lokal SVG dizayn ({figma_res.get('spec_path')})\n"
+                    f"Amal: figma_sync ({design_kind}) — {figma_res.get('spec_path')}\n"
+                    f"Ekran: {figma_res.get('screen') or '-'} | Grid: {figma_res.get('grid_columns') or '-'} ustun\n"
+                    f"Mockup: {figma_res.get('mockup_path') or '-'}\n"
+                    f"PNG: {figma_res.get('preview_path') or '-'}\n"
                     f"Frames: {figma_res.get('frames')}, elementlar: {figma_res.get('elements')}\n"
                     f"SVG: {len(figma_res.get('svg_paths') or [])} ta\n"
                     f"Holat: synced: false (Figma cloud'ga yuborilmagan)\n"

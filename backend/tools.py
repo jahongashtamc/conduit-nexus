@@ -3187,40 +3187,83 @@ def tool_figma_local_spec(requirement: str, file_key: str = "", agent_id: str = 
         with open(svg_path, "w", encoding="utf-8") as handle:
             handle.write(_figma_frame_svg(frame, palette))
         svg_paths.append(os.path.abspath(svg_path))
+    # 92.8: asosiy yo'l — HTML/CSS mockup (login/dashboard/landing/pricing, 12 ustun,
+    # real matn, dizayn tokenlari) va undan Playwright bilan PNG 1600x1000.
+    # Render bo'lmasa (Playwright yo'q) — eski SVG galereya yo'li zaxira bo'lib qoladi.
+    mockup: dict = {}
+    try:
+        import design_studio  # noqa: PLC0415 - ixtiyoriy qatlam
+        mockup = design_studio.build_mockup(text, out_dir, filename="mockup.html")
+    except Exception as exc:  # noqa: BLE001 - mockup yiqilsa SVG zaxira ishlaydi
+        LOGGER.warning("HTML mockup yaratilmadi: %s: %s", type(exc).__name__, exc)
+        mockup = {}
+    html_design = bool(mockup.get("render_ok") and mockup.get("html_path") and mockup.get("png_path"))
+    if html_design:
+        design_mode = "local_html"
+        primary_html = os.path.abspath(str(mockup["html_path"]))
+        primary_preview = os.path.abspath(str(mockup["png_path"]))
+        preview_ok = True
+        note = ("Lokal HTML/CSS mockup (12 ustun, real matn) + PNG 1600x1000 — "
+                "Figma cloud'ga yuborilmagan; SVG'lar Figma'ga import qilish mumkin.")
+    else:
+        design_mode = "local_svg"
+        primary_html = os.path.abspath(html_path)
+        with open(html_path, "w", encoding="utf-8") as handle:
+            handle.write(_figma_render_html(frames, palette, text.splitlines()[0][:80]))
+        preview_ok = _figma_render_preview(html_path, preview_path)
+        primary_preview = os.path.abspath(preview_path) if preview_ok else ""
+        note = ("Lokal SVG/JSON dizayn (HTML render qilinmadi) — Figma cloud'ga yuborilmagan; "
+                "Figma'ga import qilish mumkin.")
     payload = {
         "name": text.splitlines()[0][:60],
         "synced": False,
         "mode": "local_spec",
-        "design": "local_svg",
+        "design": design_mode,
         "file_key": (file_key or "").strip() or None,
         "frames": frames,
         "tokens": _figma_tokens(palette),
-        "assets": {"spec": os.path.abspath(spec_path), "html": os.path.abspath(html_path),
-                   "preview": os.path.abspath(preview_path), "svg": svg_paths},
-        "note": "Lokal SVG/JSON dizayn — Figma cloud'ga yuborilmagan; Figma'ga import qilish mumkin.",
+        "design_tokens": mockup.get("tokens") or {},
+        "mockup": {
+            "screen": mockup.get("screen") or "",
+            "brand": mockup.get("brand") or "",
+            "grid_columns": mockup.get("grid_columns") or 0,
+            "placeholders": mockup.get("placeholders") or [],
+        },
+        "assets": {
+            "spec": os.path.abspath(spec_path),
+            "html": primary_html,
+            "preview": primary_preview or None,
+            "mockup": os.path.abspath(str(mockup.get("html_path") or "")) or None,
+            "svg": svg_paths,
+        },
+        "note": note,
         "seed": digest,
     }
     with open(spec_path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2)
-    with open(html_path, "w", encoding="utf-8") as handle:
-        handle.write(_figma_render_html(frames, palette, text.splitlines()[0][:80]))
-    preview_ok = _figma_render_preview(html_path, preview_path)
     return {
         "success": True,
         "tool": "figma_local_spec",
         "mode": "local_spec",
-        "design": "local_svg",
+        "design": design_mode,
         "synced": False,
         "spec_path": os.path.abspath(spec_path),
         "svg_paths": svg_paths,
-        "html_path": os.path.abspath(html_path),
-        "preview_path": os.path.abspath(preview_path) if preview_ok else None,
+        "html_path": primary_html,
+        "mockup_path": os.path.abspath(str(mockup.get("html_path") or "")),
+        "mockup_png": os.path.abspath(str(mockup.get("png_path") or "")),
+        "preview_path": primary_preview or None,
         "preview_ok": bool(preview_ok),
+        "screen": mockup.get("screen") or "",
+        "grid_columns": mockup.get("grid_columns") or 0,
+        "mockup_render_ok": bool(html_design),
+        "placeholders": mockup.get("placeholders") or [],
         "frames": len(frames),
         "elements": sum(len(f.get("elements") or []) for f in frames),
         "tokens": len(palette) + 4,
+        "design_tokens": mockup.get("tokens") or {},
         "bytes": os.path.getsize(spec_path),
-        "note": payload["note"],
+        "note": note,
     }
 
 def tool_notion_api(action: str = "search", payload: str = "", title: str = "") -> dict:
