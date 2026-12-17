@@ -3464,6 +3464,38 @@ const { chromium } = require('playwright');
         webgl: canvas ? canvas.dataset.webgl === '1' : null,
         scene_frames: canvas ? Number(canvas.dataset.frames || 0) : null,
         fps: canvas ? frames : null,
+        // 92.7: bo'lim kontenti konteynerning 50% dan kami va markazda emas — sanaladi.
+        halfEmpty: (() => {
+          let count = 0;
+          document.querySelectorAll('main section').forEach((section) => {
+            const container = section.querySelector('.container');
+            if (!container) { return; }
+            const box = container.getBoundingClientRect();
+            const style = getComputedStyle(container);
+            const padL = parseFloat(style.paddingLeft) || 0;
+            const padR = parseFloat(style.paddingRight) || 0;
+            const innerLeft = box.left + padL;
+            const innerRight = box.right - padR;
+            const inner = innerRight - innerLeft;
+            if (inner <= 0) { return; }
+            let left = Infinity;
+            let right = -Infinity;
+            Array.from(container.children).forEach((child) => {
+              const r = child.getBoundingClientRect();
+              if (r.width <= 0 || r.height <= 0) { return; }
+              const pos = getComputedStyle(child).position;
+              if (pos === 'absolute' || pos === 'fixed') { return; }
+              left = Math.min(left, r.left);
+              right = Math.max(right, r.right);
+            });
+            if (!isFinite(left) || !isFinite(right)) { return; }
+            const content = right - left;
+            const centerDelta = Math.abs((left + right) / 2 - (innerLeft + innerRight) / 2);
+            const centered = centerDelta <= Math.max(24, inner * 0.06);
+            if (content < inner * 0.5 && !centered) { count += 1; }
+          });
+          return count;
+        })(),
       };
     });
     console.log(JSON.stringify(Object.assign({ success: true }, metrics, { errors })));
@@ -3658,6 +3690,12 @@ def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dic
         if layout.get("overflow"):
             quality.setdefault("warnings", []).append(
                 f"Gorizontal toshib ketish: {layout['overflow']}px (1440px oynada)"
+            )
+        # 92.7: yarim bo'sh, chapga tiqilgan bo'limlar.
+        quality["halfEmpty"] = layout.get("halfEmpty", 0)
+        if layout.get("halfEmpty"):
+            quality.setdefault("warnings", []).append(
+                f"Yarim bo'sh bo'limlar: {layout['halfEmpty']} ta (kontent < 50% va markazda emas)"
             )
         if not layout.get("h1"):
             quality.setdefault("warnings", []).append("Hero sarlavhasi bo'sh")

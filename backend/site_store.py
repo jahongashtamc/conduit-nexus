@@ -188,6 +188,12 @@ def generate_site(
         if metrics.get("success"):
             quality["overflow"] = metrics.get("overflow")
             quality["console_errors"] = metrics.get("errors", [])
+            # 92.7: yarim bo'sh, chapga tiqilgan bo'limlar (kontent < 50%, markazda emas).
+            quality["halfEmpty"] = metrics.get("halfEmpty", 0)
+            if metrics.get("halfEmpty"):
+                quality.setdefault("warnings", []).append(
+                    f"Yarim bo'sh bo'limlar: {metrics['halfEmpty']} ta (kontent < 50% va markazda emas)"
+                )
             quality.setdefault("three_d", {})["runtime"] = {
                 "canvas": metrics.get("canvas3d", 0),
                 "webgl": metrics.get("webgl", False),

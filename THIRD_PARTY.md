@@ -19,6 +19,19 @@ kutubxonalar va ularning mualliflik litsenziyalari to'g'risidagi rasmiy reyestrd
 |---|---|---|---|---|
 | **Conduit Studio** (asosiy kod) | ushbu repo | belgilanmagan | `backend/`, `frontend/`, `subagents/` | Mavjud |
 | **HDRI** `studio_small_03_1k.hdr` | Poly Haven — https://polyhaven.com/a/studio_small_03 | CC0 | `backend/assets/hdri/studio_small_03_1k.hdr` (1 686 299 B, sha256 `30933d55e45f0795daf49f3cbefbe0e5ebcb821ee04fb0a2818c02ffc3938817`) | Mavjud (92.1, 3D studiya yorug'ligi) |
+| **Shriftlar** (7 oila, WOFF2) | Google Fonts — https://fonts.google.com (manba: https://github.com/google/fonts) | SIL OFL 1.1 (`*.OFL.txt` har bir fayl yonida) | `backend/assets/fonts/*.woff2` (jami 266 132 B, latin subset, variable 400–700) | Mavjud (92.7, saytlarning mahalliy tipografiyasi) |
+
+Shrift fayllari (92.7):
+
+| Fayl | Hajm | sha256 |
+|---|---|---|
+| `bricolage-grotesque.woff2` | 41 248 B | `183c5d98c55eca732194a0ed8ffa9c41621d573e6ffc95a0117953c9f981ced4` |
+| `inter.woff2` | 48 368 B | `7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90` |
+| `outfit.woff2` | 32 292 B | `6c18d579fd87c3776be068b762cbc83fde3acb543d49eabd3ade842eb987e887` |
+| `playfair-display.woff2` | 38 404 B | `e0c764a8e9e1cce92163c55bac4b2ad6cd4cf8c696ce2289ab5c41565e65b7e2` |
+| `plus-jakarta-sans.woff2` | 27 348 B | `153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79` |
+| `sora.woff2` | 25 284 B | `811e11966d29f3a01fcb19b087b61ac067d380665a55aebb7fcdf2cda95e4a93` |
+| `space-grotesk.woff2` | 22 288 B | `0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d` |
 
 Conduit ichida ishlatiladigan tashqi **Python/Node paketlar** alohida fayllarda qayd etiladi:
 `backend/requirements.txt` (FastAPI, uvicorn, pydantic, psutil, pillow, httpx) va

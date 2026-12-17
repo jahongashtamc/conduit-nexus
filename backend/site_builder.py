@@ -56,6 +56,76 @@ def _bundled_asset(rel_path: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 0b. 92.7: mahalliy shriftlar (WOFF2, SIL OFL 1.1)
+# ---------------------------------------------------------------------------
+
+# Har bir tema oilasi uchun `backend/assets/fonts/` dagi WOFF2 fayl (latin
+# subset, variable 400..700). Google Fonts havolasi o'rniga sayt ichiga
+# nusxalanadi va `@font-face` bilan ulanadi — sayt tarmoqsiz ham to'g'ri
+# ko'rinadi, litsenziya fayli (`<slug>.OFL.txt`) yonida saqlanadi.
+FONT_FILES: Dict[str, str] = {
+    "Sora": "sora.woff2",
+    "Space Grotesk": "space-grotesk.woff2",
+    "Plus Jakarta Sans": "plus-jakarta-sans.woff2",
+    "Playfair Display": "playfair-display.woff2",
+    "Outfit": "outfit.woff2",
+    "Bricolage Grotesque": "bricolage-grotesque.woff2",
+    "Inter": "inter.woff2",
+}
+
+
+def font_file(family: str) -> str:
+    """Tema shrift oilasi uchun WOFF2 fayl nomi (topilmasa "")."""
+    return FONT_FILES.get(str(family or ""), "")
+
+
+def font_asset_paths(brief: Dict[str, Any]) -> List[str]:
+    """Saytga nusxalanadigan shrift fayllari (`assets/fonts/...`)."""
+    fonts = (brief.get("theme") or {}).get("fonts") or ("", "")
+    paths: List[str] = []
+    for family in fonts:
+        name = font_file(family)
+        rel = f"assets/fonts/{name}"
+        if name and rel not in paths:
+            paths.append(rel)
+    return paths
+
+
+def font_preloads_html(display_font: str, body_font: str) -> str:
+    """`<head>` uchun `preload` havolalari (mahalliy WOFF2)."""
+    tags: List[str] = []
+    for family in (display_font, body_font):
+        name = font_file(family)
+        if not name or any(f'fonts/{name}"' in tag for tag in tags):
+            continue
+        tags.append(
+            f'<link rel="preload" href="assets/fonts/{name}" as="font" type="font/woff2" crossorigin>'
+        )
+    return "\n".join(tags)
+
+
+def font_face_css(display_font: str, body_font: str) -> str:
+    """`@font-face` bloki — saytga nusxalangan WOFF2 fayllar uchun."""
+    rules: List[str] = []
+    seen: set = set()
+    for family in (display_font, body_font):
+        name = font_file(family)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        rules.append(
+            "@font-face {\n"
+            f'  font-family: "{family}";\n'
+            f'  src: url("fonts/{name}") format("woff2");\n'
+            "  font-weight: 400 700;\n"
+            "  font-style: normal;\n"
+            "  font-display: swap;\n"
+            "}"
+        )
+    return "\n".join(rules)
+
+
+# ---------------------------------------------------------------------------
 # 1. Dizayn tizimlari (soha bo'yicha tayyor tema)
 # ---------------------------------------------------------------------------
 
@@ -90,7 +160,8 @@ THEMES: Dict[str, Dict[str, Any]] = {
     "restaurant": {
         "fonts": ("Playfair Display", "Inter"),
         "colors": {
-            "bg": "#FAF5EC", "surface": "#FFFDF8", "ink": "#1F2A20", "muted": "#6E7568",
+            # 92.7: muted avval #6E7568 edi — bg fonda 4.39:1 (AA 4.5 dan past).
+            "bg": "#FAF5EC", "surface": "#FFFDF8", "ink": "#1F2A20", "muted": "#5A6153",
             "line": "rgba(31,42,32,0.12)", "accent": "#1F5138", "accent_ink": "#F7F3E8",
             "accent2": "#B07C2E", "glow1": "rgba(201,154,71,0.24)", "glow2": "rgba(31,81,56,0.14)",
         },
@@ -886,9 +957,7 @@ HTML_TEMPLATE = Template("""<!doctype html>
 <meta property="og:image" content="assets/art/hero.svg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="$bg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=$display_font:wght@400;500;600;700&family=$body_font:wght@400;500;600&display=swap" rel="stylesheet">
+$font_preloads
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body$body_class>
@@ -1161,6 +1230,8 @@ CSS_TEMPLATE = Template("""/* $brand — dizayn tizimi.
    Conduit sayt generatori tomonidan yaratildi ($created_at).
    Tokenlar: rang, tipografiya, radius va masofa shkalasi. */
 
+$font_faces
+
 :root {
   --bg: $bg;
   --surface: $surface;
@@ -1176,6 +1247,11 @@ CSS_TEMPLATE = Template("""/* $brand — dizayn tizimi.
   --radius: $radius;
   --font-display: "$display_font", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "$body_font", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+  /* 92.7: eski hero/feature variantlari ishlatgan, lekin aniqlanmagan tokenlar. */
+  --surface-1: var(--surface);
+  --border-subtle: var(--line);
+  --text-secondary: var(--muted);
   --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.55);
   --container: 1160px;
 }
@@ -1241,7 +1317,7 @@ p { margin: 0; }
 .btn-ghost {
   border-color: var(--line);
   color: var(--ink);
-  background: transparent;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 .btn-ghost:hover { background: var(--surface); transform: translateY(-2px); }
 .btn .icon { transition: transform 0.18s ease; }
@@ -1311,8 +1387,8 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .hero-grid { position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
 .eyebrow {
   display: inline-flex; align-items: center; gap: 9px;
-  font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--muted); font-weight: 600; margin-bottom: 18px;
+  font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); font-weight: 700; margin-bottom: 18px;
 }
 .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--glow-1); }
 .hero-badge {
@@ -1324,7 +1400,7 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 .hero-copy h1 { margin-bottom: 20px; }
 .lede { font-size: clamp(1.02rem, 1.4vw, 1.15rem); color: var(--muted); max-width: 52ch; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-.hero-note { margin-top: 18px; font-size: 0.86rem; color: var(--muted); }
+.hero-note { margin-top: 18px; font-size: 0.9rem; color: var(--muted); }
 .hero-note::before { content: "✓ "; color: var(--accent); font-weight: 700; }
 
 /* Hero vizuali — faqat CSS, tashqi rasm yo'q */
@@ -1379,8 +1455,10 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 
 /* ---------- Bo'limlar ---------- */
 .section { padding: clamp(44px, 5vw, 68px) 0; }
-.section-head { max-width: 640px; margin-bottom: clamp(24px, 3vw, 38px); }
+/* 92.7: bo'lim sarlavhasi butun konteyner bo'ylab markazda (yarim bo'sh qator yo'q). */
+.section-head { max-width: 760px; margin: 0 auto clamp(24px, 3vw, 38px); text-align: center; }
 .section-head h2 { margin-bottom: 14px; }
+.section-head .eyebrow { margin-bottom: 14px; }
 .section-lede { color: var(--muted); font-size: 1.02rem; }
 
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
@@ -1488,14 +1566,20 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
   border: 1px solid var(--line);
   background: radial-gradient(120% 140% at 12% 0%, var(--glow-1), transparent 60%), var(--surface);
   position: relative;
+  /* 92.7: iqtibos to'liq kenglikda, markazda. */
+  text-align: center;
 }
 .quote-mark { font-family: var(--font-display); font-size: 4rem; line-height: 0.6; color: var(--accent); opacity: 0.6; }
-.quote blockquote { margin: 14px 0 24px; font-family: var(--font-display); font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.4; letter-spacing: -0.02em; }
-.quote figcaption { display: flex; flex-direction: column; font-size: 0.9rem; }
+.quote blockquote { margin: 14px auto 24px; max-width: 46ch; font-family: var(--font-display); font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.4; letter-spacing: -0.02em; }
+.quote figcaption { display: flex; flex-direction: column; align-items: center; font-size: 0.9rem; }
 .quote figcaption span { color: var(--muted); font-size: 0.84rem; }
 
 /* ---------- FAQ ---------- */
-.faq { display: grid; gap: 12px; max-width: 820px; }
+/* 92.7: FAQ ikki ustun, konteyner bo'ylab to'liq kenglik. */
+.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
+/* Toq sonli FAQ da oxirgi savol butun qatorni egallaydi — o'ng ustun bo'sh qolmaydi. */
+.faq details:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 860px) { .faq { grid-template-columns: 1fr; } }
 .faq details {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1688,7 +1772,7 @@ body.nav-open .nav-toggle span:last-child { transform: translateY(-6px) rotate(-
 }
 .feature-row:last-child { border-bottom: 1px solid var(--border-subtle); }
 .feature-index {
-  font-family: var(--font-mono-jb); font-size: .82rem; color: var(--text-secondary);
+  font-family: var(--font-mono); font-size: .82rem; color: var(--text-secondary);
   padding-top: 6px;
 }
 .feature-icon {
@@ -2994,8 +3078,9 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         footer_note=f'{brief["label"]} - sifat va aniqlik ustuvor.',
         credits=html.escape(shared.get("credits", "")),
         extra_scripts=extra_scripts,
-        display_font=display_font.replace(" ", "+"),
-        body_font=body_font.replace(" ", "+"),
+        display_font=display_font,
+        body_font=body_font,
+        font_preloads=font_preloads_html(display_font, body_font),
     )
     html_out = HTML_TEMPLATE.safe_substitute(**base_params)
 
@@ -3043,6 +3128,7 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         glow1=colors["glow1"], glow2=colors["glow2"], radius=theme["radius"],
         veil=veil,
         display_font=display_font, body_font=body_font,
+        font_faces=font_face_css(display_font, body_font),
     )
 
     js_out = JS_TEMPLATE.safe_substitute(brand=brief["brand"])
@@ -3168,10 +3254,12 @@ def site_quality(
     muted_ratio = _contrast_ratio(colors["muted"], colors["bg"])
     if ink_ratio < 4.5:
         warnings.append(f"Asosiy matn kontrasti past: {ink_ratio}:1")
-    if muted_ratio < 3.0:
+    # 92.7: `--muted` ham WCAG AA (4.5:1) dan past bo'lmasin.
+    if muted_ratio < 4.5:
         warnings.append(f"Ikkinchi matn kontrasti past: {muted_ratio}:1")
 
-    known_files = set(files) | set(extra_files or []) | {"assets/brand/logo.png"}
+    font_paths = font_asset_paths(brief)
+    known_files = set(files) | set(extra_files or []) | {"assets/brand/logo.png"} | set(font_paths)
     missing = [
         ref for ref in re.findall(r'(?:href|src)="(assets/[^"]+)"', html_text)
         if ref not in known_files and not ref.startswith("assets/brand/")
@@ -3296,6 +3384,24 @@ def site_quality(
     if premium and not (motion["vendor"] and motion["linked"]):
         warnings.append("Animatsiya qatlami ulanmagan (anime.js + motion.js)")
 
+    # 92.7: mahalliy tipografiya — Google Fonts havolasi yo'q, @font-face bor.
+    fonts = {
+        "files": font_paths,
+        "faces": bool(font_paths) and all(
+            f"fonts/{os.path.basename(path)}" in css_text for path in font_paths
+        ),
+        "preload": bool(font_paths) and all(
+            f"assets/fonts/{os.path.basename(path)}" in html_text for path in font_paths
+        ),
+        "external": "fonts.googleapis.com" in html_text or "fonts.gstatic.com" in html_text,
+    }
+    if fonts["external"]:
+        warnings.append("Tashqi shrift havolasi (Google Fonts) qoldi")
+    if not fonts["faces"]:
+        warnings.append("Mahalliy @font-face topilmadi")
+    if font_paths and not fonts["preload"]:
+        warnings.append("Shrift preload havolasi yo'q")
+
     # 92.5: shablon (generic) iboralar — nishaga aloqasi yo'q SaaS matni.
     lowered_html = html_text.lower()
     generic_hits = [phrase for phrase in GENERIC_COPY if phrase.lower() in lowered_html]
@@ -3303,7 +3409,7 @@ def site_quality(
         warnings.append("Shablon matni qoldi: " + ", ".join(generic_hits))
 
     return {
-        "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 3.0,
+        "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 4.5,
         "ink_ratio": ink_ratio,
         "muted_ratio": muted_ratio,
         "assets_ok": not missing,
@@ -3312,6 +3418,7 @@ def site_quality(
         "layout": brief.get("layout", "classic"),
         "premium": premium,
         "images": images,
+        "fonts": fonts,
         "three_d": three_d,
         "hero": {"variant": hero_variant},
         "spec": {
@@ -3512,6 +3619,20 @@ def write_site(
         path = os.path.join(out_dir, rel_path)
         if os.path.isfile(path) and path not in written:
             written.append(path)
+    # 92.7: mahalliy shriftlar (WOFF2) sayt ichiga nusxalanadi.
+    font_paths = font_asset_paths(brief)
+    font_bytes = 0
+    for rel_path in font_paths:
+        src = os.path.join(_ASSETS_DIR, "fonts", os.path.basename(rel_path))
+        if not os.path.isfile(src):
+            LOGGER.warning("Shrift fayli topilmadi: %s", rel_path)
+            continue
+        dst = os.path.join(out_dir, rel_path)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+        font_bytes += os.path.getsize(dst)
+        if dst not in written:
+            written.append(dst)
     # 58.7: 3D modelni sayt ichiga ko'chiramiz — statik saytda /api/models 401 bo'ladi.
     model_info = _embed_site_model(out_dir, brief, model_path)
     return {
@@ -3529,8 +3650,14 @@ def write_site(
         "images_source": "web" if photos.get("ok") else "code",
         "model": model_info,
         "photo_credits": len(photos.get("credits") or []),
+        "fonts": font_paths,
+        "font_bytes": font_bytes,
         "quality": {
-            **site_quality(brief, files, extra_files=photos.get("files") or []),
+            **site_quality(
+                brief,
+                files,
+                extra_files=(photos.get("files") or []) + font_paths,
+            ),
             # 58.7: model sayt ichiga ko'chirilgan bo'lsa — o'lchanadigan dalil.
             "models": {
                 "count": 1 if model_info else 0,

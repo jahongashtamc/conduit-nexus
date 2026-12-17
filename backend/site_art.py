@@ -147,7 +147,10 @@ def _svg(title: str, w: int, h: int, body: str, label: str) -> str:
     )
 
 
-def _layers(colors: Dict[str, str], seed: int, niche: str, w: int, h: int) -> str:
+def _layers(
+    colors: Dict[str, str], seed: int, niche: str, w: int, h: int,
+    tilt: float = 0.0, flip: int = 1,
+) -> str:
     rng = _Rng(seed)
     accent = colors.get("accent", "#2563eb")
     accent2 = colors.get("accent2", accent)
@@ -187,8 +190,10 @@ def _layers(colors: Dict[str, str], seed: int, niche: str, w: int, h: int) -> st
         )
 
     motif_scale = min(w, h) / 420.0
+    # 92.7: kartalar bir xil ko'rinmasin — motiv har rasmda boshqa burchak/oynada.
     motif_svg = (
-        f'<g transform="translate({w * 0.5:.0f},{h * 0.5:.0f}) scale({motif_scale:.2f})">'
+        f'<g transform="translate({w * 0.5:.0f},{h * 0.5:.0f}) scale({motif_scale:.2f}) '
+        f'rotate({tilt:.1f}) scale({flip}, 1)">'
         + _motif(niche, accent, accent2, ink)
         + "</g>"
         if niche
@@ -251,7 +256,11 @@ def shot_art(brief: Dict[str, Any], index: int, title: str = "") -> str:
     brand = str(brief.get("brand") or "")
     niche = str(brief.get("niche") or "default")
     label = str(title or "").strip() or f"namuna {index}"
-    body = _layers(colors, _seed(f"shot:{brand}:{index}:{label}"), niche, 900, 620)
+    seed = _seed(f"shot:{brand}:{index}:{label}")
+    rng = _Rng(seed ^ 0x9E3779B9)
+    tilt = rng.between(-13.0, 13.0)
+    flip = -1 if rng.next() >= 0.5 else 1
+    body = _layers(colors, seed, niche, 900, 620, tilt=tilt, flip=flip)
     return _svg(
         f"{brand} — {label}",
         900,
