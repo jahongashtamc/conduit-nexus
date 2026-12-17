@@ -81,3 +81,4 @@ sana | vazifa turi | taxmin | haqiqiy
 2026-12-12 | conduit: 70-bo'lim - studio editor (B2) | ~3 soat | ~2 soat 20 daqiqa | 7 backend test, spec API GET/PUT, 708 test yashil (248.65s), UI probe OK, CI 48760163741 5/5, commit 56124b0/38378b1
 2026-12-12 | conduit: deep-plan plugini | ~15 daqiqa | ~12 daqiqa | record/verify/log/secret-scan sinovi
 2026-12-16 | conduit: 89-bo'lim yakuni - rasm -> GPU 3D (WSL/TripoSR), mesh QC, LOD, integratsiya | ~1.5 soat | 51 daqiqa | 949 passed/2 skipped (308s), chair.png -> 84 160 tris / 1 684 192 B / 61.06s, Blender EEVEE 1920px, CI 49817948100 6/6, commit 50a220d/708b8ef
+2026-12-17 | conduit: 92.3-92.4 (3 korinishli render, quality pasporti, vizual tanqid halqasi) | ~30 daqiqa | 7 daqiqa | test_visual_review 29 passed (11.51s), py_compile OK, gate verify OK, commit 4ff7bc0 push origin/main, CI 50042415888 |

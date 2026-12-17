@@ -1162,4 +1162,7 @@ CI: run 48231139862 (`72efb09`) — success.
 |---|---|
 | `pytest backend/tests/test_visual_review.py -q` | **29 passed** (11.51s) — stub runner: JSON parse (fence, matn orasidan, verdict yo'q -> score'dan), xato hollar (`{error}`: CLI yo'q, timeout, non-JSON, noto'g'ri score, bo'sh rasm) — jim PASS yo'q; gate 6 testi (review yo'q / past ball / error / chegarada qabul / evidence dict / environ / designer / boshqa agent), loop 5 testi (past ball -> 1 marta qayta urinish nuqsonlar bilan, yaxshi ball -> retry yo'q, 2 urinishdan keyin to'xtash, review error -> retry yo'q, non-visual agent -> review yo'q) |
 | `py_compile` — visual_review.py, test_visual_review.py, test_render_views.py, cli_runner.py, evidence_gate.py, app_adapter.py | **compile OK** |
-| Tekshirilmagan | 9 fayllik birga to'plam (fon jarayoni Operator buyrug'i bilan to'xtatildi), to'liq pytest, frontend (o'zgarmadi), jonli "3D stul" E2E `visual_review` score >= 7 (92.11 da) |
+| CI 50042415888 (`backend` job, Linux) | **failed**: 7 failed, 983 passed, 16 skipped — `test_visual_review.py` stub-runner testlari CLI yo'q muhitda `CLI topilmadi` berdi (DEBUG.md 92.4 CI bandi) |
+| Tuzatishdan keyin `pytest backend/tests/test_visual_review.py -q` | **31 passed** (11.63s; +2 regressiya testi) |
+| `CONDUIT_VISUAL_CLI=__yoq_cli__ pytest backend/tests/test_visual_review.py -q` | **31 passed** (12.05s) — CI muhiti simulyatsiyasi (opencode yo'q) |
+| Tekshirilmagan | 9 fayllik birga to'plam (Operator buyrug'i bilan to'xtatildi), to'liq pytest, frontend (o'zgarmadi), jonli "3D stul" E2E `visual_review` score >= 7 (92.11 da), yangi CI run |

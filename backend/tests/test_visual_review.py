@@ -113,6 +113,28 @@ def test_review_parses_strict_json_with_stub_runner(tmp_path):
     assert runner.calls and runner.calls[0][0][0] == image or os.path.abspath(image) in runner.calls[0][0]
 
 
+def test_review_stub_runner_works_without_cli_on_machine(monkeypatch, tmp_path):
+    """CI kabi muhitda `opencode` yo'q: stub runner berilganda review CLI qidirmaydi."""
+    image = _image(tmp_path / "hero.png")
+    monkeypatch.delenv("CONDUIT_VISUAL_CLI", raising=False)
+    monkeypatch.setattr(visual_review, "_resolve_cli", lambda: None)
+    runner = _stub_runner('{"score": 8.0, "verdict": "accept", "defects": []}')
+    res = visual_review.review(image, "stul", runner=runner)
+    assert res.get("error") is None, res
+    assert res["score"] == 8.0
+    assert runner.calls and runner.calls[0][0][0] == "opencode"
+    assert "--model" in runner.calls[0][0]
+
+
+def test_review_without_cli_and_without_runner_is_error(monkeypatch, tmp_path):
+    image = _image(tmp_path / "hero.png")
+    monkeypatch.delenv("CONDUIT_VISUAL_CLI", raising=False)
+    monkeypatch.setattr(visual_review, "_resolve_cli", lambda: None)
+    res = visual_review.review(image, "stul")
+    assert "CLI topilmadi" in str(res.get("error")), res
+    assert "score" not in res
+
+
 def test_review_accepts_code_fence_and_surrounding_text(tmp_path):
     image = _image(tmp_path / "hero.png")
     stdout = 'Mana baho:\n```json\n{"score": 4, "verdict": "revise", "defects": ["qismlar havoda"]}\n```\n'

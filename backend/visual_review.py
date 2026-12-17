@@ -226,11 +226,16 @@ def _resolve_cli() -> Optional[str]:
     return resolved
 
 
-def build_command(image_path: str, brief: str, model: Optional[str] = None) -> List[str]:
-    """`opencode run --agent plan --model ... --file <rasm> <prompt>` argv ro'yxati."""
-    cli = _resolve_cli()
-    if not cli:
+def build_command(image_path: str, brief: str, model: Optional[str] = None,
+                  cli: Optional[str] = None) -> List[str]:
+    """`opencode run --agent plan --model ... --file <rasm> <prompt>` argv ro'yxati.
+
+    `cli` — tayyor CLI yo'li (stub runner uchun: CLI o'rnatilmagan muhitda ham argv shakli kerak).
+    """
+    resolved = cli if cli is not None else _resolve_cli()
+    if not resolved:
         return []
+    cli = resolved
     agent = (os.environ.get("CONDUIT_VISUAL_AGENT") or DEFAULT_AGENT).strip() or DEFAULT_AGENT
     argv = [cli, "run", "--agent", agent, "--model", (model or model_name()), "--file", image_path,
             build_prompt(brief)]
@@ -289,9 +294,12 @@ def review(
     if not _looks_like_image(image_path):
         return _fail(f"rasm bo'sh yoki o'qilmaydi: {os.path.basename(image_path)}")
 
-    argv = build_command(os.path.abspath(image_path), brief, model=model)
-    if not argv:
+    # Stub runner berilgan bo'lsa CLI o'rnatilgani shart emas (CI kabi muhitlarda
+    # `opencode` yo'q): argv "opencode" nomi bilan quriladi, chaqiruvni runner bajaradi.
+    cli = _resolve_cli()
+    if not cli and runner is None:
         return _fail("vizual tanqid CLI topilmadi (opencode o'rnatilmagan yoki CONDUIT_VISUAL_CLI noto'g'ri)")
+    argv = build_command(os.path.abspath(image_path), brief, model=model, cli=cli or "opencode")
 
     limit = review_timeout(timeout)
     try:
