@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Send, Sparkles, Box, ScanSearch, Palette, Film, Cpu, Upload, Paperclip } from 'lucide-react';
+import { X, Send, Sparkles, Box, ScanSearch, Palette, Film, Cpu, Globe, Upload, Paperclip } from 'lucide-react';
 import { Language } from '@/lib/translations';
 
 export interface SubagentInfo {
@@ -27,12 +27,15 @@ interface TaskComposerProps {
 
 const MODES = ['standard', 'eepx', 'super_agent', 'deepx'] as const;
 
+// 92.9: shablonlar 'auto' agent bilan — router maqsadga qarab yo'naltiradi
+// ("sayt yarat" -> designer, "3D stul" -> sculptor, "skrinshot ol" -> scout).
 const TEMPLATES: Array<{ key: string; prompt: string; agent: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'web', prompt: 'Saytni ochib tahlil qil va skrinshot ol', agent: 'scout', icon: ScanSearch },
-  { key: '3d', prompt: 'Oddiy 3D model yarat va render ol', agent: 'sculptor', icon: Box },
-  { key: 'audit', prompt: 'Tizim salomatligini tekshir', agent: 'inspector', icon: Cpu },
-  { key: 'ui', prompt: 'UI dizayn tizimi va tokenlarni sinxronizatsiya qil', agent: 'designer', icon: Palette },
-  { key: 'video', prompt: 'Qisqa animatsiya/video klip yarat', agent: 'animator', icon: Film },
+  { key: 'site', prompt: 'Menga kafe uchun sayt yarat', agent: 'auto', icon: Globe },
+  { key: 'ui', prompt: 'Login sahifa dizayni', agent: 'auto', icon: Palette },
+  { key: '3d', prompt: '3D stul modelini yaratib render qil', agent: 'auto', icon: Box },
+  { key: 'web', prompt: 'Saytni ochib tahlil qil va skrinshot ol', agent: 'auto', icon: ScanSearch },
+  { key: 'audit', prompt: 'Tizim salomatligini tekshir', agent: 'auto', icon: Cpu },
+  { key: 'video', prompt: 'Qisqa animatsiya/video klip yarat', agent: 'auto', icon: Film },
 ];
 
 export const TaskComposer: React.FC<TaskComposerProps> = ({
@@ -44,9 +47,10 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
   onDispatch,
   lang,
 }) => {
+  // 92.9: standart — 'auto' (router tanlaydi); aniq agent faqat foydalanuvchi tanlasa.
   const preferred = initialAgent && subagents.some((a) => a.id === initialAgent)
     ? initialAgent
-    : (subagents[0]?.id || '');
+    : 'auto';
   const [prompt, setPrompt] = useState('');
   const [agent, setAgent] = useState(preferred);
   const [mode, setMode] = useState<string>(kernelMode || 'standard');
@@ -243,6 +247,9 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
                 onChange={(e) => setAgent(e.target.value)}
                 className="w-full rounded-xl bg-[#0d1117] border border-white/10 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500/50"
               >
+                <option value="auto">
+                  {lang === 'uz' ? 'Avto — router tanlaydi' : 'Auto — router decides'}
+                </option>
                 {subagents.map((a) => (
                   <option key={a.id} value={a.id}>
                     {(lang === 'uz' ? a.display_name_uz : a.display_name_en) || a.name || a.id}

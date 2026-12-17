@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from typing import Tuple
 
 _PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -68,11 +69,8 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
 
     p_lower = prompt.lower()
 
-    # FAQAT natijasi aniq bo'lgan, LLM plannersiz bajariladigan vazifalar
-    # tez instrument agentlariga yo'naltiriladi (0.2-7s vs 110-360s).
-    # Avval bu yo'l umuman yo'q edi: `inst_*` agentlar faqat aniq nom bilan
-    # chaqirilardi, oddiy "rasm yarat" so'rovi esa 2-6 daqiqalik rol-agentga
-    # ketardi. Shart: matnda aniq vosita va aniq obyekt bo'lishi.
+    # 92.9: tartib muhim — avval aniq tez yo'llar (instrumentlar), keyin 3D,
+    # keyin dizayn/sayt yaratish, keyin brauzer/test kabi umumiy sohalar.
     image_hint = any(k in p_lower for k in [
         "rasm yarat", "rasm chiz", "png yarat", "jpg yarat", "surat yarat",
         "gen_image", "tasvir yarat", "image generate",
@@ -80,9 +78,13 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
     if image_hint and not any(k in p_lower for k in ["blender", "3d", "render", "video", "figma"]):
         return "inst_image", "Aniq rasm yaratish so'rovi -> inst_image (PIL, tez yo'l)."
 
-    blender_hint = any(k in p_lower for k in ["blender", "3d model", "3d render", "sculpt"])
-    if blender_hint:
-        return "inst_blender", "Blender/bpy so'rovi -> inst_blender (headless, tez yo'l)."
+    # `inst_blender` faqat aniq primitiv so'ralganda (kub/sfera/shar/silindr/
+    # konus/torus + yaratish fe'li). Umumiy "3D model" so'rovi sculptorga ketadi:
+    # rol-agenti sifatliroq model quradi, inst_blender esa 0.6s da primitiv chizadi.
+    primitives = ("kub", "sfera", "shar", "silindr", "konus", "torus", "piramida", "prizma")
+    create_verbs = ("yarat", "chiz", "qil", "tayyorla", "render")
+    if any(k in p_lower for k in primitives) and any(k in p_lower for k in create_verbs):
+        return "inst_blender", "Aniq primitiv so'rovi (kub/sfera/...) -> inst_blender (headless, tez yo'l)."
 
     video_hint = any(k in p_lower for k in ["video yig'", "mp4 yarat", "montaj qil", "gif yarat"])
     if video_hint and any(k in p_lower for k in [".mp4", "klip", "kadr"]):
@@ -90,7 +92,7 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
 
     # Asboblar qidiruvi va tahlili (Tools Engine / DeepSearch + DeepX)
     if any(k in p_lower for k in [
-        "asbob top", "asbob qidir", "asboblar top", "tool top", "tool search", 
+        "asbob top", "asbob qidir", "asboblar top", "tool top", "tool search",
         "find tool", "nomzod top", "uchun asbob", "uchun tool"
     ]):
         return "scout", "Vazifada asboblar tadqiqoti (DeepSearch + DeepX) aniqlandi -> Scout agentiga yo'naltirildi."
@@ -114,8 +116,34 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
     ]):
         return "sentinel", "Vazifada studiya API/audit hisoboti aniqlandi -> Sentinel (JSON dalil)."
 
+    # 92.9: 3D -> Sculptor (rol-agenti: sifatli model + 3 ko'rinishli render).
+    three_d = bool(re.search(r"\b3d\b", p_lower)) or any(
+        k in p_lower for k in ["3d model", "3d render", "sculpt", "mesh", "blender", "render"]
+    )
+    if three_d:
+        return "sculptor", "3D modellashtirish vazifasi -> Sculptor (3 ko'rinishli render)."
+
+    # 92.9: sayt yaratish / dizayn -> Designer. Brauzer harakatlari (ochib,
+    # skrinshot, qidir...) bundan mustasno — ular Scout'ga qoladi.
+    browser_intent = any(k in p_lower for k in [
+        "ochib", "skrinshot", "screenshot", "qidir", "search", "google", "brauzer",
+        "browser", "url", "navigate", "scrape", "tahlil qil", "http",
+    ])
+    site_words = any(k in p_lower for k in ["sayt", "landing", "veb sayt", "veb-sayt", "web sayt"])
+    creation_words = any(k in p_lower for k in [
+        "yarat", "qil", "kerak", "qur", "tuz", "boshlash", "dizayn", "tayyorla", "yasab",
+    ])
+    if site_words and creation_words and not browser_intent:
+        return "designer", "Sayt yaratish so'rovi -> Designer (sayt generatori + HTML mockup)."
+
+    design_words = any(k in p_lower for k in ["dizayn", "figma", "mockup", "maket", "design"])
+    if not design_words:
+        design_words = bool(re.search(r"\b(ui|ux)\b", p_lower))
+    if design_words and not browser_intent:
+        return "designer", "Dizayn vazifasi -> Designer (HTML/CSS mockup, 12 ustunli grid)."
+
     # Browser / Web / Search -> Scout
-    if any(k in p_lower for k in [
+    if browser_intent or any(k in p_lower for k in [
         "brauzer", "browser", "web", "sayt", "url", "qidir", "search", "google",
         "internet", "html", "scrape", "screenshot", "sahifa", "navigate", "http"
     ]):
@@ -127,10 +155,6 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
         "verify", "pass", "fail", "status", "xato", "diagnostika"
     ]):
         return "inspector", "Vazifada tizim tekshiruvi va sinov talab etildi -> Inspector agentiga yo'naltirildi."
-
-    # 3D / Blender -> Sculptor
-    if any(k in p_lower for k in ["blender", "3d", "model", "render", "mesh", "sculpt"]):
-        return "sculptor", "3D modellashtirish vazifasi -> Sculptor subagenti (Faza 4)."
 
     # After Effects -> Animator
     if any(k in p_lower for k in ["animat", "after effects", "vfx", "motion"]):
@@ -144,12 +168,9 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
     if any(k in p_lower for k in ["photoshop", "rasm", "tekstura", "paint", "art"]):
         return "painter", "Rastrli grafika vazifasi -> Painter subagenti (Faza 4)."
 
-    # Figma -> Designer
-    if any(k in p_lower for k in ["figma", "dizayn", "design", "ui", "ux", "maket"]):
-        return "designer", "Dizayn vazifasi -> Designer subagenti (Faza 4)."
-
     # Default fallback to Scout for general research
     return "scout", "Umumiy tahlil va tadqiqot vazifasi -> Standart bo'yicha Scout subagentiga yo'naltirildi."
+
 
 KNOWN_UNLISTED_APPS = {
     "notion": {

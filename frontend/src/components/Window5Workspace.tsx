@@ -66,7 +66,8 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
   const [mode, setMode] = useState<'tasks' | 'widgets' | 'clones'>('tasks');
   const [showNewTaskForm, setShowNewTaskForm] = useState(false);
   const [customPrompt, setCustomPrompt] = useState('');
-  const [selectedAgent, setSelectedAgent] = useState('scout');
+  // 92.9: standart — 'auto' (router maqsadga qarab tanlaydi: sayt->designer, 3D->sculptor...)
+  const [selectedAgent, setSelectedAgent] = useState('auto');
   const [scratchpadNote, setScratchpadNote] = useState('Conduit arxitekturasi: Miya (qaror) + Yurak (holat).');
 
   const runningTasks = tasks.filter((t) => t.status === 'working');
@@ -82,12 +83,13 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
     : finishedTasks.slice(0, HISTORY_PAGE);
   const hiddenHistoryCount = finishedTasks.length - visibleHistory.length;
 
+  // 92.9: shablonlar yangi routing bilan mos — aksariyati 'auto' (router tanlaydi).
   const presets = [
     { label: 'Scout: Veb qidiruv', agent: 'scout', prompt: 'Google orqali Conduit haqida qidiruv va tahlil' },
-    { label: 'Sculptor: 3D render', agent: 'sculptor', prompt: '3D kubik geometriya render qilish' },
+    { label: 'Designer: Sayt', agent: 'auto', prompt: 'Menga kafe uchun sayt yarat, menyu bilan' },
+    { label: 'Designer: Login sahifa', agent: 'auto', prompt: 'Login sahifa dizayni' },
+    { label: 'Sculptor: 3D stul', agent: 'auto', prompt: '3D stul modelini yaratib render qil' },
     { label: 'Inspector: Kod auditi', agent: 'inspector', prompt: 'Xavfsizlik va zaifliklar auditi' },
-    { label: 'Designer: Figma UI', agent: 'designer', prompt: 'Figma dizayn tokenlari tekshiruvi' },
-    { label: 'Animator: Video', agent: 'animator', prompt: 'Launch video generatsiyasi' },
   ];
 
   const handleLaunchPreset = (prompt: string, agent: string) => {
@@ -298,11 +300,15 @@ export const Window5Workspace: React.FC<Window5WorkspaceProps> = ({
                     onChange={(e) => setSelectedAgent(e.target.value)}
                     className="px-2 py-1 rounded bg-slate-950 border border-white/10 text-[11px] text-slate-300"
                   >
-                    <option value="scout">Scout</option>
-                    <option value="sculptor">Sculptor</option>
-                    <option value="inspector">Inspector</option>
+                    <option value="auto">Avto (router tanlaydi)</option>
                     <option value="designer">Designer</option>
+                    <option value="sculptor">Sculptor</option>
+                    <option value="painter">Painter</option>
+                    <option value="editor">Editor</option>
                     <option value="animator">Animator</option>
+                    <option value="scout">Scout</option>
+                    <option value="inspector">Inspector</option>
+                    <option value="sentinel">Sentinel</option>
                   </select>
                   <div className="flex items-center space-x-1">
                     <button

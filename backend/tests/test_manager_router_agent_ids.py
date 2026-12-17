@@ -70,8 +70,16 @@ def test_simple_image_request_routes_to_fast_instrument():
 
 
 def test_blender_request_routes_to_fast_instrument():
-    agent, reason = manager_router.route_task("sariq yulduz 3D modelini yaratib render qil")
+    # 92.9: inst_blender faqat aniq primitiv so'ralganda (kub/sfera/shar/...).
+    # Umumiy "3D model" so'rovi sculptorga ketadi (pastdagi testga qarang).
+    agent, reason = manager_router.route_task("kub yarat va render qil")
     assert agent == "inst_blender", f"kutilgan inst_blender, olindi {agent}: {reason}"
+
+
+def test_generic_3d_model_request_routes_to_sculptor():
+    """92.9: '3D model' primitiv emas — sifatli model uchun Sculptor."""
+    agent, reason = manager_router.route_task("sariq yulduz 3D modelini yaratib render qil")
+    assert agent == "sculptor", f"kutilgan sculptor, olindi {agent}: {reason}"
 
 
 def test_video_assembly_routes_to_fast_instrument():
