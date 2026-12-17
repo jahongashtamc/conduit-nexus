@@ -834,7 +834,7 @@ O'lchangan muhim faktlar:
   `evidence_gate.finalize_task` — `sculptor`/`designer` vazifasi `visual_review.json` siz, xato yozuvi bilan yoki ball < min_score bo'lsa PASS olmaydi; `report.visual_review` / `visual_review_score` yoziladi.
   Qo'shimcha (prompt ziddiyati): `build_agent_prompt` 8-qoida endi `agent_rubric.load` bo'yicha — manifestli agentlarda JSON manifest (`VERDICT: {"status": "PASS", "deliverables": [...]}`), manifest talab qilmaydigan agentlarda matn shakli; test `test_agent_prompt_manifest_rule_matches_deliverable_contract`.
   Dalil: `pytest backend/tests/test_visual_review.py -q` -> **31 passed** (11.63s; stub runner: 13 parse/xato testi, 6 gate testi, 5 loop testi, `pick_image`/CLI testlari); `CONDUIT_VISUAL_CLI=__yoq_cli__` bilan ham 31 passed (CI'da `opencode` yo'q muhit simulyatsiyasi). `py_compile` 6 fayl -> OK.
-  CI 50042415888: `backend` job 7 failed (stub runner ham CLI talab qilgani uchun) — tuzatildi: `review()` stub runner'da CLI qidirmaydi (`build_command(..., cli=)`), 2 regressiya testi qo'shildi. Yangi CI run natijasi 92.11/92.5 dan keyin yoziladi.
+  CI 50042415888: `backend` job 7 failed (stub runner ham CLI talab qilgani uchun) — tuzatildi: `review()` stub runner'da CLI qidirmaydi (`build_command(..., cli=)`), 2 regressiya testi qo'shildi. CI 50044096893 (push 51bdf53) — **6/6 success**: backend 1m40s, backend-windows 5m56s, ui 5m02s, frontend 1m41s, voice 30s, setup 19s.
   Tekshirilmagan: 9 fayllik birga to'plam (Operator buyrug'i bilan to'xtatildi — test qilmasdan push), to'liq pytest, jonli E2E visual_review score >= 7.
 - [ ] 92.5 Sayt kontenti: NICHES matnlari, GENERIC_COPY taqiq, LLM copy default, nav takrori.
 - [ ] 92.6 Sayt fotolari: web default, alohida so'rov, takror yo'q, credits, art fallback 3 xil.

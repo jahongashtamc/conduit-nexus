@@ -1165,4 +1165,5 @@ CI: run 48231139862 (`72efb09`) — success.
 | CI 50042415888 (`backend` job, Linux) | **failed**: 7 failed, 983 passed, 16 skipped — `test_visual_review.py` stub-runner testlari CLI yo'q muhitda `CLI topilmadi` berdi (DEBUG.md 92.4 CI bandi) |
 | Tuzatishdan keyin `pytest backend/tests/test_visual_review.py -q` | **31 passed** (11.63s; +2 regressiya testi) |
 | `CONDUIT_VISUAL_CLI=__yoq_cli__ pytest backend/tests/test_visual_review.py -q` | **31 passed** (12.05s) — CI muhiti simulyatsiyasi (opencode yo'q) |
-| Tekshirilmagan | 9 fayllik birga to'plam (Operator buyrug'i bilan to'xtatildi), to'liq pytest, frontend (o'zgarmadi), jonli "3D stul" E2E `visual_review` score >= 7 (92.11 da), yangi CI run |
+| CI 50044096893 (push 51bdf53) | **success**, 6/6 job: backend 1m40s, backend-windows 5m56s, ui 5m02s, frontend 1m41s, voice 30s, setup 19s |
+| Tekshirilmagan | 9 fayllik birga to'plam (Operator buyrug'i bilan to'xtatildi), to'liq pytest lokal (CI backend-windows 5m56s da o'tdi), frontend (o'zgarmadi), jonli "3D stul" E2E `visual_review` score >= 7 (92.11 da) |

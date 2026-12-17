@@ -82,3 +82,4 @@ sana | vazifa turi | taxmin | haqiqiy
 2026-12-12 | conduit: deep-plan plugini | ~15 daqiqa | ~12 daqiqa | record/verify/log/secret-scan sinovi
 2026-12-16 | conduit: 89-bo'lim yakuni - rasm -> GPU 3D (WSL/TripoSR), mesh QC, LOD, integratsiya | ~1.5 soat | 51 daqiqa | 949 passed/2 skipped (308s), chair.png -> 84 160 tris / 1 684 192 B / 61.06s, Blender EEVEE 1920px, CI 49817948100 6/6, commit 50a220d/708b8ef
 2026-12-17 | conduit: 92.3-92.4 (3 korinishli render, quality pasporti, vizual tanqid halqasi) | ~30 daqiqa | 7 daqiqa | test_visual_review 29 passed (11.51s), py_compile OK, gate verify OK, commit 4ff7bc0 push origin/main, CI 50042415888 |
+2026-12-17 | conduit: 92.4 CI tuzatish (stub runner CLI talab qilmaydi) | ~10 daqiqa | 12 daqiqa | 31 passed (CLI yoq simulyatsiya bilan ham 31), CI 50044096893 6/6 success, push 51bdf53 |
