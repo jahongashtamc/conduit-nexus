@@ -72,6 +72,15 @@ def _finalize(ws, claim="PASS", evidence=None, goal="3D model yarat: robot"):
     return evidence_gate.finalize_task("task_gate_01", claim, evidence or {}, goal, str(ws))
 
 
+def _review_ok(ws, task_id="task_gate_01", score=8.0):
+    """92.4: vizual tanqid yozuvi (o'tish balli) — gate buni talab qiladi."""
+    dest = ws / "evidence" / task_id
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "visual_review.json").write_text(
+        json.dumps({"score": score, "verdict": "accept", "defects": []}), encoding="utf-8"
+    )
+
+
 def test_agent_claim_without_artifacts_is_not_pass(task_ws):
     evidence_gate.mark_task_start("task_gate_01", str(task_ws))
     result = _finalize(task_ws, evidence={"evidence": "Humanoid robot rendered, GLB 201808 bytes, 60 meshes"})
@@ -82,10 +91,12 @@ def test_agent_claim_without_artifacts_is_not_pass(task_ws):
 def test_text_evidence_does_not_mistake_render_png_for_model(task_ws):
     """Matnda PNG avval, GLB keyin tilga olinishi modelni PNG qilib qo'ymasin."""
     evidence_gate.mark_task_start("task_gate_01", str(task_ws))
+    _review_ok(task_ws)
     _png(task_ws / "render_snapshot.png")
+    _png(task_ws / "render_three_quarter.png")
     _glb(task_ws / "birdhouse.glb")
     text = (
-        "Render: render_snapshot.png (1920x1080). "
+        "Render: render_snapshot.png (1920x1080), render_three_quarter.png. "
         "GLB model: birdhouse.glb (2724 triangles, 55 meshes). VERDICT: PASS"
     )
     result = _finalize(task_ws, evidence=text)
@@ -101,6 +112,7 @@ def test_text_evidence_does_not_mistake_render_png_for_model(task_ws):
 def test_browser_screenshot_url_is_not_treated_as_disk_artifact(task_ws):
     """Brauzer skrinshoti URL bo'ladi; uni 3D render fayli deb tekshirish xato."""
     evidence_gate.mark_task_start("task_gate_01", str(task_ws))
+    _review_ok(task_ws)
     result = _finalize(
         task_ws,
         goal="Saytga kirib skrinshot ol",
@@ -116,15 +128,21 @@ def test_browser_screenshot_url_is_not_treated_as_disk_artifact(task_ws):
 
 def test_verified_render_and_glb_pass_and_copy_fresh_evidence(task_ws):
     evidence_gate.mark_task_start("task_gate_01", str(task_ws))
+    _review_ok(task_ws)
     render = _png(task_ws / "robot.png")
+    view_side = _png(task_ws / "robot_side.png")
     model = _glb(task_ws / "robot.glb")
-    result = _finalize(task_ws, evidence={"render": str(render), "model": str(model), "evidence": "robot tayyor"})
+    result = _finalize(task_ws, evidence={"render": str(render), "views": [str(view_side)],
+                                          "model": str(model), "evidence": "robot tayyor"})
     assert result["status"] == "PASS", result
     dest = task_ws / "evidence" / "task_gate_01"
     assert (dest / "render.png").is_file()
     assert (dest / "model.glb").is_file()
     report = json.loads((dest / "report.json").read_text(encoding="utf-8"))
     assert report["verdict"] == "PASS"
+    assert len(report["views"]) == 2, report["views"]
+    assert report["quality"]["views"] == 2
+    assert (dest / "view_1.png").is_file() and (dest / "view_2.png").is_file()
     assert report["artifacts"]["model"]["size"] == os.path.getsize(model)
     assert report["model_validation"]["triangles"] >= 1
     assert hashlib.sha256(model.read_bytes()).hexdigest() == report["artifacts"]["model"]["sha256"]
@@ -515,10 +533,13 @@ def test_absolute_workspace_root_artifacts_are_accepted(task_ws):
     (2026-12-09, DEBUG.md 50-bo'lim).
     """
     _png(task_ws / "render_snapshot.png")
+    _png(task_ws / "render_side.png")
     _glb(task_ws / "cube_preview.glb")
     evidence_gate.mark_task_start("task_gate_01", str(task_ws))
+    _review_ok(task_ws)
     evidence = {
         "render": str(task_ws / "render_snapshot.png"),
+        "views": [str(task_ws / "render_side.png")],
         "model": str(task_ws / "cube_preview.glb"),
     }
     result = _finalize(task_ws, evidence=evidence)

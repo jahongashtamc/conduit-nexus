@@ -110,7 +110,9 @@ def test_blender_headless_execution():
     assert res["execution_time_seconds"] >= 0
     assert res["web_preview_url"] is not None
     assert res["validation"]["valid"] is True, res["validation"]
-    assert res["quality"] == "preview"
+    assert res["quality"]["profile"] == "preview"
+    assert res["quality"]["views"] >= 1
+    assert isinstance(res.get("views"), list) and res["views"]
     if app_adapter.find_app_executable("blender"):
         assert res["render"]["width"] >= 1280
         assert res["render"]["engine"] in ("BLENDER_EEVEE", "CYCLES")

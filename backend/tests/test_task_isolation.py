@@ -4,6 +4,7 @@ Nima uchun: 531 BLOCKED vazifa va soxta PASS'larning bir sababi — bir agentnin
 ikki vazifasi bitta papkaga yozardi va bir vazifaning eski artefakti
 ikkinchisiga "yangi dalil" bo'lib o'tardi (gate faqat mtime'ni ko'rardi).
 """
+import json
 import os
 import random
 
@@ -154,15 +155,20 @@ def test_3d_model_discovery_stays_inside_current_task():
     task_ws = workspace_manager.get_task_workspace("sculptor", "task_3d")
     other = workspace_manager.get_task_workspace("sculptor", "task_3d_other")
     render = _png(os.path.join(task_ws, "render.png"), 1280, 720)
+    view_side = _png(os.path.join(task_ws, "render_side.png"), 1280, 720)
     model = _glb(os.path.join(task_ws, "robot.glb"))
     # Boshqa vazifada ham model bor — u tanlanmasligi kerak.
     _glb(os.path.join(other, "robot.glb"))
     evidence_gate.mark_task_start("task_3d", agent_ws)
+    review_dir = os.path.join(agent_ws, "evidence", "task_3d")
+    os.makedirs(review_dir, exist_ok=True)
+    with open(os.path.join(review_dir, "visual_review.json"), "w", encoding="utf-8") as fh:
+        json.dump({"score": 8.0, "verdict": "accept", "defects": []}, fh)
 
     result = evidence_gate.finalize_task(
         "task_3d",
         "PASS",
-        {"render": render, "evidence": "robot tayyor, render qilindi"},
+        {"render": render, "views": [view_side], "evidence": "robot tayyor, render qilindi"},
         "3D model yarat: robot",
         agent_ws,
     )

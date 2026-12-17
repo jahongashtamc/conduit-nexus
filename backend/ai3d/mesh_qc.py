@@ -5,7 +5,7 @@ bo'sh mesh, NaN koordinatalar, 0 uchburchak, haddan tashqari katta fayl. Bu modu
 GLB konteynerini o'zi o'qiydi (12 baytlik sarlavha + JSON/BIN chunklar) va
 `validate()` orqali aniq sabab bilan rad etadi.
 
-O'lchov birliklari: `triangles`, `vertices`, `materials`, `textures`, `bbox`.
+O'lchov birliklari: `triangles`, `vertices`, `materials`, `textures`, `bbox`, `parts` (mesh soni).
 """
 from __future__ import annotations
 
@@ -148,6 +148,7 @@ def inspect(path: str) -> Dict[str, Any]:
     triangles = _triangles(document)
     vertices = _vertices(document)
     materials = len(document.get("materials") or [])
+    parts = len(document.get("meshes") or [])
     textures = len(document.get("textures") or [])
     images = len(document.get("images") or [])
     colored = 0
@@ -169,6 +170,7 @@ def inspect(path: str) -> Dict[str, Any]:
         "triangles": triangles,
         "vertices": vertices,
         "materials": materials,
+        "parts": parts,
         "textures": textures,
         "images": images,
         "colored_primitives": colored,

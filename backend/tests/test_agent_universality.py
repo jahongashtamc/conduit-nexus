@@ -72,7 +72,7 @@ def test_prompt_includes_contract_for_every_agent():
             agent, f"# {agent}\nrol matni", "sinov vazifasi", "", allowed
         )
         assert "Umumiy kontrakt" in prompt, f"{agent}: kontrakt promptga qo'shilmadi"
-        assert "VERDICT: PASS" in prompt, f"{agent}: VERDICT formati yo'q"
+        assert ("VERDICT: PASS" in prompt or 'VERDICT: {"status": "PASS"' in prompt), f"{agent}: VERDICT formati yo'q"
         assert "sinov vazifasi" in prompt, f"{agent}: vazifa matni yo'q"
         for tool_name in allowed:
             assert tool_name in prompt, f"{agent}: ruxsat etilgan tool sanalmadi ({tool_name})"

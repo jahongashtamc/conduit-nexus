@@ -2052,3 +2052,19 @@ Alomat (3): stul.py ni yangi wrapper bilan yurganda `success False`, `script_err
 Ildiz sabab (3): agent skripti `scene.bl_rna.properties['engine'].enum_items` bilan engine tanlamoqchi — Blender 5.2 da `engine` Scene RNA xossasi emas (RenderSettings'da), shuning uchun KeyError; wrapper esa har qanday script_error ni `is_success=False` qiladi (halollik siyosati). Eski role.md "kamera va 3 ta yorug'lik qo'y" degani uchun agent render sozlamalarini ham yozardi.
 Tuzatish (3): `blender_standards.QUALITY_CONTRACT` + `role.md` — engine/resolution/kamera/chiroq/fon/HDRI yozish taqiqlanadi (wrapper beradi); `agent_contract.build_sculptor_quality_contract` promptga faqat sculptor uchun qo'shiladi; role.md dagi ziddiyatli band olib tashlandi; Subsurf levels 2 (og'ir obyektga 1) -> GLB 158 dan 25 152 tri.
 Dalil (3): `build_agent_prompt('sculptor', ...)` da "3D sifat shartnomasi" bor, painter'da yo'q (test); eski stul.py bilan wrapper `render_ok=True` va GLB 25 152 tri berdi, lekin script_error tufayli `success=False` — yangi skriptda bu blok bo'lmaydi (92.11 E2E da tasdiqlanadi).
+
+## 2026-12-17 — 92.3: avtomatik kadrlash ishlamadi (obyekt kadrda juda kichik)
+
+Alomat (4): jonli task_4a055200 va `task_zoomprobe` renderida 0.9 m stul 1920x1080 kadrning ~19% ini to'ldiradi; `render.framing = {"adjusted": false}` — wrapper kamerasini tekshirmadi.
+Ildiz sabab (4): wrapper kadrlash sharti `_needs` faqat nuqta kadrdan chiqib ketsa (`x<0.03|x>0.97`) True bo'lardi; standart `NexusPreviewCamera` (7,-7,4.5 -> 50 mm) 0.9 m obyektni ichkarida ko'rsatib, lekin juda kichik qilib qo'yardi — shuning uchun `camera is None` sharti ham bajarilmasdi.
+Dalil (4): `task_zoomprobe` birinchi renderida fill 0.191; wrapper matnida faqat `x<0.03` chegarasi bor edi; `_nexus_framing = {"adjusted": False}`.
+Tuzatish (4): `FRAMING_MIN_FILL = 0.5`; wrapper proyeksiyalangan bbox ulushini `_fill` deb o'lchaydi va `_fill < 0.5` bo'lsa kamerani obyekt markazi tomon yaqinlashtiradi (yo'nalish saqlanadi), `clip_start/clip_end` ni masofaga moslaydi; meta `framing.fill` qo'shildi.
+Tekshiruv (4): `task_zoomprobe` qayta yugurtirildi — `framing {adjusted true, fill 0.191, camera_distance 3.042}`, 3 valid ko'rinish, 16.77s; `test_render_views.py` — 11 passed (yangi `test_wrapper_auto_zooms_when_object_is_tiny_in_frame` + Blender smoke framing assertlari), uchtalik 34 passed (59.82s).
+
+## 2026-12-17 — 92.4: agent prompti matnli VERDICT talab qilardi, darvoza esa JSON manifest
+
+Alomat: manifest talab qiladigan agentlarda (sculptor, painter) `build_agent_prompt` ning 8-qoidasi `VERDICT: PASS <dalil>` (matn) deb yozardi; `agent_contract` + `verdict` esa JSON manifestni talab qiladi. Agent ikkisidan birini tanlaydi va ikkinchisi bo'yicha FAIL bo'ladi.
+Ildiz sabab: `build_agent_prompt` `agent_rubric` ni o'qimasdan qattiq matn shablonini yozardi — rubrikada `require_manifest` true bo'lsa ham.
+Dalil: `test_agent_prompt_manifest_rule_matches_deliverable_contract` — tuzatishdan oldin sculptor promptida `VERDICT: {"status": "PASS"` yo'q edi; hozir bor va `kind: model, render` ko'rsatilgan; painter'da `kind: image`; noma'lum agentda matn shakli saqlanadi.
+Tuzatish: `cli_runner.build_agent_prompt` — `agent_rubric.load(subagent)` bo'yicha `verdict_rule` tanlanadi: manifestli agentga JSON manifest + kind ro'yxati ("matn shakli qabul qilinmaydi"), manifest talab qilmaydigan agentga avvalgi matn shakli. `test_agent_universality` ikkala shaklni qabul qiladi.
+Tekshiruv: `pytest backend/tests/test_visual_review.py -q` -> 29 passed (11.51s); `test_agent_universality.py` yangilangan assert bilan o'tadi.

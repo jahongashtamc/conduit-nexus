@@ -24,6 +24,7 @@ import agent_env
 import evidence_gate
 import agent_rubric
 import verdict
+import visual_review
 
 try:  # Umumiy agent kontrakti (universallik + halollik) — bitta manbadan.
     from agent_contract import (
@@ -1461,6 +1462,28 @@ def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
     etilgan toollar, VERDICT formati) to'g'ridan-to'g'ri tekshira oladi.
     """
     allowed_list = list(allowed or [])
+    # 92.4: manifest talab qiladigan agentlarda 8-qoida ham JSON manifest bo'lishi shart.
+    # Ilgari bu yerda doim "VERDICT: PASS <dalil>" yozilardi va u build_agent_contract
+    # dagi manifest talabiga zid edi — sculptor ikkalasidan matn shaklini tanlab FAIL bo'ldi.
+    try:
+        rubric = agent_rubric.load(subagent)
+        manifest_required = bool(rubric.get("require_manifest", True))
+        manifest_kinds = [str(k) for k in (rubric.get("kinds") or ()) if str(k).strip()]
+    except agent_rubric.RubricError:
+        manifest_required, manifest_kinds = True, []
+    if manifest_required:
+        kinds_hint = f" (kind: {', '.join(manifest_kinds)})" if manifest_kinds else ""
+        verdict_rule = (
+            "8. Oxirgi qator VERDICT JSON manifest bo'lsin: "
+            'VERDICT: {"status": "PASS", "deliverables": [{"path": "<absolyut fayl>", "kind": "<tur>"}]} '
+            f'{kinds_hint} yoki VERDICT: {{"status": "FAIL", "reason": "<sabab>"}}. '
+            "Matn shakli (`VERDICT: PASS ...`) bu agentda qabul qilinmaydi.\n"
+        )
+    else:
+        verdict_rule = (
+            "8. Oxirgi qator aynan shu formatda bo'lsin: VERDICT: PASS <qisqa dalil> "
+            "yoki VERDICT: FAIL <sabab>\n"
+        )
     parts = [
         f"Sen '{subagent}' subagentining haqiqiy ijrochisisan. Vazifani O'ZING bajaring.\n\n",
         f"## Roling (role.md)\n{role_text}\n\n",
@@ -1485,9 +1508,29 @@ def build_agent_prompt(subagent: str, role_text: str, task_goal: str,
         "`conduit result --json` ishlatiladi. Tokenni hech qachon chop etma.\n"
         "6. Yolg'on natija chiqarma — har amal real chiqish bilan tasdiqlansin.\n"
         '7. Yakunda o\'z ishingni tekshir: python tools.py check_goal "<vazifa>" "{}"\n'
-        "8. Oxirgi qator aynan shu formatda bo'lsin: VERDICT: PASS <qisqa dalil> yoki VERDICT: FAIL <sabab>\n"
+        + verdict_rule
     )
     return "".join(parts)
+
+
+def _write_visual_review(subagent: str, task_id: str, record: Dict[str, Any]) -> str:
+    """92.4: vizual tanqid natijasini evidence/<task_id>/visual_review.json ga yozadi.
+
+    `evidence_gate.finalize_task` aynan shu faylni o'qiydi: yozuv bo'lmasa yoki
+    ball < CONDUIT_VISUAL_MIN_SCORE bo'lsa PASS berilmaydi.
+    """
+    dest = os.path.join(workspace_manager.get_agent_workspace(subagent), "evidence", task_id)
+    path = os.path.join(dest, "visual_review.json")
+    try:
+        os.makedirs(dest, exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(record, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except OSError as exc:
+        LOGGER.warning("Vizual tanqid yozuvi saqlanmadi: %s", exc)
+        return ""
+    return path
 
 
 async def run_real_agent_loop(
@@ -1582,14 +1625,35 @@ async def run_real_agent_loop(
     max_attempts = 2
     result = None
     doer_started = time.time()
+    review_enabled = subagent in visual_review.REVIEW_SUBAGENTS
+    review_record: Optional[Dict[str, Any]] = None
+    review_prompt = agent_prompt
     for attempt in range(1, max_attempts + 1):
         await notify("doer", "working", out=f"{engine_label} agent ishga tushdi (urinish {attempt}/{max_attempts})")
-        res = await run_cli_subprocess(task_id, subagent, agent_prompt, engine_key, ws_broadcast, stream_json=True)
+        res = await run_cli_subprocess(task_id, subagent, review_prompt, engine_key, ws_broadcast, stream_json=True)
 
         if res.get("heartbeat_timeout") and attempt < max_attempts:
             database.add_log(task_id, subagent, "WARN", f"{engine_label} qotdi, yangi jarayon bilan qayta urinilmoqda ({attempt}/{max_attempts})")
             continue
         result = res
+        # 92.4: vizual tanqid halqasi — doer natijasi ko'riladi; ball past bo'lsa
+        # nuqsonlar ro'yxati bilan bitta qayta urinish (attempt < max_attempts).
+        if review_enabled and res.get("success") and not res.get("is_blocked"):
+            image_path = visual_review.pick_image(workspace_manager.get_task_workspace(subagent, task_id))
+            if image_path:
+                await notify("checker", "working", out=f"Vizual tanqid: {os.path.basename(image_path)}")
+                review_record = await asyncio.to_thread(visual_review.review, image_path, task_goal)
+                _write_visual_review(subagent, task_id, review_record)
+                database.add_log(task_id, subagent, "INFO", f"Vizual tanqid: {visual_review.describe(review_record)}")
+                score = review_record.get("score")
+                if (isinstance(score, (int, float)) and score < visual_review.min_score()
+                        and attempt < max_attempts):
+                    review_prompt = agent_prompt + visual_review.build_retry_note(review_record)
+                    database.add_log(
+                        task_id, subagent, "WARN",
+                        f"Vizual ball {score} < {visual_review.min_score():g} — nuqsonlar bilan qayta urinish ({attempt + 1}/{max_attempts})",
+                    )
+                    continue
         break
 
     if result is None:

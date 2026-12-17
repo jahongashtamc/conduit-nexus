@@ -41,6 +41,15 @@ STATIC_SCREENSHOTS = os.path.abspath(os.path.join(os.path.dirname(__file__), "st
 STUDIO_HDRI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "hdri")
 STUDIO_HDRI_NAME = "studio_small_03_1k.hdr"
 
+#: 92.3: qo'shimcha ko'rinishlar — (nomi, kamerani obyekt markazi atrofida burish burchagi, fayl nomi).
+VIEW_SPECS = (
+    ("three_quarter", 45.0, "render_three_quarter.png"),
+    ("side", 90.0, "render_side.png"),
+)
+#: 92.3: avtomatik kadrlash — obyekt kadr ulushining shu qiymatidan kichik bo'lsa
+#: (masalan, standart kamera 0.9 m stul uchun 11 m uzoqda), kamera yaqinlashtiriladi.
+FRAMING_MIN_FILL = 0.5
+
 
 def studio_hdri_path() -> str:
     """92.1: studiya HDRI fayli (Poly Haven, CC0) — mavjud bo'lmasa bo'sh satr.
@@ -547,6 +556,10 @@ def build_blender_headless_script(
     body = _indent_python(script_code)
     hdri = studio_hdri_path()
     finishing = blender_standards.FINISHING_SOURCE
+    view_specs = [
+        (name, angle, os.path.join(os.path.dirname(target), filename))
+        for name, angle, filename in VIEW_SPECS
+    ]
 
     return f'''# Nexus Blender headless wrapper (avtomatik, tahrirlanmaydi)
 import bpy as _nexus_bpy
@@ -564,6 +577,7 @@ def _nexus_noop_render(*_args, **_kwargs):
 
 _nexus_bpy.ops.render.render = _nexus_noop_render
 _nexus_error = None
+_nexus_view_specs = {view_specs!r}
 # 92.2: Blender startup sahnasi (Cube/Camera/Light) tozalanadi — agent skripti
 # toza sahnadan boshlanadi, default kub render/GLB ga tushmaydi.
 try:
@@ -778,12 +792,22 @@ finally:
                 _center = (_bmin + _bmax) / 2.0
                 _radius = max((_p - _center).length for _p in _pts)
                 _needs = _nexus_scene.camera is None
+                _fill = 0.0
                 if _nexus_scene.camera is not None:
+                    _xs, _ys = [], []
                     for _p in _pts:
                         _co = _nexus_w2c(_nexus_scene, _nexus_scene.camera, _p)
                         if _co.z <= 0 or _co.x < 0.03 or _co.x > 0.97 or _co.y < 0.03 or _co.y > 0.97:
                             _needs = True
                             break
+                        _xs.append(_co.x)
+                        _ys.append(_co.y)
+                    if not _needs and _xs:
+                        # Kadr ichida bo'lsa ham obyekt juda kichik qolsa — yaqinlashtiramiz.
+                        _fill = max(max(_xs) - min(_xs), max(_ys) - min(_ys))
+                        if _fill < {FRAMING_MIN_FILL}:
+                            _needs = True
+                _nexus_framing["fill"] = round(_fill, 3)
                 if _needs:
                     if _nexus_scene.camera is None:
                         _cam_data = _nexus_bpy.data.cameras.new('NexusFramingCamera')
@@ -820,10 +844,17 @@ finally:
                     _cam.location = _center + _direction * _distance
                     _cam.rotation_euler = (_center - _cam.location).to_track_quat('-Z', 'Y').to_euler()
                     _nexus_scene.camera = _cam
+                    try:
+                        _cam.data.clip_start = min(float(_cam.data.clip_start or 0.1), max(0.001, _distance * 0.05))
+                        if float(_cam.data.clip_end or 100.0) < _distance * 10.0:
+                            _cam.data.clip_end = _distance * 20.0
+                    except Exception:
+                        _nexus_traceback.print_exc()
                     _nexus_framing = {{
                         "adjusted": True,
                         "radius": round(_radius, 3),
                         "camera_distance": round(_distance, 3),
+                        "fill": round(_fill, 3),
                     }}
     except Exception:
         _nexus_traceback.print_exc()
@@ -853,6 +884,69 @@ finally:
                 _nexus_traceback.print_exc()
         else:
             _nexus_error = _nexus_error or f"render: {{_nexus_render_exc}}"
+
+    # 92.3: sifat pasporti — asosiy renderdan keyin yana 2 burchak (45°, 90°):
+    # kamera obyekt markazi atrofida Z o'qida buriladi, obyekt kadrda qoladi.
+    _nexus_views = []
+    try:
+        if _nexus_render_ok and _nexus_scene.camera is not None and _nexus_view_specs:
+            _nexus_vpts = []
+            try:
+                _nexus_vdiags = []
+                for _nexus_vo in _nexus_scene.objects:
+                    if _nexus_vo.type != 'MESH':
+                        continue
+                    if any(_w in _nexus_vo.name.lower() for _w in ('floor', 'plane', 'ground', 'backdrop', 'cyclorama')):
+                        continue
+                    _nexus_vcs = [_nexus_vo.matrix_world @ _nexus_mathutils.Vector(_c) for _c in _nexus_vo.bound_box]
+                    _nexus_vdg = max((_a - _b).length for _a in _nexus_vcs for _b in _nexus_vcs) or 0.0
+                    _nexus_vdiags.append((_nexus_vdg, _nexus_vo))
+                if not _nexus_vdiags:
+                    for _nexus_vo in _nexus_scene.objects:
+                        if _nexus_vo.type == 'MESH':
+                            _nexus_vcs = [_nexus_vo.matrix_world @ _nexus_mathutils.Vector(_c) for _c in _nexus_vo.bound_box]
+                            _nexus_vdg = max((_a - _b).length for _a in _nexus_vcs for _b in _nexus_vcs) or 0.0
+                            _nexus_vdiags.append((_nexus_vdg, _nexus_vo))
+                _nexus_vdiags.sort(key=lambda _t: _t[0])
+                if _nexus_vdiags:
+                    _nexus_vmed = _nexus_vdiags[len(_nexus_vdiags) // 2][0] or 1.0
+                    _nexus_vkeep = [_nexus_vo for _nexus_vdg, _nexus_vo in _nexus_vdiags if _nexus_vdg <= _nexus_vmed * 5.0]
+                    _nexus_vpts = [_nexus_vo.matrix_world @ _nexus_mathutils.Vector(_c) for _nexus_vo in _nexus_vkeep for _c in _nexus_vo.bound_box]
+            except Exception:
+                _nexus_traceback.print_exc()
+            if _nexus_vpts:
+                _nexus_vc = _nexus_mathutils.Vector((
+                    (min(_p.x for _p in _nexus_vpts) + max(_p.x for _p in _nexus_vpts)) / 2.0,
+                    (min(_p.y for _p in _nexus_vpts) + max(_p.y for _p in _nexus_vpts)) / 2.0,
+                    (min(_p.z for _p in _nexus_vpts) + max(_p.z for _p in _nexus_vpts)) / 2.0,
+                ))
+                _nexus_vcam = _nexus_scene.camera
+                _nexus_vloc0 = _nexus_vcam.location.copy()
+                _nexus_vrot0 = _nexus_vcam.rotation_euler.copy()
+                for _nexus_vname, _nexus_vangle, _nexus_vpath in _nexus_view_specs:
+                    try:
+                        _nexus_vrad = _nexus_math.radians(_nexus_vangle)
+                        _nexus_vdx = _nexus_vloc0.x - _nexus_vc.x
+                        _nexus_vdy = _nexus_vloc0.y - _nexus_vc.y
+                        _nexus_vcam.location = (
+                            _nexus_vc.x + _nexus_vdx * _nexus_math.cos(_nexus_vrad) - _nexus_vdy * _nexus_math.sin(_nexus_vrad),
+                            _nexus_vc.y + _nexus_vdx * _nexus_math.sin(_nexus_vrad) + _nexus_vdy * _nexus_math.cos(_nexus_vrad),
+                            _nexus_vloc0.z,
+                        )
+                        _nexus_vcam.rotation_euler = (_nexus_vc - _nexus_vcam.location).to_track_quat('-Z', 'Y').to_euler()
+                        _nexus_scene.render.filepath = _nexus_vpath
+                        _nexus_bpy.ops.render.render(write_still=True)
+                        _nexus_views.append({{'name': _nexus_vname, 'angle': _nexus_vangle, 'path': _nexus_vpath, 'ok': _nexus_os.path.isfile(_nexus_vpath)}})
+                    except Exception:
+                        _nexus_traceback.print_exc()
+                        _nexus_views.append({{'name': _nexus_vname, 'angle': _nexus_vangle, 'path': _nexus_vpath, 'ok': False}})
+                try:
+                    _nexus_vcam.location = _nexus_vloc0
+                    _nexus_vcam.rotation_euler = _nexus_vrot0
+                except Exception:
+                    _nexus_traceback.print_exc()
+    except Exception:
+        _nexus_traceback.print_exc()
 
     # 92.2: wrapper qo'shgan studiya polini eksportdan oldin olib tashlaymiz —
     # aks holda GLB 40 m pol bilan chiqadi (model o'lchami 40x40x0.6 bo'lib qoladi).
@@ -896,6 +990,7 @@ finally:
         "hdri": _nexus_os.path.basename(_nexus_hdri_path) if _nexus_hdri_applied else None,
         "floor": _nexus_floor_added,
         "finishing": _nexus_finish_stats,
+        "views": _nexus_views,
         "raytracing": bool(getattr(_nexus_scene.eevee, "use_raytracing", False)) if _nexus_scene.render.engine == "BLENDER_EEVEE" else None,
     }}))
 '''
@@ -1256,6 +1351,40 @@ def _fresh_model_artifacts(workspace: str, since: float) -> List[Dict[str, Any]]
     return sorted(artifacts, key=lambda item: item.get("size", 0), reverse=True)
 
 
+def build_quality_passport(
+    profile_name: str,
+    render_meta: Optional[Dict[str, Any]],
+    views: Optional[List[Dict[str, Any]]],
+    model_info: Optional[Dict[str, Any]] = None,
+    seconds: float = 0.0,
+) -> Dict[str, Any]:
+    """92.3: 3D sifat pasporti — faqat o'lchangan raqamlar (da'vo emas).
+
+    Dalil darvozasi va UI shu blokni ko'radi: uchburchak, qism (mesh),
+    material, modifierlar, valid ko'rinishlar soni, engine/HDRI/AgX, o'lcham.
+    """
+    meta = render_meta or {}
+    info = model_info or {}
+    finishing = meta.get("finishing") or {}
+    return {
+        "profile": profile_name,
+        "triangles": int(info.get("triangles") or 0),
+        "parts": int(info.get("meshes") or finishing.get("objects") or 0),
+        "materials": int(info.get("materials") or 0),
+        "modifiers": {
+            "subsurf": int(finishing.get("subsurf") or 0),
+            "bevel": int(finishing.get("bevel") or 0),
+            "smooth": int(finishing.get("smooth") or 0),
+        },
+        "views": sum(1 for item in (views or []) if isinstance(item, dict) and item.get("valid")),
+        "engine": meta.get("engine"),
+        "hdri": meta.get("hdri"),
+        "view_transform": meta.get("view_transform"),
+        "resolution": [meta.get("width"), meta.get("height")],
+        "seconds": round(float(seconds or 0.0), 2),
+    }
+
+
 def execute_blender_headless(
     script_code: str,
     model_name: str = "3d_scene",
@@ -1270,6 +1399,14 @@ def execute_blender_headless(
     Aks holda, fallback 3D simulation renderer orqali artefakt olinadi.
     """
     ws_sculptor = os.path.join(WORKSPACES_ROOT, agent_id)
+    # 92.3: vazifa kontekstida (CONDUIT_TASK_ID) chiqishlar joriy vazifa papkasiga
+    # yoziladi. Aks holda render/GLB/ko'rinishlar workspace ildizida qolib, dalil
+    # darvozasi ularni vazifa chegarasidan tashqarida deb rad etardi.
+    _task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+    if _task_id and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", _task_id):
+        _task_ws = os.path.join(ws_sculptor, "tasks", _task_id)
+        if os.path.isdir(_task_ws):
+            ws_sculptor = _task_ws
     os.makedirs(ws_sculptor, exist_ok=True)
 
     profile = _blender_quality_profile(quality)
@@ -1385,6 +1522,37 @@ def execute_blender_headless(
 
     model_artifacts = _fresh_model_artifacts(ws_sculptor, start_t)
 
+    # 92.3: uch ko'rinish (hero + three_quarter + side) va sifat pasporti.
+    views: List[Dict[str, Any]] = []
+    if artifact:
+        views.append({
+            "name": "hero",
+            "path": artifact,
+            "valid": bool(validation.get("valid")),
+            "width": validation.get("width"),
+            "height": validation.get("height"),
+        })
+    for _raw_view in render_meta.get("views") or []:
+        _vpath = str((_raw_view or {}).get("path") or "")
+        _vcheck = validate_render_image(_vpath) if _vpath else {"valid": False, "issues": ["yo'l yo'q"]}
+        views.append({
+            "name": (_raw_view or {}).get("name"),
+            "path": _vpath if _vpath and os.path.isfile(_vpath) else None,
+            "angle": (_raw_view or {}).get("angle"),
+            "valid": bool(_vcheck.get("valid")),
+            "width": _vcheck.get("width"),
+            "height": _vcheck.get("height"),
+        })
+    _model_path = str(render_meta.get("model_output") or "")
+    _model_info = inspect_model_file(_model_path) if _model_path and os.path.isfile(_model_path) else {}
+    quality_passport = build_quality_passport(
+        profile_name=profile["name"],
+        render_meta=render_meta,
+        views=views,
+        model_info=_model_info,
+        seconds=dur,
+    )
+
     # Copy output to static/screenshots for preview
     preview_url = None
     if artifact:
@@ -1403,7 +1571,9 @@ def execute_blender_headless(
         "web_preview_url": preview_url,
         "execution_time_seconds": dur,
         "artifact_fresh": bool(artifact),
-        "quality": profile["name"],
+        "quality": quality_passport,
+        "quality_profile": profile["name"],
+        "views": views,
         "render": render_meta,
         "validation": validation,
         "model_artifacts": model_artifacts,

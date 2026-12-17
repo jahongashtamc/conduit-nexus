@@ -122,4 +122,6 @@ QUALITY_CONTRACT = (
     "- Eksportdan oldin `nexus_finish()` ni chaqir (Bevel+Subsurf+smooth qo'shadi) va "
     "`bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)` yoz.\n"
     "- Qismlar bir-biridan ajralib turishi kerak (intersects emas): oyoq ustki taxtaga tegib turadi.\n"
+    "- Tool javobidagi `views` (hero + render_three_quarter.png + render_side.png) va `quality` pasportini "
+    "tekshir; VERDICT manifestda kamida 2 ta valid ko'rinishni `kind: \"render\"` bilan ko'rsat.\n"
 )

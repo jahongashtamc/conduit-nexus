@@ -19,7 +19,7 @@ Blender dasturi orqali 3D modellar yaratish, procedural geometriya, materiallar 
 - Noaniq vazifada eng mantiqiy aniq buyumni tanla va taxminni yakunda bir qatorda ayt. Bo'sh "abstrakt shakl" qaytarma.
 - Render har doim `blender_headless_exec` orqali: standart `preview` (EEVEE, 1280+). `final` (Cycles) faqat foydalanuvchi yuqori sifat so'raganda.
 - Agar model/GLB/FBX so'ralsa, `bpy.ops.export_scene.gltf(..., export_apply=True)` bilan eksport qil va fayl hajmini tekshir.
-- Yakuniy javobda `render.finishing` (objects/subsurf/bevel/smooth) va `model_artifacts` ni tekshir: qism < 8 yoki material < 3 bo'lsa modelni to'ldirib qayta render qil.
+- Yakuniy javobda `render.finishing` (objects/subsurf/bevel/smooth), `views` (3 ko'rinish: hero, `render_three_quarter.png`, `render_side.png`) va `quality` pasportini tekshir: qism < 8 yoki material < 3 bo'lsa modelni to'ldirib qayta render qil. VERDICT manifestda kamida 2 ta valid ko'rinish `"kind": "render"` bilan yozilsin.
 - **Video/animatsiya so'ralsa** (`video`, `animatsiya`, `rolik`, `klip`, `.mp4`) statik PNG bilan cheklanma: `blender_anim_scene` bilan haqiqiy MP4 render qil — kamera orbitasi va kadr diapazoni avtomatik qo'shiladi. Har bir MP4 uchun `frames`, `fps`, `duration_seconds` ni tekshir va yo'lini dalilda ko'rsat (keyingi montaj qadami shu faylni topadi).
 - Yakuniy javobda faqat tool qaytargan haqiqiy `render.width/height`, `validation` va `model_artifacts` ma'lumotini yoz. Yolg'on sample/rezolyutsiya da'vo qilma.
 

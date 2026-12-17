@@ -1144,3 +1144,22 @@ CI: run 48231139862 (`72efb09`) — success.
 | `execute_blender_headless(stul.py)` (task_6a346255) | `render_ok=true` 1920x1080, AgX, HDRI, `floor=NexusStudioFloor`, finishing 13/13/13/13, GLB **25 152 tri**, 3 material, dims 0.50x0.99x0.45, `mesh_qc.validate` ok; `script_error` (eski skript) -> `success=false` |
 | Vision (chair_finish_probe.png) | 6/10 — toza studiya fon, bevel/smooth bor; material teksturasi yo'q, soya zaif |
 | Tekshirilmagan | to'liq pytest (92.11 da), frontend (o'zgarmadi), yangi "3D stul" E2E (92.11) |
+
+## 2026-12-17 — 92.3 3 ko'rinishli render, `quality` pasporti, gate talabi
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `pytest backend/tests/test_render_views.py -q` | **11 passed** (Blender EEVEE smoke: hero + 45° + 90°, 1920x1080) |
+| `pytest test_render_views test_bpy_studio_recipe test_faza4_adapters_and_sculptor -q` | **34 passed** (59.82s) |
+| Jonli sculptor vazifasi task_4a055200 (`conduit.py run sculptor "3D stul..."`) | **PASS** 437.16s: `views 3` (`report.json` -> three_quarter, side, snapshot, 1920x1080), `quality {triangles 35904, parts 14, materials 3, views 3, resolution [1920, 1080]}`, `view_copies 3`, GLB 905 560 B / 14 mesh / 35 904 tri / 3 material |
+| `task_zoomprobe` — chair.py ni yangi wrapper bilan qayta yugurtirish | `framing {adjusted true, fill 0.191, camera_distance 3.042}`, `quality.modifiers {subsurf 14, bevel 14, smooth 14}`, views 3 valid, 16.77s |
+| Vision (task_4a055200 view_1/view_2) | ~5/10 — stul qismlari havoda (agent skripti `add_box` size/2 xatosi), obyekt 0.22 m; wrapper studiya foni/soyasi toza — 92.4 tanqid halqasi ushlaydi |
+| Tekshirilmagan | to'liq pytest (92.11 da), frontend (o'zgarmadi), 92.4 review halqasi hali yozilmagan |
+
+## 2026-12-17 — 92.4 vizual tanqid halqasi (kod + unit testlar)
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `pytest backend/tests/test_visual_review.py -q` | **29 passed** (11.51s) — stub runner: JSON parse (fence, matn orasidan, verdict yo'q -> score'dan), xato hollar (`{error}`: CLI yo'q, timeout, non-JSON, noto'g'ri score, bo'sh rasm) — jim PASS yo'q; gate 6 testi (review yo'q / past ball / error / chegarada qabul / evidence dict / environ / designer / boshqa agent), loop 5 testi (past ball -> 1 marta qayta urinish nuqsonlar bilan, yaxshi ball -> retry yo'q, 2 urinishdan keyin to'xtash, review error -> retry yo'q, non-visual agent -> review yo'q) |
+| `py_compile` — visual_review.py, test_visual_review.py, test_render_views.py, cli_runner.py, evidence_gate.py, app_adapter.py | **compile OK** |
+| Tekshirilmagan | 9 fayllik birga to'plam (fon jarayoni Operator buyrug'i bilan to'xtatildi), to'liq pytest, frontend (o'zgarmadi), jonli "3D stul" E2E `visual_review` score >= 7 (92.11 da) |

@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import app_adapter
 import agent_rubric
 import verdict
+import visual_review
 
 TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 THREE_D_MARKERS = (
@@ -33,6 +34,7 @@ FAIL_MARKERS = (
 )
 MODEL_KEYS = ("model", "glb", "model_path", "glb_path", "output_model")
 RENDER_KEYS = ("render", "blender_render", "render_path", "screenshot", "render_snapshot")
+VIEW_KEYS = ("views", "renders", "render_views", "view_paths", "view_images")
 MODEL_EXTS = (".glb", ".gltf", ".fbx", ".obj", ".stl", ".blend")
 RENDER_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -262,6 +264,27 @@ def _candidate_paths(evidence: Any, keys: tuple, extensions: tuple) -> List[str]
                 result.append(match)
     # Takrorlarni olib tashlaymiz, tartib saqlanadi.
     return list(dict.fromkeys(result))
+
+
+def _load_visual_review(dest: str, evidence: Any) -> Optional[Dict[str, Any]]:
+    """92.4: vizual tanqid yozuvi — evidence ichidan yoki evidence/<task>/visual_review.json dan."""
+    raw: Any = evidence.get("visual_review") if isinstance(evidence, dict) else None
+    if isinstance(raw, dict):
+        return raw
+    candidates: List[str] = []
+    if isinstance(raw, str) and raw.strip():
+        candidates.append(raw.strip())
+    candidates.append(os.path.join(dest, "visual_review.json"))
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            return {"error": f"visual_review.json o'qilmadi: {os.path.basename(path)}"}
+        return data if isinstance(data, dict) else {"error": "visual_review.json obyekt emas"}
+    return None
 
 
 def _is_3d(goal: str, evidence: Any) -> bool:
@@ -603,6 +626,79 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
             if model_check.get("error"):
                 issues.append(f"model: o'qilmadi: {model_check['error']}")
 
+    # 92.3: 3D vazifada kamida 2 xil VALID ko'rinish (view) bo'lsin: bitta kadr
+    # model sifatini isbotlamaydi. Ko'rinishlar evidence ichidan (render/views
+    # kalitlari yoki matndagi *.png nomlari) yig'iladi va har biri mustaqil
+    # tekshiriladi (o'lcham, bo'sh emas, yangi, workspace ichida).
+    valid_views: List[Tuple[str, Dict[str, Any]]] = []
+    if need_3d:
+        seen_views = set()
+        for raw_view in _candidate_paths(evidence, RENDER_KEYS + VIEW_KEYS, RENDER_EXTS):
+            try:
+                view_path = _resolve_artifact(raw_view, ws, task_id)
+            except ValueError:
+                continue
+            real_view = os.path.realpath(view_path)
+            if real_view in seen_views or not os.path.isfile(view_path):
+                continue
+            if started is not None and os.stat(view_path).st_mtime_ns < started - 2_000_000_000:
+                continue
+            if _sha256(view_path) in fixture_hashes:
+                continue
+            view_check = app_adapter.validate_render_image(view_path)
+            if not view_check.get("valid"):
+                continue
+            seen_views.add(real_view)
+            valid_views.append((view_path, view_check))
+        report["views"] = [
+            {
+                "source": os.path.relpath(vp, ws).replace("\\", "/"),
+                "width": vc.get("width"),
+                "height": vc.get("height"),
+                "sha256": _sha256(vp),
+            }
+            for vp, vc in valid_views
+        ]
+        if len(valid_views) < 2:
+            issues.append(
+                f"3D vazifa uchun kamida 2 ta haqiqiy ko'rinish (view) kerak: valid {len(valid_views)}."
+            )
+        model_info = report.get("model_validation") or {}
+        report["quality"] = {
+            "triangles": int(model_info.get("triangles") or 0),
+            "parts": int(model_info.get("meshes") or 0),
+            "materials": int(model_info.get("materials") or 0),
+            "views": len(valid_views),
+            "resolution": [valid_views[0][1].get("width"), valid_views[0][1].get("height")] if valid_views else [],
+        }
+        if isinstance(evidence, dict) and isinstance(evidence.get("quality"), dict):
+            report["quality_passport"] = evidence["quality"]
+
+    # 92.4: vizual tanqid — sculptor/designer vazifasi review yozuvisiz yoki
+    # o'tish ballidan past ball bilan PASS olmaydi (jim PASS yo'q).
+    if agent_name in visual_review.REVIEW_SUBAGENTS:
+        review = _load_visual_review(dest, evidence)
+        report["visual_review"] = review
+        if review is None:
+            issues.append(f"{agent_name}: vizual tanqid yozuvi (visual_review.json) topilmadi.")
+        elif review.get("error"):
+            issues.append(f"visual_review: {str(review['error'])[:160]}")
+        else:
+            threshold = visual_review.min_score()
+            try:
+                score_value = float(review.get("score"))
+            except (TypeError, ValueError):
+                score_value = None
+            if score_value is None:
+                issues.append("visual_review: ball (score) yozilmagan.")
+            elif score_value < threshold:
+                issues.append(
+                    f"visual_review: ball {score_value:g} < {threshold:g} — vizual sifat yetarli emas."
+                )
+            else:
+                checks.append(f"visual_review: ball {score_value:g} >= {threshold:g}.")
+                report["visual_review_score"] = score_value
+
     def require(kind: str, keys: tuple, extensions: tuple, validator,
                 message: str, prefer=None, dest_name: Optional[str] = None) -> Optional[str]:
         path = inspect(kind, keys, extensions, validator=validator, prefer=prefer)
@@ -663,6 +759,17 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
         if path:
             ext = os.path.splitext(path)[1].lower() or ".png"
             shutil.copy2(path, os.path.join(dest, f"{kind}{ext}"))
+
+    if valid_views:
+        view_copies: List[str] = []
+        for view_index, (vp, _vc) in enumerate(valid_views, start=1):
+            view_name = f"view_{view_index}{os.path.splitext(vp)[1].lower() or '.png'}"
+            try:
+                shutil.copy2(vp, os.path.join(dest, view_name))
+                view_copies.append(view_name)
+            except OSError as exc:
+                issues.append(f"view: nusxa ko'chirilmadi: {exc}")
+        report["view_copies"] = view_copies
 
     goal_check_evidence = dict(evidence) if isinstance(evidence, dict) else {"evidence": str(evidence)}
     goal_check_evidence["captured_at"] = time.time()
@@ -766,4 +873,8 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
             )
         else:
             parts.append(f"{kind} {data['size']} B, sha256 {data['sha256'][:12]}")
+    if valid_views:
+        parts.append(f"views {len(valid_views)}")
+    if "visual_review_score" in report:
+        parts.append(f"review {float(report['visual_review_score']):g}/{visual_review.min_score():g}")
     return {"status": "PASS", "evidence": " ".join(parts), "report": report}

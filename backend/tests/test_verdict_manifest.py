@@ -99,3 +99,23 @@ def test_reason_is_truncated():
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+def test_agent_prompt_manifest_rule_matches_deliverable_contract():
+    """92.4: manifestli agentlarda 8-qoida ham JSON manifest (matn shakli emas) deydi."""
+    from engine import cli_runner
+
+    prompt = cli_runner.build_agent_prompt("sculptor", "rol", "3D stul yarat", "", ["blender_headless_exec"])
+    assert 'VERDICT: {"status": "PASS", "deliverables"' in prompt
+    assert "kind: model, render" in prompt
+    assert "qabul qilinmaydi" in prompt
+
+    painter = cli_runner.build_agent_prompt("painter", "rol", "rasm chiz", "", [])
+    assert 'VERDICT: {"status": "PASS", "deliverables"' in painter
+    assert "kind: image" in painter
+
+
+def test_agent_prompt_plain_verdict_kept_when_manifest_not_required():
+    from engine import cli_runner
+
+    prompt = cli_runner.build_agent_prompt("some_unknown_agent", "rol", "vazifa", "", [])
+    assert "VERDICT: PASS <qisqa dalil>" in prompt
