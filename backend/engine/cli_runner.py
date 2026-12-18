@@ -515,6 +515,12 @@ def check_model_error(output_text: str) -> Optional[str]:
     )
     if any(marker in out_lower for marker in _QUOTA_MARKERS):
         return "Kvota xatosi: modelning bepul limiti tugagan — zaxira modelga o'tish kerak"
+    # 92.11: opencode JSON `error` hodisasi: provayder javobni blokladi (E2E-2 da
+    # ish tugagach yakuniy xabar shu bilan qaytdi — CLI exit 1). Buni model
+    # xatosi deb bilmasak, zaxira modelga o'tilmay, vazifa artefaktlari bilan
+    # birga BLOCKED bo'lib qolardi.
+    if "provider blocked the response" in out_lower:
+        return "Provayder javobni blokladi (provider blocked) — zaxira modelga o'tish kerak"
     if "429" in output_text or "rate limit" in out_lower or "cooling down" in out_lower or "request rejected" in out_lower:
         return "API Error 429: Model rate limit / credentials cooling down"
     if (

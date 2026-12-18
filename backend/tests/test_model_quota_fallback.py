@@ -54,3 +54,15 @@ def test_merged_config_keeps_fallback_models():
     engines = cli_runner.load_engine_config()["engines"]
     assert len(engines["opencode"].get("fallback_models") or []) >= 3
     assert len(engines["opencode_agent"].get("fallback_models") or []) >= 3
+
+
+def test_provider_blocked_response_is_model_error():
+    """92.11: opencode JSON `error` hodisasi — provayder javobni blokladi.
+
+    E2E-2 (kafe sayt) da ish tugagach yakuniy xabar shu bilan qaytdi va CLI
+    exit 1 bilan chiqdi; tanilmasa vazifa artefaktlari bilan BLOCKED bo'lardi.
+    """
+    err = cli_runner.check_model_error("[opencode xato] Provider blocked the response")
+    assert err, "provider blocked xatosi model xatosi sifatida tanilmadi"
+    assert "blokladi" in err
+    assert cli_runner.check_model_error("PASS: report.json yozildi") is None

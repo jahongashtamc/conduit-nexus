@@ -263,3 +263,76 @@ def test_designer_gate_requires_mockup_html_and_rejects_placeholder(tmp_path):
     broken = evidence_gate.finalize_task(task_id, "PASS", evidence, "dizayn qil: login sahifa", str(ws))
     assert broken["status"] == "NEEDS_INSPECTION", broken
     assert "placeholder" in broken["evidence"], broken["evidence"]
+
+
+def test_designer_gate_accepts_site_index_for_site_goal(tmp_path):
+    """92.11 (E2E topdi): sayt vazifasi -> tasks/<id>/sites/<slug>/index.html.
+
+    Saytda CSS tashqi (`assets/styles.css`), inline `<style>` yo'q — mockup
+    validatori rad etardi. Endi sayt vazifasi `index.html` ni talab qiladi.
+    """
+    ws = _designer_workspace(tmp_path)
+    task_id = "task_des_site"
+    png = _noise_png(ws / "render_snapshot.png")
+    evidence_gate.mark_task_start(task_id, str(ws))
+    _review_ok(ws, task_id)
+    site_dir = ws / "tasks" / task_id / "sites" / "kafe"
+    (site_dir / "assets").mkdir(parents=True)
+    (site_dir / "assets" / "styles.css").write_text("body{margin:0}", encoding="utf-8")
+    rows = "".join(
+        f"<li>Taom {i} — {i * 10} 000 so'm — yangi tayyorlangan, issiq holda beriladi</li>"
+        for i in range(40)
+    )
+    document = (
+        '<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Kafe</title>'
+        '<link rel="stylesheet" href="assets/styles.css"></head>'
+        "<body><header><h1>Zafar Osh Markazi</h1></header>"
+        f"<main><ul>{rows}</ul></main></body></html>"
+    )
+    (site_dir / "index.html").write_text(document, encoding="utf-8")
+    evidence = {"render": png, "evidence": "Sayt yaratildi: index.html, about.html"}
+    result = evidence_gate.finalize_task(
+        task_id, "PASS", evidence, "Menga kafe uchun sayt yarat, menyu bilan", str(ws)
+    )
+    assert result["status"] == "PASS", result
+    copied = ws / "evidence" / task_id / "index.html"
+    assert copied.is_file() and "Zafar Osh Markazi" in copied.read_text(encoding="utf-8")
+    report = json.loads((ws / "evidence" / task_id / "report.json").read_text(encoding="utf-8"))
+    assert report["artifacts"]["site"]["copy"].endswith("index.html")
+
+
+def test_design_mockup_goal_still_requires_inline_style_mockup(tmp_path):
+    """Dizayn vazifasi (sayt emas) uchun tashqi CSS'li sahifa mockup hisoblanmaydi."""
+    ws = _designer_workspace(tmp_path)
+    task_id = "task_des_inline"
+    png = _noise_png(ws / "render_snapshot.png")
+    evidence_gate.mark_task_start(task_id, str(ws))
+    _review_ok(ws, task_id)
+    document = (
+        '<!doctype html><html><head><link rel="stylesheet" href="a.css"></head><body>'
+        + "".join(f"<p>Qator {i} — sahifa matni to'liq</p>" for i in range(80))
+        + "</body></html>"
+    )
+    (ws / "mockup.html").write_text(document, encoding="utf-8")
+    evidence = {"render": png, "evidence": "login sahifa mockup"}
+    result = evidence_gate.finalize_task(task_id, "PASS", evidence, "login sahifa dizayni", str(ws))
+    assert result["status"] == "NEEDS_INSPECTION", result
+    assert "mockup" in result["evidence"], result["evidence"]
+
+
+def test_validate_html_page_accepts_external_css_and_rejects_placeholder(tmp_path):
+    doc = (
+        '<!doctype html><html><head><link rel="stylesheet" href="s.css"></head><body>'
+        '<h1>Zafar Osh Markazi</h1>'
+        + "".join(f"<p>Taom {i} — mazali va yangi tayyorlanadi</p>" for i in range(40))
+        + "</body></html>"
+    )
+    good = tmp_path / "index.html"
+    good.write_text(doc, encoding="utf-8")
+    assert evidence_gate._validate_html_page(str(good))["valid"] is True
+    bad = tmp_path / "bad.html"
+    bad.write_text(doc.replace("Taom 3 — mazali", "Lorem ipsum"), encoding="utf-8")
+    check = evidence_gate._validate_html_page(str(bad))
+    assert check["valid"] is False and any("placeholder" in i for i in check["issues"])
+    assert evidence_gate._is_site_build_goal("Menga kafe uchun sayt yarat") is True
+    assert evidence_gate._is_site_build_goal("login sahifa dizayni") is False

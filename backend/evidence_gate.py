@@ -424,6 +424,78 @@ def _validate_text_artifact(path: str) -> dict:
     return result
 
 
+_SITE_GOAL_WORDS = ("sayt", "landing", "veb-sayt", "veb sayt", "web sayt")
+
+
+def _is_site_build_goal(goal: str) -> bool:
+    """Vazifa sayt qurishmi (designer `site_build` natijasi: index.html)."""
+    low = (goal or "").lower()
+    return any(word in low for word in _SITE_GOAL_WORDS)
+
+
+def _find_site_index(scope: str, started: int, fixture_hashes: set) -> Optional[str]:
+    """Vazifa papkasidan yangi `index.html` ni topadi (scope, scope/*, scope/sites/*)."""
+    candidates: List[str] = []
+    direct = os.path.join(scope, "index.html")
+    if os.path.isfile(direct):
+        candidates.append(direct)
+    for sub in ("", "sites"):
+        base = os.path.join(scope, sub) if sub else scope
+        if not os.path.isdir(base):
+            continue
+        try:
+            entries = sorted(os.listdir(base))
+        except OSError:
+            continue
+        for entry in entries:
+            cand = os.path.join(base, entry, "index.html")
+            if os.path.isfile(cand):
+                candidates.append(cand)
+    for cand in candidates:
+        try:
+            if os.stat(cand).st_mtime_ns < started - 2_000_000_000:
+                continue
+            if _sha256(cand) in fixture_hashes:
+                continue
+            return os.path.realpath(cand)
+        except OSError:
+            continue
+    return None
+
+
+def _validate_html_page(path: str) -> dict:
+    """Sayt sahifasi tekshiruvi (`index.html`): tashqi CSS ham qabul qilinadi.
+
+    92.11 (E2E topdi): sayt vazifasida designer `site_build` bilan to'liq sayt
+    qaytaradi — CSS `assets/styles.css` da (inline `<style>` yo'q). Mockup
+    validatori buni rad etib, haqiqiy saytni NEEDS_INSPECTION qilib qo'yardi.
+    """
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError as exc:
+        return {"valid": False, "issues": [f"o'qilmadi: {exc}"]}
+    issues: List[str] = []
+    size = len(text.encode("utf-8"))
+    lowered = text.lower()
+    if size < 1500:
+        issues.append(f"juda kichik sahifa ({size} B < 1500 B)")
+    if "<html" not in lowered or "<body" not in lowered:
+        issues.append("HTML sahifa tuzilmasi to'liq emas (html/body kerak)")
+    if not ("<style" in lowered or "stylesheet" in lowered or ".css" in lowered):
+        issues.append("CSS topilmadi (style yoki stylesheet havolasi kerak)")
+    markup = re.sub(r"<(style|script)\b[^>]*>.*?</\1>", " ", text, flags=re.S | re.I)
+    element_count = len(re.findall(r"<[a-z][a-z0-9]*[\s>]", markup))
+    plain = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", markup))).lower()
+    for marker in ("lorem ipsum", "lorem", "namuna matn", "todo", "fixme", "tbd"):
+        if re.search(r"(?<![a-z])" + re.escape(marker) + r"(?![a-z])", plain):
+            issues.append(f"placeholder matn aniqlandi: {marker}")
+    if element_count < 10:
+        issues.append(f"juda kam element ({element_count} < 10)")
+    return {"valid": not issues, "issues": issues, "bytes": size, "elements": element_count,
+            "visible_chars": len(plain)}
+
+
 def _validate_html_mockup(path: str) -> dict:
     """92.8: designer HTML mockup tekshiruvi — tuzilma bor, placeholder yo'q.
 
@@ -762,29 +834,54 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
     # 92.8: designer #1 mahsuloti — HTML/CSS mockup (SVG emas). Dalilda yoki
     # vazifa papkasida `mockup.html` bo'lishi va placeholder matnsiz bo'lishi shart.
     if agent_name == "designer":
-        if not _candidate_paths(evidence, MOCKUP_KEYS, MOCKUP_EXTS) and started is not None:
-            discovery_dir = _task_scope_dir(ws, task_id) or ws
-            for name in ("mockup.html",):
-                discovered = os.path.join(discovery_dir, name)
-                try:
-                    fresh = (
-                        os.path.isfile(discovered)
-                        and os.stat(discovered).st_mtime_ns >= started - 2_000_000_000
-                        and _sha256(discovered) not in fixture_hashes
-                    )
-                except OSError:
-                    fresh = False
-                if fresh:
-                    checks.append(f"mockup: vazifa papkasidan topildi: {name}")
+        # 92.11: sayt vazifasi (site_build -> index.html) va dizayn vazifasi
+        # (figma_sync -> mockup.html) ajratiladi. Ilgari sayt ham mockup.html
+        # talab qilib, haqiqiy sayt NEEDS_INSPECTION bo'lib qolardi.
+        site_task = _is_site_build_goal(goal)
+        html_kind = "site" if site_task else "mockup"
+        html_name = "index.html" if site_task else "mockup.html"
+        html_keys = MOCKUP_KEYS
+        html_validator = _validate_html_page if site_task else _validate_html_mockup
+        if started is not None:
+            candidates = _candidate_paths(evidence, html_keys, MOCKUP_EXTS)
+            need_discovery = not candidates
+            if site_task and candidates:
+                need_discovery = "index.html" not in [os.path.basename(c).lower() for c in candidates]
+            if need_discovery:
+                discovery_dir = _task_scope_dir(ws, task_id) or ws
+                discovered = ""
+                if site_task:
+                    discovered = _find_site_index(discovery_dir, started, fixture_hashes) or ""
+                else:
+                    for name in ("mockup.html",):
+                        candidate = os.path.join(discovery_dir, name)
+                        try:
+                            fresh = (
+                                os.path.isfile(candidate)
+                                and os.stat(candidate).st_mtime_ns >= started - 2_000_000_000
+                                and _sha256(candidate) not in fixture_hashes
+                            )
+                        except OSError:
+                            fresh = False
+                        if fresh:
+                            discovered = candidate
+                            break
+                if discovered:
+                    checks.append(f"{html_kind}: vazifa papkasidan topildi: {os.path.basename(discovered)}")
                     if isinstance(evidence, dict):
                         evidence = dict(evidence)
-                        evidence["mockup"] = discovered
+                        evidence[html_kind] = discovered
+                    elif isinstance(evidence, str) and site_task:
+                        # Matn dalilga faqat fayl nomi qo'shiladi — _resolve_artifact
+                        # uni vazifa papkasi ichidan (nested) topadi.
+                        evidence = evidence + " index.html"
                     elif isinstance(evidence, str):
-                        evidence = evidence + f" mockup={discovered}"
-                    break
-        require("mockup", MOCKUP_KEYS, MOCKUP_EXTS, _validate_html_mockup,
-                "designer uchun HTML mockup (mockup.html) topilmadi.",
-                dest_name="mockup.html")
+                        evidence = evidence + f" {os.path.basename(discovered)}"
+        require(html_kind, html_keys, MOCKUP_EXTS, html_validator,
+                ("designer uchun HTML sayt sahifasi (index.html) topilmadi." if site_task
+                 else "designer uchun HTML mockup (mockup.html) topilmadi."),
+                dest_name=html_name,
+                prefer=((lambda p: os.path.basename(p).lower() == "index.html") if site_task else None))
     if agent_name == "painter":
         require("image", IMAGE_KEYS, IMAGE_EXTS, _validate_image_artifact,
                 "painter uchun haqiqiy rasm (PNG/JPG) topilmadi.")
@@ -862,7 +959,7 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
     if copied or render or model:
         allowed_keys = {
             "render", "model", "screenshot", "image", "animation",
-            "video", "audio", "draft", "blocks", "report", "mockup", "captured_at",
+            "video", "audio", "draft", "blocks", "report", "mockup", "site", "captured_at",
         }
         goal_check_evidence = {
             key: value for key, value in goal_check_evidence.items()

@@ -17,11 +17,13 @@ from __future__ import annotations
 import base64
 import concurrent.futures
 import html
+import json
 import logging
 import os
 import re
 import string
-from typing import Any, Dict, List, Optional, Tuple
+import time
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 LOGGER = logging.getLogger("conduit.design_studio")
 
@@ -152,8 +154,10 @@ def _luminance(hex_color: str) -> float:
 
 
 def _ink_on(hex_color: str) -> str:
-    """Aksent rang ustidagi o'qiladigan matn rangi."""
-    return "#0B1220" if _luminance(hex_color) > 0.45 else "#FFFFFF"
+    """Aksent rang ustidagi o'qiladigan matn rangi — kontrasti yuqori variant."""
+    white = _contrast_ratio("#FFFFFF", hex_color)
+    dark = _contrast_ratio("#0B1220", hex_color)
+    return "#FFFFFF" if white >= dark else "#0B1220"
 
 
 def _mix_hex(first: str, second: str, ratio: float) -> str:
@@ -980,4 +984,254 @@ def build_mockup(goal: str, out_dir: str, width: int = CANVAS_WIDTH,
         "bytes": len(document.encode("utf-8")),
         "placeholders": find_placeholder_text(document),
         "grid_columns": GRID_COLUMNS,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 5. Referens rasm -> dizayn (Operator: "dizayn tashlasam qilib bera olasanmi")
+# ---------------------------------------------------------------------------
+
+_REFERENCE_PROMPT = (
+    "Sen UI dizayner-san. Skrinshotdagi dizaynni tahlil qil: ekran turi, brend nomi, "
+    "asosiy sarlavha (h1) va asosiy ranglar.\n"
+    "Javob QAT'IY bitta JSON obyekt bo'lsin, boshqa hech qanday matn yo'q:\n"
+    '{"screen": "login|dashboard|landing|pricing", "brand": "nom yoki bo\'sh", '
+    '"headline": "asosiy sarlavha yoki bo\'sh", '
+    '"colors": {"background": "#RRGGBB", "surface": "#RRGGBB", "accent": "#RRGGBB", '
+    '"accent2": "#RRGGBB", "ink": "#RRGGBB", "muted": "#RRGGBB"}}\n'
+    'Misol: {"screen": "login", "brand": "Nexus", "headline": "Hisobingizga kiring", '
+    '"colors": {"background": "#F6F5F2", "surface": "#FFFFFF", "accent": "#1F3A6E", '
+    '"accent2": "#A46B3E", "ink": "#14161A", "muted": "#5B616B"}}'
+)
+
+
+def _clean_hex(value: Any) -> str:
+    """#RRGGBB yoki #RGB ni katta harfli #RRGGBB ga keltiradi (aks holda '')."""
+    text = str(value or "").strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", text):
+        return text.upper()
+    short = re.fullmatch(r"#([0-9a-fA-F]{3})", text)
+    if short:
+        return "#" + "".join(ch * 2 for ch in short.group(1)).upper()
+    return ""
+
+
+def _extract_reference_json(text: str) -> Optional[Dict[str, Any]]:
+    """Vision javobidan JSON obyektni ajratadi (code fence, matn orasida ham)."""
+    if not text:
+        return None
+    cleaned = text.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.S)
+    if fenced:
+        cleaned = fenced.group(1)
+    try:
+        payload = json.loads(cleaned)
+    except (ValueError, TypeError):
+        payload = None
+    if isinstance(payload, dict):
+        return payload
+    start = cleaned.find("{")
+    while start != -1:
+        depth = 0
+        for index in range(start, len(cleaned)):
+            char = cleaned[index]
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        payload = json.loads(cleaned[start:index + 1])
+                    except (ValueError, TypeError):
+                        break
+                    if isinstance(payload, dict) and ("screen" in payload or "colors" in payload):
+                        return payload
+                    break
+        start = cleaned.find("{", start + 1)
+    return None
+
+
+def normalize_reference(payload: Any) -> Dict[str, Any]:
+    """Vision javobini xavfsiz shaklga keltiradi: screen/brand/headline/colors."""
+    result: Dict[str, Any] = {"screen": "", "brand": "", "headline": "", "colors": {}}
+    if not isinstance(payload, dict):
+        return result
+    screen = str(payload.get("screen") or "").strip().lower()
+    if screen in SCREENS:
+        result["screen"] = screen
+    result["brand"] = str(payload.get("brand") or "").strip()[:40]
+    result["headline"] = " ".join(str(payload.get("headline") or "").split())[:90]
+    colors = payload.get("colors") if isinstance(payload.get("colors"), dict) else {}
+    for key in ("background", "surface", "accent", "accent2", "ink", "muted"):
+        value = _clean_hex(colors.get(key))
+        if value:
+            result["colors"][key] = value
+    return result
+
+
+def describe_reference(image_path: str, goal: str = "", timeout: float = 120.0,
+                       runner: Optional[Callable[[List[str], float], Dict[str, Any]]] = None,
+                       model: Optional[str] = None) -> Dict[str, Any]:
+    """Referens rasmni vision model bilan tahlil qiladi.
+
+    Qaytaradi: {image, model, screen, brand, headline, colors, seconds} yoki {..., error}.
+    Xato hech qachon jim yutilmaydi — `error` kaliti qaytadi (chaqiruvchi standart
+    palitraga tushadi va `reference_error` ni hisobotda ko'rsatadi).
+    """
+    base: Dict[str, Any] = {"image": os.path.abspath(image_path) if image_path else "", "model": model or ""}
+    if not image_path or not os.path.isfile(image_path):
+        return {**base, "error": f"rasm topilmadi: {image_path!r}"}
+    try:
+        import visual_review  # noqa: PLC0415 - mavjud vision CLI qatlami (opencode)
+    except Exception as exc:  # noqa: BLE001 - modul bo'lmasa xato qaytadi
+        return {**base, "error": f"visual_review import qilinmadi: {exc}"}
+    if not visual_review._looks_like_image(image_path):
+        return {**base, "error": "rasm bo'sh yoki o'qilmaydi"}
+    cli = visual_review._resolve_cli()
+    if not cli and runner is None:
+        return {**base, "error": "vision CLI topilmadi (opencode o'rnatilmagan)"}
+    resolved_model = model or visual_review.model_name()
+    abs_image = os.path.abspath(image_path)
+    argv = [cli or "opencode", "run", "--agent", "plan", "--model", resolved_model,
+            "--file", abs_image, _REFERENCE_PROMPT]
+    if os.name == "nt" and (cli or "").lower().endswith((".cmd", ".bat")):
+        argv = [os.environ.get("COMSPEC", "cmd.exe"), "/c"] + argv
+    started = time.time()
+    try:
+        result = (runner or visual_review._run_cli)(argv, timeout)
+    except Exception as exc:  # noqa: BLE001 - stub/CLI xatosi — xato kaliti bilan qaytadi
+        return {**base, "error": f"CLI xatosi: {type(exc).__name__}: {exc}"}
+    if not isinstance(result, dict):
+        return {**base, "error": "CLI natijasi dict emas"}
+    if result.get("error"):
+        return {**base, "error": str(result["error"])}
+    if int(result.get("returncode") or 0) != 0:
+        stderr = str(result.get("stderr") or "").strip()[-200:]
+        return {**base, "error": f"CLI xato kodi {result.get('returncode')}: {stderr}"}
+    payload = _extract_reference_json(str(result.get("stdout") or ""))
+    if payload is None:
+        return {**base, "error": "vision model JSON qaytarmadi"}
+    normalized = normalize_reference(payload)
+    return {**base, **normalized, "seconds": round(time.time() - started, 2)}
+
+
+def _contrast_ratio(first: str, second: str) -> float:
+    """WCAG kontrast nisbati (1..21)."""
+    a, b = _luminance(first), _luminance(second)
+    lighter, darker = max(a, b), min(a, b)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def _fix_palette_contrast(palette: Dict[str, str]) -> Dict[str, str]:
+    """Vision ranglari ziddiyatli bo'lsa (ink == bg kabi) o'qiladigan qilib tuzatadi.
+
+    O'lchandi (jonli referens): vision "background" va "ink" ni bir xil (#111111)
+    qilib berdi — matn ko'rinmas bo'lardi. Shuningdek dark bg + oq surface
+    aralashmasi input matnini o'qilmas qilardi; surface temaga moslanadi.
+    """
+    bg_lum = _luminance(palette["bg"])
+    dark = bg_lum < 0.25
+    if dark and _luminance(palette["surface"]) > 0.45:
+        palette["surface"] = _mix_hex(palette["bg"], "#FFFFFF", 0.07)
+    if not dark and _luminance(palette["surface"]) < 0.5:
+        palette["surface"] = "#FFFFFF"
+    if abs(_luminance(palette["ink"]) - bg_lum) < 0.30:
+        palette["ink"] = DARK_PALETTE["ink"] if dark else DEFAULT_PALETTE["ink"]
+    if _contrast_ratio(palette["surface"], palette["bg"]) < 1.03:
+        # surface va bg bir xil (vision ko'pincha ikkalasini bir xil beradi):
+        # kartalar/inputlar fondan bir oz ajralib tursin.
+        palette["surface"] = _mix_hex(palette["bg"], "#FFFFFF", 0.06) if dark else "#FFFFFF"
+    if _contrast_ratio(palette["muted"], palette["bg"]) < 4.5:
+        palette["muted"] = DARK_PALETTE["muted"] if dark else DEFAULT_PALETTE["muted"]
+    if abs(_luminance(palette["accent"]) - bg_lum) < 0.12:
+        # Aksent fondan ajralmaydi (masalan qora fon + to'q navy): ohangni saqlab
+        # oqartirish (dark bg) yoki qoraytirish (light bg) orqali kontrast beriladi.
+        towards = "#FFFFFF" if dark else "#000000"
+        adjusted = palette["accent"]
+        for ratio in (0.25, 0.45, 0.65):
+            adjusted = _mix_hex(palette["accent"], towards, ratio)
+            if abs(_luminance(adjusted) - bg_lum) >= 0.25:
+                break
+        palette["accent"] = adjusted
+    palette["line"] = "rgba(255,255,255,0.10)" if dark else "rgba(20,22,26,0.10)"
+    palette["accent_ink"] = _ink_on(palette["accent"])
+    return palette
+
+
+def palette_from_reference(reference: Optional[Dict[str, Any]],
+                           base: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    """Referens ranglarini palitraga ko'chiradi; yetishmaganini `base` dan oladi."""
+    palette = dict(base or DEFAULT_PALETTE)
+    colors = (reference or {}).get("colors") or {}
+    mapping = (
+        ("bg", "background"), ("surface", "surface"), ("accent", "accent"),
+        ("accent2", "accent2"), ("ink", "ink"), ("muted", "muted"),
+    )
+    for key, ref_key in mapping:
+        value = _clean_hex(colors.get(ref_key))
+        if value:
+            palette[key] = value
+    return _fix_palette_contrast(palette)
+
+
+def _replace_h1(document: str, headline: str) -> str:
+    """Birinchi <h1> matnini referensdagi sarlavha bilan almashtiradi."""
+    escaped = html.escape(headline, quote=True)
+    return re.sub(r"<h1>.*?</h1>", f"<h1>{escaped}</h1>", document, count=1, flags=re.S)
+
+
+def build_from_reference(image_path: str, goal: str = "", out_dir: Optional[str] = None,
+                         render: bool = True, filename: str = "mockup.html",
+                         runner: Optional[Callable[[List[str], float], Dict[str, Any]]] = None,
+                         reference: Optional[Dict[str, Any]] = None,
+                         model: Optional[str] = None) -> Dict[str, Any]:
+    """Referens rasm -> HTML/CSS mockup + PNG.
+
+    1) Rasm vision model bilan tahlil qilinadi (ekran, brend, sarlavha, ranglar).
+    2) Ekran/palitra/sarlavha referensdan olinadi (qolgani `goal` va standartdan).
+    3) `build_mockup` bilan bir xil HTML generatsiya + Playwright render (1600x1000).
+    Vision ishlamasa — `goal` bo'yicha standart palitra; sabab `reference_error` da.
+    """
+    goal = (goal or "").strip()
+    ref: Dict[str, Any] = dict(reference) if isinstance(reference, dict) else describe_reference(
+        image_path, goal, runner=runner, model=model
+    )
+    ref_error = str(ref.get("error") or "")
+    usable = ref if not ref_error else {}
+    screen = str(usable.get("screen") or "").strip().lower()
+    if screen not in SCREENS:
+        screen = detect_screen(goal)
+    brand = str(usable.get("brand") or "").strip() or detect_brand(goal)
+    palette = palette_from_reference(usable, build_palette(goal))
+    document = build_mockup_html(goal, screen=screen, palette=palette, brand=brand)
+    headline = str(usable.get("headline") or "").strip()
+    if headline:
+        document = _replace_h1(document, headline)
+    target_dir = out_dir or os.path.join(os.path.dirname(os.path.abspath(image_path or ".")), "reference_design")
+    os.makedirs(target_dir, exist_ok=True)
+    html_path = os.path.join(target_dir, filename)
+    with open(html_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(document)
+    png_path = os.path.join(target_dir, os.path.splitext(filename)[0] + ".png")
+    render_ok = render_mockup(html_path, png_path) if render else False
+    if not render_ok and os.path.isfile(png_path):
+        try:
+            os.remove(png_path)
+        except OSError as exc:
+            LOGGER.debug("Eski referens PNG o'chirilmadi: %s", exc)
+    return {
+        "ok": True,
+        "screen": screen,
+        "brand": brand,
+        "palette": palette,
+        "tokens": design_tokens(palette),
+        "html_path": os.path.abspath(html_path),
+        "png_path": os.path.abspath(png_path) if render_ok else "",
+        "render_ok": bool(render_ok),
+        "bytes": len(document.encode("utf-8")),
+        "placeholders": find_placeholder_text(document),
+        "grid_columns": GRID_COLUMNS,
+        "reference_image": os.path.abspath(image_path) if image_path else "",
+        "reference": {key: usable.get(key) for key in ("screen", "brand", "headline", "colors") if usable},
+        "reference_error": ref_error,
     }

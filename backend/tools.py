@@ -3119,6 +3119,44 @@ def _figma_render_html(frames: list, palette: dict, title: str) -> str:
 </body></html>"""
 
 
+_REF_IMAGE_RE = re.compile(r"[A-Za-z0-9_./\\-]+\.(?:png|jpe?g|webp)\b", re.I)
+
+
+def _find_reference_image(text: str, agent_id: str = "designer") -> str:
+    """92.11: talab matnida ko'rsatilgan mavjud rasm yo'lini topadi (referens dizayn).
+
+    Operator dizaynni rasm qilib tashlasa (skrinshot/Figma eksport), designer
+    `figma_sync ... local` orqali shu rasmni referens sifatida ishlatadi.
+    Nomzodlar: aytilgan yo'l (abs yoki nisbiy), vazifa papkasi, agent papkasi,
+    `_inputs` papkasi — fayl nomi bo'yicha ham.
+    """
+    roots: List[str] = []
+    try:
+        import workspace_manager  # noqa: PLC0415 - ixtiyoriy
+        task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+        if task_id:
+            roots.append(workspace_manager.get_task_workspace(agent_id, task_id))
+        roots.append(workspace_manager.get_agent_workspace(agent_id))
+        inputs_dir = getattr(workspace_manager, "INPUTS_ROOT", "")
+        if inputs_dir:
+            roots.append(inputs_dir)
+    except Exception as exc:  # noqa: BLE001 - workspace yo'llari bo'lmasa ham davom etamiz
+        LOGGER.debug("Reference uchun workspace yo'llari olinmadi: %s", exc)
+    for match in _REF_IMAGE_RE.finditer(text or ""):
+        token = match.group(0).strip("'\"`")
+        candidates = [token]
+        for root in roots:
+            candidates.append(os.path.join(root, token))
+            candidates.append(os.path.join(root, os.path.basename(token)))
+        for candidate in candidates:
+            try:
+                if os.path.isfile(candidate):
+                    return os.path.abspath(candidate)
+            except OSError:
+                continue
+    return ""
+
+
 def tool_figma_local_spec(requirement: str, file_key: str = "", agent_id: str = "designer") -> dict:
     """Tokenless Figma-import dizayn to'plamini yaratadi.
 
@@ -3191,9 +3229,14 @@ def tool_figma_local_spec(requirement: str, file_key: str = "", agent_id: str = 
     # real matn, dizayn tokenlari) va undan Playwright bilan PNG 1600x1000.
     # Render bo'lmasa (Playwright yo'q) — eski SVG galereya yo'li zaxira bo'lib qoladi.
     mockup: dict = {}
+    reference_image = _find_reference_image(text, agent_id)
     try:
         import design_studio  # noqa: PLC0415 - ixtiyoriy qatlam
-        mockup = design_studio.build_mockup(text, out_dir, filename="mockup.html")
+        if reference_image:
+            # Operator dizaynni rasm qilib tashlagan: vision tahlil -> ekran/palitra/sarlavha.
+            mockup = design_studio.build_from_reference(reference_image, text, out_dir, filename="mockup.html")
+        else:
+            mockup = design_studio.build_mockup(text, out_dir, filename="mockup.html")
     except Exception as exc:  # noqa: BLE001 - mockup yiqilsa SVG zaxira ishlaydi
         LOGGER.warning("HTML mockup yaratilmadi: %s: %s", type(exc).__name__, exc)
         mockup = {}
@@ -3228,6 +3271,9 @@ def tool_figma_local_spec(requirement: str, file_key: str = "", agent_id: str = 
             "brand": mockup.get("brand") or "",
             "grid_columns": mockup.get("grid_columns") or 0,
             "placeholders": mockup.get("placeholders") or [],
+            "reference_image": mockup.get("reference_image") or "",
+            "reference": mockup.get("reference") or {},
+            "reference_error": mockup.get("reference_error") or "",
         },
         "assets": {
             "spec": os.path.abspath(spec_path),
@@ -3258,6 +3304,9 @@ def tool_figma_local_spec(requirement: str, file_key: str = "", agent_id: str = 
         "grid_columns": mockup.get("grid_columns") or 0,
         "mockup_render_ok": bool(html_design),
         "placeholders": mockup.get("placeholders") or [],
+        "reference_image": mockup.get("reference_image") or "",
+        "reference": mockup.get("reference") or {},
+        "reference_error": mockup.get("reference_error") or "",
         "frames": len(frames),
         "elements": sum(len(f.get("elements") or []) for f in frames),
         "tokens": len(palette) + 4,
