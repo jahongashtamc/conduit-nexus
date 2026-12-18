@@ -606,9 +606,11 @@ finally:
         _nexus_traceback.print_exc()
     try:
         _nexus_finish_stats = nexus_finish()
+        _nexus_assembly = nexus_assembly_check()
     except Exception:
         _nexus_traceback.print_exc()
         _nexus_finish_stats = {{}}
+        _nexus_assembly = {{}}
 
     # Agent o'lchamini saqlab, minimal sifat o'lchamiga ko'taramiz.
     try:
@@ -990,6 +992,7 @@ finally:
         "hdri": _nexus_os.path.basename(_nexus_hdri_path) if _nexus_hdri_applied else None,
         "floor": _nexus_floor_added,
         "finishing": _nexus_finish_stats,
+        "assembly": _nexus_assembly,
         "views": _nexus_views,
         "raytracing": bool(getattr(_nexus_scene.eevee, "use_raytracing", False)) if _nexus_scene.render.engine == "BLENDER_EEVEE" else None,
     }}))
@@ -1520,6 +1523,15 @@ def execute_blender_headless(
             render_meta["width"] = validation["width"]
             render_meta["height"] = validation["height"]
 
+    # 92.11b: yig'ilganlik (assembly) — qismlar havoda bo'lsa darhol aytamiz.
+    assembly = render_meta.get("assembly") or {}
+    if isinstance(assembly, dict) and assembly.get("parts") and assembly.get("connected") is False:
+        validation = dict(validation)
+        validation["issues"] = list(validation.get("issues") or []) + [
+            "Model yig'ilgan emas (exploded): "
+            f"{assembly.get('components')} bo'lak; ajralgan qismlar: {', '.join(assembly.get('floating') or [])}"
+        ]
+
     model_artifacts = _fresh_model_artifacts(ws_sculptor, start_t)
 
     # 92.3: uch ko'rinish (hero + three_quarter + side) va sifat pasporti.
@@ -1575,6 +1587,7 @@ def execute_blender_headless(
         "quality_profile": profile["name"],
         "views": views,
         "render": render_meta,
+        "assembly": render_meta.get("assembly") or {},
         "validation": validation,
         "model_artifacts": model_artifacts,
         "log": out_log[-2000:],

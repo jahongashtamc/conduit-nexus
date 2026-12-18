@@ -21,6 +21,7 @@ buyruq, kutilgan natija va joriy holat (oxirgi o'lchov sanasi bilan).
 | G12 | Gate | `gate.py check` OK, `gate.py verify` OK | deep-plan gate |
 | G13 | Referens dizayn | rasm -> ekran/palitra/sarlavha; kontrast tuzatiladi (ink!=bg, surface!=bg, muted>=4.5) | `design_studio.describe_reference`, `build_from_reference`, `_fix_palette_contrast` |
 | G14 | Model xatosi -> zaxira | kvota / provider blocked / 429 -> zaxira model zanjiri | `cli_runner.check_model_error` |
+| G15 | 3D retsept + assembly | `recipe:stul`/`recipe:stol` deterministik; `assembly.connected == true` (components 1); exploded -> validation issue | `blender_recipes`, `blender_standards.assembly_report`, wrapper `nexus_assembly_check` |
 
 ## 2. O'lchov buyruqlari
 
@@ -136,6 +137,30 @@ assert out["ok"] and out["render_ok"] and out["placeholders"] == []
   vazifa papkasi, agent papkasi, `_inputs`) topadi va `reference_image`/`reference` ni qaytaradi.
 - Testlar: `backend/tests/test_design_reference.py` (14 test, stub runner bilan; CLI chaqirilmaydi).
 
+### G15 — 3D retsept va yig'ilganlik (assembly)
+
+```bash
+# LLM'siz tayyor retsept: stul (17 qism, 3 material) yoki stol (11 qism)
+python tools.py blender_headless_exec "recipe:stul" stul final
+```
+
+```python
+import blender_recipes, blender_standards
+src = blender_recipes.build_source("chair")          # bpy skript (deterministik)
+boxes = blender_standards.parts_boxes_from_recipe([(n, s, c) for n, s, c, _m in blender_recipes.RECIPES["chair"]["parts"]])
+assert blender_standards.assembly_report(boxes)["connected"] is True
+```
+
+- Wrapper har renderdan keyin `nexus_assembly_check()` ni yuritadi: har MESH qismning
+  dunyo AABB si bo'yicha union-find, 2 sm tolerantlik. `components > 1` -> exploded:
+  `assembly.floating` da ajralgan qismlar nomi, `validation.issues` da xabar.
+- `QUALITY_CONTRACT`: qismlar yaxlit yig'ilgan bo'lishi shart; `obj.scale = (w, d, h)`
+  (`primitive_cube_add(size=1)` qirrasi 1 m; `size/2` EMAS).
+- Jonli o'lchov (2026-12-18): retsept stul 49.6s (Cycles CPU 16 sample, 3 ko'rinish
+  1920x1080), 29 376 uchburchak, 17 qism, 3 material, assembly components 1,
+  vizual tanqid 8.0/7 accept. Eski LLM skripti: components 17 -> exploded.
+- Testlar: `backend/tests/test_blender_recipes.py` (11 test).
+
 ### G14 — model xatosi -> zaxira model
 
 ```python
@@ -166,3 +191,4 @@ artefaktlari bilan BLOCKED bo'lib qolardi (`CLI xato kodi 1`). Endi model xatosi
 | G12 | check OK, verify OK |
 | G13 | `test_design_reference.py` 14 passed; jonli: `describe_reference` 4 ekran; `build_from_reference` 1600x1000 PNG `render_ok` |
 | G14 | `test_model_quota_fallback.py` 5 passed; E2E-2 3-urinish `provider blocked` dan keyin PASS |
+| G15 | retsept stul: 49.6s, 17 qism, 3 material, 29 376 tri, assembly 1 bo'lak, vizual 8.0/7; eski LLM skripti: 17 bo'lak (exploded) aniqlandi |

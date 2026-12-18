@@ -49,7 +49,7 @@ TOOL_SPECS = (
     ("run_process", ("run_process",), "command", "Tizim jarayonini ishga tushiradi."),
     ("get_logs", ("get_logs",), "[target]", "Jarayon loglarini qaytaradi."),
     ("check_goal", ("check_goal",), "goal evidence_json", "Maqad dalil asosida tekshiradi (eski dalil rad etiladi)."),
-    ("blender_headless_exec", ("blender_headless_exec", "blender", "sculpt"), "bpy_code [model] [preview|final]", "Blender headless 3D model/render yaratadi (bitta render, sifat profili bilan)."),
+    ("blender_headless_exec", ("blender_headless_exec", "blender", "sculpt"), "bpy_code|recipe:<nom> [model] [preview|final]", "Blender headless 3D model/render yaratadi (bitta render, sifat profili bilan). Tayyor retseptlar: recipe:stul, recipe:stol."),
     ("blender_video", ("blender_video", "blender_anim"), "script.py [out.mp4] [fps]", "Haqiqiy Blender animatsiya videosini render qiladi."),
     ("blender_anim_scene", ("blender_anim_scene", "anim_scene"), "goal [seconds] [out.mp4] [fps]", "Vazifa matnidan 3D animatsiya MP4 (kamera orbitasi) render qiladi — bpy skript yozish shart emas."),
     ("runscript", ("runscript", "run_script"), "subagent script.py code", "Izolyatsiyalangan workspace'da skript bajaradi."),
@@ -1168,7 +1168,16 @@ def tool_blender_headless(script_code: str, model_name: str = "3d_scene", agent_
     """Blender headless 3D sahnasini shakllantiradi va bitta render oladi.
 
     quality: "preview" (EEVEE, tez) yoki "final" (Cycles, sekin/yuqori sifat).
+    `script_code` = "recipe:stul" / "recipe:stol" bo'lsa — tayyor deterministik
+    retsept manbasi ishlatiladi (LLM skripti yozilmaydi, 92.11b).
     """
+    try:
+        import blender_recipes
+        recipe_key = blender_recipes.is_recipe_code(script_code)
+        if recipe_key:
+            script_code = blender_recipes.build_source(recipe_key)
+    except Exception as exc:
+        LOGGER.warning("blender retsepti o'qilmadi: %s", exc)
     try:
         import app_adapter
         return app_adapter.execute_blender_headless(

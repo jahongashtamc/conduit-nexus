@@ -108,6 +108,59 @@ def nexus_finish():
         if "BEVEL" in mods:
             stats["bevel"] += 1
     return stats
+
+
+def nexus_assembly_check(gap=0.02):
+    """92.11b: qismlar yig'ilganini tekshiradi — exploded (ajralgan) qismlarni topadi.
+
+    Har MESH qism (pol/backdrop mustasno) dunyo AABB si olinadi; ikki qism
+    orasidagi bo'shliq `gap` (2 sm) dan kichik bo'lsa bog'langan sanaladi.
+    components > 1 bo'lsa model yig'ilmagan — qismlar havoda/osilib turadi.
+    Jonli sabab (E2E-1 task_35ea2fc4): agent `primitive_cube_add(size=1)` dan
+    keyin `obj.scale = size/2` yozgan -> qismlar yarim o'lchamda qolgan.
+    """
+    import bpy as _b
+    import mathutils as _mu
+
+    skip_words = ("floor", "plane", "ground", "backdrop", "cyclorama", "nexusstudiofloor")
+    boxes = []
+    for obj in _b.context.scene.objects:
+        if obj.type != "MESH" or obj.data is None or len(obj.data.polygons) == 0:
+            continue
+        if any(w in obj.name.lower() for w in skip_words):
+            continue
+        try:
+            corners = [obj.matrix_world @ _mu.Vector(c) for c in obj.bound_box]
+        except Exception:
+            continue
+        lo = tuple(min(c[i] for c in corners) for i in range(3))
+        hi = tuple(max(c[i] for c in corners) for i in range(3))
+        boxes.append((obj.name, lo, hi))
+    n = len(boxes)
+    if n <= 1:
+        return {"parts": n, "components": n, "connected": True, "floating": []}
+    parent = list(range(n))
+
+    def _find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(n):
+        lo_i, hi_i = boxes[i][1], boxes[i][2]
+        for j in range(i + 1, n):
+            lo_j, hi_j = boxes[j][1], boxes[j][2]
+            if all(lo_i[k] - gap <= hi_j[k] and lo_j[k] - gap <= hi_i[k] for k in range(3)):
+                ri, rj = _find(i), _find(j)
+                if ri != rj:
+                    parent[rj] = ri
+    groups = {}
+    for i in range(n):
+        groups.setdefault(_find(i), []).append(i)
+    biggest = max(groups.values(), key=len)
+    floating = [boxes[i][0] for members in groups.values() if members is not biggest for i in members]
+    return {"parts": n, "components": len(groups), "connected": len(groups) == 1, "floating": floating[:12]}
 '''
 
 QUALITY_CONTRACT = (
@@ -121,7 +174,59 @@ QUALITY_CONTRACT = (
     "faqat geometriya (obyekt, material) qur.\n"
     "- Eksportdan oldin `nexus_finish()` ni chaqir (Bevel+Subsurf+smooth qo'shadi) va "
     "`bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)` yoz.\n"
-    "- Qismlar bir-biridan ajralib turishi kerak (intersects emas): oyoq ustki taxtaga tegib turadi.\n"
+    "- Qismlar YAXLIT YIG'ILGAN (assembled) bo'lsin: har bir qism qo'shnisiga tegib turadi "
+    "(oyoq o'rindiqqa, suyanchiq ustunlarga), ortiqcha bo'shliq yo'q — exploded (qismlar havoda) TAQIQLANADI.\n"
+    "- O'lchamni to'g'ri ber: `primitive_cube_add(size=1)` qirrasi 1 m; `obj.scale = (w, d, h)` "
+    "bilan TO'LIQ o'lcham beriladi (`size/2` EMAS — aks holda qism yarim bo'lib, hamma narsa ajralib "
+    "qoladi). Tekshir: `obj.dimensions` taxminan (w, d, h) bo'lsin.\n"
     "- Tool javobidagi `views` (hero + render_three_quarter.png + render_side.png) va `quality` pasportini "
     "tekshir; VERDICT manifestda kamida 2 ta valid ko'rinishni `kind: \"render\"` bilan ko'rsat.\n"
 )
+
+#: Qismlar orasidagi ruxsat etilgan eng katta bo'shliq (m). Undan katta bo'lsa —
+#: qism boshqasiga tegmaydi (floating).
+ASSEMBLY_GAP_M = 0.02
+
+
+def assembly_report(boxes: list, gap: float = ASSEMBLY_GAP_M) -> dict:
+    """(nom, lo, hi) AABB qutilaridan yig'ilganlik hisoboti (sof Python, bpy'siz).
+
+    `nexus_assembly_check` (wrapper ichida) bilan bir xil mantiq: bo'shliq
+    `gap` dan kichik bo'lsa qismlar bog'langan sanaladi (union-find).
+    Qaytaradi: {"parts", "components", "connected", "floating"}.
+    """
+    n = len(boxes)
+    if n <= 1:
+        return {"parts": n, "components": n, "connected": True, "floating": []}
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(n):
+        lo_i, hi_i = boxes[i][1], boxes[i][2]
+        for j in range(i + 1, n):
+            lo_j, hi_j = boxes[j][1], boxes[j][2]
+            if all(lo_i[k] - gap <= hi_j[k] and lo_j[k] - gap <= hi_i[k] for k in range(3)):
+                ri, rj = find(i), find(j)
+                if ri != rj:
+                    parent[rj] = ri
+    groups: dict = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    biggest = max(groups.values(), key=len)
+    floating = [boxes[i][0] for members in groups.values() if members is not biggest for i in members]
+    return {"parts": n, "components": len(groups), "connected": len(groups) == 1, "floating": floating[:12]}
+
+
+def parts_boxes_from_recipe(parts: list) -> list:
+    """Retsept qismlaridan ((nom, (w, d, h), (cx, cy, cz))) AABB qutilarini yasaydi."""
+    boxes = []
+    for name, size, center in parts:
+        lo = tuple(center[i] - size[i] / 2.0 for i in range(3))
+        hi = tuple(center[i] + size[i] / 2.0 for i in range(3))
+        boxes.append((name, lo, hi))
+    return boxes

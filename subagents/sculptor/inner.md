@@ -6,10 +6,12 @@ Vazifani tahlil qil:
 3. `blender_headless_exec` yoki `runScript` orqali ijro etish rejasini tuz.
 
 ### BAJARISH (doer)
-1. Murakkab bpy skriptni workspace'da alohida `.py` faylga yoz (masalan `model.py`), keyin ishga tushir:
+0. Subject `stul` yoki `stol` bo'lsa — tayyor retsept (skript yozish shart emas):
+   `python tools.py blender_headless_exec "recipe:stul" stul final` (stol uchun `recipe:stol`).
+1. Aks holda murakkab bpy skriptni workspace'da alohida `.py` faylga yoz (masalan `model.py`), keyin ishga tushir:
    `python tools.py blender_headless_exec "exec(open('model.py').read())" "model_name" preview`
 2. Render faqat bir marta, tool ichida bajariladi. Skript ichida `bpy.ops.render.render()` chaqirish shart emas (bloklanadi).
-3. Natijadagi JSON'ni o'qi: `success`, `validation.valid`, `render.width/height`, `render.engine`, `render.finishing` (objects/subsurf/bevel/smooth), `views` (3 ko'rinish: hero + `render_three_quarter.png` + `render_side.png`), `quality` pasporti, `model_artifacts`.
+3. Natijadagi JSON'ni o'qi: `success`, `validation.valid`, `assembly` (parts/components/connected/floating — `connected: false` bo'lsa exploded: qismlarni tekkiz), `render.width/height`, `render.engine`, `render.finishing` (objects/subsurf/bevel/smooth), `views` (3 ko'rinish: hero + `render_three_quarter.png` + `render_side.png`), `quality` pasporti, `model_artifacts`.
    `validation.valid=false` bo'lsa — sababni tuzat va qayta render qil.
 4. Model/GLB so'ralgan bo'lsa, `nexus_finish()` dan keyin skriptda eksport qil:
    `bpy.ops.export_scene.gltf(filepath=..., export_format='GLB', export_apply=True)` va fayl mavjudligini tekshir.
