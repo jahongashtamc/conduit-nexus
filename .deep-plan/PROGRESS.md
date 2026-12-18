@@ -983,3 +983,4 @@ O'lchangan muhim faktlar:
   - `npx tsc --noEmit` exit 0; `npm run build` exit 0 (First Load JS 275 kB); `npm run lint` exit 0 (1 eski warning OperatorView.tsx).
   - Testlar: `test_inst_agents_async.py test_visual_review.py test_win_accept_guard.py` -> **44 passed**; to'liq to'plam: `pytest backend/tests -q` -> **1178 passed, 3 skipped** (387.79s, EXIT=0; 92.12 dagi 1165 -> +13 yangi test).
   - Ochiq: agy tanqidchi sculptor renderida 7.0 (accept) berdi, nuqsonlar ro'yxati bilan; agy zaxira faqat opencode VL kvotasi tugaganda ishlaydi (kvota tiklansa asosiy tanqidchi qaytadi).
+  - CI **50374431421** (push `fcdc20f`) — **6/6 success** (setup, backend, backend-windows, frontend, ui, voice). Dist qayta qurildi: 521.2 MB, git `fcdc20f`, `--check` ok:true (180.8s). Dev backend (8000) va UI (3000, yangi `.next`) qayta ishga tushirildi.
