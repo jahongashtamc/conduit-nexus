@@ -2111,3 +2111,56 @@ Alomat: `python backend/ai3d/generate.py --status` da `wsl.backends` bo'sh `{}` 
 Ildiz sabab: `wsl_bridge.status()` `backends` qaytaradi, lekin `generate._wsl_status()` `info.update({...})` da faqat `script_present/python_present/gpu/error` ni ko'chirardi.
 Tuzatish: `_wsl_status` ga `"backends": live.get("backends") or {}` qo'shildi; regressiya testi `test_wsl_status_probe_passes_backend_map_through` (stub `wsl_bridge` bilan).
 Dalil: `--status` -> `triposr present=True via=wsl`, `hunyuan present=True via=wsl`; `pytest backend/tests/test_wsl_bridge.py -q` -> 16 passed.
+
+## 2026-12-18 — 92.13: inst_web vazifasidan keyin backend API o'ladi (connection refused, jarayon tirik)
+
+Alomat: `conduit demo inst_web` yoki auditdan keyin `http://127.0.0.1:8000` javob bermaydi ("connection refused"), lekin python jarayoni tirik. `backend.log`: `GET/POST` jurnal yozilmaydi, so'ng `Task exception ... accept_coro() exception=OSError(22, ... WinError 64)` + `Accept failed on a socket` + `OSError: [WinError 64]`; keyin server boshqa qabul qilmaydi. Auditda inst_web dan keyingi barcha so'rovlar `URLError: WinError 10061`.
+Ildiz sabab: `_run_agent_loop_inner` (async) inst_* tarmog'i `tools.tool_screenshot/tool_interact_web/tool_blender_headless/...` ni `asyncio.to_thread` siz chaqirardi — butun event loop 20–50s qulflanadi. `tool_screenshot` esa o'z backendiga `POST /api/browser/navigate` yuboradi (httpx timeout 35s) va javob ololmaydi (loop band), 35s da klient uziladi → Windows AcceptEx `WinError 64` bilan tugaydi → CPython `proactor_events._start_serving.loop()` `except OSError` da `sock.close()` qiladi (listen socket yopiladi) — API abadiy o'lik, jarayon esa tirik.
+Dalil: `logs/backend_audit.log` (22:21:36 `Browser navigate API chaqiruvi bajarilmadi (standalone rejim): ReadTimeout: timed out`, 22:21:54 `accept_coro ... WinError 64`, keyin 8000 tinglamaydi); oldin/keyin: inst_web `task_5376d13b` PASS 24.5s va backend sog'lom.
+Tuzatish: `_run_agent_loop_inner` dagi barcha inst_* tool chaqiruvlari `await asyncio.to_thread(tools.tool_*, ...)` ga o'tkazildi (tool_build_site, tool_blender_headless, tool_video_render, tool_gen_image, tool_screenshot×2, tool_interact_web, tool_web_search, tool_figma_sync, tool_check_goal×2). Regressiya testi: `test_inst_agents_async.py::test_inst_image_tool_runs_off_event_loop` (0.4s sleep-li tool paytida ticker >= 6 tick).
+
+## 2026-12-18 — 92.13: inst_blender NEEDS_INSPECTION — "3D vazifa uchun kamida 2 ta haqiqiy ko'rinish kerak: valid 1"
+
+Alomat: `inst_blender` demo (`Blender'da sfera render qil (preview)`) `task_82fe4168` — NEEDS_INSPECTION, garchi `workspaces/inst_blender/render_three_quarter.png` va `render_side.png` (1.85 MB) yaratilgan bo'lsa ham; evidence ichida faqat `render.png` + `view_1.png` (bir xil hash).
+Ildiz sabab: 92.3 da `evidence_gate` 3D vazifaga ≥2 valid view talab qiladi; `execute_blender_headless` 3 ko'rinishni `shot_res["views"]` da qaytaradi, lekin `cli_runner` PASS dalilini yig'ayotganda `gate_evidence` ga faqat `render` va `model` ni qo'yadi — `views` tushib qoladi. (Eski, 92.3 gacha bo'lgan PASS yozuvlari `views: 0` bilan o'tgan.)
+Tuzatish: `gate_evidence["views"] = [v["path"] for v in shot_res["views"] if path]` (faqat `path` bor elementlar); regressiya testi `test_inst_blender_views_forwarded_to_gate`.
+Dalil: qayta yugurtirilgan `task_0ccb35f6` — PASS 16.4s.
+
+## 2026-12-18 — 92.13: editor NEEDS_INSPECTION — montaj vazifa papkasidan tashqarida saqlangan
+
+Alomat: `conduit demo editor` (ikki demo klip) `task_f32b1eb8` — NEEDS_INSPECTION: `video: Dalil fayli topilmadi: tasks/task_f32b1eb8/clip_red.mp4; ... Dalil boshqa vazifa papkasida; editor uchun haqiqiy montaj MP4 topilmadi`. Agent "montage rendered" degan, `workspaces/editor/montage.mp4` (9 573 B) agent ildizida yotgan, `tasks/task_f32b1eb8/` bo'sh.
+Ildiz sabab: `conduit.cmd_demo` editor prompti "natija: workspaces/editor/montage.mp4" deb yozardi (agent ildizi); 92.x vazifa izolyatsiyasi dalilni faqat `tasks/<task_id>/` ichidan qabul qiladi (CLI cwd = o'sha papka). Prompt eski joylashuvga ishora qilgani uchun natija doim scope'dan tashqarida qolardi.
+Tuzatish: `conduit.py` editor demo prompti — "natija: montage.mp4 (joriy vazifa papkasiga saqla)". Audit skripti ham shunga moslandi.
+Dalil: qayta yugurtirilgan `task_45a68486` — PASS 37.0s.
+
+## 2026-12-18 — 92.13: slack NEEDS_INSPECTION — "manifest: majburiy artefakt turi ko'rsatilmagan: draft"
+
+Alomat: `slack` `task_64d8114c` — NEEDS_INSPECTION: manifest `{"status":"PASS","deliverables":[{"path":".../draft.json","kind":"report"}]}`, gate esa `draft` turini talab qildi; fayllar (draft.md, draft.json) joyida.
+Ildiz sabab: `DELIVERABLE_CONTRACT["slack"]["kind"] = "report"` (promptdagi "Deliverable contract" bo'limi) `agent_rubric.DEFAULT_KINDS["slack"] = ("draft",)` ga zid edi; build_agent_prompt 8-qoidasi esa rubricdan "kind: draft" deydi — prompt ichida ikki qarama-qarshi ko'rsatma, agent contractga ergashgan. Xuddi shu ziddiyat `notion` ("report" vs draft+blocks) va `scout` ("screenshot" — KNOWN_KINDS da yo'q) da ham bor edi; notion/scout faqat KIND_ALIASES (md/json/screenshot) tufayli o'tgan.
+Tuzatish: `DELIVERABLE_CONTRACT` — slack/notion kind `draft`, scout kind `render` (rubric bilan bir xil); regressiya testi `test_deliverable_contract_kinds_match_rubric` (barcha agentlar bo'yicha `spec["kind"] in rubric["kinds"]`).
+Dalil: qayta yugurtirilgan `task_8c1bd35b` — PASS 41.4s.
+
+## 2026-12-18 — 92.13: designer va sculptor NEEDS_INSPECTION — vizual tanqid provayderi kvotasi (kod xatosi emas)
+
+Alomat: `designer` `task_abce06ca` (mockup.html 107 813 B, render.png 93 526 B) va `sculptor` `task_992637be` (model.glb 783 192 B, 3 view) — NEEDS_INSPECTION; `issues` faqat bitta: `visual_review: CLI xato kodi 1: plan · nemotron-3.5-super-vl-free ... Free usage limit reached`.
+Ildiz sabab: `visual_review.review()` `opencode run --model opencode/nemotron-3.5-super-vl-free` ni chaqiradi; bugun (2026-12-18) opencode bepul model kvotasi tugagan (`opencode run --model opencode/big-pickle` ham xuddi shu xatoni beradi). Gate 92.4 qoidasi bo'yicha vizual tanqid xatosi → dalil tasdiqlanmaydi → NEEDS_INSPECTION (soxta PASS emas).
+Tuzatish: kod o'zgartirilmadi (halol NEEDS_INSPECTION qoldi); 17 agentning qolgan 15 tasi PASS. Kvota tiklanganda designer/sculptor qayta yugurtiriladi. Eslatma: vazifani `engine=agy` bilan yaratib bo'lmaydi — vizual tanqid modeli baribir opencode VL; ularning boshqa barcha dalillari (mockup/render/model/3 view) to'g'ri.
+Dalil: `workspaces/designer/evidence/task_abce06ca/report.json`, `workspaces/sculptor/evidence/task_992637be/report.json` (`issues` faqat visual_review), `opencode run --model opencode/big-pickle "PING"` → `Free usage limit reached`.
+
+## 2026-12-18 — 92.13b: API "connection refused" — CPython proactor accept OSError da tinglash soketini yopadi (guard + frontend frame loader)
+
+Alomat: og'ir vazifadan (designer skrinshoti, inst_web) keyin `127.0.0.1:8000` "Could not connect to server", lekin python jarayoni tirik va ichkaridagi vazifalar oxirigacha bajariladi; keep-alive ulanishlar (UI `GET /api/browser/state`) esa 200 qaytiraveradi. `logs/backend_audit5.log:909-925`: `Task exception was never retrieved ... accept_coro() ... OSError(22, 'Указанное сетевое имя более недоступно')`, `Accept failed on a socket`, `proactor_events.py:849 loop: conn, addr = f.result() OSError: [WinError 64]`.
+Ildiz sabab: CPython 3.14 `asyncio/proactor_events.py::_start_serving.loop()` OSError ni ko'rganda `sock.close()` qiladi. Windows'da mijoz accept tugashidan OLDIN ulanishni uzsa (brauzer `<img>` ni qayta yuklayotib eskisini bekor qiladi, `curl -m` timeout, httpx timeout event loop band paytida) `AcceptEx` `WinError 64 (ERROR_NETNAME_DELETED)` bilan tugaydi → tinglash soketi yopiladi → server boshqa ulanish qabul qilmaydi. Ikki trigger topildi: (a) 92.13 da tuzatilgan sync tool event loop'ni bloklashi (mijoz timeoutlari); (b) `frontend/src/components/Window2Browser.tsx`: `<img src=/api/browser/frame?t=N>` har 1.5s da `liveFrame++` bilan qayta yuklanardi — oldingi kadr so'rovi bekor qilinardi. Backend band bo'lsa (live brauzer `goto` lock'i 40s gacha) yoki kadr sekin bo'lsa — abort → WinError 64.
+Tuzatish:
+1. `backend/win_accept_guard.py` (yangi): `install()` Windows'da `BaseProactorEventLoop._start_serving` ni almashtiradi — OSError winerror 64/995/10054 da `call_soon(loop)` bilan accept QAYTA quroladi, soketni yopmaydi; `CancelledError` (server.close()) da jim yopadi; 5s ga rate-limitlangan log; `default_exception_handler` "Task exception was never retrieved" (WinError 64) shovqinini filtrlaydi. `main.py` importida chaqiriladi (idempotent).
+2. `Window2Browser.tsx`: kadr endi ketma-ket `fetch('/api/browser/frame')` → blob → `URL.createObjectURL` → `<img src={liveFrameUrl}>` (ustma-ust/bekor qilingan so'rov yo'q); yangilash tugmasi `livePulse`; pauza/ochilmaganda URL revoke.
+Dalil: (a) 60× connect→RST yomg'iri event loop bloklanganda: 60 ta `accept bekor qilindi (WinError 64) — ... accept qayta quroladi` logi, keyingi ulanish `OK:hi` oldi (patch'siz birinchi WinError 64 da server o'lardi); (b) `test_win_accept_guard.py` 6 test (unit: re-arm, unknown OSError → close, install patching, real accept, handler filter, real storm) — pass; (c) frontend: `npx tsc --noEmit` exit 0, `npm run build` exit 0.
+Eslatma: 92.13 ning oldingi "inst_web backendni o'ldiradi" yozuvidagi mexanizm shu bilan to'liqmos: loop bloklanishi faqat trigger edi, halokatli qadam — CPython'ning `sock.close()` i.
+
+## 2026-12-18 — 92.13c: designer/sculptor NEEDS_INSPECTION — opencode VL kvotasi; agy zaxira tanqidchi
+
+Alomat: `designer` (task_abce06ca) va `sculptor` (task_992637be) — NEEDS_INSPECTION, barcha artefaktlar (mockup.html, render.png, model.glb, 3 view) joyida; `issues` faqat bitta: `visual_review: CLI xato kodi 1: plan · nemotron-3.5-super-vl-free ... Error: Free usage limit reached`.
+Ildiz sabab: `visual_review.review()` faqat `opencode run --model opencode/nemotron-3.5-super-vl-free` ni chaqiradi; 2026-12-18 da opencode bepul model kvotasi tugagan (`opencode run --model opencode/big-pickle` ham xuddi shu xato). Gate 92.4: vizual tanqid xatosi → dalil tasdiqlanmaydi → NEEDS_INSPECTION (soxta PASS yo'q).
+Tuzatish: `visual_review.py` ga zaxira tanqidchi qo'shildi — `agy` (Gemini) rasmni Read tool orqali ko'radi (`--file` bayrog'i yo'q, yo'l promptda): `build_fallback_command()` → `agy --dangerously-skip-permissions -p <prompt> --output-format text`; `review()` avval opencode, xato bo'lsa agy; natijaga `fallback: true`, `model: "agy"`, `primary_error`; zaxira timeout `max(limit, 180)` (agy 2 MB PNG ni ~57-60s da ko'radi; 120s limit sculptor da yetmadi). O'chirish: `CONDUIT_VISUAL_FALLBACK=0`; model: `CONDUIT_VISUAL_FALLBACK_MODEL`.
+Dalil: designer `task_29307f8d` PASS 228.0s (ball 9.0 accept, fallback), sculptor `task_2b841e43` PASS 122.2s (ball 7.0 accept, fallback). Testlar: `test_visual_review.py` +4 (fallback muvaffaqiyat, fallback xato → error, env o'chirish, timeout 180s).
+Eslatma: agy tanqidchi 7.0 da "accept" berdi, lekin nuqsonlar ro'yxatini ham qoldirdi (o'ng panel teksturasi) — bu gate qoidasiga mos (ball ≥ 7 → PASS).

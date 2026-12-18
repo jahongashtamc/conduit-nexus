@@ -28,6 +28,11 @@ import project_runner
 import security
 import site_store
 import inputs_store
+import win_accept_guard
+
+# 92.13: Windows Proactor `accept()` OSError (WinError 64 — mijoz uzildi) da
+# tinglash soketini yopib qo'yardi: API "connection refused", jarayon esa tirik.
+win_accept_guard.install()
 
 LOGGER = logging.getLogger("nexus.main")
 

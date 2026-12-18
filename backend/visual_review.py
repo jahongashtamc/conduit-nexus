@@ -244,6 +244,47 @@ def build_command(image_path: str, brief: str, model: Optional[str] = None,
     return argv
 
 
+#: 92.13: zaxira tanqidchi. `opencode` bepul modeli kvotasi tugaganda (yoki CLI
+#: ishlamaganda) vizual tanqid butunlay yiqilardi: designer/sculptor barcha
+#: dalillari to'g'ri bo'lsa ham NEEDS_INSPECTION olardi. `agy` (Gemini) rasmni
+#: Read tool orqali ko'radi — `--file` bayrog'i yo'q, shuning uchun yo'l promptda.
+DEFAULT_FALLBACK_CLI = "agy"
+
+
+def _resolve_fallback_cli() -> Optional[str]:
+    """Zaxira tanqidchi CLI (standart: `agy`); `CONDUIT_VISUAL_FALLBACK=0` o'chiradi."""
+    flag = (os.environ.get("CONDUIT_VISUAL_FALLBACK") or "1").strip().lower()
+    if flag in ("0", "false", "off", "no"):
+        return None
+    cand = (os.environ.get("CONDUIT_VISUAL_FALLBACK_CLI") or DEFAULT_FALLBACK_CLI).strip() \
+        or DEFAULT_FALLBACK_CLI
+    resolved = cand if os.path.isfile(cand) else shutil.which(cand)
+    if not resolved:
+        return None
+    resolved = os.path.abspath(resolved)
+    if os.name == "nt" and resolved.lower().endswith((".cmd", ".bat")):
+        return _native_from_cmd(resolved) or resolved
+    return resolved
+
+
+def build_fallback_command(image_path: str, brief: str, cli: Optional[str] = None,
+                           model: Optional[str] = None) -> List[str]:
+    """`agy [--model M] --dangerously-skip-permissions -p <prompt> --output-format text` argv."""
+    resolved = cli if cli is not None else _resolve_fallback_cli()
+    if not resolved:
+        return []
+    prompt = (
+        f"Rasm fayli: {image_path}\n"
+        "Avval shu rasmni Read tool bilan ochib ko'r, so'ng quyidagi topshiriqni bajar.\n\n"
+        + build_prompt(brief)
+    )
+    argv = [resolved]
+    if model:
+        argv += ["--model", model]
+    argv += ["--dangerously-skip-permissions", "-p", prompt, "--output-format", "text"]
+    return argv
+
+
 def _run_cli(argv: List[str], timeout: float) -> Dict[str, Any]:
     """Ochiq CLI chaqiruvi: muvaffaqiyatda `stdout`, xatoda `error`."""
     try:
@@ -273,10 +314,12 @@ def review(
     timeout: Optional[float] = None,
     runner: Optional[Callable[[List[str], float], Dict[str, Any]]] = None,
     model: Optional[str] = None,
+    fallback_runner: Optional[Callable[[List[str], float], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Rasmni ko'rib `{score, verdict, defects}` yoki `{error}` qaytaradi.
 
     `runner` — testlar uchun stub: `runner(argv, timeout) -> {"returncode", "stdout", ...}`.
+    `fallback_runner` — zaxira tanqidchi (agy) uchun stub; faqat testlarda kerak.
     Xato hech qachon PASS ga aylanmaydi: `score` yo'q bo'lsa `error` kaliti bo'ladi.
     """
     started = time.time()
@@ -294,34 +337,62 @@ def review(
     if not _looks_like_image(image_path):
         return _fail(f"rasm bo'sh yoki o'qilmaydi: {os.path.basename(image_path)}")
 
+    limit = review_timeout(timeout)
+
+    def _attempt(argv: List[str], run: Callable[[List[str], float], Dict[str, Any]], attempt_timeout: float):
+        """Bitta tanqidchi chaqiruvi: muvaffaqiyatda (normalized, ''), xatoda (None, sabab)."""
+        try:
+            result = run(argv, attempt_timeout)
+        except Exception as exc:  # noqa: BLE001 - stub/CLI istalgan xato bersin, jim PASS yo'q
+            return None, f"CLI xatosi: {type(exc).__name__}: {exc}"
+        if not isinstance(result, dict):
+            return None, "CLI natijasi dict emas (runner shartnomasi buzildi)"
+        if result.get("error"):
+            return None, str(result["error"])
+        if int(result.get("returncode") or 0) != 0:
+            stderr = str(result.get("stderr") or "").strip()[-200:]
+            return None, f"CLI xato kodi {result.get('returncode')}: {stderr}"
+        payload = _extract_json(str(result.get("stdout") or ""))
+        if payload is None:
+            return None, "tanqidchi JSON qaytarmadi"
+        try:
+            return normalize(payload), ""
+        except ValueError as exc:
+            return None, f"tanqidchi JSON noto'g'ri: {exc}"
+
     # Stub runner berilgan bo'lsa CLI o'rnatilgani shart emas (CI kabi muhitlarda
     # `opencode` yo'q): argv "opencode" nomi bilan quriladi, chaqiruvni runner bajaradi.
     cli = _resolve_cli()
     if not cli and runner is None:
-        return _fail("vizual tanqid CLI topilmadi (opencode o'rnatilmagan yoki CONDUIT_VISUAL_CLI noto'g'ri)")
-    argv = build_command(os.path.abspath(image_path), brief, model=model, cli=cli or "opencode")
+        primary_argv: List[str] = []
+        error = "vizual tanqid CLI topilmadi (opencode o'rnatilmagan yoki CONDUIT_VISUAL_CLI noto'g'ri)"
+    else:
+        primary_argv = build_command(os.path.abspath(image_path), brief, model=model,
+                                     cli=cli or "opencode")
+        normalized, error = _attempt(primary_argv, runner or _run_cli, limit)
+        if normalized is not None:
+            return {**base, **normalized, "seconds": round(time.time() - started, 2)}
 
-    limit = review_timeout(timeout)
-    try:
-        result = (runner or _run_cli)(argv, limit)
-    except Exception as exc:  # noqa: BLE001 - stub/CLI istalgan xato bersin, jim PASS yo'q
-        return _fail(f"CLI xatosi: {type(exc).__name__}: {exc}")
-    if not isinstance(result, dict):
-        return _fail("CLI natijasi dict emas (runner shartnomasi buzildi)")
-    if result.get("error"):
-        return _fail(str(result["error"]))
-    if int(result.get("returncode") or 0) != 0:
-        stderr = str(result.get("stderr") or "").strip()[-200:]
-        return _fail(f"CLI xato kodi {result.get('returncode')}: {stderr}")
+    # 92.13: asosiy tanqidchi (opencode) kvota/xato bilan yiqildi — zaxira (agy) bilan urinamiz.
+    fb_cli = _resolve_fallback_cli() if (runner is None or fallback_runner is not None) else None
+    if fb_cli:
+        fb_model = (os.environ.get("CONDUIT_VISUAL_FALLBACK_MODEL") or "").strip() or None
+        fb_argv = build_fallback_command(os.path.abspath(image_path), brief, cli=fb_cli, model=fb_model)
+        # agy rasmni Read tool bilan o'qiydi — sekinroq (katta PNG da 60-90s):
+        # 120s limit ba'zan yetmay qolardi (sculptor 2026-12-18: timeout 120s).
+        fb_limit = max(limit, 180.0)
+        fb_normalized, fb_error = _attempt(fb_argv, fallback_runner or _run_cli, fb_limit)
+        if fb_normalized is not None:
+            return {
+                **base, **fb_normalized,
+                "model": f"agy/{fb_model}" if fb_model else "agy",
+                "fallback": True,
+                "primary_error": error[:200],
+                "seconds": round(time.time() - started, 2),
+            }
+        error = f"{error}; zaxira tanqidchi (agy) ham xato: {fb_error}"
 
-    payload = _extract_json(str(result.get("stdout") or ""))
-    if payload is None:
-        return _fail("tanqidchi JSON qaytarmadi")
-    try:
-        normalized = normalize(payload)
-    except ValueError as exc:
-        return _fail(f"tanqidchi JSON noto'g'ri: {exc}")
-    return {**base, **normalized, "seconds": round(time.time() - started, 2)}
+    return _fail(error)
 
 
 def describe(record: Dict[str, Any]) -> str:

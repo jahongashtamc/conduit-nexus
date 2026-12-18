@@ -729,3 +729,11 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - `backend/ai3d/hunyuan_run.py`: shape-only runner, `--flashvdm` (topk dekoder + turbo VAE) MAJBURIY — usiz 1080 Ti'da >11 daq, bilan inferens 96.4–97.0s; yuklash 42.7–47.6s; VRAM delta 5.08–5.11 GB.
 - `AI3D_WSL_BACKEND` default `hunyuan` (Y-up); TripoSR zaxira (`triposr`, chiqishi X-up — hali aylantirilmagan). `wsl_bridge.WSL_BACKENDS` + `backend_spec()`; `tool_create_model` timeout 420s.
 - Qiyos (3 rasm, ball): Hunyuan 5.67 vs TripoSR 4.83; Hunyuan 150.5–161.8s / 288k–477k tris / 5.2–8.6 MB. SF3D o'lchanmadi (HF gated, token yo'q).
+
+### 92.13 — subagentlar auditi: 17/17 PASS (2026-12-18/19)
+- `_run_agent_loop_inner` inst_* tarmog'idagi sync tool chaqiruvlari `asyncio.to_thread` da (loop bloklanishi 35s+ -> WinError 64 -> API o'lardi); `gate_evidence["views"]` blender wrapper 3 ko'rinishi bilan (92.3 gate >=2 view).
+- `DELIVERABLE_CONTRACT` kind = `agent_rubric.DEFAULT_KINDS`: slack/notion `draft`, scout `render` (avval report/screenshot edi -> manifest noto'g'ri kind yozardi).
+- `conduit.py` editor demo natijasi vazifa papkasiga ("montage.mp4"); `verify_all_agents.py` 17 agent (11 edi), `conduit.DEMO_TASKS` + token sarlavhasi + `--engine`.
+- `visual_review.py`: `agy` zaxira tanqidchi (`CONDUIT_VISUAL_FALLBACK=0` o'chiradi; zaxira timeout >=180s; natija `fallback:true, model:"agy"`); opencode VL kvotasi tugaganda designer/sculptor PASS bo'ladi.
+- `win_accept_guard.py`: Windows Proactor `_start_serving` OSError (WinError 64/995/10054) da accept qayta quradi (soket yopilmaydi); `main.py` da `install()`. Trigger: UI `<img src=/api/browser/frame?t=N>` 1.5s da qayta yuklanishi -> `Window2Browser.tsx` endi ketma-ket fetch -> blob URL.
+- Audit (default engine, opencode kvota -> agy): 17/17 PASS (scout 57.2s … inst_video 4.3s; jadval PROGRESS 92.13). Testlar: `test_inst_agents_async.py` 3, `test_win_accept_guard.py` 6, `test_visual_review.py` +4.

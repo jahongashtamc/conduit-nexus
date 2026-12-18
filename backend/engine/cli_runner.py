@@ -71,18 +71,22 @@ def goal_is_visual(task_goal: str) -> bool:
 
 
 # Har bir agent qaysi faylni va qaysi kind'ni topshirishi (evidence_gate + rubric.json).
+# 92.13: kind qiymatlari `agent_rubric.DEFAULT_KINDS` bilan bir xil bo'lishi shart —
+# avval scout "screenshot", notion/slack "report" deb yozardi, rubric esa render /
+# draft talab qilardi: agent promptga ergashib noto'g'ri kind yozardi (slack
+# NEEDS_INSPECTION: "majburiy artefakt turi ko'rsatilmagan: draft").
 DELIVERABLE_CONTRACT: Dict[str, Dict[str, str]] = {
     "sentinel": {"file": "security_scan.json", "kind": "report", "note": "JSON obyekt, kamida 50 bayt"},
     "designer": {"file": "<loyiha>.png", "kind": "render", "note": "PNG, kamida 640x360 va 8 KB"},
-    "scout": {"file": "<nomi>.png", "kind": "screenshot", "note": "PNG skrinshot, kamida 8 KB"},
+    "scout": {"file": "<nomi>.png", "kind": "render", "note": "PNG skrinshot, kamida 8 KB"},
     "inspector": {"file": "report.md", "kind": "report", "note": "Markdown, kamida 200 belgi"},
     "painter": {"file": "<nomi>.png", "kind": "image", "note": "PNG, kamida 480x360 va 4 KB"},
     "animator": {"file": "<nomi>.gif", "kind": "animation", "note": "GIF/MP4, kamida 24 kadr"},
     "editor": {"file": "<nomi>.mp4", "kind": "video", "note": "MP4, kamida 1 soniya"},
     "voice": {"file": "<nomi>.wav", "kind": "audio", "note": "WAV, 16 kHz mono"},
     "superagent": {"file": "report.md", "kind": "report", "note": "Markdown, kamida 200 belgi"},
-    "notion": {"file": "draft.md + blocks.json", "kind": "report", "note": "ikkala fayl ham kerak"},
-    "slack": {"file": "draft.md yoki draft.json", "kind": "report", "note": "kamida 50 bayt"},
+    "notion": {"file": "draft.md + blocks.json", "kind": "draft", "note": "ikkala fayl ham kerak"},
+    "slack": {"file": "draft.md yoki draft.json", "kind": "draft", "note": "kamida 50 bayt"},
 }
 
 
@@ -1991,7 +1995,7 @@ async def _run_agent_loop_inner(
             # ilova ichida ko'rish uchun nusxa static/sites/ ga tushadi va
             # birinchi ekran skrinshot qilinadi (Google skrinshoti emas).
             database.add_log(task_id, subagent, "INFO", "Doer sayt generatori bilan haqiqiy sayt yaratmoqda...")
-            site_res = tools.tool_build_site(task_goal)
+            site_res = await asyncio.to_thread(tools.tool_build_site, task_goal)
             screenshot_path = site_res.get("screenshot_path", "")
             preview_url = site_res.get("web_preview_url", "") or site_res.get("published_url", "")
             target_url = site_res.get("published_url") or site_res.get("index_path") or "site://index.html"
@@ -2143,7 +2147,9 @@ async def _run_agent_loop_inner(
                     f"bpy.ops.export_scene.gltf(filepath={model_glb!r}, export_format='GLB')\n"
                 )
                 database.add_log(task_id, inst, "INFO", f"Doer blender_headless_exec bilan headless render qilmoqda ({model_type})...")
-                shot_res = tools.tool_blender_headless(bpy_code, model_name=model_title, agent_id=inst)
+                shot_res = await asyncio.to_thread(
+                    tools.tool_blender_headless, bpy_code, model_name=model_title, agent_id=inst
+                )
                 screenshot_path = shot_res.get("output_render", "") or ""
                 preview_url = shot_res.get("web_preview_url", "") or ""
                 inst_ok = bool(shot_res.get("success"))
@@ -2155,7 +2161,8 @@ async def _run_agent_loop_inner(
             elif inst == "inst_video":
                 database.add_log(task_id, inst, "INFO", "Doer video_render bilan haqiqiy kliplardan MP4 yaratmoqda...")
                 clips = tools.extract_media_paths(task_goal)
-                vid = tools.tool_video_render(
+                vid = await asyncio.to_thread(
+                    tools.tool_video_render,
                     task_goal, 0.0, output_path=os.path.join(tools._agent_out_dir(inst), "render.mp4"),
                     inputs=clips,
                 )
@@ -2180,7 +2187,7 @@ async def _run_agent_loop_inner(
                     task_id, inst, "INFO",
                     f"Doer gen_image bilan rasm yaratmoqda ({width_}x{height_})...",
                 )
-                art = tools.tool_gen_image(task_goal, width_, height_, agent_id=inst)
+                art = await asyncio.to_thread(tools.tool_gen_image, task_goal, width_, height_, agent_id=inst)
                 inst_ok = bool(art.get("success"))
                 if inst_ok:
                     doer_out_summary = (
@@ -2207,7 +2214,7 @@ async def _run_agent_loop_inner(
                         shot_file = os.path.join(
                             out_dir, f"screenshot_{int(time.time() * 1000)}.png"
                         )
-                        shot = tools.tool_screenshot(target_url, shot_file)
+                        shot = await asyncio.to_thread(tools.tool_screenshot, target_url, shot_file)
                         inst_ok = bool(shot.get("success"))
                         if inst_ok:
                             doer_out_summary = (
@@ -2231,9 +2238,9 @@ async def _run_agent_loop_inner(
                         shot_file = os.path.join(
                             out_dir, f"screenshot_{int(time.time() * 1000)}.png"
                         )
-                        shot = tools.tool_screenshot(target_url, shot_file)
+                        shot = await asyncio.to_thread(tools.tool_screenshot, target_url, shot_file)
                         shot_ok = bool(shot.get("success"))
-                        page = tools.tool_interact_web(target_url)
+                        page = await asyncio.to_thread(tools.tool_interact_web, target_url)
                         page_ok = bool(page.get("success"))
                         inst_ok = shot_ok and page_ok
                         doer_out_summary = (
@@ -2255,7 +2262,7 @@ async def _run_agent_loop_inner(
                             doer_out_summary += "\n  " + "; ".join(str(f)[:80] for f in fails[:3])
                 else:
                     database.add_log(task_id, inst, "INFO", f"Doer web_search bilan qidirmoqda: {task_goal[:60]}")
-                    sr = tools.tool_web_search(task_goal, 5)
+                    sr = await asyncio.to_thread(tools.tool_web_search, task_goal, 5)
                     inst_ok = bool(sr.get("success"))
                     if inst_ok:
                         lines = "\n".join(
@@ -2271,7 +2278,9 @@ async def _run_agent_loop_inner(
                         doer_out_summary = f"web_search xato: {sr.get('error')}"
             elif inst == "inst_figma":
                 database.add_log(task_id, inst, "INFO", "Doer HTML/CSS dizayn mockupini yaratmoqda...")
-                fig = tools.tool_figma_sync(requirement=task_goal, mode="local", agent_id="inst_figma")
+                fig = await asyncio.to_thread(
+                    tools.tool_figma_sync, requirement=task_goal, mode="local", agent_id="inst_figma"
+                )
                 inst_ok = bool(fig.get("success")) and bool(fig.get("preview_ok"))
                 if inst_ok:
                     try:
@@ -2560,7 +2569,8 @@ async def _run_agent_loop_inner(
             }
             if screenshot_path:
                 non_visual_evidence["screenshot"] = screenshot_path
-            goal_check = tools.tool_check_goal(
+            goal_check = await asyncio.to_thread(
+                tools.tool_check_goal,
                 task_goal, json.dumps(non_visual_evidence),
             )
             if goal_check_passed(goal_check):
@@ -2588,7 +2598,7 @@ async def _run_agent_loop_inner(
                     "target_url": target_url,
                     "captured_at": time.time(),
                 })
-                goal_check = tools.tool_check_goal(task_goal, ev_summary)
+                goal_check = await asyncio.to_thread(tools.tool_check_goal, task_goal, ev_summary)
                 if goal_check.get("verdict") == "PASS":
                     verdict = "PASS"
                 else:
@@ -2607,6 +2617,15 @@ async def _run_agent_loop_inner(
                 gate_evidence["target_url"] = target_url
             if shot_res.get("output_render"):
                 gate_evidence["render"] = shot_res["output_render"]
+            # 92.3 gate 3D vazifada ≥2 ko'rinish talab qiladi; blender wrapper
+            # hero + three_quarter + side ni `views` da qaytaradi — ular gate'ga
+            # uzatilmasa inst_blender har doim "valid 1" bilan yiqilardi (92.13).
+            _views = [
+                str(item.get("path")) for item in (shot_res.get("views") or [])
+                if isinstance(item, dict) and item.get("path")
+            ]
+            if _views:
+                gate_evidence["views"] = _views
             for model_key in ("model", "glb", "model_path", "output_model"):
                 if shot_res.get(model_key):
                     gate_evidence["model"] = shot_res[model_key]

@@ -560,7 +560,7 @@ def cmd_demo(args):
             sys.exit(1)
         prompt = (
             f"Ikkita tayyor klipni fade bilan montaj qil: \"{clips[0]}\" va \"{clips[1]}\". "
-            "Har klipdan 1.5 soniya ol, natija: workspaces/editor/montage.mp4"
+            "Har klipdan 1.5 soniya ol, natija: montage.mp4 (joriy vazifa papkasiga saqla)"
         )
     else:
         prompt = DEMO_TASKS[agent]

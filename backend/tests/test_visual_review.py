@@ -130,9 +130,54 @@ def test_review_without_cli_and_without_runner_is_error(monkeypatch, tmp_path):
     image = _image(tmp_path / "hero.png")
     monkeypatch.delenv("CONDUIT_VISUAL_CLI", raising=False)
     monkeypatch.setattr(visual_review, "_resolve_cli", lambda: None)
+    monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: None)
     res = visual_review.review(image, "stul")
     assert "CLI topilmadi" in str(res.get("error")), res
     assert "score" not in res
+
+
+def test_review_falls_back_to_agy_when_primary_cli_fails(tmp_path, monkeypatch):
+    """92.13: opencode kvota/xatosi → zaxira tanqidchi (agy) rasmni ko'rib baho beradi."""
+    monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: "agy")
+    image = _image(tmp_path / "hero.png")
+    primary = _stub_runner("", returncode=1, stderr="Error: Free usage limit reached")
+    fallback = _stub_runner('{"score": 8.5, "verdict": "accept", "defects": []}')
+    res = visual_review.review(
+        image, "stul", runner=primary, fallback_runner=fallback,
+    )
+    assert res.get("error") is None, res
+    assert res["score"] == 8.5 and res["verdict"] == "accept"
+    assert res["fallback"] is True and res["model"] == "agy"
+    assert "free usage" in res["primary_error"].lower() or "CLI xato" in res["primary_error"]
+    argv = fallback.calls[0][0]
+    assert argv[0].lower().endswith(("agy.exe", "agy"))
+    assert "--dangerously-skip-permissions" in argv and "-p" in argv
+    assert "--output-format" in argv and argv[argv.index("--output-format") + 1] == "text"
+    prompt = argv[argv.index("-p") + 1]
+    assert os.path.abspath(image) in prompt and "JSON" in prompt
+
+
+def test_review_fallback_error_is_still_error_not_pass(tmp_path, monkeypatch):
+    """Zaxira tanqidchi ham yiqilsa — xato (soxta PASS yo'q)."""
+    monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: "agy")
+    image = _image(tmp_path / "hero.png")
+    primary = _stub_runner("", returncode=1, stderr="quota")
+    fallback = _stub_runner("kayfiyat yaxshi, 10/10")
+    res = visual_review.review(image, "stul", runner=primary, fallback_runner=fallback)
+    assert "error" in res and "zaxira tanqidchi" in res["error"]
+    assert "score" not in res and "verdict" not in res
+
+
+def test_review_fallback_disabled_by_env(tmp_path, monkeypatch):
+    """CONDUIT_VISUAL_FALLBACK=0 — zaxira tanqidchi o'chadi (faqat asosiy xato qaytadi)."""
+    image = _image(tmp_path / "hero.png")
+    monkeypatch.setenv("CONDUIT_VISUAL_FALLBACK", "0")
+    assert visual_review._resolve_fallback_cli() is None
+    primary = _stub_runner("", returncode=1, stderr="quota")
+    fallback = _stub_runner('{"score": 9}')
+    res = visual_review.review(image, "stul", runner=primary, fallback_runner=fallback)
+    assert "zaxira tanqidchi" not in str(res.get("error"))
+    assert fallback.calls == []
 
 
 def test_review_accepts_code_fence_and_surrounding_text(tmp_path):
@@ -496,3 +541,15 @@ def test_loop_skips_review_for_non_visual_agent(monkeypatch, tmp_path):
     (tmp_path / "painter" / "tasks" / "task_loop_01").mkdir(parents=True, exist_ok=True)
     asyncio.run(cli_runner.run_real_agent_loop("task_loop_01", "painter", "rasm chiz"))
     assert review_calls == []
+
+
+def test_review_fallback_gets_longer_timeout(tmp_path, monkeypatch):
+    """Zaxira tanqidchi (agy) sekinroq: unga kamida 180s beriladi, asosiysiga standart limit."""
+    monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: "agy")
+    image = _image(tmp_path / "hero.png")
+    primary = _stub_runner("", returncode=1, stderr="quota")
+    fallback = _stub_runner('{"score": 8}')
+    res = visual_review.review(image, "stul", runner=primary, fallback_runner=fallback)
+    assert res.get("score") == 8.0
+    assert primary.calls[0][1] == visual_review.review_timeout()
+    assert fallback.calls[0][1] >= 180.0

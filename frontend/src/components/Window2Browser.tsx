@@ -160,7 +160,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
         setNavError(data?.detail || (lang === 'uz' ? 'Sahifa ochilmadi' : 'Failed to open page'));
       } else {
         setUrlDraft('');
-        setLiveFrame((n) => n + 1);
+        setLivePulse((n) => n + 1);
       }
     } catch {
       setNavError(lang === 'uz' ? 'Backend bilan aloqa yo\u2018q' : 'Backend unreachable');
@@ -171,7 +171,8 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
 
   // Live subagent browser view
   const [liveState, setLiveState] = useState<LiveBrowserState>({ is_open: false, url: '', title: '' });
-  const [liveFrame, setLiveFrame] = useState(0);
+  const [liveFrameUrl, setLiveFrameUrl] = useState('');
+  const [livePulse, setLivePulse] = useState(0);
   const [liveOn, setLiveOn] = useState(true);
 
   useEffect(() => {
@@ -184,7 +185,6 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
         const st = await res.json();
         if (!alive) return;
         setLiveState(st);
-        if (st.is_open) setLiveFrame((n) => n + 1);
       } catch {
         // backend may be starting; keep polling silently
       }
@@ -196,6 +196,42 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
       clearInterval(id);
     };
   }, [liveOn]);
+
+  // 92.13: kadrni `fetch` bilan KETMA-KET yuklaymiz. Ilgari <img src> har 1.5s da
+  // o'zgarardi (`liveFrame` +1): oldingi rasm so'rovi bekor qilinardi, Windows
+  // Proactor accept'i WinError 64 bilan yiqilib tinglash soketini yopardi —
+  // backend API "connection refused" bo'lib qolardi, jarayon esa tirik.
+  useEffect(() => {
+    if (!liveState.is_open || !liveOn) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let currentUrl = '';
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/browser/frame?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok && alive) {
+          const blob = await res.blob();
+          if (alive) {
+            const next = URL.createObjectURL(blob);
+            const prev = currentUrl;
+            currentUrl = next;
+            setLiveFrameUrl(next);
+            if (prev) URL.revokeObjectURL(prev);
+          }
+        }
+      } catch {
+        // backend hali ko'tarilayotgan bo'lishi mumkin — keyingi urinishda davom etamiz
+      }
+      if (alive) timer = setTimeout(load, 1000);
+    };
+    load();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      setLiveFrameUrl('');
+    };
+  }, [liveState.is_open, liveOn, livePulse]);
 
   // Kernel V2 states
   const [eepxTraces, setEepxTraces] = useState<EepxTrace[]>([]);
@@ -430,7 +466,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
                   {liveOn ? (lang === 'uz' ? 'Pauza' : 'Pause') : lang === 'uz' ? 'Davom' : 'Resume'}
                 </button>
                 <button
-                  onClick={() => setLiveFrame((n) => n + 1)}
+                  onClick={() => setLivePulse((n) => n + 1)}
                   className="px-2 py-1 rounded border border-white/10 text-slate-400 hover:text-white transition"
                 >
                   {lang === 'uz' ? 'Yangila' : 'Refresh'}
@@ -440,17 +476,23 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
 
             <div className="flex-1 min-h-[240px] rounded-lg border border-slate-500/20 bg-[#05070f] overflow-hidden flex items-center justify-center relative shadow-inner shadow-slate-950/30">
               {liveState.is_open && liveOn ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`/api/browser/frame?t=${liveFrame}`}
-                  alt={
-                    lang === 'uz'
-                      ? 'Subagent brauzerining jonli ko\u2018rinishi'
-                      : 'Live view of the subagent browser'
-                  }
-                  className="w-full h-full object-contain"
-                  draggable={false}
-                />
+                liveFrameUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={liveFrameUrl}
+                    alt={
+                      lang === 'uz'
+                        ? 'Subagent brauzerining jonli ko\u2018rinishi'
+                        : 'Live view of the subagent browser'
+                    }
+                    className="w-full h-full object-contain"
+                    draggable={false}
+                  />
+                ) : (
+                  <p className="text-[11px] text-slate-500">
+                    {lang === 'uz' ? 'Jonli kadr yuklanmoqda…' : 'Loading live frame…'}
+                  </p>
+                )
               ) : (
                 <div className="text-center px-4 py-6 space-y-3 max-w-md">
                   <Globe className="w-6 h-6 text-slate-600 mx-auto" aria-hidden="true" />
