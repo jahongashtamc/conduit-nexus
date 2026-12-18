@@ -919,5 +919,6 @@ O'lchangan muhim faktlar:
     * Referens jonli sinovi: 92.8b `login/mockup.png` -> `describe_reference` -> `screen=login, brand=Nexus`; vision bg va ink ni bir xil berdi -> kontrast tuzatishlari shundan; `build_from_reference` -> 1600x1000 PNG `render_ok`, placeholder 0.
     * Audit: TODO/FIXME/"implement later" 0 (faqat `BrainDecisionEngine.decide` abstrakt `NotImplementedError`); jim `except: pass` yo'q (`test_no_silent_except` yashil); tracked fayllarda maxfiy kalit 0 (2 moslik — sanitizer test matnlari `sk-123...5678`); `config/api_token` git'da emas.
     * Gate: `gate.py check` OK, `gate.py verify` OK.
-  - CI (feat push) — docs commit'da natija bilan to'ldiriladi.
+  - E2E-3 (designer, "Menga login sahifa dizayni qil"): **task_98b79b94** — **PASS**, 264.2s; evidence: `mockup.html` 107 795 B, `render.png` 92 680 B (1600x1000), `visual_review.json` ball **9.0 accept** (25.1s).
+  - CI 50201909856 (push f7abc53) — **6/6 success**: backend, backend-windows, ui, frontend, voice, setup.
 - [ ] 92.12 (TAKLIF, tasdiqlangan) rasm->3D: SF3D/Hunyuan sinovi, qiyoslash.

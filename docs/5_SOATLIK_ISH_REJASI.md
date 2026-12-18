@@ -20,7 +20,7 @@ qiladigan ishlar qilinmaydi (Blender faqat Cycles CPU profili bilan, `NEXUS_BLEN
 
   Cycles CPU: `NEXUS_BLENDER_QUALITY=final NEXUS_BLENDER_SAMPLES=16 NEXUS_BLENDER_MIN_DIMENSION=1280`.
 - [x] E2E-2 «kafe uchun sayt» → designer → `index.html` + mahalliy shriftlar + foto/art + skrinshot. (task_10313a8e — PASS 292.6s; render.png 1 180 239 B 1440x4393; vizual 8.0/7 accept.)
-- [x] E2E-3 «login sahifa dizayni» → designer → `mockup.html` + `mockup.png` 1600x1000. (Jonli: `build_from_reference` login mockup.png dan 1600x1000 PNG `render_ok`, placeholder 0; 92.8b 4 ekran:`mockup.html` 102-110 KB, PNG 1600x1000 158-564 KB, vizual 8.4-8.5.)
+- [x] E2E-3 «login sahifa dizayni» → designer → `mockup.html` + `mockup.png` 1600x1000. (**task_98b79b94** — PASS 264.2s; `mockup.html` 107 795 B, `render.png` 92 680 B 1600x1000; vizual **9.0/7 accept**; qo'shimcha: 92.8b 4 ekran `mockup.html` 102-110 KB, vizual 8.4-8.5.)
 - **Dalil:** har biri uchun task_id, artefakt yo'llari, JSON/PNG o'lchamlari.
 
 ## Bosqich 3 — 2:15–2:45 · Frontend va UI
@@ -52,7 +52,7 @@ qiladigan ishlar qilinmaydi (Blender faqat Cycles CPU profili bilan, `NEXUS_BLEN
 - **Dalil:** hujjat yo'li, gate chiqishi.
 
 ## Bosqich 7 — 4:50–5:00 · Yakun va hisobot
-- [x] Commit + push, CI 6/6. (commit __SHA__, CI __CI__.)
+- [x] Commit + push, CI 6/6. (feat commit `f7abc53`, docs commit — shu; CI 50201909856 — 6/6 success.)
 - [x] Ekspert hisoboti: nima ishlaydi (dalil bilan), nima ishlamaydi (halol), qolgan xavflar (quyida).
 - **Dalil:** git log, CI havolasi, hisobot.
 
@@ -62,12 +62,12 @@ qiladigan ishlar qilinmaydi (Blender faqat Cycles CPU profili bilan, `NEXUS_BLEN
 |---|---|---|
 | 0 Holat | 05:05 UTC+5 boshlandi; HEAD 6eab6e7; oldingi CI 6/6 (50186537357, 50188655282) | `gh run view` |
 | 1 Testlar | 1145 passed, 2 skipped, 0 failed, 402.49s | pytest summary |
-| 2 E2E | E2E-1 sculptor NEEDS_INSPECTION (vizual 5.0/7, model xatosi); E2E-2 designer PASS 292.6s (vizual 8.0/7); E2E-3 mockup 1600x1000 (vizual 8.4-8.5) | task_35ea2fc4, task_10313a8e, `mockups_92_8b/` |
+| 2 E2E | E2E-1 sculptor NEEDS_INSPECTION (vizual 5.0/7, model skripti xatosi); E2E-2 designer PASS 292.6s (vizual 8.0/7); E2E-3 designer PASS 264.2s (vizual 9.0/7, mockup.html 107.8 KB, render 1600x1000) | task_35ea2fc4, task_10313a8e, task_98b79b94 |
 | 3 Frontend | lint 0 xato, tsc 0 xato, build OK; UI smoke: 0 konsol xatosi, overflow 0 | `ui_smoke_9211.py` chiqishi |
 | 4 Referens dizayn | `build_from_reference` + `describe_reference` + kontrast tuzatishlari; 14 test | `test_design_reference.py` |
 | 5 Audit | TODO/FIXME 0 (1 abstrakt interfeys), jim except 0, kalit 0, API 7/7 200 | grep, pytest, curl |
 | 6 Hujjat | QUALITY.md G1-G14, PROGRESS 92.11 `[x]`, gate verify OK | gate chiqishi |
-| 7 Yakun | commit __SHA__, CI __CI__ | `gh run view` |
+| 7 Yakun | feat commit `f7abc53`, CI 50201909856 6/6 success | `gh run view` |
 
 ### Nima ishlamadi / ochiq qoldi (halol)
 - E2E-1 3D stul: model (opencode/big-pickle) skripti `primitive_cube_add(size=1)` dan keyin

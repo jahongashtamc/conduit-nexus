@@ -156,8 +156,8 @@ artefaktlari bilan BLOCKED bo'lib qolardi (`CLI xato kodi 1`). Endi model xatosi
 | G2 | lint 0 xato, tsc 0 xato, build OK (route `/`, 275 kB first load) |
 | G3 | doctor 0 FAIL (WARN — ixtiyoriy CLI/tokenlar) |
 | G4 | designer sayt (index.html) va mockup (mockup.html) — PASS; placeholder rad |
-| G5 | E2E-2 designer 8.0/7 (accept); E2E-1 sculptor 5.0/7 (revise -> NEEDS_INSPECTION, model skripti xatosi) |
-| G6 | 4 ekran 1600x1000, placeholder 0, vizual 8.4–8.5 |
+| G5 | E2E-2 designer 8.0/7, E2E-3 designer 9.0/7 (accept); E2E-1 sculptor 5.0/7 (revise -> NEEDS_INSPECTION, model skripti xatosi) |
+| G6 | E2E-3 task_98b79b94: mockup.html 107.8 KB, render 1600x1000, vizual 9.0/7; 4 ekran 1600x1000, placeholder 0, vizual 8.4–8.5 |
 | G7 | E2E-2 kafe sayti: PASS, render.png 1 180 239 B (1440x4393), index.html 9 734 B, vizual 8.0/7 |
 | G8 | E2E-1 sculptor: 3 ko'rinish 1920x1080 + model.glb 1.13 MB; vizual 5.0/7 (revise) -> NEEDS_INSPECTION |
 | G9 | `test_routing_quality.py` 31 test yashil |
