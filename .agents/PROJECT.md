@@ -737,3 +737,9 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - `visual_review.py`: `agy` zaxira tanqidchi (`CONDUIT_VISUAL_FALLBACK=0` o'chiradi; zaxira timeout >=180s; natija `fallback:true, model:"agy"`); opencode VL kvotasi tugaganda designer/sculptor PASS bo'ladi.
 - `win_accept_guard.py`: Windows Proactor `_start_serving` OSError (WinError 64/995/10054) da accept qayta quradi (soket yopilmaydi); `main.py` da `install()`. Trigger: UI `<img src=/api/browser/frame?t=N>` 1.5s da qayta yuklanishi -> `Window2Browser.tsx` endi ketma-ket fetch -> blob URL.
 - Audit (default engine, opencode kvota -> agy): 17/17 PASS (scout 57.2s … inst_video 4.3s; jadval PROGRESS 92.13). Testlar: `test_inst_agents_async.py` 3, `test_win_accept_guard.py` 6, `test_visual_review.py` +4.
+
+### 92.14 — sayt generatsiyasi (generate) tuzatildi (2026-12-19)
+- `site_copy.py`: `_engine_command(prompt, engine_key)` `.cmd` shim ichidagi haqiqiy `.exe` ni ishlatadi (`cli_runner.resolve_native_executable`; cmd /c endi faqat native topilmasa); `_run_engine_with_fallback` (`_fallback_candidates`, agy -> claude_code -> ...); `generate_copy` shu zanjirda; `build_prompt` brend oshkor bo'lmasa LLM nom tanlaydi.
+- `site_builder.slug_for`: brend oshkor bo'lmasa talab so'zlaridan slug (`_SLUG_STOPWORDS`) — "kofe-menyu" (avval shablon brendi "zafar-osh-markazi"); `tools._mirror_to_backend` token 8 darajagacha yuqoriga qaraydi (401 -> 200, "Jonli" oyna ishlaydi).
+- 8000-portdagi eski ko'p uvicorn daraxtlari to'zalandi (Windows SO_REUSEADDR port taqsimoti) — bitta backend qoldi.
+- Dalil: `POST /api/sites` "kofe uchun sayt yarat, menyu bilan" → 69.2s, slug kofe-menyu, brand "Qora Don" (llm), 1.41 MB, overflow 0; scout PASS 70.0s → live browser example.com (frame_count 60); `test_site_generate_fallback.py` 9 passed.

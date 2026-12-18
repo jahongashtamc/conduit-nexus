@@ -2164,3 +2164,29 @@ Ildiz sabab: `visual_review.review()` faqat `opencode run --model opencode/nemot
 Tuzatish: `visual_review.py` ga zaxira tanqidchi qo'shildi — `agy` (Gemini) rasmni Read tool orqali ko'radi (`--file` bayrog'i yo'q, yo'l promptda): `build_fallback_command()` → `agy --dangerously-skip-permissions -p <prompt> --output-format text`; `review()` avval opencode, xato bo'lsa agy; natijaga `fallback: true`, `model: "agy"`, `primary_error`; zaxira timeout `max(limit, 180)` (agy 2 MB PNG ni ~57-60s da ko'radi; 120s limit sculptor da yetmadi). O'chirish: `CONDUIT_VISUAL_FALLBACK=0`; model: `CONDUIT_VISUAL_FALLBACK_MODEL`.
 Dalil: designer `task_29307f8d` PASS 228.0s (ball 9.0 accept, fallback), sculptor `task_2b841e43` PASS 122.2s (ball 7.0 accept, fallback). Testlar: `test_visual_review.py` +4 (fallback muvaffaqiyat, fallback xato → error, env o'chirish, timeout 180s).
 Eslatma: agy tanqidchi 7.0 da "accept" berdi, lekin nuqsonlar ro'yxatini ham qoldirdi (o'ng panel teksturasi) — bu gate qoidasiga mos (ball ≥ 7 → PASS).
+
+## 2026-12-18/19 — 92.14: sayt generatsiyasi — brend "Zafar Osh Markazi", LLM matn qatlami doim yiqilardi, "Jonli" oyna bo'sh, bir nechta backend poyda
+
+Alomatlar (Operator: "generate tizimi yaxshi emas studio hali ham olik tuzat"):
+- "Saytlar" bo'limida "kofe uchun sayt yarat, menyu bilan" → brend **"Zafar Osh Markazi"**, label "Restoran", copy_source "template": har qanday kafe/restoran talabi shu nom bilan chiqardi; ikkinchi biznes sayti birinchisining ustidan yozilardi.
+- Studio "Jonli" brauzeri about:blank da qolardi; `POST /api/browser/navigate` 401.
+- 8000-portda bir nechta uvicorn (22:09, 23:27, 00:54 daraxtlari) turardi: Windows'da SO_REUSEADDR tufayli bir nechta jarayon bitta portga bog'lanib, so'rovlar eski kodli backendlarga ham tarqalardi (eski lar guard'siz, eski contract bilan).
+
+Ildiz sabablar:
+1. `site_copy._run_engine`: Windows'da `cmd /c <opencode.CMD> ... <prompt>`; prompt ichida `"` bor JSON sxema — cmd.exe uni buzib `Engine xato kodi 1: Не удалось найти указанный файл` berardi (1.3s). Natija: LLM matn qatlami HAR DOIM yiqilib, sayt shablon matni/bahosi bilan chiqardi. Qo'shimchasiga faol engine (opencode, kvota tugagan) yiqilganda zaxira engine (agy) umuman sinalmasdi.
+2. `site_builder.parse_site_brief` → `_detect_brand` brend topilmasa `NICHES[niche]["brand"]` (restaurant = "Zafar Osh Markazi") qaytaradi; `site_copy.build_prompt` ham shu brendni "BREND:" deb beradi → LLM ham o'sha nomni saqlaydi.
+3. `site_builder.slug_for(goal)` shablon brendidan slug oladi (`zafar-osh-markazi`) → brendsiz turli bizneslar bitta papkaga yozilardi.
+4. `tools._mirror_to_backend`: token faqat 2 daraja yuqoridan qidirilardi; `workspaces/<agent>/tasks/<id>/tools.py` nusxasi `config/api_token` ni topmasdi → `POST /api/browser/navigate` 401 → agent skrinshoti "Jonli" oynaga chiqmasdi (about:blank).
+5. Bir nechta uvicorn bir vaqtda 8000 da: har safar faqat listener pid o'ldirilgan, eski jarayonlar yashab qolgan va portni qayta egallagan.
+
+Tuzatish:
+- `site_copy.py`: `_engine_command(prompt, engine_key=None)` — `.cmd` shim wrapper ichidagi haqiqiy `.exe` `cli_runner.resolve_native_executable` bilan topiladi (cmd /c faqat native topilmasa); `_run_engine(..., engine_key)`; `_run_engine_with_fallback` — faol engine yiqilsa `cli_runner._fallback_candidates` (agy -> claude_code -> ...) ketma-ket sinaladi; `generate_copy` shundan foydalanadi; `build_prompt` — brend talabda oshkor bo'lmasa LLM ga nom tanlashni topshiradi ("BREND: talabda brend nomi yo'q ...").
+- `site_builder.slug_for`: brend oshkor bo'lmasa talab so'zlaridan slug (`_SLUG_STOPWORDS`: menga/uchun/sayt/yarat/bilan/...) → "kofe-menyu".
+- `tools._mirror_to_backend`: token 8 darajagacha yuqoriga qarab qidiriladi (env `CONDUIT_API_TOKEN` -> `<root>/config/api_token`).
+- Jarayon: barcha eski uvicorn daraxtlari to'xtatildi (6824/33660, 37592/7760/37352, 39820/36504/18816), bitta backend qoldi.
+
+Dalil:
+- `POST /api/sites {"goal":"kofe uchun sayt yarat, menyu bilan","measure":true}` → 69.2s, slug **kofe-menyu**, brand **"Qora Don"**, label "Kofexona", `copy_source: llm`, images 5 (unique), 1 414 202 B, overflow 0, title "Qora Don — Kofexona".
+- `site_copy.generate_copy(...)` (live): opencode → "Free usage limit reached" → LOGGER "zaxira engine 'agy' ishlatildi", 58.0s, JSON brend.
+- `scout` task_f42a63c8 PASS 70.0s → `GET /api/browser/state` = `{"url":"https://example.com/","title":"Example Domain","is_open":true,"frame_count":60}`; jurnalda `POST /api/browser/navigate 200 OK` (avval 401).
+- Testlar: `backend/tests/test_site_generate_fallback.py` (yangi, 9 test): fallback tartibi va xatolari, generate_copy fallback, `.cmd` -> `.exe` (Windows), prompt brend (oshkor/yo'q), slug_for (3 holat), stopword fallback, token yuqoriga qidiruv.

@@ -3674,7 +3674,26 @@ def write_site(
     }
 
 
+#: 92.14: slug uchun mazmunsiz so'zlar — talabdan papka nomi yasashda tashlanadi.
+_SLUG_STOPWORDS = frozenset({
+    "menga", "men", "bizga", "biz", "uchun", "sayt", "sayti", "yarat", "yarating",
+    "qil", "qilib", "bilan", "va", "hamda", "kerak", "iltimos", "bir", "yangi",
+})
+
+
 def slug_for(goal: str) -> str:
-    """Sayt uchun barqaror papka nomi."""
+    """Sayt uchun barqaror papka nomi.
+
+    92.14: brend talabda oshkor bo'lsa — undan; bo'lmasa shablon brendi
+    ("zafar-osh-markazi") emas, talab so'zlaridan. Aks holda brendsiz har xil
+    bizneslar bitta papkaga yozilib, bir-birini ustidan yozib yuborardi.
+    """
     brief = parse_site_brief(goal)
+    if (brief.get("overrides") or {}).get("brand"):
+        return _slug(brief["brand"])
+    words = [w for w in re.findall(r"[a-z0-9]+", (goal or "").lower()) if w not in _SLUG_STOPWORDS]
+    if words:
+        slug = _slug(" ".join(words[:4]))
+        if slug and slug != "site":
+            return slug
     return _slug(brief["brand"])

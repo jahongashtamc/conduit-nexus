@@ -984,3 +984,21 @@ O'lchangan muhim faktlar:
   - Testlar: `test_inst_agents_async.py test_visual_review.py test_win_accept_guard.py` -> **44 passed**; to'liq to'plam: `pytest backend/tests -q` -> **1178 passed, 3 skipped** (387.79s, EXIT=0; 92.12 dagi 1165 -> +13 yangi test).
   - Ochiq: agy tanqidchi sculptor renderida 7.0 (accept) berdi, nuqsonlar ro'yxati bilan; agy zaxira faqat opencode VL kvotasi tugaganda ishlaydi (kvota tiklansa asosiy tanqidchi qaytadi).
   - CI **50374431421** (push `fcdc20f`) — **6/6 success** (setup, backend, backend-windows, frontend, ui, voice). Dist qayta qurildi: 521.2 MB, git `fcdc20f`, `--check` ok:true (180.8s). Dev backend (8000) va UI (3000, yangi `.next`) qayta ishga tushirildi.
+- [x] 92.14 Sayt generatsiyasi: LLM matn qatlami zaxira engine bilan, brend/slug tuzatildi; "Jonli" oyna 401; poydagi ko'p backend tozalandi.
+  Sabab (Operator: "generate tizimi yaxshi emas studio hali ham olik tuzat"):
+  - "Saytlar" da "kofe uchun sayt yarat, menyu bilan" → brend **"Zafar Osh Markazi"** (shablon), copy_source template; har xil kafe/restoran talabi shu nom bilan chiqardi va bitta papkaga yozilardi.
+  - LLM matn qatlami (`site_copy._run_engine`) Windows'da `cmd /c <opencode.CMD>` orqali qo'shtirnoqli JSON sxema promptini yuborardi: cmd.exe buzib "Не удалось найти указанный файл" → matn HAR DOIM yiqilardi (1.3s); faol engine kvotasi tugaganda zaxira engine (agy) sinalmasdi.
+  - `tools._mirror_to_backend` token faqat 2 daraja yuqoridan qidirardi: `workspaces/<agent>/tasks/<id>/tools.py` nusxasi `config/api_token` ni topmay, `POST /api/browser/navigate` 401 bo'lardi → agent skrinshotlari "Jonli" oynaga chiqmasdi.
+  - 8000-portda bir nechta eski uvicorn daraxtlari (22:09, 23:27, 00:54) tirik edi (Windows SO_REUSEADDR) — so'rovlar eski kodli backendlarga ham tarqalardi.
+  Qilingan:
+  - `backend/site_copy.py`: `_engine_command(prompt, engine_key)` — `.cmd` shim ichidagi `.exe` (`cli_runner.resolve_native_executable`) bilan to'g'ridan-to'g'ri (cmd /c faqat native topilmasa); `_run_engine(..., engine_key)`; `_run_engine_with_fallback` (`_fallback_candidates`: agy -> claude_code -> ...); `generate_copy` shu zanjirda; `build_prompt` — brend oshkor bo'lmasa LLM nom tanlaydi.
+  - `backend/site_builder.py`: `slug_for` — brend oshkor bo'lmasa talab so'zlaridan (`_SLUG_STOPWORDS`, 4 so'z) → `kofe-menyu`.
+  - `backend/tools.py`: `_mirror_to_backend` token 8 darajagacha yuqoriga qaraydi (env -> config/api_token).
+  - Jarayon: barcha eski uvicorn daraxtlari o'chirildi, bitta backend (8000) qoldirildi; UI (3000) yangi `.next` bilan ishlaydi.
+  - Testlar: `backend/tests/test_site_generate_fallback.py` (yangi, 9): fallback tartibi/xatolar, generate_copy fallback, `.cmd`->`.exe`, prompt brend, slug_for 3 holat, stopword fallback, token walk-up.
+  Dalil:
+  - `POST /api/sites {"goal":"kofe uchun sayt yarat, menyu bilan","measure":true}` → 69.2s, slug `kofe-menyu`, brand **"Qora Don"**, label "Kofexona", copy_source **llm**, 5 unique rasm, 1 414 202 B, overflow 0, title "Qora Don — Kofexona".
+  - `site_copy.generate_copy(...)`: opencode → "Free usage limit reached" → "zaxira engine 'agy' ishlatildi" 58.0s → JSON brend.
+  - scout `task_f42a63c8` PASS 70.0s → `/api/browser/state`: `{"url":"https://example.com/","title":"Example Domain","is_open":true,"frame_count":60}`; `POST /api/browser/navigate 200 OK` (avval 401).
+  - `pytest backend/tests/test_site_generate_fallback.py` -> 9 passed; to'liq to'plam: `pytest backend/tests -q` -> **1187 passed, 3 skipped** (467.82s, EXIT=0; 92.13 dagi 1178 -> +9).
+  - Eslatma: repo'dagi `backend/static/sites/zafar-osh-markazi` (wave88 demo, git'da) tiklandi; yangi `kofe-menyu` generatsiyasi untracked.

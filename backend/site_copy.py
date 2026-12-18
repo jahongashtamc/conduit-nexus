@@ -33,11 +33,22 @@ def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
     brand = brief.get("brand", "")
     niche = brief.get("niche", "default")
     label = brief.get("label", "")
+    overrides = brief.get("overrides")
+    # 92.14: talabda brend nomi yo'q bo'lsa shablon brendi ("Zafar Osh Markazi")
+    # berilardi va LLM ham o'sha nomni saqlab qolardi — kofe so'ragan odam
+    # "Zafar Osh Markazi" saytini olardi. Endi bunday holatda nomni LLM tanlaydi.
+    brand_explicit = bool(overrides.get("brand")) if isinstance(overrides, dict) else True
+    brand_line = (
+        f"BREND: {brand}"
+        if brand_explicit
+        else "BREND: talabda brend nomi yo'q — shu biznesga mos qisqa, tabiiy nom o'ylab top "
+             "(1-3 so'z; shablon nomlarini takrorlama)"
+    )
     return (
         "Sen professional kopirayter va brend strategisan. Quyidagi biznes uchun "
         "bir sahifali sayt matnini yoz.\n\n"
         f"BIZNES TALABI: {goal}\n"
-        f"BREND: {brand}\nSOHA: {niche} ({label})\n\n"
+        f"{brand_line}\nSOHA: {niche} ({label})\n\n"
         "Qoidalar:\n"
         "- Matn tili: talab qaysi tilda yozilgan bo'lsa, o'sha tilda (o'zbekcha bo'lsa o'zbekcha).\n"
         "- Aniq, sotuvchi, umumiy gaplarsiz. 'Lorem', 'namuna matn', 'bu yerda' kabi so'zlar taqiqlanadi.\n"
@@ -69,19 +80,27 @@ def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
     )
 
 
-def _engine_command(prompt: str) -> Optional[List[str]]:
-    """Faol engine uchun bir martalik (one-shot) buyruq."""
+def _engine_command(prompt: str, engine_key: Optional[str] = None) -> Optional[List[str]]:
+    """Tanlangan (yoki faol) engine uchun bir martalik buyruq."""
     from engine import cli_runner  # og'ir modul: faqat chaqirilganda
 
     cfg = cli_runner.load_engine_config()
-    key, meta, binary, _note = cli_runner.resolve_engine(cfg, cfg.get("active_engine"))
+    key, meta, binary, _note = cli_runner.resolve_engine(cfg, engine_key or cfg.get("active_engine"))
     if not binary:
         return None
-    # Windows'da CLI ko'pincha `.cmd` shim bo'ladi: to'g'ridan-to'g'ri ishlamaydi.
     import shutil  # noqa: PLC0415
 
     resolved = shutil.which(binary) or binary
-    prefix = ["cmd", "/c", resolved] if os.name == "nt" and resolved.lower().endswith((".cmd", ".bat")) else [resolved]
+    # 92.14: Windows .cmd shim orqali `cmd /c` bilan yuborilgan qo'shtirnoqli katta
+    # prompt (JSON sxema) cmd.exe tomonidan buzilardi ("Не удалось найти указанный
+    # файл") — LLM matn qatlami HAR DOIM yiqilib, sayt shablon brendi bilan
+    # chiqardi. Endi wrapper ichidagi haqiqiy .exe ni topib to'g'ridan-to'g'ri
+    # ishga tushiramiz (cli_runner.resolve_native_executable kabi).
+    native = cli_runner.resolve_native_executable(resolved) if os.name == "nt" else resolved
+    if os.name == "nt" and not native and resolved.lower().endswith((".cmd", ".bat")):
+        prefix = ["cmd", "/c", resolved]
+    else:
+        prefix = [native or resolved]
     model = str(meta.get("model") or "").strip()
     if key in ("opencode", "opencode_agent"):
         cmd = prefix + ["run"]
@@ -99,9 +118,9 @@ def _engine_command(prompt: str) -> Optional[List[str]]:
     return prefix + ["-p", prompt]
 
 
-def _run_engine(prompt: str, timeout: int = MAX_TIMEOUT) -> str:
-    """Engine'ni bir marta ishga tushirib, matn chiqishini qaytaradi."""
-    cmd = _engine_command(prompt)
+def _run_engine(prompt: str, timeout: int = MAX_TIMEOUT, engine_key: Optional[str] = None) -> str:
+    """Bitta engine'ni bir marta ishga tushirib, matn chiqishini qaytaradi."""
+    cmd = _engine_command(prompt, engine_key=engine_key)
     if not cmd:
         raise RuntimeError("Ishlaydigan CLI engine topilmadi")
     # Windows `cmd /c` shim orqali uzatilganda qator ko'chirishlari buyruqni
@@ -125,6 +144,30 @@ def _run_engine(prompt: str, timeout: int = MAX_TIMEOUT) -> str:
     if proc.returncode != 0 and not proc.stdout.strip():
         raise RuntimeError(f"Engine xato kodi {proc.returncode}: {(proc.stderr or '')[:200]}")
     return proc.stdout
+
+
+def _run_engine_with_fallback(prompt: str, timeout: int = MAX_TIMEOUT) -> str:
+    """Faol engine yiqilsa zaxira engine'lar ketma-ket sinaladi (agy -> claude -> ...).
+
+    `cli_runner._fallback_candidates` tartibi bilan bir xil: kvota tugagan
+    opencode'dan keyin agy ishlaydi va sayt matni shablon emas, LLM dan olinadi.
+    """
+    from engine import cli_runner  # noqa: PLC0415
+
+    cfg = cli_runner.load_engine_config()
+    active = cfg.get("active_engine") or "claude_code"
+    order = [active] + list(cli_runner._fallback_candidates(cfg, active))
+    last_error: Optional[Exception] = None
+    for key in order:
+        try:
+            out = _run_engine(prompt, timeout=timeout, engine_key=key)
+            if key != active:
+                LOGGER.warning("Sayt matni: zaxira engine '%s' ishlatildi", key)
+            return out
+        except Exception as exc:  # noqa: BLE001 - keyingi engine sinaladi
+            last_error = exc
+            LOGGER.warning("Sayt matni: engine '%s' yiqildi: %s", key, exc)
+    raise last_error or RuntimeError("Ishlaydigan CLI engine topilmadi")
 
 
 def extract_json(text: str) -> Optional[Dict[str, Any]]:
@@ -253,7 +296,9 @@ def generate_copy(
     """Talabga mos matn yozdiradi; ishlamasa `None` (shablon qoladi)."""
     prompt = build_prompt(goal, brief)
     try:
-        raw = (runner or _run_engine)(prompt)
+        # 92.14: faol engine (opencode) kvota/xato bilan yiqilsa zaxira engine
+        # (agy) sinaladi — aks holda matn doim shablonga qaytardi.
+        raw = (runner or _run_engine_with_fallback)(prompt)
     except Exception as exc:  # noqa: BLE001 - har qanday engine xatosi shablonga qaytadi
         LOGGER.warning("Sayt matni yozilmadi (%s): %s", type(exc).__name__, exc)
         return None

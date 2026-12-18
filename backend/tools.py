@@ -298,11 +298,19 @@ def _mirror_to_backend(url: str) -> None:
         headers = {}
         token = (os.environ.get("CONDUIT_API_TOKEN") or "").strip()
         if not token:
-            project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            for candidate in (
-                os.path.join(project_root, "config", "api_token"),
-                os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "api_token"),
-            ):
+            # 92.14: vazifa papkasidagi tools.py nusxasi uchun `config/api_token`
+            # ildizda bo'ladi — yuqoriga qarab qidiramiz. Avval faqat 2 daraja
+            # qaralardi: workspaces/<agent>/tasks/<id>/tools.py topa olmay,
+            # POST 401 bo'lardi va skrinshot "Jonli" oynaga chiqmasdi.
+            here = os.path.dirname(os.path.abspath(__file__))
+            probes = []
+            for _ in range(8):
+                probes.append(os.path.join(here, "config", "api_token"))
+                parent = os.path.dirname(here)
+                if parent == here:
+                    break
+                here = parent
+            for candidate in probes:
                 try:
                     with open(candidate, "r", encoding="utf-8") as handle:
                         token = handle.read().strip()
