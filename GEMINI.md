@@ -39,7 +39,7 @@ instrumentlarni chaqiradi. To'liq sxema uchun `python tools.py list_tools`:
 - `python tools.py run_process command` — Tizim jarayonini ishga tushiradi.
 - `python tools.py get_logs [target]` — Jarayon loglarini qaytaradi.
 - `python tools.py check_goal goal evidence_json` — Maqad dalil asosida tekshiradi (eski dalil rad etiladi).
-- `python tools.py blender_headless_exec bpy_code [model] [preview|final]` — Blender headless 3D model/render yaratadi (bitta render, sifat profili bilan).
+- `python tools.py blender_headless_exec bpy_code|recipe:<nom> [model] [preview|final]` — Blender headless 3D model/render yaratadi (bitta render, sifat profili bilan). Tayyor retseptlar: recipe:stul, recipe:stol.
 - `python tools.py blender_video script.py [out.mp4] [fps]` — Haqiqiy Blender animatsiya videosini render qiladi.
 - `python tools.py blender_anim_scene goal [seconds] [out.mp4] [fps]` — Vazifa matnidan 3D animatsiya MP4 (kamera orbitasi) render qiladi — bpy skript yozish shart emas.
 - `python tools.py runscript subagent script.py code` — Izolyatsiyalangan workspace'da skript bajaradi.
