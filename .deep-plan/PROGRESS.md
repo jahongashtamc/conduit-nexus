@@ -1003,3 +1003,4 @@ O'lchangan muhim faktlar:
   - `pytest backend/tests/test_site_generate_fallback.py` -> 9 passed; to'liq to'plam: `pytest backend/tests -q` -> **1187 passed, 3 skipped** (467.82s, EXIT=0; 92.13 dagi 1178 -> +9).
   - Eslatma: repo'dagi `backend/static/sites/zafar-osh-markazi` (wave88 demo, git'da) tiklandi; yangi `kofe-menyu` generatsiyasi untracked.
   - 92.14b `serve.py`: exe boshqa ildiz tokenli backend/frontendni "ready" deb reuse qilmaydi — `backend_accepts_our_token()` (`GET /api/subagents` 200) va `proxy_ready()` tekshiruvlari, aniq xato matni; `test_serve_app.py` +5 (40 passed).
+  - CI **50396363473** (`476050b`) — **6/6 success**; CI **50398031801** (`4b0aa82`) — **6/6 success** (ui 5m23s, backend-windows 7m59s). Dist qayta qurildi: 524.5 MB, git `4b0aa82`, `--check` ok:true (135.4s). Dev backend (8000) + UI (3000) qayta ishga tushirildi: "Saytlar" da `Qora Don` (yangi, llm) va repo demo `Zafar Osh Markazi` ko'rinadi.
