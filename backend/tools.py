@@ -3687,7 +3687,7 @@ def tool_create_model(kind: str, out_path: str = None, agent_id: str = None) -> 
             if image:
                 cmd += ["--image", image]
             try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=330)
+                proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=420)
                 payload = json.loads((proc.stdout or "").strip().splitlines()[-1])
                 if payload.get("success"):
                     # 89.3: AI chiqishi ishonchsiz — GLB sifat nazoratidan o'tadi.

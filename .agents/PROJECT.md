@@ -723,3 +723,9 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - `ai3d/mesh_qc.py` GLB ni torch/trimesh'siz tekshiradi (200+ uchburchak, NaN/Inf bbox, 80 MB chegara); `tools.tool_create_model` yaroqsiz AI chiqishida parametrik modelga tushadi. `ai3d/postprocess.py` (AI venv) LOD 0.5/0.2 va material beradi.
 - O'lchangan: chair.png -> 84 160 tris, 1 684 192 B, 61.06s (GTX 1080 Ti); LOD 42 080/16 830; `/api/models` 200, sayt embed `assets/models/chair.glb` statik 200, Blender 5.2 EEVEE 1920px.
 - `docs/3D_RUBRIC.md` 10/10; `docs/AI_3D_LOKAL.md` 10-bo'lim (WSL). To'liq to'plam 949 passed/2 skipped; CI 49817948100 (50a220d) 6/6. Ochiq: 87.4 operator jonli demo (provayder kvotasi).
+
+### 92.12 — rasm->3D: Hunyuan3D-2mini standart backend (2026-12-18)
+- WSL: `~/ai3d-hunyuan-venv` (torch 2.1.2+cu121, transformers 4.48.3, diffusers 0.32.2, accelerate 1.2.1, numpy 1.26.4) + `~/ai3d/Hunyuan3D-2`; vaznlar `hunyuan3d-dit-v2-mini-turbo` 3.82 GB + turbo VAE 0.41 GB (`~/.cache/hy3dgen` symlink orqali).
+- `backend/ai3d/hunyuan_run.py`: shape-only runner, `--flashvdm` (topk dekoder + turbo VAE) MAJBURIY — usiz 1080 Ti'da >11 daq, bilan inferens 96.4–97.0s; yuklash 42.7–47.6s; VRAM delta 5.08–5.11 GB.
+- `AI3D_WSL_BACKEND` default `hunyuan` (Y-up); TripoSR zaxira (`triposr`, chiqishi X-up — hali aylantirilmagan). `wsl_bridge.WSL_BACKENDS` + `backend_spec()`; `tool_create_model` timeout 420s.
+- Qiyos (3 rasm, ball): Hunyuan 5.67 vs TripoSR 4.83; Hunyuan 150.5–161.8s / 288k–477k tris / 5.2–8.6 MB. SF3D o'lchanmadi (HF gated, token yo'q).

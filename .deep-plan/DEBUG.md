@@ -2076,3 +2076,38 @@ Ildiz sabab: `visual_review.review()` `runner` berilgan-berilmaganidan qat'i naz
 Dalil: CI job 154267756897 logi: `AssertionError: {... 'error': "vizual tanqid CLI topilmadi ..."}`; `tests/test_visual_review.py:107,120,128,135,142,149,157`. Lokal CI simulyatsiyasi: `CONDUIT_VISUAL_CLI=__yoq_cli__ pytest backend/tests/test_visual_review.py -q` tuzatishdan oldin xuddi shu 7 test yiqilardi.
 Tuzatish: `build_command(..., cli=None)` — tayyor CLI yo'lini qabul qiladi; `review()` da `cli = _resolve_cli()`, stub runner (`runner is not None`) bo'lsa CLI talab qilinmaydi — argv `"opencode"` nomi bilan quriladi, chaqiruvni runner bajaradi; CLI yo'q va runner yo'q bo'lsa avvalgidek `CLI topilmadi` xatosi. 2 yangi regressiya testi: `test_review_stub_runner_works_without_cli_on_machine`, `test_review_without_cli_and_without_runner_is_error`.
 Tekshiruv: `pytest backend/tests/test_visual_review.py -q` -> 31 passed (11.63s); `CONDUIT_VISUAL_CLI=__yoq_cli__ pytest backend/tests/test_visual_review.py -q` -> 31 passed (12.05s, CI muhiti simulyatsiyasi).
+
+## 2026-12-18 — 92.12: Hunyuan3D-2mini 1080 Ti'da 11 daqiqadan ortiq ishladi (birinchi urinish)
+
+Alomat: `hunyuan_run.py` (turbo, 5 qadam, octree 256, chunks 8000, FlashVDM'siz) birinchi rasmda GPU 100% da 11+ daqiqa turdi, natija bermadi (jarayon to'xtatildi). GPU fp16 GEMM tekshirildi: 8.22 TFLOPS (fp32 7.84) — Pascal fp16 sekinligi sabab emas.
+Ildiz sabab: `ShapeVAE` dekoderi octree 256 da ~16.8M nuqtani 16 qatlamli cross-attention bilan `num_chunks` bo'laklab hisoblaydi (3072 latent x 1024 dim) — jami ~8 PFLOP; `num_chunks` faqat bo'lak hajmi, umumiy ishni kamaytirmaydi. Hisob: 16.8M x 16 x (2x3072x1024 + 2x1024x4096) = 7.9 PFLOP; 8 TFLOPS da ~16 daqiqa.
+Tuzatish: `hunyuan_run.py` ga `--flashvdm` (topk dekoder + `hunyuan3d-vae-v2-mini-turbo`, `enable_flashvdm(topk_mode='merge')`) qo'shildi; `wsl_bridge.WSL_BACKENDS["hunyuan"]["args"]` da standart: `--steps 5 --octree 256 --chunks 20000 --flashvdm`.
+Dalil: `~/ai3d/bench_92_12.jsonl` — 3 rasm inferens 96.84 / 96.97 / 96.39s (jami 150.5–161.8s, yuklash 42.7–47.6s), peak VRAM delta 5.08–5.11 GB, GLB 5.19–8.58 MB, 288k–477k uchburchak. GPU E2E: `pytest backend/tests/test_ai3d_wsl_gpu.py -k hunyuan` -> 1 passed 157.01s.
+
+## 2026-12-18 — 92.12: `pip install accelerate` torch'ni yangilab, 1080 Ti'ni yo'qotish xavfi
+
+Alomat: `~/ai3d-hunyuan-venv` ga paketlar o'rnatilayotganda pip `cuda-toolkit==13.2.2`, `nvidia-nccl-cu13`, `triton~=3.9` yuklay boshladi (~5 GB qo'shimcha), torch 2.1.2+cu121 o'rniga 2.6+ (CUDA 13) rejalashtirildi.
+Ildiz sabab: pin qilinmagan `accelerate` (oxirgi versiya) `torch>=2.6.0` talab qiladi; pip mavjud 2.1.2 ni qanoatlantirmaydi va torch'ni ko'taradi. CUDA 13 g'ildiraklari sm_61 (GTX 1080 Ti) ni qo'llab-quvvatlamaydi.
+Tuzatish: jarayon to'xtatildi; `~/ai3d-hunyuan-constraints.txt` (`torch==2.1.2`, `torchvision==0.16.2`, `numpy<2`) va `accelerate==1.2.1` pin bilan qayta o'rnatildi. Keyingi tekshiruv: `torch 2.1.2+cu121`, `cuda.is_available() == True`.
+Dalil: `~/ai3d-hunyuan-venv/bin/python -c 'import torch; print(torch.__version__, torch.cuda.is_available())'` -> `2.1.2+cu121 True`; `pip list` 69 paket: transformers 4.48.3, diffusers 0.32.2, numpy 1.26.4.
+
+## 2026-12-18 — 92.12: HF snapshot `.ckpt` va `.safetensors` ikkisini yukladi (7.6 GB), uzilganda qaytadan boshladi
+
+Alomat: `smart_load_model` `allow_patterns=[f"{subfolder}/*"]` bilan `hunyuan3d-dit-v2-mini-turbo` papkasidagi ikkala nusxani (`model.fp16.ckpt` 3.82 GB, `model.fp16.safetensors` 3.82 GB) tortdi; to'xtatib qayta ishga tushirilganda `.incomplete` fayl 3.0 GB dan 0.25 GB ga qaytdi (Xet orqali resume ishlamadi).
+Ildiz sabab: repo kodi `subfolder/*` ni so'raydi (ikkala format ham); `from_single_file` esa faqat safetensors ishlatadi (`use_safetensors=True`) — `.ckpt` ortiqcha. `smart_load_model` `~/.cache/hy3dgen/<model>/<subfolder>` papkasi mavjud bo'lsa HF ga umuman murojaat qilmaydi, lekin papkani faqat snapshot yaratadi.
+Tuzatish: `hunyuan_run.py` `_prefetch_model(model, subfolder, variant)` — `snapshot_download(allow_patterns=[config.yaml, model.<variant>.safetensors])` (global kesh, qayta yuklash yo'q) va `~/.cache/hy3dgen/.../subfolder/` ga shu 2 faylga symlink; `enable_flashvdm` dan oldin turbo VAE ham shu yo'l bilan oldindan yuklanadi.
+Dalil: keyingi ishga tushirish `Loading model from /home/Jahongashta/.cache/hy3dgen/tencent/Hunyuan3D-2mini/hunyuan3d-dit-v2-mini-turbo/model.fp16.safetensors` (HF chaqiruvi yo'q), yuklash 42.7–47.6s, keshda faqat 2 fayl + turbo VAE.
+
+## 2026-12-18 — 92.12: TripoSR chiqishi X o'qini yuqoriga qo'yadi (glTF Y-up emas)
+
+Alomat: birinchi vizual bahoda TripoSR 3 rasmi ham "yonboshlab yotgan" deb baholandi (ball 3.0 / 3.0 / 1.0); uch renderda stul oyoqlari yon tomonga qaragan.
+Ildiz sabab: TripoSR `run.py` `meshes[0].export(...)` ni hech qanday o'q almashtirishsiz yozadi; `mesh_qc` o'lchovi: chair `dims = [1.066, 0.569, 0.604]`, hamburger `[0.487, 0.916, 0.906]` — eng katta o'lchov X da, ya'ni yuqori o'q X (glTF standarti Y). Conduit ko'ruvchilari (three.js `scene3d_three.js`) Y-up deb o'qiydi.
+Tuzatish: 92.12 qiyosida render skripti `up_axis=X` bilan -90° Y atrofida aylantirdi (ballar 4.0 / 3.0 / 5.0 bo'ldi). Standart backend endi `hunyuan` (Y-up, to'g'ri o'lchandi: chair `dims=[1.221, 1.958, 1.197]`). TripoSR zaxira yo'lda qoldi; undagi aylantirish hali kodda yo'q (ochiq band, docs 10.5).
+Dalil: `mesh_qc.inspect` chiqishi (`dims`), scratch `compare_92_12/renders/triposr_chair_test/view_030.png` (up=X bilan stul tik).
+
+## 2026-12-18 — 92.12: `generate.py --status` WSL `backends` xaritasini ko'rsatmadi
+
+Alomat: `python backend/ai3d/generate.py --status` da `wsl.backends` bo'sh `{}` edi, `hunyuan` ro'yxatda yo'q.
+Ildiz sabab: `wsl_bridge.status()` `backends` qaytaradi, lekin `generate._wsl_status()` `info.update({...})` da faqat `script_present/python_present/gpu/error` ni ko'chirardi.
+Tuzatish: `_wsl_status` ga `"backends": live.get("backends") or {}` qo'shildi; regressiya testi `test_wsl_status_probe_passes_backend_map_through` (stub `wsl_bridge` bilan).
+Dalil: `--status` -> `triposr present=True via=wsl`, `hunyuan present=True via=wsl`; `pytest backend/tests/test_wsl_bridge.py -q` -> 16 passed.

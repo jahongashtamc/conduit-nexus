@@ -250,7 +250,7 @@ Env o'zgaruvchilari:
 | `AI3D_WSL_SCRIPT` | WSL ichidagi skript (default `~/ai3d/TripoSR/run.py`) |
 | `AI3D_WSL_ARGS` | qo'shimcha argumentlar (default `--model-save-format glb` — TripoSR `.obj` yozmasin) |
 | `AI3D_WSL_TIMEOUT` | umumiy kutish, sekund (default 600) |
-| `AI3D_WSL_BACKEND` | WSL ichidagi mantiqiy backend nomi (default `triposr`) |
+| `AI3D_WSL_BACKEND` | WSL ichidagi backend: `hunyuan` (default, 92.12) yoki `triposr` |
 
 ### 10.3 Sifat nazorati va LOD
 
@@ -284,3 +284,56 @@ eng yangi GLB) modelni `assets/models/<nom>.glb` ga nusxalaydi, `data-model` atr
 - Birinchi ishga tushirish ~12s model yuklash bilan o'tadi; keyingi qadamlar ~20s.
 - Sifat: siluet yaxshi, mayda detallar yo'q — 84k uchburchakli xom chiqish; sayt uchun LOD 0.2 ishlatiladi.
 - WSL distro o'chirilgan bo'lsa birinchi `wsl.exe` chaqiruvi sekinroq bo'ladi.
+- TripoSR chiqishi **X o'qini yuqoriga** qo'yadi (glTF standarti Y): standart ko'ruvchilarda model
+  yonboshlab yotadi. 92.12 dan standart backend Hunyuan (Y-up, to'g'ri); TripoSR zaxira yo'lda.
+
+### 10.6 92.12: Hunyuan3D-2mini qiyosi va tanlov (o'lchangan, 2026-12-18)
+
+Uch nomzod: **TripoSR** (bor edi), **Hunyuan3D-2mini** (sinovdan o'tdi), **Stable Fast 3D** (o'lchanmadi:
+HF repo `gated: auto` — litsenziyani qabul qilish + HF token kerak, bu mashinada token yo'q).
+
+O'rnatish (WSL2 ichida, 2026-12-18):
+
+```bash
+python3.11 -m venv ~/ai3d-hunyuan-venv
+~/ai3d-hunyuan-venv/bin/pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu121
+printf 'torch==2.1.2\ntorchvision==0.16.2\nnumpy<2\n' > ~/ai3d-hunyuan-constraints.txt
+~/ai3d-hunyuan-venv/bin/pip install -c ~/ai3d-hunyuan-constraints.txt \
+  transformers==4.48.3 diffusers==0.32.2 accelerate==1.2.1 safetensors huggingface_hub einops \
+  omegaconf trimesh pygltflib xatlas scikit-image scipy pillow tqdm pymeshlab==2023.12.post1 \
+  opencv-python-headless rembg onnxruntime
+cd ~/ai3d && git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2.git   # 156 MB
+```
+
+- **Constraint majburiy:** `accelerate` (pin qilinmasa) `torch>=2.6` so'raydi va pip torch'ni
+  yangilab yuboradi — 1080 Ti (sm_61) uchun mos emas. `accelerate==1.2.1` + constraint bilan qoladi.
+- **Vaznlar:** `tencent/Hunyuan3D-2mini` -> `hunyuan3d-dit-v2-mini-turbo` 3.82 GB (DiT + VAE + DINOv2
+  hammasi bitta `model.fp16.safetensors` da) + `hunyuan3d-vae-v2-mini-turbo` 0.41 GB (FlashVDM uchun).
+  `hunyuan_run.py` `_prefetch_model()` faqat `config.yaml` + `.safetensors` ni yuklaydi: repo standart
+  snapshot'i `.ckpt` nusxasini ham tortadi (7.6 GB — behuda).
+- **Runner:** `backend/ai3d/hunyuan_run.py` (repo ichida, WSL `/mnt/c/...` orqali). Wrapper:
+  `AI3D_WSL_BACKEND=hunyuan` (endi default) `python backend/ai3d/generate.py --backend wsl --image ... --out ...`.
+- **FlashVDM majburiy:** usiz octree 256 dekodlashda 1080 Ti'da >11 daqiqa (16.8M so'rov nuqtasi x
+  16 qatlamli cross-attention). `--flashvdm` (topk dekoder + turbo VAE) bilan inferens **96.4–97.0s**.
+
+Qiyos (bir xil 3 rasm, bitta GTX 1080 Ti; TripoSR `run.py`, Hunyuan `--steps 5 --octree 256 --chunks 20000 --flashvdm`):
+
+| Rasm | Backend | Yuklash + inferens | Shundan inferens | VRAM delta | Uchburchak | GLB | Ball (vision #2) |
+|---|---|---|---|---|---|---|---|
+| chair | TripoSR | 59.61s | — | 3.40 GB | 84 160 | 1.68 MB | 6.5 |
+| chair | Hunyuan | 161.80s | 96.84s (yuk. 47.6s) | 5.08 GB | 288 080 | 5.19 MB | 7.0 |
+| robot | TripoSR | 29.08s | — | 4.03 GB | 156 032 | 3.12 MB | 3.5 |
+| robot | Hunyuan | 152.08s | 96.97s (yuk. 43.5s) | 5.11 GB | 476 832 | 8.58 MB | 3.5 |
+| hamburger | TripoSR | 27.50s | — | 3.14 GB | 111 172 | 2.22 MB | 4.5 |
+| hamburger | Hunyuan | 150.48s | 96.39s (yuk. 42.7s) | 5.08 GB | 391 572 | 7.05 MB | 6.5 |
+| **o'rtacha** | TripoSR | 38.7s | — | 3.52 GB | 117 121 | 2.34 MB | **4.83** |
+| **o'rtacha** | Hunyuan | 154.8s | 96.73s | 5.09 GB | 385 495 | 6.94 MB | **5.67** |
+
+Ballar: montaj (manba rasm + 30/120/210° Workbench renderlari, 512px) `visual_review` orqali baholandi.
+Asosiy baholovchi `opencode/nemotron-3.5-super-vl-free` kvotasi chair dan keyin tugadi (4.0 vs 5.0 —
+Hunyuan foydasiga); qolgan 5 ta katak ikkinchi ko'rib chiqish bilan (bir xil brif, 0–10). Hunyuan barcha
+rasmda yutdi yoki tenglashdi (7.0>6.5, 3.5=3.5, 6.5>4.5). Qo'shimcha: Hunyuan Y-up (to'g'ri), TripoSR X-up.
+
+**Tanlov: `hunyuan` — standart `AI3D_WSL_BACKEND`.** Narxi: ~150–162s va ~5.1 GB VRAM (TripoSR: ~28–60s,
+~3.5 GB). `tools.tool_create_model` timeout 330 -> 420s (o'lchangan 162s + zaxira). TripoSR qoladi:
+`AI3D_WSL_BACKEND=triposr`. SF3D ochiq: HF token berilsa sinash mumkin.

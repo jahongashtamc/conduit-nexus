@@ -121,6 +121,18 @@ def status(probe: bool | None = None) -> Dict[str, Any]:
     if wsl.get("script_present"):
         # 89.2: Windows'da MSVC yo'q — skript WSL ichida; Windows tomonidagi nusxa bo'sh.
         backends["triposr"].update({"present": True, "via": "wsl"})
+    # 92.12: WSL ichidagi boshqa backendlar (masalan hunyuan) — repo skripti HOME'da emas.
+    for name, live in (wsl.get("backends") or {}).items():
+        if name in backends:
+            if live.get("script_present") and live.get("python_present"):
+                backends[name].update({"present": True, "via": "wsl"})
+            continue
+        backends[name] = {
+            "script": live.get("script", ""),
+            "present": bool(live.get("script_present") and live.get("python_present")),
+            "needs": "image",
+            "via": "wsl",
+        }
     return {
         "home": HOME,
         "python": PYTHON,
@@ -158,6 +170,7 @@ def _wsl_status(probe: bool = True):
             info.update({
                 "script_present": bool(live.get("script_present")),
                 "python_present": bool(live.get("python_present")),
+                "backends": live.get("backends") or {},
                 "gpu": live.get("gpu") or "",
                 "error": live.get("error") or "",
             })
@@ -216,7 +229,9 @@ def main() -> int:
         # 89.2: Windows'da MSVC yo'q — GPU WSL2 ichida ishlatiladi.
         import wsl_bridge
 
-        inner = (os.environ.get("AI3D_WSL_BACKEND") or "triposr").strip()
+        # 92.12: 3 rasmda qiyosda Hunyuan3D-2mini yutdi (5.67 vs TripoSR 4.83,
+        # Y-up orientatsiya to'g'ri) — standart backend. TripoSR: AI3D_WSL_BACKEND=triposr.
+        inner = (os.environ.get("AI3D_WSL_BACKEND") or "hunyuan").strip()
         try:
             result = wsl_bridge.generate(inner, args.image, args.prompt, out_path)
         except Exception as exc:  # noqa: BLE001 - WSL/GPU chegarasi

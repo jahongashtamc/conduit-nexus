@@ -13,7 +13,7 @@ Nexus — AI agentlar studiyasi: vazifalarni subagentlarga bo'lib beradi va nati
 
 ## ⚡ 3 Qadamda Boshlash (Quickstart)
 
-1. **Ishga tushirish:** ish stolidagi `Conduit AI Studio` yorlig'ini bosing (yoki `CONDUIT.bat`).
+1. **Ishga tushirish:** ish stolidagi `Conduit AI Studio` yorlig'ini bosing — u `dist/Conduit Studio/Conduit Studio.exe` ni ishga tushiradi (dasturchi yo'li: `CONDUIT.bat`).
 2. **Tekshirish:** terminalda `python conduit.py doctor` — hamma narsa tayyorligini ko'rsatadi.
 3. **Birinchi vazifa:** `python conduit.py demo scout` — agent brauzer ochadi, skrinshot oladi va PASS qaytaradi.
 
@@ -41,7 +41,7 @@ python conduit.py demo designer   # Figma spec sinxronizatsiya
 | Watchdog: heartbeat timeout, osilgan jarayonlarni yopish | ✅ |
 | Watchdog: backend/frontend o'lsa 10s da avtomatik qayta ishga tushirish (desktop_app.py + conduit_app.py) | ✅ |
 | Desktop ilova (Edge/Chrome --app, ish stoli yorlig'i) | ✅ |
-| Standalone exe: `dist/Conduit Studio/Conduit Studio.exe` (PyInstaller, konsol yashirin) | ⚠️ hozircha qurilmagan (`dist/` yo'q), build buyrug'i README'da |
+| Standalone exe: `dist/Conduit Studio/Conduit Studio.exe` (PyInstaller, konsol log oynasi bilan) | ✅ qurilgan: 527 MB, `python scripts/build_app.py`, `--check` → `ok:true` (13.5s) |
 | Dvigatel: `agy` (Gemini) | ✅ |
 | Dvigatel: `opencode` (OpenCode CLI) | ✅ o'z auth'i orqali — inspector PASS (task_14b5715b), painter PASS (task_775c4bf5, gen_52861.png), sculptor PASS (task_d7836011), DeepX quvuri PASS (task_ff8168e6), standart rejim regressiya PASS (task_2d710907, test_qalqon.png) |
 | Dvigatel: `crush` (Charm) | ⚠️ sozlangan; Gemini free kunlik token kvotasi tugagan — ertalab ~11:00 RTZST dan keyin ishlaydi (halol "retry in 19h14m" xatosi ko'rinadi, task_91ecaeba) |

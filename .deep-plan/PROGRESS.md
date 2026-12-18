@@ -937,4 +937,24 @@ O'lchangan muhim faktlar:
   - E2E-4 (jonli vazifa, "3D stul modelini yaratib render qil"): **task_7b2486e5** — **PASS**, 410.7s (avvalgi 780s NEEDS_INSPECTION o'rniga); doer retseptni ishlatdi ("using the deterministic Blender recipe (recipe:stul)"); evidence: render 1 990 622 B (1920x1080), `model.glb` 811 376 B (17 mesh, 29 376 poligon), 3 ko'rinish, vizual **8.0/7 accept** (18.91s).
   - CI: ee8fa7d (feat) — backend-windows **failed** (repo-guard: AGENTS/CLAUDE/GEMINI dagi tool tavsifi eskirgan — `terminal_session._ensure_agent_docs()` bilan sinxronlandi -> 6ff1982); 6ff1982 CI: **50245249242** (6ff1982) — **6/6 success** (ui, backend-windows, frontend, backend, voice, setup).
   - Ochiq: retsept faqat stul/stol; boshqa subyektlar LLM yo'lida qoladi (endi shartnoma + assembly bilan); LLM'siz to'liq task yo'li (planner/doer ni chetlab o'tish) hali yo'q.
-- [ ] 92.12 (TAKLIF, tasdiqlangan) rasm->3D: SF3D/Hunyuan sinovi, qiyoslash.
+- [x] 92.12 rasm->3D: Hunyuan3D-2mini sinovi va qiyoslash — **tanlov: hunyuan, standart backend**.
+  Sabab (o'lchangan, GTX 1080 Ti, bir xil 3 rasm: chair/robot/hamburger):
+  - TripoSR: 27.5–59.6s (o'rt 38.7s), VRAM delta 3.14–4.03 GB (o'rt 3.52), tris 84 160/156 032/111 172, ball 6.5/3.5/4.5 (o'rt **4.83**); chiqish **X-up** (standart ko'ruvchida yonboshlab yotadi).
+  - Hunyuan3D-2mini turbo + FlashVDM: 150.5–161.8s (o'rt 154.8s; yuklash 42.7–47.6s, inferens 96.4–97.0s), VRAM delta 5.08–5.11 GB, tris 288 080/476 832/391 572, ball 7.0/3.5/6.5 (o'rt **5.67**); chiqish **Y-up** (to'g'ri). Barcha rasmda yutdi yoki tenglashdi.
+  - SF3D: o'lchanmadi — HF `gated: auto` (litsenziya + token kerak, token yo'q).
+  - Asosiy baholovchi `opencode/nemotron-3.5-super-vl-free`: chair 4.0 vs 5.0; keyin kvota tugadi -> qolgan 5 katak ikkinchi ko'rib chiqish (bir xil brif, 0–10).
+  Qilingan:
+  - WSL: `~/ai3d-hunyuan-venv` (torch 2.1.2+cu121, transformers 4.48.3, diffusers 0.32.2, accelerate 1.2.1, trimesh 5.2.5, pymeshlab 2023.12.post1; constraint torch==2.1.2 / numpy<2), `~/ai3d/Hunyuan3D-2` (156 MB), vaznlar 3.82 GB DiT + 0.41 GB turbo VAE.
+  - `backend/ai3d/hunyuan_run.py` (yangi): shape-only runner; `--flashvdm` topk dekoder + turbo VAE (usiz >11 daq -> 96.8s), `_prefetch_model()` faqat config.yaml + .safetensors yuklaydi (nusxa .ckpt 7.6 GB emas), `--dtype fp16|fp32|bf16`; chiqish JSON (load/inference/flashvdm/peak_vram).
+  - `backend/ai3d/wsl_bridge.py`: `WSL_BACKENDS` (triposr/hunyuan), `backend_spec()` (noma'lum nom -> RuntimeError, jim triposr emas), `build_command(..., backend=)` + bo'shliqli yo'l quoting, `status()` har backend uchun python/skript borligini qaytaradi, `_probe_script()`.
+  - `backend/ai3d/generate.py`: `AI3D_WSL_BACKEND` default `triposr` -> `hunyuan`; `status()` WSL `backends` xaritasini ko'rsatadi (hunyuan`present:true, via wsl`).
+  - `backend/tools.py`: `tool_create_model` timeout 330 -> 420s (o'lchangan 162s + zaxira).
+  - Testlar: `test_wsl_bridge.py` +7 (backend_spec, hunyuan buyrug'i, quoting, status xaritasi, runner xato yo'llari), `test_ai3d_wsl_gpu.py` +1 (hunyuan E2E, `AI3D_GPU_HUNYUAN=1`), triposr testi endi `AI3D_WSL_BACKEND=triposr` ni aniq beradi.
+  - `docs/AI_3D_LOKAL.md`: 10.6 bo'lim (o'rnatish, qiyos jadvali, tanlov), env jadvali, 10.5 ga X-up cheklovi.
+  - `README.md`: standalone exe holati (dist qurilgan, 527 MB, --check ok:true 13.5s), stol yorlig'i exe'ga o'tkazildi.
+  Dalil:
+  - `pytest test_wsl_bridge.py test_ai3d_adapter.py -q` -> **24 passed**; `test_wsl_bridge.py` (yangi testlar bilan) -> **16 passed**.
+  - GPU E2E (wrapper orqali, `generate.py --backend wsl` hunyuan default): **1 passed 157.01s**; TripoSR GPU testi: **1 passed 37.06s**.
+  - `generate.py --status` -> `hunyuan present=True via=wsl`, `triposr present=True via=wsl`.
+  - `ai3d_bench.py` (WSL): 6 yozuv `~/ai3d/bench_92_12.jsonl`; montaj + ballar scratch `compare_92_12/scores.jsonl` (8 yozuv, 2 timeout).
+  - Ochiq: TripoSR X-up orientatsiya tuzatilmadi (standart endi hunyuan); SF3D HF token bilan sinalmagan; opencode VL kvotasi robot/hamburger uchun asosiy baholovchini blokladi.
