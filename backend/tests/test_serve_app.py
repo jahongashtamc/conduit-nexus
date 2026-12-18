@@ -359,3 +359,59 @@ def test_instance_lock_is_exclusive_across_processes(tmp_path):
 
     freed = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=120)
     assert freed.returncode == 0, freed.stderr.decode("utf-8", "replace")[-400:]
+
+
+# --------------------------------------------------------------------------- #
+# 92.14: begona token bilan "ready" backend/frontendni qabul qilmaslik
+# --------------------------------------------------------------------------- #
+def test_backend_accepts_our_token_sends_header(monkeypatch, tmp_path):
+    token_file = tmp_path / "api_token"
+    token_file.write_text("tok-123\n", encoding="utf-8")
+    monkeypatch.setattr(serve, "token_file_path", lambda *a, **k: str(token_file))
+    seen = {}
+
+    def fake_get(url, timeout=2.5, headers=None):
+        seen["url"] = url
+        seen["headers"] = headers or {}
+        return (200, '{"subagents": []}')
+
+    monkeypatch.setattr(serve, "http_get", fake_get)
+    assert serve.backend_accepts_our_token() is True
+    assert seen["url"].endswith("/api/subagents")
+    assert seen["headers"].get("x-conduit-token") == "tok-123"
+
+
+def test_backend_accepts_our_token_false_on_401(monkeypatch, tmp_path):
+    token_file = tmp_path / "api_token"
+    token_file.write_text("tok-123", encoding="utf-8")
+    monkeypatch.setattr(serve, "token_file_path", lambda *a, **k: str(token_file))
+    monkeypatch.setattr(serve, "http_get", lambda *a, **k: (401, ""))
+    assert serve.backend_accepts_our_token() is False
+
+
+def test_start_backend_refuses_foreign_token_reuse(monkeypatch):
+    """Portdagi Nexus backend tokeni boshqa bo'lsa — reuse qilmaydi, aniq xato beradi."""
+    monkeypatch.setattr(serve, "classify_port", lambda *a, **k: "ready")
+    monkeypatch.setattr(serve, "backend_accepts_our_token", lambda: False)
+    logs = []
+    monkeypatch.setattr(serve, "log", lambda message: logs.append(message))
+    assert serve.start_backend() is False
+    assert any("tokeni boshqa" in item for item in logs)
+
+
+def test_start_backend_reuses_same_token_backend(monkeypatch):
+    monkeypatch.setattr(serve, "classify_port", lambda *a, **k: "ready")
+    monkeypatch.setattr(serve, "backend_accepts_our_token", lambda: True)
+    logs = []
+    monkeypatch.setattr(serve, "log", lambda message: logs.append(message))
+    assert serve.start_backend() is True
+    assert any("allaqachon ishlayapti" in item for item in logs)
+
+
+def test_start_frontend_refuses_dead_proxy_reuse(monkeypatch):
+    monkeypatch.setattr(serve, "classify_port", lambda *a, **k: "ready")
+    monkeypatch.setattr(serve, "proxy_ready", lambda: False)
+    logs = []
+    monkeypatch.setattr(serve, "log", lambda message: logs.append(message))
+    assert serve.start_frontend() is False
+    assert any("proksisi" in item for item in logs)

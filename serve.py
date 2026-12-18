@@ -368,11 +368,45 @@ def _spawn(command: list[str], cwd: str, log_name: str, env: dict) -> subprocess
     return process
 
 
+def _read_token() -> str:
+    """Joriy ilova ildizidagi API token (frontend proksisi o'qiydigan fayl)."""
+    try:
+        with open(token_file_path(), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
+def backend_accepts_our_token() -> bool:
+    """Portdagi backend bizning token bilan javob beradimi (`GET /api/subagents` 200).
+
+    92.14: portda Nexus backend bor, lekin u boshqa ildizdan ishga tushgan bo'lishi
+    mumkin (masalan, dev nusxa o'z `config/api_token` i bilan). Uni "ready" deb
+    qabul qilib qo'ysak, bizning frontend proksisi 401 oladi va UI "o'lik" ko'rinadi.
+    """
+    token = _read_token()
+    if not token:
+        return False
+    result = http_get(
+        f"{BACKEND_URL}/api/subagents",
+        timeout=2.5,
+        headers={"x-conduit-token": token, "User-Agent": f"NexusStudio/{VERSION}"},
+    )
+    return bool(result and result[0] == 200)
+
+
 def start_backend() -> bool:
     state = classify_port(BACKEND_PORT, backend_ready)
     if state == "ready":
-        log(f"Backend allaqachon ishlayapti (:{BACKEND_PORT}).")
-        return True
+        if backend_accepts_our_token():
+            log(f"Backend allaqachon ishlayapti (:{BACKEND_PORT}).")
+            return True
+        log(
+            f"XATO: port {BACKEND_PORT} da Nexus backend ishlayapti, lekin tokeni boshqa "
+            f"({token_file_path()}). Ikkala nusxadan birini to'xtating yoki "
+            f"CONDUIT_BACKEND_PORT bilan boshqa port bering."
+        )
+        return False
     if state == "blocked":
         log(
             f"XATO: port {BACKEND_PORT} band, lekin u Nexus backend emas "
@@ -395,8 +429,17 @@ def start_backend() -> bool:
 def start_frontend(dev: bool = False) -> bool:
     state = classify_port(FRONTEND_PORT, frontend_ready)
     if state == "ready":
-        log(f"Frontend allaqachon ishlayapti (:{FRONTEND_PORT}).")
-        return True
+        if proxy_ready():
+            log(f"Frontend allaqachon ishlayapti (:{FRONTEND_PORT}).")
+            return True
+        # 92.14: portdagi frontend boshqa ildiz/token bilan ishlayotgan bo'lishi mumkin —
+        # uni qabul qilsak, proksi 401 beradi va UI "o'lik" ko'rinadi.
+        log(
+            f"XATO: port {FRONTEND_PORT} da frontend ishlayapti, lekin uning API proksisi "
+            f"bizning backend/token bilan ishlamaydi. Ikkala nusxadan birini to'xtating "
+            f"yoki CONDUIT_FRONTEND_PORT bilan boshqa port bering."
+        )
+        return False
     if state == "blocked":
         log(
             f"XATO: port {FRONTEND_PORT} band, lekin u Nexus frontend emas "

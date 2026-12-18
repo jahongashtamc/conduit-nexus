@@ -1002,3 +1002,4 @@ O'lchangan muhim faktlar:
   - scout `task_f42a63c8` PASS 70.0s → `/api/browser/state`: `{"url":"https://example.com/","title":"Example Domain","is_open":true,"frame_count":60}`; `POST /api/browser/navigate 200 OK` (avval 401).
   - `pytest backend/tests/test_site_generate_fallback.py` -> 9 passed; to'liq to'plam: `pytest backend/tests -q` -> **1187 passed, 3 skipped** (467.82s, EXIT=0; 92.13 dagi 1178 -> +9).
   - Eslatma: repo'dagi `backend/static/sites/zafar-osh-markazi` (wave88 demo, git'da) tiklandi; yangi `kofe-menyu` generatsiyasi untracked.
+  - 92.14b `serve.py`: exe boshqa ildiz tokenli backend/frontendni "ready" deb reuse qilmaydi — `backend_accepts_our_token()` (`GET /api/subagents` 200) va `proxy_ready()` tekshiruvlari, aniq xato matni; `test_serve_app.py` +5 (40 passed).

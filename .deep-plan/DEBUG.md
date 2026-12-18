@@ -2190,3 +2190,10 @@ Dalil:
 - `site_copy.generate_copy(...)` (live): opencode → "Free usage limit reached" → LOGGER "zaxira engine 'agy' ishlatildi", 58.0s, JSON brend.
 - `scout` task_f42a63c8 PASS 70.0s → `GET /api/browser/state` = `{"url":"https://example.com/","title":"Example Domain","is_open":true,"frame_count":60}`; jurnalda `POST /api/browser/navigate 200 OK` (avval 401).
 - Testlar: `backend/tests/test_site_generate_fallback.py` (yangi, 9 test): fallback tartibi va xatolari, generate_copy fallback, `.cmd` -> `.exe` (Windows), prompt brend (oshkor/yo'q), slug_for (3 holat), stopword fallback, token yuqoriga qidiruv.
+
+## 2026-12-19 — 92.14b: exe boshqa ildizning "ready" backend/frontend ini qabul qilib, UI 401 bo'lib "o'lik" ko'rinardi
+
+Alomat: exe (dist; o'z `dist/config/api_token` i bilan) ishga tushganda 8000-portda boshqa ildizning Nexus backend'i (masalan, dev uvicorn — repo tokeni) bo'lsa `classify_port` "ready" derdi (u faqat `/api/health` markerini ko'radi), `start_backend` uni reuse qilardi; exe frontend proksisi esa o'z tokenini yuborib 401 olardi → UI "o'lik". Xuddi shu narsa 3000-portdagi frontend uchun ham (boshqa ildiz proksisi).
+Ildiz sabab: `backend_ready()`/`frontend_ready()` tokenni tekshirmaydi; `start_backend`/`start_frontend` "ready" holatida reuse qilardi. Builddan keyin dist tokeni har safar qayta yaratiladi (token_created: true) — dev backend bilan to'qnashuv ehtimoli yuqori.
+Tuzatish (`serve.py`): `_read_token()`, `backend_accepts_our_token()` — `GET /api/subagents` `x-conduit-token` bilan 200 bo'lishini talab qiladi; `start_backend` "ready" da tokenni tekshiradi, mos bo'lmasa aniq xato ("...tokeni boshqa... ikkala nusxadan birini to'xtating yoki CONDUIT_BACKEND_PORT...") va `False`; `start_frontend` "ready" da `proxy_ready()` ni tekshiradi.
+Dalil: `test_serve_app.py` +5 (40 passed): header yuborilishi, 401 -> False, begona tokenli reuse rad, o'z tokenli reuse qabul, o'lik proksili frontend reuse rad.
