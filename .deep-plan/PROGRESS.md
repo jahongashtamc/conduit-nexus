@@ -958,3 +958,5 @@ O'lchangan muhim faktlar:
   - `generate.py --status` -> `hunyuan present=True via=wsl`, `triposr present=True via=wsl`.
   - `ai3d_bench.py` (WSL): 6 yozuv `~/ai3d/bench_92_12.jsonl`; montaj + ballar scratch `compare_92_12/scores.jsonl` (8 yozuv, 2 timeout).
   - Ochiq: TripoSR X-up orientatsiya tuzatilmadi (standart endi hunyuan); SF3D HF token bilan sinalmagan; opencode VL kvotasi robot/hamburger uchun asosiy baholovchini blokladi.
+  - Commit `9a43837` (push 71e3398..9a43837); CI **50341347875** — **6/6 success** (ui, voice, frontend, backend-windows, setup, backend). Dist qayta qurildi: 526 MB, git 9a43837, `--check` ok:true (14.4s), stol yorlig'i exe'ga.
+  - Ochiq (oldingi bandlar): 87.4 demo (provayder kvotasi), 92.4 checkbox (E2E 92.11 da o'tgan).
