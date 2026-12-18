@@ -397,8 +397,55 @@ class FatalModelError(RuntimeError):
     """Model yoki gateway xatosi: qayta urinishdan foyda yo'q, fallback kerak."""
 
 
-def extract_token_usage(event: Dict[str, Any]) -> Dict[str, int]:
-    """Turli CLI'larning NDJSON hodisalaridan haqiqiy token sarfini ajratadi."""
+def _is_step_finish_event(event: Dict[str, Any]) -> bool:
+    """opencode `step_finish` hodisasimi (part.tokens + part.cost)."""
+    if not isinstance(event, dict):
+        return False
+    if str(event.get("type") or "") == "step_finish":
+        return True
+    part = event.get("part")
+    return isinstance(part, dict) and str(part.get("type") or "") in ("step-finish", "step_finish")
+
+
+def _extract_step_finish_usage(event: Dict[str, Any]) -> Dict[str, Any]:
+    """opencode: `step_finish.part.tokens` -> prompt/completion/cost.
+
+    opencode har QADAM uchun alohida `step_finish` yuboradi (jami emas):
+      tokens = {input, output, reasoning, cache: {read, write}}, cost = USD.
+    Prompt tomoni = input + cache.read + cache.write; javob tomoni = output + reasoning.
+    """
+    part = event.get("part") if isinstance(event.get("part"), dict) else {}
+    tokens = part.get("tokens") if isinstance(part.get("tokens"), dict) else {}
+    if not tokens:
+        return {}
+
+    def num(value: Any) -> int:
+        try:
+            return int(value) if value else 0
+        except (TypeError, ValueError):
+            return 0
+
+    cache = tokens.get("cache") if isinstance(tokens.get("cache"), dict) else {}
+    prompt_tokens = num(tokens.get("input")) + num(cache.get("read")) + num(cache.get("write"))
+    completion_tokens = num(tokens.get("output")) + num(tokens.get("reasoning"))
+    if not (prompt_tokens or completion_tokens):
+        return {}
+    usage: Dict[str, Any] = {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
+    cost = part.get("cost")
+    if isinstance(cost, (int, float)) and cost >= 0:
+        usage["cost_usd"] = round(float(cost), 6)
+    return usage
+
+
+def extract_token_usage(event: Dict[str, Any]) -> Dict[str, Any]:
+    """Turli CLI'larning NDJSON hodisalaridan haqiqiy token sarfini ajratadi.
+
+    Qo'llab-quvvatlanadi:
+    - opencode `step_finish` (part.tokens, part.cost) — QADAM sarfi (qo'shiladi);
+    - agy / claude / codex `usage` bloklari (cumulative — oxirgisi olinadi).
+    """
+    if _is_step_finish_event(event):
+        return _extract_step_finish_usage(event)
     candidate: Any = event.get("usage") or {}
     if not isinstance(candidate, dict) or not candidate:
         message = event.get("message")
@@ -428,10 +475,23 @@ def extract_token_usage(event: Dict[str, Any]) -> Dict[str, int]:
     return {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens}
 
 
-def merge_usage_snapshot(snapshot: Dict[str, int], event: Dict[str, Any]) -> Dict[str, int]:
-    """Cumulative usage hodisalarini qo'shmay, oxirgisini qabul qiladi."""
+def merge_usage_snapshot(snapshot: Dict[str, Any], event: Dict[str, Any]) -> Dict[str, Any]:
+    """Hodisa sarfini snapshot'ga qo'shadi.
+
+    - opencode `step_finish` — har qadam alohida: QO'SHAMIZ (token/cost);
+    - agy/claude/codex — jami (cumulative) e'lon qiladi: oxirgisi bilan ALMASHTIRAMIZ.
+    """
     usage = extract_token_usage(event)
-    if usage:
+    if not usage:
+        return snapshot
+    if _is_step_finish_event(event):
+        for key, value in usage.items():
+            previous = snapshot.get(key, 0) or 0
+            if isinstance(value, float) or isinstance(previous, float):
+                snapshot[key] = round(float(previous) + float(value), 6)
+            else:
+                snapshot[key] = int(previous) + int(value)
+    else:
         snapshot.update(usage)
     return snapshot
 
@@ -1006,9 +1066,11 @@ async def run_cli_subprocess(
         if stream_json and use_exec and argv and engine_supports_stream:
             sj_flag = engine_meta.get("stream_json_flag")
             if sj_flag:
-                # Ba'zi CLI'lar (codex) stream rejani alohida flag bilan yoqadi.
-                if sj_flag not in argv:
-                    argv.append(sj_flag)
+                # Ba'zi CLI'lar (codex) bitta flag bilan yoqadi; opencode'da esa
+                # "--format json" kabi ikki so'zli bo'lishi mumkin — bo'laklab qo'shamiz.
+                for token in str(sj_flag).split():
+                    if token not in argv:
+                        argv.append(token)
             elif "--output-format" in argv:
                 oi = argv.index("--output-format")
                 if oi + 1 < len(argv):
@@ -1200,6 +1262,49 @@ async def run_cli_subprocess(
                                 elif rr:
                                     stream_final["text"] = str(rr)
                                     stream_final["status"] = ev.get("subtype") or ""
+                            elif etype == "text":
+                                # opencode: {"type":"text","part":{"type":"text","text":"..."}}
+                                part = ev.get("part") if isinstance(ev.get("part"), dict) else {}
+                                txt = (part.get("text") or ev.get("text") or "").strip()
+                                if txt:
+                                    safe_line = security_guard.sanitize_text(txt)
+                                    collected_output.append(safe_line)
+                                    log_entry = database.add_log(task_id, subagent, "INFO", safe_line)
+                                    if ws_broadcast:
+                                        await ws_broadcast({"type": "log", "task_id": task_id, "data": log_entry})
+                            elif etype == "step_finish":
+                                # opencode: QADAM yakuni — haqiqiy token/cost. Yakuniy hisob
+                                # `merge_usage_snapshot` orqali allaqachon yig'ilgan; bu yerda log.
+                                step_usage = extract_token_usage(ev)
+                                if step_usage:
+                                    info = (
+                                        f"[opencode] qadam sarfi: kirish {step_usage.get('prompt_tokens', 0)}, "
+                                        f"chiqish {step_usage.get('completion_tokens', 0)}, "
+                                        f"cost ${float(step_usage.get('cost_usd') or 0):.4f}"
+                                    )
+                                    log_entry = database.add_log(task_id, subagent, "DEBUG", info)
+                                    if ws_broadcast:
+                                        await ws_broadcast({"type": "log", "task_id": task_id, "data": log_entry})
+                            elif etype == "error":
+                                # opencode xatolari JSON hodisa bo'lib keladi — matn sifatida
+                                # saqlanmasa `check_model_error` ularni ko'rmay qolardi.
+                                err = ev.get("error") if ev.get("error") is not None else ev.get("message")
+                                if isinstance(err, dict):
+                                    data = err.get("data") if isinstance(err.get("data"), dict) else {}
+                                    err = err.get("message") or data.get("message") or json.dumps(err, ensure_ascii=False)
+                                msg = f"[opencode xato] {str(err)[:300]}"
+                                log_entry = database.add_log(task_id, subagent, "WARNING", msg)
+                                collected_output.append(msg)
+                                if ws_broadcast:
+                                    await ws_broadcast({"type": "log", "task_id": task_id, "data": log_entry})
+                            elif etype == "tool_use":
+                                # opencode: {"type":"tool_use","part":{"tool":"bash","state":...}}
+                                part = ev.get("part") if isinstance(ev.get("part"), dict) else {}
+                                tool_name = part.get("tool") or part.get("name") or "tool"
+                                info = f"[opencode] vosita: {tool_name}"
+                                log_entry = database.add_log(task_id, subagent, "DEBUG", info)
+                                if ws_broadcast:
+                                    await ws_broadcast({"type": "log", "task_id": task_id, "data": log_entry})
                             continue
 
                     if stream_json and engine_supports_stream:
@@ -1608,6 +1713,12 @@ async def run_real_agent_loop(
         style_context = ""
 
     agent_prompt = build_agent_prompt(subagent, role_text, task_goal, style_context, allowed)
+
+    # 92.10: prompt hajmi faqat O'LCHANADI va logga yoziladi (qisqartirish talabi yo'q).
+    database.add_log(
+        task_id, subagent, "INFO",
+        f"Prompt hajmi: {len(agent_prompt)} belgi (~{max(1, len(agent_prompt) // 4)} token) — o'lchov, qisqartirilmaydi.",
+    )
 
     clean_prompt = agent_prompt.replace('"', '\\"').replace("\n", " ")
     # PLANNER qadami: agent sessiyasi bitta bo'lgani uchun reja agent ichida

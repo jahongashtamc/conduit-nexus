@@ -68,6 +68,7 @@
       ],
       "timeout_seconds": 600,
       "output_heartbeat_timeout": 180,
+      "stream_json_flag": "--format json",
       "mcp_free_args": [],
       "mcp_free_note": "opencode o'z auth.json (foydalanuvchi login) orqali ishlaydi — tashqi gateway kerak emas. Model: foydalanuvchi config'dagi default (build/big-pickle). Ruxsatlar ~/.config/opencode/opencode.json da allow."
     },
@@ -97,6 +98,7 @@
       ],
       "timeout_seconds": 300,
       "output_heartbeat_timeout": 120,
+      "stream_json_flag": "--format json",
       "mcp_free_args": [],
       "mcp_free_note": "Faqat agents.json yozuvi bilan qo'shilgan yangi agent (kod o'zgarishi yo'q). opencode o'z auth'i orqali ishlaydi."
     },

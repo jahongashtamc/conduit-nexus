@@ -1439,7 +1439,12 @@ async def execute_task_lifecycle(task_id: str, target_agent: str, prompt: str, a
                     usage.get("completion_tokens")
                     or (max(len(t_data.get("evidence", "") or "") // 3, 60) if t_data else 60)
                 )
-                database.record_resource_usage(task_id, target_agent, prompt_toks, comp_toks, dur)
+                # 92.10: opencode `step_finish` cost (free tier'da 0.0) — haqiqiy bo'lsa shu.
+                real_cost = usage.get("cost_usd")
+                database.record_resource_usage(
+                    task_id, target_agent, prompt_toks, comp_toks, dur,
+                    cost_usd=real_cost if isinstance(real_cost, (int, float)) else None,
+                )
 
                 # Dalilga asoslangan saboq (PASS/FAIL/BLOCKED) — EEPX/DeepX barcha rejimlarda.
                 lesson = _record_task_lesson(task_id, target_agent, prompt, dur, t_data)

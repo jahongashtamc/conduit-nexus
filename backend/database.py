@@ -1010,10 +1010,15 @@ def approve_all_pending_approvals() -> int:
 
 # ==================== RESOURCE MANAGEMENT & BUDGET ====================
 
-def record_resource_usage(task_id: str, agent_id: str, prompt_tokens: int, completion_tokens: int, duration_seconds: float) -> Dict[str, Any]:
+def record_resource_usage(task_id: str, agent_id: str, prompt_tokens: int, completion_tokens: int,
+                          duration_seconds: float, cost_usd: Optional[float] = None) -> Dict[str, Any]:
     total_tokens = prompt_tokens + completion_tokens
-    # Claude 3.5 Sonnet benchmark cost: $3/M in, $15/M out
-    cost_usd = round((prompt_tokens * 3.0 / 1_000_000) + (completion_tokens * 15.0 / 1_000_000), 6)
+    if isinstance(cost_usd, (int, float)) and cost_usd >= 0:
+        # 92.10: provayder o'zi e'lon qilgan HAQIQIY cost (opencode step_finish.cost).
+        cost_usd = round(float(cost_usd), 6)
+    else:
+        # Claude 3.5 Sonnet benchmark cost: $3/M in, $15/M out (taxmin).
+        cost_usd = round((prompt_tokens * 3.0 / 1_000_000) + (completion_tokens * 15.0 / 1_000_000), 6)
     now = datetime.now().isoformat()
 
     conn = get_connection()

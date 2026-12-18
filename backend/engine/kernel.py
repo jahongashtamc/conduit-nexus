@@ -280,7 +280,15 @@ class ConduitKernel:
             final_verdict,
             evidence=f"[EEPX Dual-Verify: {final_verdict}] {evidence_1} | {match_msg}"
         )
-        database.record_resource_usage(task_id, target_agent, estimated_tokens, 120, total_dur)
+        # 92.10: LLM haqiqiy token sarfini e'lon qilgan bo'lsa — o'sha; aks holda taxmin.
+        usage = cli_res.get("usage") or {}
+        prompt_toks = int(usage.get("prompt_tokens") or estimated_tokens)
+        comp_toks = int(usage.get("completion_tokens") or 120)
+        real_cost = usage.get("cost_usd")
+        database.record_resource_usage(
+            task_id, target_agent, prompt_toks, comp_toks, total_dur,
+            cost_usd=real_cost if isinstance(real_cost, (int, float)) else None,
+        )
 
         await self.broadcast({
             "type": "eepx_phase_update",
