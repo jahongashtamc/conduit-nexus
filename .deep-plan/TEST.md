@@ -1187,4 +1187,6 @@ CI: run 48231139862 (`72efb09`) — success.
 | `node ui_deepx_note_probe.js` / `ui_projects_probe.js` / `ui_sites_probe.js` | OK (xato 0) |
 | Jonli API | `GET /api/engine/status` -> opencode/agy/claude_code `state: ok`; `GET /api/tasks/task_7b2486e5/artifacts` -> images 4, models [`model.glb`,`stul.glb`]; haqiqiy baza `schema_meta.version=2`, `chats`/`chat_messages` bor |
 | Jonli UI ko'rish | `workspaces/ui_sections_probe/93-01-1920-default.png` ... `93-10-1280-sidebar-collapsed.png` (3D ochiq/yig'iq, Render, Chat, Terminal, sidebar yig'iq; 1280x720 overflow 0) |
+| `.venv/Scripts/python.exe conduit.py doctor` | "Zarur hamma narsa tayyor"; `Baza sxemasi versiya 2/2`, `Ma'lumotlar bazasi 860 vazifa`, `Backend API 200`, `Frontend 200` |
+| CI run **50498933888** (push `c530490`) | **success 6/6**: backend 2m03s, backend-windows 7m52s, ui 5m12s, frontend 2m06s, voice 18s, setup 19s |
 | Tekshirilmagan | CI (push keyin); skinned+animated GLB ning BRAUZERDA jonli ko'rinishi — workspaceda animatsiyali GLB yo'q (0/89), klip tugmalari faqat sintetik parser testida; `dist` exe qayta qurilmadi; `MAX_TARGETS=60` to'liq menu probe yugurtirilmadi (CI ham 24) |
