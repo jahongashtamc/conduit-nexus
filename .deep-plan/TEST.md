@@ -1209,3 +1209,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | Generatsiya qilingan sayt (dist) | `saytlar-sinov-gul-dokoni` 1.5 MB: 7 section, h1 "Buketlarni 3D ko'rinishda tanlang", canvas frames 80, overflow 0, 5 rasm (hero.svg naturalWidth 0 — viewBox SVG, xato emas), network xato 0; skrinshot vizual ko'rildi — hero + 3D fon + matn toza |
 | Tozalash | `--stop` 3 jarayon; dist DB qayta yaratildi (0 tasks/chats/logs, schema 2), test sayti va `workspaces/inst_image` o'chirildi; `CONDUIT_BACKEND_PORT=8811 CONDUIT_FRONTEND_PORT=3811 "Conduit Studio.exe" --check` -> `ok: true` 8.9s |
 | Tekshirilmadi | CI (push keyin); desktop oyna (pywebview) ochilmadi — `--no-window` + brauzer probelari; skinned/animatsiyali GLB jonli emas |
+| CI run **50520721784** (push `382bc95`) | **success 6/6**: setup 23s, voice 19s, frontend 1m33s, backend 1m55s, backend-windows 7m12s, ui 4m36s |

@@ -1026,3 +1026,4 @@ O'lchangan muhim faktlar:
   - CI **50498933888** (`c530490`, push) — **6/6 success**: backend 2m03s, backend-windows 7m52s, ui 5m12s, frontend 2m06s, voice 18s, setup 19s.
 
 - [x] 94 (bugfix, REJA tashqarisida): dist packaged ilova — `scripts/build_app.py` `config/engine.json` + `empty_mcp.json` staged; `backend/main.py::select_engine` faylsiz 500 emas; dist `ec74fb9` dan qayta yig'ildi (175.5s, 524.8 MB, `--check ok:true`); `ui_sites_create_probe.js` kutish 150s. Dalil: targeted 47 passed, to'liq 1230 passed/3 skipped (398.78s), `dist_packaged_probe.js` 13/13 (chat -> task_7c3d421c PASS, image.png 7496 B), dist UI da `ui_sites_create_probe` OK (canvas 1, frames 41, cleanup 200), API: select 200/404, chats 200, schema 2; skrinshot `workspaces/ui_sections_probe/08-sites-created.png`. Commit ec74fb9 + probe/docs.
+  - CI **50520721784** (push `382bc95`) — **6/6 success**: setup 23s, voice 19s, frontend 1m33s, backend 1m55s, backend-windows 7m12s, ui 4m36s.
