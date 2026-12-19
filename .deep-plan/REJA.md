@@ -1337,3 +1337,56 @@ Eng sodda variant: faqat SF3D ni sinash, yaxshi bo'lsa backend sifatida qo'shish
 
 Taxminiy vaqt: 92.1-92.4 — 3 kun; 92.5-92.7 — 2.5 kun; 92.8 — 1 kun; 92.9 — 0.5 kun; 92.10 — 1 kun; 92.11 — 0.5 kun. Jami ~8.5 kun (92.12 alohida, ~0.5-1 kun).
 
+
+## 93. Asosiy studiya layout v2: chat sidebar, Chat|Terminal panel, 3D ko'rinish doki (2026-12-19)
+
+### Skaner natijasi — hozirgi layout qayerda
+- `frontend/src/app/page.tsx` (1064 q): ildiz layout. Workstation uch ustunli qator 850-961: chap ustun `w-60 xl:w-72` (dvigatel chiplari 863-884 + `<Window5Workspace>` 885-919 + `<Window7Profile>` 922-928), markaz `flex-1` (`<Window2Browser>` 939-946), o'ng ustun `w-[380px] lg:w-[480px] xl:w-[560px] 2xl:w-[640px]` (`<Window1Terminal>` 953-960). Topbar `StudioTopBar`, pastda `DesktopStatusBar`; modallar: TaskComposer, AgentChoiceModal, CommandPalette, Evolution, Approvals, Resources, Connections.
+- `frontend/src/components/Window2Browser.tsx` (1094 q): markaz paneli. Tablar `jonli|dalil|natija|hisobot|healer|yadro` (state 124-q, tugmalar 346+); `natija` 610-659 — "Ijro Natijasi" + status + Sandbox kartasi. 3D ko'rsatkich va render rasmi bu yerda YO'Q.
+- `frontend/src/components/Window1Terminal.tsx` (463 q): o'ng ustundagi PTY terminal — xterm.js + FitAddon + `/ws/terminal` (ticket auth); unmount = dispose (WS yopiladi). Header 341+, output 419, pastda buyruq kiritish + "Yuborish" 427-463.
+- `frontend/src/components/Window5Workspace.tsx` (594 q): chap ustundagi Tasklar/Widgetlar/Klonalar ro'yxati (faqat workstation da). `Window7Profile.tsx` (524 q): chap ustun pastidagi profil.
+- Backend: `backend/database.py` — SQLite, `SCHEMA_VERSION = 1` (22-q), `schema_meta` (325-334); `backend/main.py` — FastAPI, token `security.SecurityMiddleware` (209-q) orqali; `backend/engine/cli_runner.py::get_engine_status()` (341-q) faqat `available` qaytaradi; `backend/artifacts.py`/`models_store.py` — `/api/artifacts`, `/api/models(/file)`.
+- Chatlar (chats) jadvali/API hozir YO'Q; 3D GLB ko'rsatkich ham YO'Q (`frontend/package.json` da three yo'q) — ikkalasi shu reja bilan qo'shiladi.
+- CI: pytest, `npm run lint`, `npx tsc --noEmit`, `npm run build`, UI probe `backend/ui_*_probe.js` (sections/modal/terminal...).
+
+### 93.1 Backend: chatlar jadvali, migratsiya va API
+
+Nima qilinadi va qaysi fayllar: `backend/database.py`: `SCHEMA_VERSION` 1 -> 2; migratsiya `schema_meta.version < 2` bo'lganda `chats` (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '', engine TEXT, pinned INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL) va `chat_messages` (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE, role TEXT NOT NULL, content TEXT NOT NULL, task_id TEXT, created_at TEXT NOT NULL) + `idx_chat_messages_chat`; funksiyalar: `list_chats()`, `create_chat(title, engine)`, `get_chat(chat_id)` (xabarlar bilan), `update_chat(chat_id, title=None, pinned=None)`, `delete_chat(chat_id)` (xabarlari bilan), `add_chat_message(chat_id, role, content, task_id=None)` (birinchi xabar sarlavhasi bo'sh bo'lsa — matnning birinchi 40 belgisi). `backend/main.py`: `GET /api/chats`, `POST /api/chats`, `GET /api/chats/{id}` (xabarlarga `task` qisqartmasi: status, evidence, target_agent, screenshot_url), `PATCH /api/chats/{id}` (title, pinned), `DELETE /api/chats/{id}`, `POST /api/chats/{id}/messages` (xabar saqlash). Auth — mavjud `SecurityMiddleware` (X-Conduit-Token), qo'shimcha o'zgartirish yo'q.
+Tugash sharti: `pytest backend/tests/test_chats_api.py -q` yashil — CRUD (yaratish/ro'yxat/ochish/PATCH title+pinned/DELETE -> xabarlar ham o'chadi), auto-sarlavha birinchi xabardan, tokensiz 401, v1 bazadan v2 ga migratsiya jadvallarni yaratadi; `test_schema_version.py` yashil.
+Eng sodda variant: `chats` + `chat_messages`, 5 CRUD endpoint + POST messages; migratsiya `init_db` ichida bir marta.
+
+### 93.2 Backend: dvigatel holati nuqtalari va vazifa artefaktlari
+
+Nima qilinadi va qaysi fayllar: `backend/engine/cli_runner.py`: `get_engine_status()` har engine uchun `state` (`"ok"|"auth"|"quota"|"missing"`) qaytaradi: `available=False` -> missing; xato matnidan quota (`usage limit`, `quota`, `free usage`) -> quota; auth (`auth`, `login`, `401`, `not authenticated`) -> auth; muvaffaqiyatli tugagach -> ok. Xotira + `config/engine_state.json` (restartga chidamli). `backend/main.py`: `GET /api/tasks/{task_id}/artifacts` — `workspaces/<agent>/{tasks,evidence}/<task_id>/` dagi fayllarni guruhlaydi: `{images:[{path,bytes}], models:[{path,bytes}], files:[...]}` (`path` — `workspaces/` ga nisbatan, `/api/artifacts/file?path=` va `/api/models/file?path=` ga mos).
+Tugash sharti: `pytest backend/tests/test_engine_state_and_task_artifacts.py -q` yashil — state hisoblash (quota/auth/ok/missing), `config/engine_state.json` roundtrip, task artefaktlari (sculptor vazifasi: `render.png` + `model.glb` topiladi); `GET /api/engine/status` javobida har engine `state` ga ega.
+Eng sodda variant: `state` — `available` + oxirgi xato turi; artefakt ro'yxati ikki papkani `os.walk` qiladi.
+
+### 93.3 Frontend: chap ustun — ChatSidebar (chatlar + dvigatel tanlagich)
+
+Nima qilinadi va qaysi fayllar: yangi `frontend/src/components/ChatSidebar.tsx`: tepada "+ Yangi chat" + qidiruv; o'rtada chatlar `Bugun / Kecha / Oldingi` guruhlarida (updated_at), hover da pin / nom o'zgartirish (o'rnida input) / o'chirish; pastda dvigatel tanlagichi — custom dropdown, har dvigatel yonida holat nuqtasi (yashil `ok`, sariq `auth`, qizil `quota`, kulrang `missing`), ma'lumot `GET /api/engine/status` dan (20s poll), tanlash `POST /api/engine/select`. Yig'ilgan rejim 56px: faqat ikonkalar. `page.tsx`: chap ustun o'rnida `<ChatSidebar>`; kenglik sudrab 56..360 (standart 232), localStorage `conduit.leftWidth`, `conduit.leftCollapsed` (try/catch); `Window5Workspace`/`Window7Profile` workstation dan olib tashlanadi (fayllar qoladi).
+Tugash sharti: `npx tsc --noEmit` 0; 1920x1080 va 1280x720 skrinshotlarda overflow yo'q; nuqtalar `state` bilan mos (opencode hozir `quota` — qizil, agy — yashil); reloaddan keyin kenglik/yig'ilgan holat saqlanadi.
+Eng sodda variant: pointer drag + `useState`, guruhlash `toDateString()` bo'yicha, dropdown — absolute ro'yxat.
+
+### 93.4 Frontend: o'ng panel — "Chat | Terminal" tablari va resize
+
+Nima qilinadi va qaysi fayllar: `Window1Terminal.tsx` ga `hidden?: boolean` prop — komponent DOM'da qoladi, `hidden` class bilan yashiriladi; yashirin paytda `fit()`/resize yuborilmaydi, ko'ringanda `fitAddon.fit()` + resize; WS/sessiya unmount bo'lmaydi. Yangi `frontend/src/components/ChatPanel.tsx`: joriy chat xabarlari (user/assistant, task_id bo'lsa status + evidence), pastda textarea + "Yuborish" (Enter yuboradi, Shift+Enter — yangi qator) -> `POST /api/chats/{id}/messages` -> `POST /api/tasks` -> xabar `task_id` bilan saqlanadi -> `currentTask` o'rnatiladi. `page.tsx`: o'ng ustun ichida tablar `Chat | Terminal`; `ChatPanel` va `Window1Terminal hidden={rightTab!=='terminal'}` ikkalasi DOM'da; global keydown `Ctrl+\`` -> `rightTab='terminal'` (preventDefault); kenglik drag 300..720 (standart 420), localStorage `conduit.rightWidth`, `conduit.rightTab`.
+Tugash sharti: terminalda `conduit list` ishlaydi, Chat tabiga o'tib qaytganda chiqish joyida (WS uzilmaydi); `Ctrl+\`` terminalga o'tadi; 300/420/720 sudralganda markaz qayta o'lchamlanadi, xterm fit bo'ladi; `npx tsc --noEmit` 0.
+Eng sodda variant: tab almashish — CSS `hidden`; kenglik — pointer drag; shortcut — bitta window keydown listener.
+
+### 93.5 Frontend: markaz — scroll bo'luvchi yuqori qism va "3D ko'rinish" doki
+
+Nima qilinadi va qaysi fayllar: `Window2Browser.tsx`: tab kontenti `flex-1 min-h-0 overflow-y-auto`, tablar qatori `shrink-0` — yuqori qism qolgan joyni oladi va o'zi scroll bo'ladi. Yangi `frontend/src/components/ResultDock.tsx`: sarlavha 36px ("3D ko'rinish" + chevron) — bosilganda yig'iladi/ochiladi; yig'ilganda tana unmount (3D loop to'xtaydi); tepa chegarani sudrab balandlik 120..640 (standart 300); localStorage `conduit.dockHeight`, `conduit.dockCollapsed`. Tana: ichki tablar `3D | Render`: `3D` — yangi `frontend/src/components/Model3DViewer.tsx` (WebGL, kutubxonalarsiz GLB: POSITION/NORMAL/indeks, orbit drag, g'ildirak zoom, Play/Pauza auto-aylanish; GLB `animations` bo'lsa klip tugmalari — `Wave`, `Idle`, ...); `Render` — `/api/artifacts/file?path=<render.png>` (`object-contain`, ustma-ust scroll yo'q). Manba: `GET /api/tasks/{task_id}/artifacts` (93.2), model `/api/models/file?path=`.
+Tugash sharti: yig'iq (36px) va ochiq (300px) holat skrinshotda; yig'iqda 3D komponent DOM'da yo'q (unmount), ochiqda model aylanadi, `Pauza` to'xtatadi; sudrab 120/640 chegaralar; `3D` va `Render` — alohida tab.
+Eng sodda variant: bitta GLB draw (N·L), orbit + auto-rotate; animatsiya bo'lmasa faqat Play/Pauza.
+
+### 93.6 Chat oqimi: xabar -> vazifa -> markazda natija
+
+Nima qilinadi va qaysi fayllar: `page.tsx`/`ChatPanel.tsx`/`ChatSidebar.tsx`: chat tanlanganda `GET /api/chats/{id}` -> oxirgi `task_id` li xabarga qarab `currentTask` tiklanadi (`GET /api/tasks/{id}`) — markaz `Window2Browser` va `ResultDock` o'sha vazifaning dalil/render/modelini ko'rsatadi; sahifa yuklanishida `GET /api/chats`; "+ Yangi chat" -> `POST /api/chats` `{engine}`; xabar -> `POST /api/chats/{id}/messages` -> `POST /api/tasks` `{prompt, target_agent:'auto', execution_mode: kernelMode}` -> xabar `task_id` bilan yangilanadi; vazifa holati 2-3s poll — xabarda status/evidence; `PATCH /api/chats/{id}` nom o'zgartirish.
+Tugash sharti: chat yaratiladi, sahifa yangilanadi -> ro'yxatda va xabarlar joyida; xabar yuborilganda vazifa yaratiladi va `task_id` chatda saqlanadi; `task_id` li chat ochilganda markazda o'sha vazifa natijasi ochiladi; auto-sarlavha birinchi xabardan, PATCH bilan qo'lda o'zgartiriladi.
+Eng sodda variant: `task_id` ni `POST messages` javobida qaytarish; chat ochilganda `GET /api/tasks/{id}`.
+
+### 93.7 Tekshiruv: testlar, build, doctor, skrinshotlar
+
+Nima qilinadi va qaysi fayllar: yangi `backend/tests/test_chats_api.py`, `backend/tests/test_engine_state_and_task_artifacts.py`; `pytest backend/tests -q`; frontend: `npx tsc --noEmit`, `npm run lint`, `npm run build`; `python conduit.py doctor`; UI probe (`ui_sections_probe.js`, `ui_modal_probe.js`, `ui_terminal_probe.js`); `.deep-plan/{DEBUG,PROGRESS,TEST}.md` yozuvlari.
+Tugash sharti: barcha buyruqlar 0 xato; 1920x1080 va 1280x720 da skrinshotlar (3D yig'iq, 3D ochiq, terminal tabi, chat tabi, chap ustun yig'ilgan); `conduit list` dan keyin Chat tabiga o'tib qaytganda terminal matni joyida; chat yaratib sahifa yangilanganda chat saqlanadi.
+Eng sodda variant: pytest + build + 2 skrinshot (dock ochiq/yopiq) va 1 chat reload tekshiruvi.

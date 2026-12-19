@@ -49,8 +49,20 @@ const MARK = 'engine-term-' + Date.now().toString(36);
     await page.waitForTimeout(3000);
   }
 
+  // 93.3: dvigatel tanlagichi endi ChatSidebar pastidagi dropdown ichida.
+  // Ro'yxatni ochish uchun trigger tugmasini bosamiz (idempotent: ochiq bo'lsa yopiladi).
+  const engineTrigger = page.locator('[data-testid=engine-select]').first();
+  const openEngineMenu = async () => {
+    const expanded = await engineTrigger.getAttribute('aria-expanded').catch(() => null);
+    if (expanded !== 'true') {
+      await engineTrigger.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    }
+  };
+
   // 1) O'rnatilmagan CLI: aniq xabar bo'lishi kerak.
-  const missingChip = page.getByRole('button', { name: 'codex_cli', exact: true }).first();
+  await openEngineMenu();
+  const missingChip = page.getByRole('option', { name: 'codex_cli', exact: true }).first();
   const missingChipCount = await missingChip.count();
   let missingMessage = false;
   let textAfterMissing = '';
@@ -78,10 +90,21 @@ const MARK = 'engine-term-' + Date.now().toString(36);
   } catch (e) {
     // API javob bermasa — TUI tekshiruvi bilan davom etamiz.
   }
-  const openChip = page.getByRole('button', { name: 'opencode', exact: true }).first();
+  await openEngineMenu();
+  const openChip = page.getByRole('option', { name: 'opencode', exact: true }).first();
   await openChip.click({ timeout: 3000 }).catch(() => {});
-  await page.waitForTimeout(12000);
-  const afterLaunch = await termText();
+  await page.keyboard.press('Control+Backquote').catch(() => {}); // 93.4: terminal tabini ochish
+  // TUI sekin ishga tushishi mumkin (banner/ASCII logo bir necha soniyada
+  // chiziladi) — 30 sekundgacha poll qilamiz, tayyor bo'lishi bilan davom etamiz.
+  let afterLaunch = '';
+  const launchDeadline = Date.now() + 30000;
+  while (Date.now() < launchDeadline) {
+    await page.waitForTimeout(2000);
+    afterLaunch = await termText();
+    const flatNow = flat(afterLaunch);
+    if (/opencode|Ask anything|New session|CLItopilmadi/i.test(flatNow)) break;
+    if (/Prompt kutilmadi/i.test(flatNow)) break;
+  }
   const promptTimeout = /Prompt kutilmadi/i.test(flat(afterLaunch));
   const launched = opencodeAvailable
     ? /opencode|Ask anything|New session/i.test(flat(afterLaunch))
@@ -98,7 +121,7 @@ const MARK = 'engine-term-' + Date.now().toString(36);
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
     await page.waitForTimeout(700);
-    if ((await termText()).includes(MARK)) {
+    if ((await termText()).replace(/\s+/g, '').includes(MARK)) {
       echoSeen = true;
       break;
     }

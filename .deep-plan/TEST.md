@@ -1167,3 +1167,24 @@ CI: run 48231139862 (`72efb09`) — success.
 | `CONDUIT_VISUAL_CLI=__yoq_cli__ pytest backend/tests/test_visual_review.py -q` | **31 passed** (12.05s) — CI muhiti simulyatsiyasi (opencode yo'q) |
 | CI 50044096893 (push 51bdf53) | **success**, 6/6 job: backend 1m40s, backend-windows 5m56s, ui 5m02s, frontend 1m41s, voice 30s, setup 19s |
 | Tekshirilmagan | 9 fayllik birga to'plam (Operator buyrug'i bilan to'xtatildi), to'liq pytest lokal (CI backend-windows 5m56s da o'tdi), frontend (o'zgarmadi), jonli "3D stul" E2E `visual_review` score >= 7 (92.11 da) |
+
+## 2026-12-19 — 93 Layout v2: chat sidebar, Chat|Terminal panel, 3D ko'rinish doki
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `.venv/Scripts/python.exe -m pytest backend/tests/test_chats_api.py backend/tests/test_engine_state_and_task_artifacts.py backend/tests/test_schema_version.py -q` | **39 passed** (7.88s; chats 11 + engine/artifacts 25 + schema 3) |
+| `.venv/Scripts/python.exe -m pytest backend/tests -q` (to'liq, toza yugurish) | **1228 passed, 3 skipped** (366.13s, exit=0; 92.14 dagi 1187 -> +41) |
+| `npx tsc src/lib/glb.ts --strict ...` + Node sintetik GLB harness | strict 0 xato; 4/4 OK (parse/normallar/bounds, slerp 45°@0.5 + world matritsa, skin 45°, xato holatlari) — harness scratch'da, CI ga kirmaydi |
+| `npx tsc --noEmit` (frontend) | 0 xato |
+| `npm run lint` | 0 error (faqat 1 eski warning `OperatorView.tsx:104`, 1 disable qilingan `page.tsx:218`) |
+| `npm run build` | "Compiled successfully"; `/` 180 kB, First Load 283 kB |
+| `STRICT=1 node ui_layout_v2_probe.js` (1920x1080 + 1280x720) | **48/48 passed**, pageerror 0 — kenglik 232/420; dok 300->36(canvas unmount)->300; drag 640/120/300; aylanish/Pauza/Ijro; Render render.png; `conduit list` chiqishi; Chat->Terminal matn saqlangan; Ctrl+`; PASS+sculptor; UI rename; "+ Yangi chat"; o'chirish; 56px reload persist; drag 360/260/56; o'ng panel 540/300/720/420; UI xabar -> task_id; overflow 0 |
+| `STRICT=1 node ui_terminal_probe.js` | OK — `echoSeen: true`, WS `/ws/terminal` open, errors 0 |
+| `STRICT=1 node ui_engine_launch_probe.js` | OK — `missingMessage: true`, `launched: true`, `echoSeen: true`, errors 0 |
+| `STRICT=1 node ui_sections_probe.js` | 24/24 bo'lim, longtask 116ms, xato 0 |
+| `STRICT=1 node ui_modal_probe.js` | OK — `click: ok`, errors 0 |
+| `STRICT=1 MAX_TARGETS=24 node ui_menu_probe.js` | 24/24 ok |
+| `node ui_deepx_note_probe.js` / `ui_projects_probe.js` / `ui_sites_probe.js` | OK (xato 0) |
+| Jonli API | `GET /api/engine/status` -> opencode/agy/claude_code `state: ok`; `GET /api/tasks/task_7b2486e5/artifacts` -> images 4, models [`model.glb`,`stul.glb`]; haqiqiy baza `schema_meta.version=2`, `chats`/`chat_messages` bor |
+| Jonli UI ko'rish | `workspaces/ui_sections_probe/93-01-1920-default.png` ... `93-10-1280-sidebar-collapsed.png` (3D ochiq/yig'iq, Render, Chat, Terminal, sidebar yig'iq; 1280x720 overflow 0) |
+| Tekshirilmagan | CI (push keyin); skinned+animated GLB ning BRAUZERDA jonli ko'rinishi — workspaceda animatsiyali GLB yo'q (0/89), klip tugmalari faqat sintetik parser testida; `dist` exe qayta qurilmadi; `MAX_TARGETS=60` to'liq menu probe yugurtirilmadi (CI ham 24) |

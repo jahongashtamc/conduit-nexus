@@ -16,6 +16,8 @@ import {
   Globe2,
   MousePointerClick,
   Check,
+  MessageSquare,
+  SquareTerminal,
 } from 'lucide-react';
 import { StudioTopBar } from '@/components/DesktopTitlebar';
 import { DesktopStatusBar } from '@/components/DesktopStatusBar';
@@ -41,14 +43,16 @@ import { ResourceModal } from '@/components/ResourceModal';
 import { ConnectionsModal } from '@/components/ConnectionsModal';
 
 // 7-Window Layout Components
-import { Window5Workspace } from '@/components/Window5Workspace';
-import { Window7Profile } from '@/components/Window7Profile';
 import { Window3BrainGraph } from '@/components/Window3BrainGraph';
 import { Window1Terminal } from '@/components/Window1Terminal';
 import { Window2Browser } from '@/components/Window2Browser';
 import { AgentsCatalog } from '@/components/AgentsCatalog';
 import { TaskComposer } from '@/components/TaskComposer';
 import { AgentChoiceModal, type EngineInfo } from '@/components/AgentChoiceModal';
+// 93: layout v2 — chat sidebar, Chat|Terminal panel, 3D ko'rinish doki
+import { ChatSidebar, type ChatSummary, type EngineStateMeta } from '@/components/ChatSidebar';
+import { ChatPanel, type ChatMessage } from '@/components/ChatPanel';
+import { ResultDock } from '@/components/ResultDock';
 
 interface BrainState {
   active_subagent?: string;
@@ -106,6 +110,18 @@ interface Task {
   };
   total_duration?: number;
   created_at: string;
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Chat ro'yxati tartibi: qadalganlar yuqorida, keyin yangilangan vaqt bo'yicha. */
+function sortChats(list: ChatSummary[]): ChatSummary[] {
+  return [...list].sort((a, b) => {
+    if (Number(a.pinned) !== Number(b.pinned)) return Number(b.pinned) - Number(a.pinned);
+    return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+  });
 }
 
 export default function Home() {
@@ -169,15 +185,15 @@ export default function Home() {
   const [isEngineChoiceOpen, setIsEngineChoiceOpen] = useState(false);
 
 
-  // Dvigatel ro'yxatini yuklash (agents.json — universal).
-  useEffect(() => {
+  // Dvigatel ro'yxati va holati (agents.json + config/engine_state.json).
+  // 93.3: holat nuqtalari (ok/auth/quota/missing) 20s da bir yangilanadi.
+  const refreshEngineStatus = React.useCallback(() => {
     fetch('/api/engine/status')
       .then((r) => r.json())
       .then((d) => {
         const list = Object.keys(d?.engines || {});
         setEngines(list);
         setEngineInfo(d?.engines || {});
-        const saved = localStorage.getItem('conduit-engine');
         if (d?.active_engine) {
           // Serverdagi faol dvigatel manba haqiqatdir. Ilgari localStorage'dagi
           // eski "agy" tanlovi avtomatik POST qilinib, config'dagi opencode'ni
@@ -186,12 +202,25 @@ export default function Home() {
           localStorage.setItem('conduit-engine', d.active_engine);
           localStorage.setItem('conduit-launch-agent', d.active_engine);
         }
-        if (!saved) {
-          setIsEngineChoiceOpen(true);
-        }
       })
-      .catch((e) => console.warn("Nexus: sorov xatosi", e));
+      .catch((e) => console.warn('Nexus: dvigatel holati olinmadi', e));
   }, []);
+
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem('conduit-engine');
+    } catch {
+      saved = null;
+    }
+    refreshEngineStatus();
+    if (!saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- birinchi tashrifda dvigatel tanlash modali ochiladi
+      setIsEngineChoiceOpen(true);
+    }
+    const timer = window.setInterval(refreshEngineStatus, 20000);
+    return () => window.clearInterval(timer);
+  }, [refreshEngineStatus]);
 
   const selectEngine = React.useCallback((key: string) => {
     localStorage.setItem('conduit-engine', key);
@@ -219,6 +248,394 @@ export default function Home() {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [kernelMode, setKernelMode] = useState<string>('standard');
 
+  // ==================== 93: chatlar, Chat|Terminal, 3D dok ====================
+  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [activeChatId, setActiveChatId] = useState<number | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatSending, setChatSending] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const chatsRef = useRef<ChatSummary[]>([]);
+  const activeChatRef = useRef<number | null>(null);
+  const [leftWidth, setLeftWidth] = useState(232);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightWidth, setRightWidth] = useState(420);
+  const [rightTab, setRightTab] = useState<'chat' | 'terminal'>('terminal');
+
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    activeChatRef.current = activeChatId;
+  }, [activeChatId]);
+
+  // Layout holati localStorage'dan tiklanadi (93.3/93.4).
+  useEffect(() => {
+    try {
+      const savedLeft = Number(localStorage.getItem('conduit.leftWidth'));
+      /* eslint-disable react-hooks/set-state-in-effect -- saqlangan layout mount'da tiklanadi */
+      if (Number.isFinite(savedLeft) && savedLeft >= 160 && savedLeft <= 360) setLeftWidth(savedLeft);
+      if (localStorage.getItem('conduit.leftCollapsed') === '1') setLeftCollapsed(true);
+      const savedRight = Number(localStorage.getItem('conduit.rightWidth'));
+      if (Number.isFinite(savedRight) && savedRight >= 300 && savedRight <= 720) setRightWidth(savedRight);
+      const savedTab = localStorage.getItem('conduit.rightTab');
+      if (savedTab === 'chat' || savedTab === 'terminal') setRightTab(savedTab);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {
+      /* localStorage mavjud emas — standart qiymatlar qoladi */
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('conduit.leftWidth', String(Math.round(leftWidth)));
+      localStorage.setItem('conduit.leftCollapsed', leftCollapsed ? '1' : '0');
+      localStorage.setItem('conduit.rightWidth', String(Math.round(rightWidth)));
+      localStorage.setItem('conduit.rightTab', rightTab);
+    } catch {
+      /* yozib bo'lmasa layout baribir ishlaydi */
+    }
+  }, [leftWidth, leftCollapsed, rightWidth, rightTab]);
+
+  const loadChats = React.useCallback(async (): Promise<ChatSummary[]> => {
+    try {
+      const res = await fetch('/api/chats');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list: ChatSummary[] = Array.isArray(data?.chats) ? data.chats : [];
+      const sorted = sortChats(list);
+      setChats(sorted);
+      chatsRef.current = sorted;
+      return sorted;
+    } catch (e) {
+      console.warn('Nexus: chatlar yuklanmadi', e);
+      return [];
+    }
+  }, []);
+
+  const selectTaskById = React.useCallback(async (taskId: string) => {
+    try {
+      const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.task) {
+        setCurrentTask(data.task as Task);
+        if (data.task.target_agent) setSelectedAgentId(data.task.target_agent);
+      }
+    } catch (e) {
+      console.warn('Nexus: vazifa olinmadi', e);
+    }
+  }, []);
+
+  const chatRequestSeq = useRef(0);
+
+  const openChat = React.useCallback(async (chatId: number) => {
+    const seq = ++chatRequestSeq.current;
+    activeChatRef.current = chatId;
+    setActiveChatId(chatId);
+    setChatError(null);
+    try {
+      const res = await fetch(`/api/chats/${chatId}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (seq !== chatRequestSeq.current) return; // eskirgan javob — e'tiborsiz
+      const messages: ChatMessage[] = Array.isArray(data?.messages) ? data.messages : [];
+      setChatMessages(messages);
+      // 93.6: oxirgi task_id li xabar bo'yicha markaz o'sha vazifa natijasini ko'rsatadi.
+      const lastWithTask = [...messages].reverse().find((m) => m.task_id);
+      if (lastWithTask?.task_id) {
+        await selectTaskById(lastWithTask.task_id);
+      }
+    } catch (e) {
+      setChatError(e instanceof Error ? e.message : String(e));
+    }
+  }, [selectTaskById]);
+
+  // Sahifa yuklanishida chatlar ro'yxati; eng yuqoridagi chat ochiladi.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const list = await loadChats();
+      if (cancelled || list.length === 0) return;
+      void openChat(list[0].id);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadChats, openChat]);
+
+  const handleNewChat = React.useCallback(async () => {
+    setChatError(null);
+    try {
+      const res = await fetch('/api/chats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ engine: activeEngine || '' }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const chat: ChatSummary = await res.json();
+      setChats((prev) => {
+        const next = sortChats([chat, ...prev.filter((c) => c.id !== chat.id)]);
+        chatsRef.current = next;
+        return next;
+      });
+      // Oldin boshlangan openChat javobi yangi chatni bosib ketmasin.
+      chatRequestSeq.current += 1;
+      activeChatRef.current = chat.id;
+      setActiveChatId(chat.id);
+      setChatMessages([]);
+    } catch (e) {
+      setChatError(e instanceof Error ? e.message : String(e));
+    }
+  }, [activeEngine]);
+
+  const handleSendChat = React.useCallback(async (content: string) => {
+    const text = content.trim();
+    if (!text) return;
+    setChatSending(true);
+    setChatError(null);
+    try {
+      let chatId = activeChatId;
+      if (!chatId) {
+        const createRes = await fetch('/api/chats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ engine: activeEngine || '' }),
+        });
+        if (!createRes.ok) throw new Error(`Chat yaratilmadi (HTTP ${createRes.status})`);
+        const created: ChatSummary = await createRes.json();
+        chatId = created.id;
+        setChats((prev) => {
+          const next = sortChats([created, ...prev.filter((c) => c.id !== created.id)]);
+          chatsRef.current = next;
+          return next;
+        });
+        chatRequestSeq.current += 1;
+        activeChatRef.current = chatId;
+        setActiveChatId(chatId);
+        setChatMessages([]);
+      }
+      const chatIdValue: number = chatId;
+
+      const msgRes = await fetch(`/api/chats/${chatIdValue}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: text, role: 'user' }),
+      });
+      if (!msgRes.ok) throw new Error(`Xabar saqlanmadi (HTTP ${msgRes.status})`);
+      const msgData = await msgRes.json();
+      const userMessage: ChatMessage = msgData.message;
+      setChatMessages((prev) => [...prev, userMessage]);
+      if (msgData.chat) {
+        const meta = msgData.chat as { title?: string; updated_at?: string };
+        setChats((prev) =>
+          sortChats(
+            prev.map((c) =>
+              c.id === chatIdValue
+                ? {
+                    ...c,
+                    title: meta.title ?? c.title,
+                    updated_at: meta.updated_at || c.updated_at,
+                    message_count: (c.message_count || 0) + 1,
+                  }
+                : c
+            )
+          )
+        );
+      }
+
+      // 93.6: xabar -> vazifa -> xabarga task_id biriktiriladi -> markaz ochiladi.
+      const taskRes = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: text,
+          target_agent: 'auto',
+          execution_mode: kernelMode,
+          engine: activeEngine || undefined,
+        }),
+      });
+      const taskData = await taskRes.json().catch(() => null);
+      if (!taskRes.ok || !taskData?.task_id) {
+        setChatError(taskData?.detail || taskData?.reason || `Vazifa yaratilmadi (HTTP ${taskRes.status})`);
+        return;
+      }
+      const taskId = String(taskData.task_id);
+      const patchRes = await fetch(`/api/chats/${chatIdValue}/messages/${userMessage.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_id: taskId }),
+      });
+      if (patchRes.ok) {
+        const patched = await patchRes.json();
+        setChatMessages((prev) => prev.map((m) => (m.id === userMessage.id ? { ...m, ...patched.message } : m)));
+      } else {
+        setChatMessages((prev) =>
+          prev.map((m) =>
+            m.id === userMessage.id
+              ? {
+                  ...m,
+                  task_id: taskId,
+                  task: {
+                    task_id: taskId,
+                    status: taskData.status || 'working',
+                    target_agent: taskData.target_agent || '',
+                    evidence: '',
+                  },
+                }
+              : m
+          )
+        );
+      }
+      if (taskData.task) {
+        setCurrentTask(taskData.task as Task);
+        if (taskData.target_agent) setSelectedAgentId(taskData.target_agent);
+      } else {
+        await selectTaskById(taskId);
+      }
+    } catch (e) {
+      setChatError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setChatSending(false);
+    }
+  }, [activeChatId, activeEngine, kernelMode, selectTaskById]);
+
+  // 93.6: jarayondagi vazifalar holati 2.5s poll bilan xabarlarga yangilanadi.
+  const chatHasPendingTask = chatMessages.some((m) => {
+    if (!m.task_id) return false;
+    const status = String(m.task?.status || '').toUpperCase();
+    return status !== 'PASS' && status !== 'FAIL' && status !== 'BLOCKED';
+  });
+
+  useEffect(() => {
+    if (!activeChatId || !chatHasPendingTask) return;
+    const chatId = activeChatId;
+    const timer = window.setInterval(() => {
+      fetch(`/api/chats/${chatId}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (activeChatRef.current !== chatId) return;
+          if (data && Array.isArray(data.messages)) setChatMessages(data.messages as ChatMessage[]);
+        })
+        .catch(() => undefined);
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [activeChatId, chatHasPendingTask]);
+
+  const handleRenameChat = React.useCallback(async (id: number, title: string) => {
+    try {
+      const res = await fetch(`/api/chats/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const updated: Partial<ChatSummary> = await res.json();
+      setChats((prev) => sortChats(prev.map((c) => (c.id === id ? { ...c, ...updated } : c))));
+    } catch (e) {
+      setChatError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const handleTogglePin = React.useCallback(async (id: number, pinned: boolean) => {
+    try {
+      const res = await fetch(`/api/chats/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pinned }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const updated: Partial<ChatSummary> = await res.json();
+      setChats((prev) => sortChats(prev.map((c) => (c.id === id ? { ...c, ...updated } : c))));
+    } catch (e) {
+      setChatError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const handleDeleteChat = React.useCallback(async (id: number) => {
+    try {
+      const res = await fetch(`/api/chats/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const remaining = chatsRef.current.filter((c) => c.id !== id);
+      chatsRef.current = remaining;
+      setChats(remaining);
+      if (activeChatId === id) {
+        const fallback = remaining[0] || null;
+        if (fallback) {
+          void openChat(fallback.id);
+        } else {
+          chatRequestSeq.current += 1;
+          activeChatRef.current = null;
+          setActiveChatId(null);
+          setChatMessages([]);
+        }
+      }
+    } catch (e) {
+      setChatError(e instanceof Error ? e.message : String(e));
+    }
+  }, [activeChatId, openChat]);
+
+  // 93.3/93.4: panel chegaralarini sudrab kengaytirish.
+  const beginDrag = (
+    event: React.PointerEvent<HTMLDivElement>,
+    onMove: (dx: number) => void
+  ) => {
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const startX = event.clientX;
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      /* capture qo'llanmasa ham drag davom etadi */
+    }
+    const move = (e: PointerEvent) => onMove(e.clientX - startX);
+    const up = (e: PointerEvent) => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      try {
+        handle.releasePointerCapture(e.pointerId);
+      } catch {
+        /* allaqachon bo'shatilgan */
+      }
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  };
+
+  const startLeftDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const startWidth = leftCollapsed ? 56 : leftWidth;
+    beginDrag(event, (dx) => {
+      const raw = clampNumber(startWidth + dx, 56, 360);
+      if (raw <= 72) {
+        setLeftCollapsed(true);
+      } else {
+        setLeftCollapsed(false);
+        setLeftWidth(Math.round(raw));
+      }
+    });
+  };
+
+  const startRightDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const startWidth = rightWidth;
+    beginDrag(event, (dx) => {
+      setRightWidth(Math.round(clampNumber(startWidth - dx, 300, 720)));
+    });
+  };
+
+  // 93.4: global Ctrl+` — o'ng panelni Terminal tabiga o'tkazadi.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey && (event.key === '`' || event.code === 'Backquote')) {
+        event.preventDefault();
+        setRightTab('terminal');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Fetch initial REST data
   useEffect(() => {
     const fetchData = async () => {
@@ -245,7 +662,9 @@ export default function Home() {
         if (kernelRes && kernelRes.active_mode) setKernelMode(kernelRes.active_mode);
         if (Array.isArray(tasksRes) && tasksRes.length > 0) {
           setTasks(tasksRes);
-          setCurrentTask(tasksRes[0]);
+          // Chat allaqachon vazifa tanlagan bo'lsa, ustidan yozmaymiz (93.6):
+          // sahifa yuklanishida ochilgan chatning oxirgi vazifasi ustuvor.
+          setCurrentTask((prev) => prev ?? tasksRes[0]);
           if (tasksRes[0].task_id) {
             fetch(`/api/brain/state/${tasksRes[0].task_id}`)
               .then((r) => r.json())
@@ -849,92 +1268,46 @@ export default function Home() {
         /* WORKSTATION: uch ustunli ish stoli */
         <div className="flex-1 flex overflow-hidden w-full h-full gap-1.5 p-1.5">
           {/* ======================================================== */}
-          {/* CHAP USTUN: brend, vazifalar, profil                        */}
+          {/* CHAP USTUN: ChatSidebar — chatlar + dvigatel tanlagichi   */}
           {/* ======================================================== */}
-          <div className="w-60 xl:w-72 flex flex-col border-r border-white/10 shrink-0 bg-[#0a0e1a]/70 backdrop-blur-md">
-            {/* Brend paneli olib tashlandi: NEXUS logotipi va bo'limlar
-                ro'yxati endi topbar'dagi ≡ menyusida (foydalanuvchi so'rovi). */}
-
-            {/* Vertikal navigatsiya olib tashlandi: bo'limlar endi
-                topbar'dagi ≡ menyusida ochiladi. */}
-
-            {/* Dvigatel tanlash: agents.json'dagi barcha AI agent CLI'lar.
-                Faol dvigatel ko'k bilan belgilangan; bosilganda /api/engine/select. */}
-            <section aria-label="AI dvigatel tanlash" className="px-3 py-2 border-b border-white/10">
-              <p className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {lang === 'uz' ? 'AI Dvigatel' : 'AI Engine'}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {engines.map((key) => (
-                  <button
-                    key={key}
-                    onClick={() => selectEngine(key)}
-                    aria-pressed={activeEngine === key}
-                    title={key}
-                    className={`px-2 py-1 rounded-md text-[11px] font-mono transition-all border ${
-                      activeEngine === key
-                        ? 'bg-slate-600 text-white border-slate-400 shadow-sm'
-                        : 'bg-slate-900/60 text-slate-400 hover:text-white border-white/[0.06] hover:border-slate-500/40'
-                    }`}
-                  >
-                    {key}
-                  </button>
-                ))}
-              </div>
-            </section>
-            <Window5Workspace
-              tasks={tasks}
-              activeTaskId={currentTask?.task_id || null}
-              onSelectTask={(taskId) => {
-                const found = tasks.find((t) => t.task_id === taskId);
-                if (found) {
-                  setCurrentTask(found);
-                  if (found.target_agent) {
-                    setSelectedAgentId(found.target_agent);
-                  }
-                }
-              }}
-              onCreateTask={async (prompt, targetAgent) => {
-                soundEngine.playDispatch();
-                // Ask once for notification permission when the user first
-                // dispatches a task, so completions can surface later.
-                try {
-                  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-                    Notification.requestPermission().catch((e) => console.warn("Nexus: sorov xatosi", e));
-                  }
-                } catch {
-                  // ignore
-                }
-                const res = await fetch('/api/tasks', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ prompt, target_agent: targetAgent, execution_mode: kernelMode }),
-                });
-                const d = await res.json();
-                if (d.task_id && targetAgent) {
-                  setSelectedAgentId(targetAgent);
-                }
-              }}
+          <div
+            className="relative flex flex-col border-r border-white/10 shrink-0 bg-[#0a0e1a]/70 backdrop-blur-md"
+            style={{ width: leftCollapsed ? 56 : leftWidth }}
+            data-testid="chat-sidebar"
+            data-collapsed={leftCollapsed ? '1' : '0'}
+          >
+            <ChatSidebar
+              chats={chats}
+              activeChatId={activeChatId}
+              collapsed={leftCollapsed}
+              engines={engines}
+              engineInfo={engineInfo as unknown as Record<string, EngineStateMeta>}
+              activeEngine={activeEngine}
               lang={lang}
+              onSelectChat={(id) => void openChat(id)}
+              onNewChat={() => void handleNewChat()}
+              onRenameChat={(id, title) => void handleRenameChat(id, title)}
+              onTogglePin={(id, pinned) => void handleTogglePin(id, pinned)}
+              onDeleteChat={(id) => void handleDeleteChat(id)}
+              onSelectEngine={selectEngine}
+              onToggleCollapsed={() => setLeftCollapsed((v) => !v)}
+              onRefreshEngines={refreshEngineStatus}
             />
-
-            {/* Profil paneli */}
-            <Window7Profile
-              lang={lang}
-              onToggleLang={() => setLang(lang === 'uz' ? 'en' : 'uz')}
-              isDark={isDark}
-              onToggleTheme={toggleTheme}
-              onKillAll={handleKillAll}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={lang === 'uz' ? 'Chap panel kengligini o\u2018zgartirish' : 'Resize left panel'}
+              onPointerDown={startLeftDrag}
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-sky-400/30 z-20"
             />
           </div>
 
           {/* ======================================================== */}
-          {/* MARKAZIY USTUN: jonli brauzer + tafsilotlar               */}
+          {/* MARKAZIY USTUN: brauzer/tafsilotlar + 3D ko'rinish doki   */}
           {/* ======================================================== */}
           <div className="flex-1 min-w-0 flex flex-col border-r border-white/10 bg-[#0a0e1a]/70 backdrop-blur-md">
-            {/* Dalil, natija va jonli brauzer paneli — markazda, butun balandlik.
-                Brauzer ostidagi subagent tafsiloti olib tashlandi: u takroriy
-                karta edi va "Agent tarmog'i" endi alohida bo'lim. */}
+            {/* Dalil, natija va jonli brauzer paneli — markazning yuqori qismi,
+                o'zi scroll bo'ladi (93.5). */}
             <div className="flex-1 min-h-0 flex flex-col">
               <Window2Browser
                 taskId={currentTask?.task_id}
@@ -945,17 +1318,78 @@ export default function Home() {
                 lang={lang}
               />
             </div>
+            {/* 93.5: "3D ko'rinish" doki — yig'iladi (36px), sudrab balandlik
+                o'zgaradi (120..640), yig'ilganda 3D komponent unmount bo'ladi. */}
+            <ResultDock taskId={currentTask?.task_id} taskStatus={currentTask?.status} lang={lang} />
           </div>
 
           {/* ======================================================== */}
-          {/* O'NG USTUN: terminal va agent tuguni                      */}
+          {/* O'NG USTUN: Chat | Terminal tablari va kenglik drag        */}
           {/* ======================================================== */}
-          <div className="w-[380px] lg:w-[480px] xl:w-[560px] 2xl:w-[640px] flex flex-col shrink-0 bg-[#0a0e1a]/70 backdrop-blur-md">
-            {/* Agent CLI terminali — butun ustun balandligida. Ilgari
-                pastda "Agent tarmog'i" kartalari bor edi; ular alohida
-                bo'limga ko'chirildi (≡ menyu → Agent tarmog'i). */}
+          <div
+            className="relative flex flex-col shrink-0 bg-[#0a0e1a]/70 backdrop-blur-md"
+            style={{ width: rightWidth }}
+            data-testid="right-panel"
+            data-tab={rightTab}
+          >
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={lang === 'uz' ? 'O\u2018ng panel kengligini o\u2018zgartirish' : 'Resize right panel'}
+              onPointerDown={startRightDrag}
+              className="absolute left-0 top-0 h-full w-1 cursor-col-resize hover:bg-sky-400/30 z-20"
+            />
+            <div className="h-10 shrink-0 px-2 flex items-center justify-between gap-2 border-b border-white/10 bg-[#111720]">
+              <div
+                role="tablist"
+                aria-label={lang === 'uz' ? 'O\u2018ng panel tablari' : 'Right panel tabs'}
+                className="flex items-center gap-0.5 bg-slate-950 p-0.5 rounded-lg border border-white/5 text-[11px]"
+              >
+                <button
+                  role="tab"
+                  aria-selected={rightTab === 'chat'}
+                  onClick={() => setRightTab('chat')}
+                  className={`px-2.5 py-1 rounded-md transition font-medium flex items-center gap-1.5 ${
+                    rightTab === 'chat' ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <MessageSquare size={12} aria-hidden="true" />
+                  <span>Chat</span>
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={rightTab === 'terminal'}
+                  onClick={() => setRightTab('terminal')}
+                  className={`px-2.5 py-1 rounded-md transition font-medium flex items-center gap-1.5 ${
+                    rightTab === 'terminal' ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <SquareTerminal size={12} aria-hidden="true" />
+                  <span>Terminal</span>
+                </button>
+              </div>
+              <span className="text-[10px] font-mono text-slate-500 pr-1">Ctrl+`</span>
+            </div>
+            {/* 93.4: ChatPanel tab almashganda unmount bo'ladi, terminal esa
+                DOM'da qoladi (hidden) — WS sessiyasi uzilmaydi. */}
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <Window1Terminal lang={lang} />
+              {rightTab === 'chat' && (
+                <ChatPanel
+                  chatId={activeChatId}
+                  chatTitle={chats.find((c) => c.id === activeChatId)?.title || ''}
+                  messages={chatMessages}
+                  sending={chatSending}
+                  error={chatError}
+                  lang={lang}
+                  onSend={(text) => void handleSendChat(text)}
+                  onNewChat={() => void handleNewChat()}
+                  onOpenTask={(taskId) => void selectTaskById(taskId)}
+                  onRefresh={() => {
+                    if (activeChatId) void openChat(activeChatId);
+                  }}
+                />
+              )}
+              <Window1Terminal lang={lang} hidden={rightTab !== 'terminal'} />
             </div>
           </div>
         </div>

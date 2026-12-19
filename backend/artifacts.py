@@ -74,3 +74,61 @@ def safe_artifact_path(rel_path: str) -> str:
     if not os.path.isfile(full):
         raise FileNotFoundError("Fayl topilmadi")
     return full
+
+
+# ---------------------------------------------------------------------------
+# 93.2: bitta vazifaning artefaktlari (ResultDock: 3D model + render)
+# ---------------------------------------------------------------------------
+
+TASK_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+TASK_MODEL_EXTS = {".glb"}
+
+
+def task_artifacts(task_id: str) -> Dict[str, List[Dict[str, Any]]]:
+    """`workspaces/<agent>/{tasks,evidence}/<task_id>/` dagi fayllarni guruhlaydi.
+
+    Qaytaradi: `{"images": [...], "models": [...], "files": [...]}` — har bir
+    element `{path, name, bytes, ext}`; `path` `workspaces/` ga nisbatan
+    (ya'ni `/api/artifacts/file?path=` va `/api/models/file?path=` ga to'g'ridan
+    to'g'ri mos). `task_id` faqat harf/raqam/`_`/`-` bo'lishi shart.
+    """
+    clean = (task_id or "").strip()
+    if not clean or not all(ch.isalnum() or ch in ("_", "-") for ch in clean):
+        raise ValueError("task_id noto'g'ri")
+    root = os.path.abspath(workspace_manager.WORKSPACES_ROOT)
+    groups: Dict[str, List[Dict[str, Any]]] = {"images": [], "models": [], "files": []}
+    if not os.path.isdir(root):
+        return groups
+    for agent in sorted(os.listdir(root)):
+        if agent.startswith("_"):
+            continue
+        agent_dir = os.path.join(root, agent)
+        if not os.path.isdir(agent_dir):
+            continue
+        for bucket in ("tasks", "evidence"):
+            folder = os.path.join(agent_dir, bucket, clean)
+            if not os.path.isdir(folder):
+                continue
+            for dirpath, _dirs, files in os.walk(folder):
+                if os.path.basename(dirpath).startswith("_"):
+                    continue
+                for fname in files:
+                    full = os.path.join(dirpath, fname)
+                    try:
+                        size = os.path.getsize(full)
+                    except OSError:
+                        continue
+                    rel = os.path.relpath(full, root).replace("\\", "/")
+                    ext = os.path.splitext(fname)[1].lower()
+                    entry = {"path": rel, "name": fname, "bytes": size, "ext": ext}
+                    if ext in TASK_IMAGE_EXTS:
+                        groups["images"].append(entry)
+                    elif ext in TASK_MODEL_EXTS:
+                        groups["models"].append(entry)
+                    else:
+                        groups["files"].append(entry)
+    # Render rasmlari birinchi (`render.png`, `render_three_quarter.png`, ...).
+    groups["images"].sort(key=lambda e: (0 if e["name"].lower().startswith("render") else 1, e["name"]))
+    groups["models"].sort(key=lambda e: (0 if e["name"].lower() == "model.glb" else 1, e["name"]))
+    groups["files"].sort(key=lambda e: e["name"])
+    return groups

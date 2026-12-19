@@ -338,11 +338,98 @@ def load_engine_config() -> dict:
         }
     }
 
+# 93.2: dvigatel holati (ok/auth/quota) — oxirgi natijadan xotirada va faylda.
+# `config/engine_state.json` restartdan keyin ham saqlanib qoladi; UI nuqtalari
+# `/api/engine/status` dagi `state` maydonini shu yerdan oladi.
+ENGINE_STATE_FILE = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "config", "engine_state.json")
+)
+ENGINE_STATES: Dict[str, Dict[str, Any]] = {}
+_ENGINE_STATES_LOADED = False
+
+
+def load_engine_states() -> Dict[str, Dict[str, Any]]:
+    """`config/engine_state.json` dan eslab qolingan holatlarni o'qiydi (kesh bilan)."""
+    global _ENGINE_STATES_LOADED
+    if _ENGINE_STATES_LOADED:
+        return ENGINE_STATES
+    _ENGINE_STATES_LOADED = True
+    try:
+        with open(ENGINE_STATE_FILE, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except FileNotFoundError:
+        return ENGINE_STATES
+    except (OSError, ValueError) as exc:
+        LOGGER.warning("engine_state.json o'qilmadi: %s: %s", type(exc).__name__, exc)
+        return ENGINE_STATES
+    if isinstance(raw, dict):
+        for key, value in raw.items():
+            if isinstance(value, dict) and value.get("state") in ("ok", "auth", "quota", "missing"):
+                ENGINE_STATES[str(key)] = {
+                    "state": str(value.get("state")),
+                    "message": str(value.get("message") or ""),
+                    "updated_at": str(value.get("updated_at") or ""),
+                }
+    return ENGINE_STATES
+
+
+def reload_engine_states() -> Dict[str, Dict[str, Any]]:
+    """Keshni tashlab fayldan qayta o'qish (testlar / tashqi o'zgarish uchun)."""
+    global _ENGINE_STATES_LOADED
+    ENGINE_STATES.clear()
+    _ENGINE_STATES_LOADED = False
+    return load_engine_states()
+
+
+def engine_state_from_error(error_text: str) -> str:
+    """Xato matnidan holat ajratadi: 'quota' | 'auth' | '' (noma'lum)."""
+    text = (error_text or "").lower()
+    if any(m in text for m in ("usage limit", "quota", "free usage", "out of credits",
+                               "insufficient credits", "kvota")):
+        return "quota"
+    if any(m in text for m in ("auth", "login", "401", "not authenticated", "credential",
+                               "unauthorized", "api key", "api_key")):
+        return "auth"
+    return ""
+
+
+def record_engine_state(engine_key: str, state: str, message: str = "") -> None:
+    """Engine holatini xotirada va `config/engine_state.json` da saqlaydi."""
+    key = (engine_key or "").strip().lower()
+    if not key or state not in ("ok", "auth", "quota", "missing"):
+        return
+    states = load_engine_states()
+    states[key] = {
+        "state": state,
+        "message": (message or "")[:300],
+        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+    }
+    try:
+        folder = os.path.dirname(ENGINE_STATE_FILE)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        with open(ENGINE_STATE_FILE, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(states, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError as exc:
+        LOGGER.warning("engine_state.json yozilmadi: %s: %s", type(exc).__name__, exc)
+
+
 def get_engine_status() -> dict:
     cfg = load_engine_config()
     engines = cfg.get("engines", {})
+    remembered = load_engine_states()
     for k, v in engines.items():
         v["available"] = bool(shutil.which(v.get("binary", "")))
+        if not v["available"]:
+            v["state"] = "missing"
+            v["state_message"] = "CLI topilmadi (PATH da yo'q)"
+            continue
+        # 93.2: oxirgi muvaffaqiyatli/urilgan xatodan eslab qolingan holat.
+        row = remembered.get(str(k).strip().lower()) or {}
+        state = row.get("state") if row.get("state") in ("ok", "auth", "quota") else "ok"
+        v["state"] = state
+        v["state_message"] = "" if state == "ok" else str(row.get("message") or "")
     return {
         "is_connected": bool(engines.get(cfg.get("active_engine", "claude_code"), {}).get("available", False)),
         "active_engine": cfg.get("active_engine", "claude_code"),
@@ -979,8 +1066,22 @@ async def run_cli_subprocess(
     if engine_note:
         if not shutil.which(binary):
             database.add_log(task_id, subagent, "ERROR", engine_note)
+            record_engine_state(chosen_engine, "missing", engine_note)
             return {"success": False, "is_blocked": True, "error": engine_note, "output": ""}
         database.add_log(task_id, subagent, "WARN", engine_note)
+
+    def _note_engine_outcome(res: Dict[str, Any]) -> Dict[str, Any]:
+        """93.2: natijaga qarab engine holatini yozadi (ok / quota / auth)."""
+        if not isinstance(res, dict):
+            return res
+        if res.get("success"):
+            record_engine_state(chosen_engine, "ok")
+            return res
+        err_text = str(res.get("model_error") or res.get("error") or res.get("output") or "")
+        state = engine_state_from_error(err_text)
+        if state:
+            record_engine_state(chosen_engine, state, err_text)
+        return res
 
     ws_dir = workspace_manager.get_task_workspace(subagent, task_id)
     allowed_tools = security_guard.get_allowed_tools(subagent)
@@ -1452,22 +1553,22 @@ async def run_cli_subprocess(
 
                 fallback_res = await execute_with_model(candidate)
                 if fallback_res.get("success"):
-                    return with_usage(fallback_res)
+                    return _note_engine_outcome(with_usage(fallback_res))
 
             others = ", ".join(tried[1:]) if len(tried) > 1 else "zaxira model yo'q"
             final_err = f"Model xatosi (429/tanilmadi): [{primary_model} -> {others}]: {primary_err}"
             database.add_log(task_id, subagent, "ERROR", final_err)
-            return with_usage({
+            return _note_engine_outcome(with_usage({
                 "success": False,
                 "is_blocked": True,
                 "error": final_err,
                 "output": run_res.get("output", "")
-            })
+            }))
 
         if isinstance(run_res, dict) and stream_final.get("text"):
             run_res["final_text"] = stream_final["text"]
             run_res["stream_status"] = stream_final.get("status", "")
-        return with_usage(run_res)
+        return _note_engine_outcome(with_usage(run_res))
     finally:
         if task_id in active_processes:
             del active_processes[task_id]
@@ -2820,8 +2921,12 @@ async def run_agent_loop(
         retry = await _run_agent_loop_inner(task_id, subagent, task_goal, key, ws_broadcast)
         if not _should_retry_engine(retry.get("status"), str(retry.get("evidence") or "")):
             retry["engine_fallback"] = key
+            record_engine_state(key, "ok")
             database.add_log(task_id, subagent, "INFO", f"Zaxira engine `{key}` vazifani yakunladi.")
             return retry
+        retry_state = engine_state_from_error(str(retry.get("evidence") or ""))
+        if retry_state:
+            record_engine_state(key, retry_state, str(retry.get("evidence") or ""))
         database.add_log(
             task_id,
             subagent,

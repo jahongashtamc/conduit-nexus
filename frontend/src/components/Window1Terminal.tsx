@@ -7,6 +7,9 @@ import { backendWsUrl, getWsTicket, messageType } from '@/lib/wsTicket';
 
 interface Window1TerminalProps {
   lang: 'uz' | 'en';
+  /** 93.4: Chat tabi ochiq paytda terminal DOM'da qoladi, lekin yashirin (display:none).
+   *  Yashirin paytda fit()/resize yuborilmaydi; qayta ko'ringanda fit + resize. */
+  hidden?: boolean;
 }
 
 // Namuna: asosiy agent vazifani subagentga topshiradi va natijani kuzatadi.
@@ -14,8 +17,9 @@ const DEMO_AGENT_PROMPT =
   "Blender'da oddiy 3D kub yarat. Ishni `conduit run sculptor \"...\"` bilan topshir, " +
   "`conduit watch <task_id>` bilan kuzat, `conduit result` bilan natijani xabar qil.";
 
-export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
+export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang, hidden = false }) => {
   const terminalRef = useRef<HTMLDivElement>(null);
+  const hiddenRef = useRef(hidden);
   const xtermInstanceRef = useRef<import('@xterm/xterm').Terminal | null>(null);
   const fitAddonRef = useRef<import('@xterm/addon-fit').FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -29,6 +33,30 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
   // backend'da buyruq yozilishi bilan race'ga kirib PowerShell kiritishini
   // buzadi. Shu oyna ichida sof escape-javoblar yuborilmaydi.
   const suppressUntilRef = useRef<number>(0);
+
+  useEffect(() => {
+    hiddenRef.current = hidden;
+  }, [hidden]);
+
+  // 93.4: Chat tabidan Terminalga qaytganda xterm o'lchamini yangilaymiz.
+  // WS/sessiya uzilmaydi — komponent unmount bo'lmaydi.
+  useEffect(() => {
+    if (hidden) return;
+    const timer = window.setTimeout(() => {
+      const term = xtermInstanceRef.current;
+      const fitAddon = fitAddonRef.current;
+      if (!term || !fitAddon) return;
+      try {
+        fitAddon.fit();
+        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+          wsRef.current.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
+        }
+      } catch {
+        // o'lcham hali tayyor emas — keyingi resize'da qayta uriniladi
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [hidden]);
 
   // Asosiy AI agentga vazifa yuborish: u o'zi subagentga delegatsiya qiladi.
   const sendPrompt = useCallback((text: string) => {
@@ -142,7 +170,7 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
         }
       };
       setTimeout(() => {
-        if (!isDisposed && fitAddon) {
+        if (!isDisposed && fitAddon && !hiddenRef.current) {
           try {
             fitAddon.fit();
             sendResize();
@@ -242,7 +270,8 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
       // ResizeObserver to automatically adapt xterm rows/cols
       if (terminalRef.current && typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(() => {
-          if (fitAddon) {
+          // 93.4: yashirin (display:none) paytda o'lcham 0 bo'ladi — fit chaqirmaymiz.
+          if (fitAddon && !hiddenRef.current) {
             try {
               fitAddon.fit();
               sendResize();
@@ -336,7 +365,13 @@ export const Window1Terminal: React.FC<Window1TerminalProps> = ({ lang }) => {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col accent-top bg-[#0a0e1a]/80 border-b border-white/10 overflow-hidden font-mono">
+    <div
+      className={
+        hidden
+          ? 'hidden'
+          : 'flex-1 min-h-0 flex flex-col accent-top bg-[#0a0e1a]/80 border-b border-white/10 overflow-hidden font-mono'
+      }
+    >
       {/* Terminal Titlebar */}
       <div className="h-12 px-4 border-b border-white/10 flex items-center justify-between bg-[#111720] shrink-0">
         <div className="flex items-center space-x-2">

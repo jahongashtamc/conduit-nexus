@@ -54,7 +54,8 @@ const MARK = 'conduit-term-' + Date.now().toString(36);
   while (Date.now() < deadline) {
     await page.waitForTimeout(700);
     const text = await page.locator('.xterm').first().innerText().catch(() => '');
-    if (text.includes(MARK)) {
+    // Torroq terminalda qator o'rtasida bo'linishi mumkin — bo'shliqlarsiz solishtiramiz.
+    if (text.replace(/\s+/g, '').includes(MARK)) {
       seen = true;
       break;
     }

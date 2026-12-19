@@ -495,6 +495,133 @@ def get_task_detail(task_id: str):
     logs = database.get_logs(task_id)
     return {"task": task, "logs": logs}
 
+
+# ==================== 93: CHATLAR (ChatSidebar / ChatPanel) ====================
+
+class ChatCreateRequest(BaseModel):
+    title: Optional[str] = ""
+    engine: Optional[str] = None
+
+
+class ChatUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    pinned: Optional[bool] = None
+
+
+class ChatMessageRequest(BaseModel):
+    content: str
+    role: Optional[str] = "user"
+    task_id: Optional[str] = None
+
+
+class ChatMessageTaskRequest(BaseModel):
+    task_id: Optional[str] = None
+
+
+def _chat_task_summary(task_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Chat xabariga biriktirilgan vazifaning qisqartmasi (93.1)."""
+    if not task_id:
+        return None
+    task = database.get_task(task_id)
+    if not task:
+        return None
+    return {
+        "task_id": task.get("task_id"),
+        "title": task.get("title") or "",
+        "status": task.get("status") or "",
+        "target_agent": task.get("target_agent") or "",
+        "evidence": (task.get("evidence") or "")[:600],
+        "screenshot_url": task.get("screenshot_url") or "",
+    }
+
+
+def _enrich_chat(chat: Dict[str, Any]) -> Dict[str, Any]:
+    for message in chat.get("messages") or []:
+        message["task"] = _chat_task_summary(message.get("task_id"))
+    return chat
+
+
+@app.get("/api/chats")
+def list_chats_endpoint():
+    return {"chats": database.list_chats()}
+
+
+@app.post("/api/chats")
+def create_chat_endpoint(req: ChatCreateRequest):
+    return database.create_chat(title=req.title or "", engine=req.engine)
+
+
+@app.get("/api/chats/{chat_id}")
+def get_chat_endpoint(chat_id: int):
+    chat = database.get_chat(chat_id)
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat topilmadi")
+    return _enrich_chat(chat)
+
+
+@app.patch("/api/chats/{chat_id}")
+def update_chat_endpoint(chat_id: int, req: ChatUpdateRequest):
+    if req.title is None and req.pinned is None:
+        raise HTTPException(status_code=400, detail="O'zgartirish uchun title yoki pinned kerak")
+    updated = database.update_chat(chat_id, title=req.title, pinned=req.pinned)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Chat topilmadi")
+    # Ro'yxat/qisqartma javobi: xabarlar tarixi PATCH javobida kerak emas.
+    updated.pop("messages", None)
+    return updated
+
+
+@app.delete("/api/chats/{chat_id}")
+def delete_chat_endpoint(chat_id: int):
+    if not database.delete_chat(chat_id):
+        raise HTTPException(status_code=404, detail="Chat topilmadi")
+    return {"success": True, "id": chat_id}
+
+
+@app.post("/api/chats/{chat_id}/messages")
+def add_chat_message_endpoint(chat_id: int, req: ChatMessageRequest):
+    content = (req.content or "").strip()
+    if not content:
+        raise HTTPException(status_code=400, detail="Xabar bo'sh bo'lishi mumkin emas")
+    role = (req.role or "user").strip().lower()
+    if role not in ("user", "assistant"):
+        raise HTTPException(status_code=400, detail="role 'user' yoki 'assistant' bo'lishi kerak")
+    message = database.add_chat_message(chat_id, role, content, task_id=req.task_id)
+    if not message:
+        raise HTTPException(status_code=404, detail="Chat topilmadi")
+    chat = database.get_chat(chat_id) or {}
+    return {
+        "message": message,
+        "chat": {
+            "id": chat.get("id"),
+            "title": chat.get("title"),
+            "engine": chat.get("engine"),
+            "updated_at": chat.get("updated_at"),
+        },
+    }
+
+
+@app.patch("/api/chats/{chat_id}/messages/{message_id}")
+def set_chat_message_task_endpoint(chat_id: int, message_id: int, req: ChatMessageTaskRequest):
+    message = database.set_chat_message_task(chat_id, message_id, req.task_id)
+    if not message:
+        raise HTTPException(status_code=404, detail="Xabar topilmadi")
+    message["task"] = _chat_task_summary(message.get("task_id"))
+    return {"message": message}
+
+
+@app.get("/api/tasks/{task_id}/artifacts")
+def get_task_artifacts_endpoint(task_id: str):
+    """Vazifa papkasidagi rasmlar / GLB modellar / boshqa fayllar (93.2)."""
+    import artifacts
+
+    try:
+        groups = artifacts.task_artifacts(task_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"task_id": task_id, **groups}
+
+
 @app.post("/api/tasks/{task_id}/retry")
 async def retry_task_endpoint(task_id: str):
     task = database.get_task(task_id)

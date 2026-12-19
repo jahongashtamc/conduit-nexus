@@ -2197,3 +2197,27 @@ Alomat: exe (dist; o'z `dist/config/api_token` i bilan) ishga tushganda 8000-por
 Ildiz sabab: `backend_ready()`/`frontend_ready()` tokenni tekshirmaydi; `start_backend`/`start_frontend` "ready" holatida reuse qilardi. Builddan keyin dist tokeni har safar qayta yaratiladi (token_created: true) — dev backend bilan to'qnashuv ehtimoli yuqori.
 Tuzatish (`serve.py`): `_read_token()`, `backend_accepts_our_token()` — `GET /api/subagents` `x-conduit-token` bilan 200 bo'lishini talab qiladi; `start_backend` "ready" da tokenni tekshiradi, mos bo'lmasa aniq xato ("...tokeni boshqa... ikkala nusxadan birini to'xtating yoki CONDUIT_BACKEND_PORT...") va `False`; `start_frontend` "ready" da `proxy_ready()` ni tekshiradi.
 Dalil: `test_serve_app.py` +5 (40 passed): header yuborilishi, 401 -> False, begona tokenli reuse rad, o'z tokenli reuse qabul, o'lik proksili frontend reuse rad.
+
+## 89. 2026-12-19 — 93: load paytida chat tanlagan vazifa ustidan yozilishi va 3D dok "render" tabida qotib qolishi
+
+Alomat: `ui_layout_v2_probe.js` qayta yugurtirilganda dock sarlavhasida `model.glb` turibdi, lekin 3D canvas yo'q (`dockCanvas: 0`, dock matni faqat sarlavha), oldingi yugurishda esa 48/48 o'tgan edi — beqaror.
+Ildiz sabab: ikki poyga: (1) `page.tsx` mount'dagi `fetchData` `setCurrentTask(tasksRes[0])` ni shartsiz chaqirardi — u chat oqimidan (`openChat -> selectTaskById`) keyin tugasa, chat tanlagan vazifani bosib ketardi; (2) `ResultDock` `tab` holati birinchi kelgan (modelsiz, lekin rasmlari bor) vazifa uchun "render" ga o'tib qolardi va keyingi vazifada model bo'lsa ham "render" da qolardi — `tab` `taskId` almashganda tiklanmasdi.
+Tuzatish: `page.tsx` — `setCurrentTask((prev) => prev ?? tasksRes[0])` (chat tanlagani ustuvor); `ResultDock.tsx` — `[taskId]` effektida `setTab('3d'); setArtifacts(null)`, fetch tugagach faqat `models.length === 0 && images.length > 0` bo'lsa "render".
+Dalil: probe yiqilgan yugurish: `FAIL dokda 3D canvas bor`, `FAIL dokda triangle soni ko'rinadi :: ""`, debug: `dockText: "3D KO'RINISH\nmodel.glb\n3D\nRender"`, `dockCanvas: 0`; tuzatishdan keyin ketma-ket 3 yugurish `SUMMARY: 48/48 passed` (STRICT=1).
+Tekshiruv: `node ui_layout_v2_probe.js` STRICT=1 -> 48/48; `npx tsc --noEmit` 0; `npm run build` OK.
+
+## 90. 2026-12-19 — 93: ui_menu_probe "opencode ishlaydi" tugmasida timeout — aria-label ko'rinadigan matnni yashirgan
+
+Alomat: `STRICT=1 MAX_TARGETS=24 node ui_menu_probe.js` -> `natija: 23/24 ok`, yiqilgan target `"label": "opencode ishlaydi"`, `locator.click: Timeout 5000ms exceeded ... getByRole('button', { name: 'opencode ishlaydi' })`.
+Ildiz sabab: probe nomlarni `el.innerText || aria-label` dan yig'adi, keyin `getByRole('button', {name})` bilan bosadi. `ChatSidebar` dvigatel trigger'ida `aria-label="AI dvigatel tanlash"` bor edi — aria-label ko'rinadigan matndan ustun, accessible nom "AI dvigatel tanlash" bo'lgani uchun "opencode ishlaydi" nomli tugma topilmadi (WCAG 2.5.3 Label in Name buzilishi). Xuddi shu naqsh `ResultDock` sarlavha tugmasida ham bor edi.
+Tuzatish: ikkala tugmadan `aria-label` olib tashlandi (accessible nom = ko'rinadigan matn), trigger'ga `data-testid="engine-select"` qo'shildi; `ui_engine_launch_probe.js` shu testid bilan ishlaydi.
+Dalil: qayta yugurtirilgan `ui_menu_probe.js` -> `natija: 24/24 ok`, exit 0 (STRICT=1).
+Tekshiruv: `STRICT=1 MAX_TARGETS=24 node ui_menu_probe.js` -> 24/24 ok; `ui_layout_v2_probe.js` 48/48; `ui_engine_launch_probe.js` OK.
+
+## 91. 2026-12-19 — 93: ui_engine_launch_probe dvigatelni topa olmadi va 12s kutish opencode TUI ga yetmadi
+
+Alomat: `node ui_engine_launch_probe.js` STRICT=1 -> `launched: false`, `openChipCount: 0`, `missingMessage: true`; terminal skrinshotida opencode ASCII logosi bor, lekin probe "ishlamadi" dedi.
+Ildiz sabab: (1) 93.3 dan keyin dvigatel chiplari ChatSidebar pastidagi dropdown ichida (`role=option`) — probe eski `getByRole('button', {name:'opencode', exact:true})` ni qidirardi, xatoni `.catch(() => {})` yutardi; (2) bu mashinada opencode TUI ~12–15 s da chiziladi, probe esa 12 s da bir marta o'qib qaror qilardi; (3) tor terminalda `echo conduit-term-...` qatori bo'linishi mumkin, MARK butun holda topilmaydi.
+Tuzatish: `ui_engine_launch_probe.js` — menyu `[data-testid=engine-select]` (aria-expanded bo'yicha ochish), variant `getByRole('option', {name, exact:true})`, TUI uchun 30 s gacha 2 s poll, Ctrl+` bilan terminal tabi, MARK `\s+` olib tashlab solishtiriladi; `ui_terminal_probe.js` ham MARK ni whitespace-normalized qidiradi.
+Dalil: `node ui_engine_launch_probe.js` STRICT=1 -> `launched: true`, `echoSeen: true`, `errors: []`, "OK: terminalda agent tanlash, almashish va yangi sessiya ishlaydi"; `node ui_terminal_probe.js` STRICT=1 -> `echoSeen: true`.
+Tekshiruv: ikkala probe yashil; sections 24/24, modal, menu 24/24, deepx, projects, sites ham yashil.

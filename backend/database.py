@@ -19,7 +19,8 @@ DB_PATH = os.environ.get("CONDUIT_DB_PATH") or os.path.join(
 # 69/B4: baza sxemasi versiyasi. Har yangi ustun/jadval qo'shilganda oshiriladi;
 # `schema_meta` jadvali qaysi nusxada qaysi versiya turganini saqlaydi
 # (boshqa PC'ga ko'chirishda migratsiya kerakligini aniqlash uchun).
-SCHEMA_VERSION = 1
+# 93.1: 1 -> 2 (chats + chat_messages).
+SCHEMA_VERSION = 2
 
 
 def get_schema_version() -> int:
@@ -327,6 +328,14 @@ def _init_db_inner(conn):
     cursor.execute(
         "CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
     )
+    cursor.execute("SELECT value FROM schema_meta WHERE key = 'version'")
+    _version_row = cursor.fetchone()
+    try:
+        _current_version = int(_version_row[0]) if _version_row else 0
+    except (TypeError, ValueError):
+        _current_version = 0
+    if _current_version < 2:
+        migrate_v2_chats(cursor)
     cursor.execute(
         "INSERT INTO schema_meta (key, value) VALUES ('version', ?) "
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -1675,3 +1684,221 @@ def mark_stale_operator_runs() -> int:
     conn.commit()
     conn.close()
     return changed
+
+
+# ---------------------------------------------------------------------------
+# 93.1: chatlar — ChatSidebar / ChatPanel suhbatlari (v2 sxema)
+# ---------------------------------------------------------------------------
+
+CHAT_AUTO_TITLE_LEN = 40
+CHAT_MANUAL_TITLE_LEN = 120
+
+
+def migrate_v2_chats(cursor) -> None:
+    """v1 -> v2: `chats` va `chat_messages` jadvallari + indeks.
+
+    `_init_db_inner` ichida `schema_meta.version < 2` bo'lgandagina chaqiriladi;
+    `IF NOT EXISTS` tufayli yarim qolgan migratsiya ham xavfsiz qayta yuriladi.
+    """
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS chats (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL DEFAULT '',
+        engine TEXT,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        task_id TEXT,
+        created_at TEXT NOT NULL
+    )
+    """)
+    cursor.execute(
+        "CREATE INDEX IF NOT EXISTS idx_chat_messages_chat ON chat_messages(chat_id)"
+    )
+
+
+def _chat_title_from_text(text: str, limit: int = CHAT_AUTO_TITLE_LEN) -> str:
+    """Birinchi xabardan sarlavha: bo'shliqlar bitta probelga, `limit` belgi."""
+    flat = " ".join((text or "").split())
+    return flat[:limit].strip()
+
+
+def _chat_dict(row: sqlite3.Row) -> Dict[str, Any]:
+    data = dict(row)
+    data["pinned"] = bool(data.get("pinned"))
+    return data
+
+
+def _chat_message_dict(row: sqlite3.Row) -> Dict[str, Any]:
+    return dict(row)
+
+
+def list_chats() -> List[Dict[str, Any]]:
+    """Barcha chatlar: pinned yuqorida, keyin yangilangan vaqt bo'yicha."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT c.id, c.title, c.engine, c.pinned, c.created_at, c.updated_at, "
+            "(SELECT COUNT(*) FROM chat_messages m WHERE m.chat_id = c.id) AS message_count "
+            "FROM chats c ORDER BY c.pinned DESC, c.updated_at DESC, c.id DESC"
+        ).fetchall()
+        return [_chat_dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def create_chat(title: str = "", engine: Optional[str] = None) -> Dict[str, Any]:
+    now = datetime.now().isoformat(timespec="seconds")
+    clean_title = _chat_title_from_text(title, CHAT_MANUAL_TITLE_LEN)
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO chats (title, engine, pinned, created_at, updated_at) "
+            "VALUES (?, ?, 0, ?, ?)",
+            (clean_title, engine or "", now, now),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM chats WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        data = _chat_dict(row)
+        data["message_count"] = 0
+        data["messages"] = []
+        return data
+    finally:
+        conn.close()
+
+
+def get_chat(chat_id: int) -> Optional[Dict[str, Any]]:
+    """Chat + xabarlari (id bo'yicha o'sish tartibida); topilmasa `None`."""
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT * FROM chats WHERE id = ?", (int(chat_id),)).fetchone()
+        if not row:
+            return None
+        data = _chat_dict(row)
+        rows = conn.execute(
+            "SELECT id, chat_id, role, content, task_id, created_at FROM chat_messages "
+            "WHERE chat_id = ? ORDER BY id ASC",
+            (int(chat_id),),
+        ).fetchall()
+        data["messages"] = [_chat_message_dict(m) for m in rows]
+        data["message_count"] = len(data["messages"])
+        return data
+    finally:
+        conn.close()
+
+
+def update_chat(
+    chat_id: int,
+    title: Optional[str] = None,
+    pinned: Optional[bool] = None,
+) -> Optional[Dict[str, Any]]:
+    """Nom / pin o'zgartirish. `updated_at` o'zgarmaydi (chat ro'yxatda sakramaydi)."""
+    sets: List[str] = []
+    params: List[Any] = []
+    if title is not None:
+        sets.append("title = ?")
+        params.append(_chat_title_from_text(title, CHAT_MANUAL_TITLE_LEN))
+    if pinned is not None:
+        sets.append("pinned = ?")
+        params.append(1 if pinned else 0)
+    if not sets:
+        return get_chat(chat_id)
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            f"UPDATE chats SET {', '.join(sets)} WHERE id = ?",
+            (*params, int(chat_id)),
+        )
+        conn.commit()
+        if cursor.rowcount == 0:
+            return None
+    finally:
+        conn.close()
+    return get_chat(chat_id)
+
+
+def delete_chat(chat_id: int) -> bool:
+    """Chat va uning barcha xabarlarini o'chiradi."""
+    conn = get_connection()
+    try:
+        cursor = conn.execute("SELECT id FROM chats WHERE id = ?", (int(chat_id),))
+        if not cursor.fetchone():
+            return False
+        conn.execute("DELETE FROM chat_messages WHERE chat_id = ?", (int(chat_id),))
+        conn.execute("DELETE FROM chats WHERE id = ?", (int(chat_id),))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def add_chat_message(
+    chat_id: int,
+    role: str,
+    content: str,
+    task_id: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Xabar qo'shadi; birinchi foydalanuvchi xabari sarlavhani to'ldiradi."""
+    text = (content or "").strip()
+    if not text:
+        return None
+    now = datetime.now().isoformat(timespec="seconds")
+    conn = get_connection()
+    try:
+        chat = conn.execute("SELECT id, title FROM chats WHERE id = ?", (int(chat_id),)).fetchone()
+        if not chat:
+            return None
+        cursor = conn.execute(
+            "INSERT INTO chat_messages (chat_id, role, content, task_id, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (int(chat_id), role, text, task_id, now),
+        )
+        message_id = cursor.lastrowid
+        update_sql = "UPDATE chats SET updated_at = ?"
+        params: List[Any] = [now]
+        if not str(chat["title"] or "").strip() and role == "user":
+            update_sql += ", title = ?"
+            params.append(_chat_title_from_text(text))
+        update_sql += " WHERE id = ?"
+        params.append(int(chat_id))
+        conn.execute(update_sql, params)
+        conn.commit()
+        row = conn.execute(
+            "SELECT id, chat_id, role, content, task_id, created_at FROM chat_messages WHERE id = ?",
+            (message_id,),
+        ).fetchone()
+        return _chat_message_dict(row)
+    finally:
+        conn.close()
+
+
+def set_chat_message_task(
+    chat_id: int,
+    message_id: int,
+    task_id: Optional[str],
+) -> Optional[Dict[str, Any]]:
+    """Xabarga vazifa ID sini biriktiradi (chat oqimi: xabar -> vazifa)."""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(
+            "UPDATE chat_messages SET task_id = ? WHERE id = ? AND chat_id = ?",
+            (task_id, int(message_id), int(chat_id)),
+        )
+        conn.commit()
+        if cursor.rowcount == 0:
+            return None
+        row = conn.execute(
+            "SELECT id, chat_id, role, content, task_id, created_at FROM chat_messages WHERE id = ?",
+            (int(message_id),),
+        ).fetchone()
+        return _chat_message_dict(row)
+    finally:
+        conn.close()

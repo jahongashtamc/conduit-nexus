@@ -342,8 +342,8 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col accent-top bg-[#0a0e1a]/80 overflow-hidden font-sans select-none border-t border-white/10">
-      {/* Browser Bar & Tabs */}
-      <div className="h-10 px-3 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+      {/* Browser Bar & Tabs — 93.5: tablar qatori shrink-0, kontent o'zi scroll bo'ladi */}
+      <div className="h-10 shrink-0 px-3 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
         <div className="flex items-center space-x-1 bg-slate-950 p-0.5 rounded-lg border border-white/5 text-[11px]">
           <button
             onClick={() => setActiveTab('jonli')}
@@ -429,7 +429,7 @@ export const Window2Browser: React.FC<Window2BrowserProps> = ({
       </div>
 
       {/* Main View Area */}
-      <div className="flex-1 overflow-y-auto p-3 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col">
         {activeTab === 'jonli' ? (
           /* TAB: JONLI — subagent brauzerini real vaqtda ko'rish */
           <div className="flex-1 flex flex-col space-y-2">
