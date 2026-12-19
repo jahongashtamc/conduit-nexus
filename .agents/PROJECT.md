@@ -743,3 +743,6 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - `site_builder.slug_for`: brend oshkor bo'lmasa talab so'zlaridan slug (`_SLUG_STOPWORDS`) — "kofe-menyu" (avval shablon brendi "zafar-osh-markazi"); `tools._mirror_to_backend` token 8 darajagacha yuqoriga qaraydi (401 -> 200, "Jonli" oyna ishlaydi).
 - 8000-portdagi eski ko'p uvicorn daraxtlari to'zalandi (Windows SO_REUSEADDR port taqsimoti) — bitta backend qoldi.
 - Dalil: `POST /api/sites` "kofe uchun sayt yarat, menyu bilan" → 69.2s, slug kofe-menyu, brand "Qora Don" (llm), 1.41 MB, overflow 0; scout PASS 70.0s → live browser example.com (frame_count 60); `test_site_generate_fallback.py` 9 passed.
+
+- 2026-12-19 (94 bugfix): dist exe `scripts/build_app.py` bilan qayta yig'iladi — `dist/config/` ga `engine.json` + `empty_mcp.json` staged (api_token emas); `POST /api/engine/select` `config/engine.json` bo'lmasa `load_engine_config()` dan boshlaydi. Dist exe build'i 175.5s, `--check` ok:true 12.5s, dist 524.8 MB, BUILD_INFO git ec74fb9.
+- 2026-12-19: packaged ilovada generatsiya jonli tekshirildi: UI xabari -> `task_7c3d421c` PASS (`inst_image`, image.png 7496 B), saytlar bo'limi -> `saytlar-sinov-gul-dokoni` 1.5 MB 3D sayt (canvas frames 41-80, overflow 0). `ui_sites_create_probe.js` 60s kutishi sayt generatsiyasi 70-90s bo'lgani uchun soxta yiqilardi -> 150s.

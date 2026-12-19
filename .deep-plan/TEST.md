@@ -1190,3 +1190,22 @@ CI: run 48231139862 (`72efb09`) — success.
 | `.venv/Scripts/python.exe conduit.py doctor` | "Zarur hamma narsa tayyor"; `Baza sxemasi versiya 2/2`, `Ma'lumotlar bazasi 860 vazifa`, `Backend API 200`, `Frontend 200` |
 | CI run **50498933888** (push `c530490`) | **success 6/6**: backend 2m03s, backend-windows 7m52s, ui 5m12s, frontend 2m06s, voice 18s, setup 19s |
 | Tekshirilmagan | CI (push keyin); skinned+animated GLB ning BRAUZERDA jonli ko'rinishi — workspaceda animatsiyali GLB yo'q (0/89), klip tugmalari faqat sintetik parser testida; `dist` exe qayta qurilmadi; `MAX_TARGETS=60` to'liq menu probe yugurtirilmadi (CI ham 24) |
+
+
+## 2026-12-19 — 94 (bugfix): dist packaged ilova — konfiguratsiya staged, qayta yig'ish, generatsiya jonli tekshiruvi
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `.venv/Scripts/python.exe -m py_compile backend/main.py scripts/build_app.py backend/tests/test_cli_runner.py backend/tests/test_serve_app.py` | COMPILE_OK (0 xato) |
+| `cd backend && ../.venv/Scripts/python.exe -m pytest tests/test_cli_runner.py tests/test_serve_app.py -q` | **47 passed** (13.08s) |
+| `.venv/Scripts/python.exe -m pytest backend/tests -q` (4 Blender smoke deselect) | **1230 passed, 3 skipped** (398.78s, exit=0; 93 dagi 1228 -> +2 yangi test) |
+| `.venv/Scripts/python.exe scripts/build_app.py` | **175.5s** (Next build + PyInstaller 94.2s + stage + smoke); `--check` -> `{"ok": true, ..., "seconds": 12.5}`; BUILD_INFO `git: ec74fb9`, `built_at: 2026-12-19T22:28:40+0500`; dist **524.8 MB** |
+| `ls dist/Conduit Studio/config/` | `api_token`, `engine.json`, `empty_mcp.json` (staged); `grep -rl "Yangi chat" dist/.../.next` -> 2 fayl (yangi UI bundle'da) |
+| dist exe `--no-window` -> `GET /api/engine/status` | 200, `active: opencode`, `is_connected: true`; `state: ok`: claude_code, agy, opencode, opencode_agent, copilot_cli |
+| `POST /api/engine/select` (agy -> opencode -> noma'lum) | 200 / 200 / 404 `Noma'lum dvigatel...` |
+| `GET /api/chats`, `POST /api/chats` | 200 `{"chats":[]}`, 200 id=1; dist DB `schema_meta.version = 2` |
+| `STRICT=1 node dist_packaged_probe.js` (scratch, dist UI 3000) | **13/13 passed**: ChatSidebar + "+ Yangi chat" + engine-select + Chat/Terminal tablari + 3D dok; dropdown opencode; UI xabari -> `task_7c3d421c` -> status **PASS**; `/api/tasks/.../artifacts` -> `image.png` 7496 B; pageerror 0 |
+| `CONDUIT_UI=http://127.0.0.1:3000/ STRICT=1 node ui_sites_create_probe.js` (dist) | `created: true`, `badge3d: 3`, `world: {canvas:1, frames:41, overflow:0}`, `errors: []`, `tozalash: ["saytlar-sinov-gul-dokoni:200"]`, **OK** |
+| Generatsiya qilingan sayt (dist) | `saytlar-sinov-gul-dokoni` 1.5 MB: 7 section, h1 "Buketlarni 3D ko'rinishda tanlang", canvas frames 80, overflow 0, 5 rasm (hero.svg naturalWidth 0 — viewBox SVG, xato emas), network xato 0; skrinshot vizual ko'rildi — hero + 3D fon + matn toza |
+| Tozalash | `--stop` 3 jarayon; dist DB qayta yaratildi (0 tasks/chats/logs, schema 2), test sayti va `workspaces/inst_image` o'chirildi; `CONDUIT_BACKEND_PORT=8811 CONDUIT_FRONTEND_PORT=3811 "Conduit Studio.exe" --check` -> `ok: true` 8.9s |
+| Tekshirilmadi | CI (push keyin); desktop oyna (pywebview) ochilmadi — `--no-window` + brauzer probelari; skinned/animatsiyali GLB jonli emas |
