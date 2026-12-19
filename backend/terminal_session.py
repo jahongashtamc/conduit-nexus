@@ -797,8 +797,16 @@ class TerminalSession:
                 if mtype == "run":
                     cmd = (payload.get("command") or "").strip()
                     if cmd:
-                        # Qulaylik: 'conduit ...' -> 'python conduit.py ...'
-                        if cmd.split()[0].lower() == "conduit":
+                        # Qulaylik: 'conduit ...' -> 'python conduit.py ...' (manba rejimi).
+                        # Frozen (dist) ilovada Python ham, conduit.py fayli ham yo'q —
+                        # PATH'dagi dist/bin/conduit.bat shim'i `Conduit Studio.exe --cli`
+                        # ga yo'naltiradi. Shuning uchun aylantirish faqat conduit.py
+                        # mavjud bo'lganda (aks holda "can't open file conduit.py" —
+                        # dist terminali, 2026-12-19).
+                        if (
+                            cmd.split()[0].lower() == "conduit"
+                            and os.path.isfile(os.path.join(ROOT_DIR, "conduit.py"))
+                        ):
                             cmd = "python conduit.py " + cmd[len("conduit"):].strip()
                         # Guard oynasi: buyruq yozilgandan keyingi qisqa vaqt
                         # ichida kelgan xterm avtomatik javoblari (DA/DSR)
