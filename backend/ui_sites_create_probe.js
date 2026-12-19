@@ -60,9 +60,11 @@ const GOAL = "Saytlar sinov gul do'koni uchun buketlar va yetkazib berish, narxl
 
   await page.getByRole('button', { name: /^Yaratish$/ }).click({ timeout: 5000 });
 
-  // Generatsiya + brauzer o'lchovi: 60 s gacha kutamiz, karta paydo bo'lsin.
+  // Generatsiya + brauzer o'lchovi: LLM matn (site_copy) 70-90 s olishi mumkin —
+  // 60 s yetmasdi va probe soxta "created:false" berib, yaratilgan saytni
+  // tozalashdan oldin tashlab ketardi (dist tekshiruvi, 2026-12-19).
   let after = before;
-  const deadline = Date.now() + 60000;
+  const deadline = Date.now() + 150000;
   while (Date.now() < deadline) {
     await page.waitForTimeout(1500);
     after = await page.locator('article').count();
