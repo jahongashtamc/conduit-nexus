@@ -1210,3 +1210,18 @@ CI: run 48231139862 (`72efb09`) — success.
 | Tozalash | `--stop` 3 jarayon; dist DB qayta yaratildi (0 tasks/chats/logs, schema 2), test sayti va `workspaces/inst_image` o'chirildi; `CONDUIT_BACKEND_PORT=8811 CONDUIT_FRONTEND_PORT=3811 "Conduit Studio.exe" --check` -> `ok: true` 8.9s |
 | Tekshirilmadi | CI (push keyin); desktop oyna (pywebview) ochilmadi — `--no-window` + brauzer probelari; skinned/animatsiyali GLB jonli emas |
 | CI run **50520721784** (push `382bc95`) | **success 6/6**: setup 23s, voice 19s, frontend 1m33s, backend 1m55s, backend-windows 7m12s, ui 4m36s |
+
+
+## 2026-12-19/20 — 94b: dist ilova jonli tekshiruvi — 3D generatsiya (sculptor), terminal (winpty + conduit CLI)
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| dist ilova: `POST /api/tasks` "3D stul modelini yaratib render qil" (`target_agent: auto`) | `task_7ed34fea`, sculptor **PASS 372.11s** — evidence: `render 1966035 B, 1920x1080`, `model 811344 B, 17mesh/29376poligon`, `views 3`, `review 7/7`; artifacts: 7 rasm (render.png, render_side/three_quarter/snapshot, view_1..3) + model GLB |
+| `PROBE_TASK_ID=task_7ed34fea STRICT=1 node ui_layout_v2_probe.js` (dist UI 3000) | 1-yugurish **47/48** (terminal `conduit list` fail) -> tuzatishdan keyin **48/48 passed**: dok 300px, canvas, `29,376 tri`, aylanish/Pauza/Ijro, Render tab `render.png` 1920x1080, dok drag 640/120/300, chat->task, 1280x720 overflow 0, pageerror 0 |
+| WS `/ws/terminal` (dist) | avval `[PTY xato] agent executable does not exist: ...winpty-agent.exe` + `PTY ochilmadi.`; tuzatishdan keyin PowerShell prompti, `{"type":"run","command":"conduit list"}` -> subagent jadvali 2091 belgi, xato yo'q |
+| `ui_terminal_probe.js` / `ui_sections_probe.js` (dist, STRICT=1) | OK (`echoSeen`) / 24/24, xato 0 |
+| targeted testlar | `test_serve_app.py test_cli_runner.py` -> 51 passed (11.68s); `test_terminal_busy.py test_serve_app.py` -> 52 passed (4.79s) |
+| to'liq pytest (4 Blender deselect) | **1236 passed, 3 skipped** (420.48s, exit=0) |
+| `scripts/build_app.py --skip-frontend` | 120.7s; `--check` `{"ok": true, ..., "seconds": 14.9}`; BUILD_INFO git `186ffff`; dist 528.5 MB; `dist/bin/conduit.bat` + `dist/bin/conduit`; `_internal/winpty` da winpty-agent.exe + OpenConsole.exe |
+| dist tozalash | DB: 1 demo chat "Stul — 3D model namuna" (task_7ed34fea PASS), inspector junk (task_7540e19e, task_5d382b24) o'chirildi; schema 2 |
+| Tekshirilmadi | desktop oyna (pywebview) — `--no-window` + brauzer probelari; CI (push keyin) |
