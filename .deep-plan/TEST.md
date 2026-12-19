@@ -1225,3 +1225,4 @@ CI: run 48231139862 (`72efb09`) — success.
 | `scripts/build_app.py --skip-frontend` | 120.7s; `--check` `{"ok": true, ..., "seconds": 14.9}`; BUILD_INFO git `186ffff`; dist 528.5 MB; `dist/bin/conduit.bat` + `dist/bin/conduit`; `_internal/winpty` da winpty-agent.exe + OpenConsole.exe |
 | dist tozalash | DB: 1 demo chat "Stul — 3D model namuna" (task_7ed34fea PASS), inspector junk (task_7540e19e, task_5d382b24) o'chirildi; schema 2 |
 | Tekshirilmadi | desktop oyna (pywebview) — `--no-window` + brauzer probelari; CI (push keyin) |
+| CI run **50532836939** (push `33d04d1`) | **success 6/6**: setup 25s, voice 15s, frontend 1m51s, backend 1m54s, ui 4m21s, backend-windows 7m57s |
