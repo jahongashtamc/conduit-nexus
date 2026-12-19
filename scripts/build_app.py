@@ -183,6 +183,34 @@ def stage_node() -> None:
     log(f"node runtime: {source} -> {target} ({os.path.getsize(target) / 1048576:.0f} MB)")
 
 
+def stage_cli() -> None:
+    """`dist/bin/conduit` shim'i — `Conduit Studio.exe --cli ...` ga yo'naltiradi.
+
+    Frozen to'plamda Python yo'q, shuning uchun repo'dagi bin/conduit(.bat)
+    (`python conduit.py`) ishlamaydi; CLI exe ichida (serve.py::run_cli,
+    conduit.py PYZ'da). Terminal va subagentlar PATH'da `<root>/bin` ni ko'radi —
+    `conduit list` terminalda va agent promptlarida ishlashi uchun shu shim kerak.
+    """
+    bin_dir = os.path.join(DIST_DIR, "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    bat = os.path.join(bin_dir, "conduit.bat")
+    with open(bat, "w", encoding="utf-8", newline="\r\n") as fh:
+        fh.write("@echo off\n")
+        fh.write("rem Nexus Studio CLI shim (packaged): conduit list, conduit run ...\n")
+        fh.write('"%~dp0..\\Conduit Studio.exe" --cli %*\n')
+    sh = os.path.join(bin_dir, "conduit")
+    with open(sh, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("#!/bin/sh\n")
+        fh.write("# Nexus Studio CLI shim (packaged, POSIX)\n")
+        fh.write('DIR="$(cd "$(dirname "$0")" && pwd)"\n')
+        fh.write('exec "$DIR/../Conduit Studio" --cli "$@"\n')
+    try:
+        os.chmod(sh, 0o755)
+    except OSError as exc:
+        log(f"conduit shim chmod xatosi: {exc}")
+    log("CLI shim staged: dist/bin/conduit(.bat) -> Conduit Studio.exe --cli")
+
+
 def git_sha() -> str:
     try:
         result = subprocess.run(
@@ -284,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     stage_frontend()
     stage_payload(with_voice=args.with_voice)
     stage_node()
+    stage_cli()
     write_build_info()
 
     log(f"dist hajmi: {dist_size_mb()} MB")

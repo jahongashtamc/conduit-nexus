@@ -9,6 +9,7 @@ Rejimlar:
     Conduit Studio.exe --check         # o'z-o'zini sinash: HTTP 8000/3000, exit 0/1
     Conduit Studio.exe --print-config  # hal qilingan yo'llar (JSON)
     Conduit Studio.exe --stop          # shu ilovaning jarayonlarini to'xtatish
+    Conduit Studio.exe --cli list      # conduit CLI (bin/conduit.bat shu yerga keladi)
 
 Bitta fayl manba sifatida ham (`python serve.py`), PyInstaller to'plami ichida
 ham ishlaydi — paket va dasturchi muhiti bir xil kod yo'lidan o'tadi.
@@ -858,8 +859,32 @@ def run_app(dev: bool = False, no_window: bool = False) -> int:
     return 0
 
 
+def run_cli(cli_args: list[str]) -> int:
+    """`--cli`: packaged ilovadagi `conduit` CLI (dist/bin/conduit.bat shu yerga keladi).
+
+    `conduit.py` faqat stdlib + HTTP API bilan ishlaydi; frozen to'plamda u PYZ
+    ichida (`Conduit Studio.spec` hiddenimports). Ildiz `CONDUIT_ROOT` orqali
+    beriladi — aks holda conduit.py `__file__` (PYZ yo'li) dan noto'g'ri
+    `config/api_token` qidirardi. `--cli` rejimida servislar ko'tarilmaydi,
+    shuning uchun atexit'dagi `stop_services` bo'sh ro'yxat bilan no-op bo'ladi.
+    """
+    os.environ.setdefault("CONDUIT_ROOT", APP_ROOT)
+    import conduit  # noqa: PLC0415 - faqat --cli rejimida kerak
+
+    saved = sys.argv
+    sys.argv = ["conduit", *cli_args]
+    try:
+        conduit.main()
+    finally:
+        sys.argv = saved
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ensure_utf8_stdio()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv[:1] == ["--cli"]:
+        return run_cli(raw_argv[1:])
     parser = argparse.ArgumentParser(description="Nexus Studio supervisor")
     parser.add_argument("--backend", action="store_true", help="ichki: faqat backend (uvicorn)")
     parser.add_argument("--no-window", action="store_true", help="oynasiz, faqat servislar")

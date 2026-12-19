@@ -15,9 +15,15 @@ tushmaydi, shuning uchun `pathex` ga `backend/` qo'shiladi va `main` moduli
 
 import os
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 BACKEND_DIR = os.path.join(SPECPATH, "backend")
+
+# pywinpty PTY uchun binar fayllar: `_winpty` pyd yonida winpty-agent.exe va
+# OpenConsole.exe bo'lmasa `_winpty.PTY()` "agent executable does not exist"
+# beradi -> frozen ilovada terminal "PTY ochilmadi." (dist tekshiruvi, 2026-12-19).
+# collect_submodules faqat .py modullarni oladi; exe/dll'larni hooklar topmaydi.
+WINPTY_DATAS = collect_data_files("winpty")
 
 
 def _submodules(packages):
@@ -35,6 +41,9 @@ hiddenimports = [
     # Backendning kirish moduli (dinamik import) — grafi shu yerdan ochiladi.
     "main",
     "database",
+    # `Conduit Studio.exe --cli ...` (serve.py::run_cli) — dist/bin/conduit.bat
+    # shu rejimga keladi; conduit.py stdlib + HTTP API, PYZ ichida yashaydi.
+    "conduit",
     "uvicorn.logging",
     "uvicorn.loops.auto",
     "uvicorn.loops.asyncio",
@@ -60,9 +69,9 @@ hiddenimports += _submodules(
 
 a = Analysis(
     ["serve.py"],
-    pathex=[BACKEND_DIR],
+    pathex=[BACKEND_DIR, SPECPATH],
     binaries=[],
-    datas=[],
+    datas=WINPTY_DATAS,
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

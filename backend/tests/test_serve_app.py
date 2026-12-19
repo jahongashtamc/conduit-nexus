@@ -260,10 +260,53 @@ def test_build_script_stages_engine_config():
     assert "api_token" not in script.split("CONFIG_STAGE_FILES", 1)[1].split("\n", 1)[0]
 
 
+def test_build_script_stages_cli_shim():
+    """dist/bin/conduit(.bat) -> `Conduit Studio.exe --cli` (terminal `conduit list`)."""
+    script = (ROOT / "scripts" / "build_app.py").read_text(encoding="utf-8")
+    assert "def stage_cli" in script and "stage_cli()" in script
+    assert "conduit.bat" in script and "--cli" in script
+
+
+def test_spec_bundles_winpty_binaries_and_cli_module():
+    """Frozen PTY uchun winpty exe'lari va `--cli` uchun conduit moduli PYZ'da."""
+    spec = (ROOT / "Conduit Studio.spec").read_text(encoding="utf-8")
+    assert 'collect_data_files("winpty")' in spec
+    assert "datas=WINPTY_DATAS" in spec
+    assert '"conduit"' in spec
+    assert "SPECPATH" in spec.split("pathex=[", 1)[1].split("]", 1)[0]
+
+
+def test_serve_cli_mode_dispatches_to_conduit(monkeypatch, tmp_path):
+    """`serve.main(["--cli", ...])` conduit.main() ga uzatadi va argv'ni tiklaydi."""
+    monkeypatch.syspath_prepend(str(ROOT))
+    monkeypatch.setenv("CONDUIT_ROOT", str(tmp_path))
+    import conduit
+
+    seen: list[list[str]] = []
+    monkeypatch.setattr(conduit, "main", lambda: seen.append(list(sys.argv)))
+    before = list(sys.argv)
+    rc = serve.main(["--cli", "list", "--json"])
+    assert rc == 0
+    assert seen == [["conduit", "list", "--json"]]
+    assert sys.argv == before
+    assert conduit.ROOT_DIR == str(tmp_path)
+
+
+def test_conduit_cli_root_can_be_overridden(tmp_path, monkeypatch):
+    """Frozen rejimda conduit.py ildizi `CONDUIT_ROOT` orqali beriladi (api_token topilsin)."""
+    monkeypatch.setenv("CONDUIT_ROOT", str(tmp_path))
+    spec_obj = importlib.util.spec_from_file_location("conduit_root_probe", ROOT / "conduit.py")
+    if spec_obj is None or spec_obj.loader is None:
+        raise RuntimeError("conduit.py yuklanmadi")
+    module = importlib.util.module_from_spec(spec_obj)
+    spec_obj.loader.exec_module(module)
+    assert module.ROOT_DIR == str(tmp_path)
+
+
 def test_spec_collects_backend_entrypoint():
     spec = (ROOT / "Conduit Studio.spec").read_text(encoding="utf-8")
     assert '"main"' in spec
-    assert "pathex=[BACKEND_DIR]" in spec
+    assert "pathex=[BACKEND_DIR, SPECPATH]" in spec  # SPECPATH: conduit.py (--cli) uchun
     assert 'name="Conduit Studio"' in spec
 
 

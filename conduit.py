@@ -22,7 +22,7 @@ import urllib.request
 import urllib.error
 from typing import List, Dict, Any
 
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.environ.get("CONDUIT_ROOT") or os.path.dirname(os.path.abspath(__file__))
 API_BASE = os.environ.get("CONDUIT_API") or os.environ.get("CONDUIT_API_URL") or "http://127.0.0.1:8000"
 _JSON_MODE = False
 
