@@ -57,6 +57,7 @@ BACKEND_IGNORE = shutil.ignore_patterns(
 
 PAYLOAD_DIRS = ("backend", "subagents", "skills", "vendor")
 PAYLOAD_FILES = ("agents.json", "apps.json", "tools.lock.json", "conduit.ico", "conduit.png", "README.md")
+CONFIG_STAGE_FILES = ("engine.json", "empty_mcp.json")
 
 
 def log(message: str) -> None:
@@ -155,6 +156,17 @@ def stage_payload(with_voice: bool) -> None:
     # birinchi ishga tushirishda tayyor turgani xavfsizroq).
     for rel in ("backend/static/screenshots", "config", "workspaces/_inputs"):
         os.makedirs(os.path.join(DIST_DIR, rel), exist_ok=True)
+    # Dvigatel sozlamalari (repo'da git bilan keladi, maxfiy emas):
+    # engine.json — opencode `fallback_models`, timeout, faol dvigatel;
+    # empty_mcp.json — claude `--strict-mcp-config --mcp-config` uchun bo'sh ro'yxat.
+    # Usiz dist'da `POST /api/engine/select` 500 bo'lgan va zaxira model zanjiri yo'q edi.
+    # api_token ko'chirilmaydi — har o'rnatma o'zi yaratadi (ensure_layout).
+    for name in CONFIG_STAGE_FILES:
+        source = os.path.join(ROOT, "config", name)
+        if os.path.isfile(source):
+            shutil.copy2(source, os.path.join(DIST_DIR, "config", name))
+        else:
+            log(f"config/{name} repo'da yo'q — dist'ga qo'shilmadi")
     voice_source = os.path.join(ROOT, "voice", "models")
     if with_voice and os.path.isdir(voice_source):
         copy_tree(voice_source, os.path.join(DIST_DIR, "voice", "models"))

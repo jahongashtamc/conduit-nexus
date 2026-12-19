@@ -247,6 +247,19 @@ def test_build_script_exists_and_stages_node():
     assert "--check" in script  # smoke test haqiqiy exe'ni ishga tushiradi
 
 
+def test_build_script_stages_engine_config():
+    """dist'da config/engine.json + empty_mcp.json bo'lishi shart.
+
+    Usiz packaged ilovada `POST /api/engine/select` 500 bo'lgan va opencode
+    `fallback_models` zanjiri hamda claude `--mcp-config` fayli yo'q edi.
+    """
+    script = (ROOT / "scripts" / "build_app.py").read_text(encoding="utf-8")
+    assert "CONFIG_STAGE_FILES" in script
+    assert '"engine.json"' in script and '"empty_mcp.json"' in script
+    # Maxfiy api_token dist'ga ko'chirilmaydi (har o'rnatma o'zi yaratadi).
+    assert "api_token" not in script.split("CONFIG_STAGE_FILES", 1)[1].split("\n", 1)[0]
+
+
 def test_spec_collects_backend_entrypoint():
     spec = (ROOT / "Conduit Studio.spec").read_text(encoding="utf-8")
     assert '"main"' in spec

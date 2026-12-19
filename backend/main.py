@@ -384,8 +384,14 @@ def select_engine(req: EngineSelectRequest):
     # bilan birlashtiradi va `fallback_models` kabi maydonlarni saqlab qolmaydi;
     # natijada har select chaqiruvi zaxira model zanjirini o'chirib yuborardi
     # (CI'da shu sabab test_model_quota_fallback yiqilgan — DEBUG.md 49-bo'lim).
-    with open(cli_runner.CONFIG_FILE, encoding="utf-8") as fh:
-        raw_cfg = json.load(fh)
+    # dist o'rnatmada config/engine.json bo'lmasligi mumkin (u repo sozlamasi;
+    # dist unga faqat shu yerda yozadi) — u holda birlashgan konfiguratsiyadan
+    # boshlaymiz, aks holda tanlash 500 FileNotFoundError bilan yiqilardi.
+    try:
+        with open(cli_runner.CONFIG_FILE, encoding="utf-8") as fh:
+            raw_cfg = json.load(fh)
+    except FileNotFoundError:
+        raw_cfg = cli_runner.load_engine_config()
     if req.engine not in raw_cfg.get("engines", {}):
         # Avval noma'lum nom JIM 200 bilan qaytarilardi va foydalanuvchi
         # tanlovi saqlangan deb o'ylardi — hech narsa o'zgarmagan edi.
@@ -395,6 +401,7 @@ def select_engine(req: EngineSelectRequest):
             detail=f"Noma'lum dvigatel: '{req.engine}'. Mavjud: {available}",
         )
     raw_cfg["active_engine"] = req.engine
+    os.makedirs(os.path.dirname(cli_runner.CONFIG_FILE), exist_ok=True)
     with open(cli_runner.CONFIG_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(raw_cfg, f, ensure_ascii=False, indent=2)
         f.write("\n")

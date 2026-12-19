@@ -1,5 +1,6 @@
 import sys
 import os
+import json
 import shutil
 import pytest
 from fastapi.testclient import TestClient
@@ -83,6 +84,29 @@ def test_engine_selection_api():
         client.post("/api/engine/select", json={"engine": original})
 
     assert cli_runner.load_engine_config().get("active_engine") == original
+
+
+def test_engine_selection_creates_missing_engine_json(tmp_path, monkeypatch):
+    """dist o'rnatmada config/engine.json yo'q — tanlash 500 emas, faylni yaratadi.
+
+    Ildiz sabab (o'lchandi): `POST /api/engine/select` xom faylni `open()` qilardi;
+    dist'da config/engine.json staged emas edi -> FileNotFoundError -> 500
+    (dist/Conduit Studio/logs/backend.log, 2026-12-19 21:41).
+    """
+    target = tmp_path / "config" / "engine.json"
+    monkeypatch.setattr(cli_runner, "CONFIG_FILE", str(target))
+    res = client.post("/api/engine/select", json={"engine": "agy"})
+    assert res.status_code == 200, res.text
+    assert res.json()["active_engine"] == "agy"
+    assert target.is_file(), "config/engine.json yaratilmadi"
+    written = json.loads(target.read_text(encoding="utf-8"))
+    assert written["active_engine"] == "agy"
+    # Birlashgan konfiguratsiya (agents.json) yozilgan — ro'yxat bo'sh qolmaydi.
+    assert "opencode" in written["engines"] and "agy" in written["engines"]
+
+    # Noma'lum dvigatel endi ham 404 (jim 200 emas).
+    bad = client.post("/api/engine/select", json={"engine": "yoq_bunday_dvigatel"})
+    assert bad.status_code == 404
 
 def test_unauthorized_tool_rejection():
     # Test that security_guard blocks unauthorized tools
