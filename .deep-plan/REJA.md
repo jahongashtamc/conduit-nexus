@@ -1390,3 +1390,42 @@ Eng sodda variant: `task_id` ni `POST messages` javobida qaytarish; chat ochilga
 Nima qilinadi va qaysi fayllar: yangi `backend/tests/test_chats_api.py`, `backend/tests/test_engine_state_and_task_artifacts.py`; `pytest backend/tests -q`; frontend: `npx tsc --noEmit`, `npm run lint`, `npm run build`; `python conduit.py doctor`; UI probe (`ui_sections_probe.js`, `ui_modal_probe.js`, `ui_terminal_probe.js`); `.deep-plan/{DEBUG,PROGRESS,TEST}.md` yozuvlari.
 Tugash sharti: barcha buyruqlar 0 xato; 1920x1080 va 1280x720 da skrinshotlar (3D yig'iq, 3D ochiq, terminal tabi, chat tabi, chap ustun yig'ilgan); `conduit list` dan keyin Chat tabiga o'tib qaytganda terminal matni joyida; chat yaratib sahifa yangilanganda chat saqlanadi.
 Eng sodda variant: pytest + build + 2 skrinshot (dock ochiq/yopiq) va 1 chat reload tekshiruvi.
+
+## 95. 1-band: Windows exe qabul sinovi — toza profil, port-band xatolari, VM qo'llanmasi (2026-12-20)
+
+### Skaner natijasi — hozir nima bor
+- `serve.py` (917 q, exe kirish nuqtasi): rejimlar `--backend | --no-window | --check | --print-config | --stop | --cli | --version`; `ensure_layout()` birinchi ishga tushirishda `config/ logs/ workspaces/` + `config/api_token` yaratadi; `classify_port()` `free|ready|blocked`; `run_check()` JSON `{ok, token_created, backend_port_state, frontend_port_state, backend, frontend, proxy, seconds}`; `kill_own_processes()` faqat cmdline'ida `--backend`/`server.js` yoki shu papkadagi `Conduit Studio.exe` ni o'ldiradi; instansiya qulfi `Local\NexusStudio-<hash>` — ikkinchi nusxa exit 2.
+- `scripts/accept_app.py` (123 q): ishlab turgan ilovada bitta vazifa (`inst_image`, ~4s) -> PASS JSON. Toza profil / birinchi ishga tushirish qismi YO'Q.
+- dist: `dist/Conduit Studio/` 528.5 MB, BUILD_INFO git `186ffff`; `config/`: `engine.json`, `empty_mcp.json`, `api_token`; DB `backend/conduit.db` 192 KB (demo chat bor), `nexus.db`, `user_memory.db`.
+- Hujjatlar: `docs/APP_COMPLETENESS.md` 1.1-1.3 va 6.1-6.2 [ ] bo'lib turibdi (ish bajarilgan, checkbox eski); `RESUME.md` da HEAD `5b3d776`, `788 passed`; VM qabul qo'llanmasi yo'q.
+- O'lchangan: `--check` 12.5-14.9s (94/94b), packaged 3D PASS task_7ed34fea.
+
+### 95.1 Hujjat sinxroni: APP_COMPLETENESS va RESUME real holatga
+
+Nima qilinadi va qaysi fayllar: `docs/APP_COMPLETENESS.md` — 1.1, 1.2, 1.3, 6.1, 6.2 [x] (dalil: 94/94b, 1236 passed/3 skipped, CI 50532836939 6/6, dist BUILD_INFO 186ffff); 1.4 [ ] — VM sinovi ochiq, `docs/WINDOWS_VM_QABUL.md` ga havola; 7.1 README [x] (README da Quickstart/O'rnatish/cheklovlar bor). `RESUME.md` — "Holat" bloki: HEAD `b17b052`, 1236 passed/3 skipped (420.48s), CI 50533781395 success, dist git `186ffff`, keyingi ish — 95-bo'lim.
+Tugash sharti: `grep` bilan: APP_COMPLETENESS da 1.1-1.3 va 6.1-6.2 `[x]`, 1.4 `[ ]` + VM hujjatiga havola; RESUME.md da `5b3d776` va `788 passed` yo'q, `b17b052` va `1236 passed` bor.
+Eng sodda variant: faqat checkbox va RESUME holat blokini tahrirlash (kod yo'q).
+
+### 95.2 `scripts/accept_first_run.py` — toza profil bilan exe birinchi ishga tushirish poligoni
+
+Nima qilinadi va qaysi fayllar: yangi `scripts/accept_first_run.py` (faqat stdlib): (1) `exe --stop`; (2) dist foydalanuvchi holatini zaxiralash va o'chirish — `config/api_token`, `config/engine_state.json`, `backend/conduit.db` (+ `-wal/-shm/-journal`), `backend/nexus.db`, `backend/user_memory.db`, `workspaces/`, `logs/`; `config/engine.json` va `config/empty_mcp.json` QOLADI; (3) `exe --print-config` JSON; (4) `exe --check` -> `ok:true, token_created:true, backend/frontend/proxy true`; (5) `exe --no-window` fon rejimida -> `/api/health` 200, token bilan `/api/subagents` 200, `/api/engine/status` 200, `/api/chats` 200; (6) `scripts/accept_app.py --agent inst_image` -> PASS; (7) `dist/bin/conduit.bat list`; (8) ikkinchi `exe --no-window` -> exit 2; (9) `exe --stop` -> 8000/3000 yopiladi; (10) `try/finally` da zaxirani qaytarish. Natija — bitta JSON (`--report` ixtiyoriy).
+Tugash sharti: `python scripts/accept_first_run.py` exit 0, JSON `ok:true`, barcha qadamlar `true`; `pytest backend/tests/test_accept_first_run.py -q` yashil (parse/backup/restore/summary sof funksiyalari); qaytarishdan keyin `dist/Conduit Studio/backend/conduit.db` da demo chat joyida.
+Eng sodda variant: bitta skript, `subprocess`+`urllib`; zaxira — `shutil.move` vaqtinchalik papkaga; exe chiqishidagi oxirgi `{...}` JSON qatorini parse qilish.
+
+### 95.3 Port-band va begona jarayon himoyasi sinovi
+
+Nima qilinadi va qaysi fayllar: `scripts/accept_first_run.py` ichida `--guards` bosqichi: 127.0.0.1:8000 ga begona child process (python socket tinglovchi, cmdline'ida `--backend`/`server.js` yo'q) qo'yiladi -> `exe --check` `ok:false`, `error` da "port 8000 band" va "Nexus backend emas"; `exe --stop` begona jarayonni o'ldirmaydi (port ochiq qoladi); 3000 uchun takror ("port 3000 band", "Nexus frontend emas"). Skript boshida portlar band bo'lsa va u bizniki bo'lmasa — hech narsani o'ldirmasdan xato bilan to'xtaydi.
+Tugash sharti: JSON `guards: {backend_blocked:true, frontend_blocked:true, foreign_alive_after_stop:true, messages_ok:true}`; exit 0.
+Eng sodda variant: `socket.listen` qiluvchi kichik child (`python -c`), `--check` JSON parse, `--stop` dan keyin `connect_ex` tekshiruvi.
+
+### 95.4 Clean VM qabul qo'llanmasi
+
+Nima qilinadi va qaysi fayllar: yangi `docs/WINDOWS_VM_QABUL.md`: VM talablari (Windows 10/11 x64, WebView2/Edge, 8 GB+ RAM, 5 GB disk, internet LLM engine uchun), `dist/Conduit Studio/` ni ko'chirish, buyruqlar (`--print-config`, `--check`, oyna bilan start, UI da bitta vazifa, `--stop`), kutilgan chiqishlar, natija jadvali (BUILD_INFO, `--check` JSON, task_id/status, skrinshot), lokal poligon (95.2/95.3) nima bilan qoplashi va VM da faqat nima qolishi (WebView2 oynasi, toza profil, birinchi foydalanuvchi oqimi). 1.4 bandi [ ] bo'lib qoladi — VM sinovi Operator tomonidan bajariladi.
+Tugash sharti: hujjat mavjud; APP_COMPLETENESS 1.4 dan havola; `grep -c "Conduit Studio.exe --check" docs/WINDOWS_VM_QABUL.md` >= 1.
+Eng sodda variant: ~70 qator: talablar, 5 qadam buyruq + kutilgan natija, hisobot jadvali.
+
+### 95.5 Yakuniy tekshiruv, hujjat va CI
+
+Nima qilinadi va qaysi fayllar: `pytest backend/tests -q` to'liq; `python scripts/accept_first_run.py --report <scratch>`; `gate.py scan`, `gate.py verify`; `.deep-plan/{PROGRESS,TEST,DEBUG}.md`; commit + push; CI 6/6; dist holati restavratsiyadan keyin toza (demo chat joyida, yangi test artefaktlari dist/workspaces da yo'q).
+Tugash sharti: pytest 0 failed; accept JSON `ok:true` (raqamlar bilan qayd etilgan); gate verify OK; CI run 6/6 success; `git status` faqat kutilgan fayllar.
+Eng sodda variant: to'liq pytest bir marta + accept skripti bir marta + docs + push.

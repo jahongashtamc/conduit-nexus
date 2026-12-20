@@ -8,17 +8,19 @@ python resume.py
 
 Keyin chiqqan matnni chatga yuboring (yoki `davom et` deb yozing).
 
-## Holat (2026-12-13)
+## Holat (2026-12-20)
 
 - Repo: `C:\Users\Kapitan\Documents\Проект по умолчанию\conduit`
-- HEAD: `5b3d776`, daraxt toza, `main == origin/main`
-- Testlar: **788 passed, 1 skipped** (270.54s)
-- CI: run `49087763026` — 6/6 job success
-- Deep-plan plagin: `C:\Users\Kapitan\.config\opencode\skills\deep-plan` HEAD `9fefb75`
+- HEAD: `b17b052`, daraxt toza, `main == origin/main`
+- Testlar: **1236 passed, 3 skipped** (420.48s, 94b); 95-bo'lim: `test_accept_first_run.py` 10 passed
+- CI: run `50533781395` — success; undan oldin 94b `50532836939` — 6/6 success
+- Dist: `dist/Conduit Studio/Conduit Studio.exe` — BUILD_INFO git `186ffff`, 2026-12-20T00:42:57+0500, 528.5 MB
+- 1-band qabul: lokal poligon `python scripts/accept_first_run.py` → `ok:true`, 37.9s (2026-12-20, task_207eba59 `inst_image` PASS); VM sinovi — `docs/WINDOWS_VM_QABUL.md`
+- Deep-plan plagin: `C:\Users\Kapitan\AppData\Local\hermes\skills\claude-code-imports\deep-plan\scripts\gate.py` (nusxa: `C:\Users\Kapitan\.config\opencode\skills\deep-plan`)
 
 ## Keyingi ish tartibi (`docs/APP_COMPLETENESS.md`)
 
-1. **Windows `.exe`** — `pyinstaller "Conduit Studio.spec"` (dist/ yo'q; frontend static export yoki exe ichida serve).
+1. **Windows `.exe`** — 1.1-1.3 bajarildi (qurish, supervisor, birinchi ishga tushirish, port-band); 1.4 VM sinovi ochiq (`docs/WINDOWS_VM_QABUL.md`).
 2. Video yuklash tugmasi -> `workspaces/_inputs/` + promptga yo'l.
 3. Operator: LLM planner + "Operator" bo'limi.
 4. Statik saytda 3D model embed (401 fallback).

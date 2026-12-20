@@ -1226,3 +1226,21 @@ CI: run 48231139862 (`72efb09`) — success.
 | dist tozalash | DB: 1 demo chat "Stul — 3D model namuna" (task_7ed34fea PASS), inspector junk (task_7540e19e, task_5d382b24) o'chirildi; schema 2 |
 | Tekshirilmadi | desktop oyna (pywebview) — `--no-window` + brauzer probelari; CI (push keyin) |
 | CI run **50532836939** (push `33d04d1`) | **success 6/6**: setup 25s, voice 15s, frontend 1m51s, backend 1m54s, ui 4m21s, backend-windows 7m57s |
+
+
+## 2026-12-20 — 95: 1-band exe qabul poligoni — toza profil, port-band guardlari, VM qo'llanma
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `.venv/Scripts/python.exe -m pytest backend/tests/test_accept_first_run.py -q` | **12 passed** (4.43s) |
+| to'liq pytest (4 Blender smoke deselect) | **1248 passed, 3 skipped** (434.38s, exit=0; 94b dagi 1236 -> +12 yangi test) |
+| `python scripts/accept_first_run.py --report <scratch>/accept_first_run_95.json` | `ok:true`, **38.2s**, `failed: []`, 12 qadam `[ok]`: `stop_before`, `guards`, `backup`, `print_config`, `check`, `start_no_window`, `api`, `task_inst_image`, `cli_list`, `second_instance`, `stop_after`, `restore` |
+| `--check` (toza profil) | `ok:true`, `token_created:true`, `backend_port_state:free`, `frontend_port_state:free`, `backend/frontend/proxy: true`, 10.9s |
+| API (token bilan, `--no-window`) | `/api/health`, `/api/subagents`, `/api/engine/status`, `/api/chats` -> 200 (hammasi `true`) |
+| `scripts/accept_app.py --agent inst_image` | `task_c7c0f550` **PASS** 3.5s — image 6549 B, sha256 `de050a284f06`; `bin/conduit.bat list` -> 1759 belgi, rc 0 |
+| Port-band guardlari (begona tinglovchi 8000/3000) | `--check` rc 1: `"port 8000 band, lekin u Nexus backend emas"` / `"port 3000 band, lekin u Nexus frontend emas"`; `--stop` begonaga tegmadi (`foreign_alive_after_stop:true`, `port_open_after_stop:true`) |
+| Ikkinchi nusxa `--no-window` | rc 2 (instansiya qulfi) |
+| `--stop` + netstat | 8000/3000 da LISTEN yo'q (faqat TIME_WAIT) |
+| Restavratsiya | 6 yo'l qaytdi (`config/api_token`, 3 DB, `workspaces`, `logs`); dist DB: 1 chat `Stul — 3D model namuna`, 1 task, schema 2; `config/` da `api_token`, `engine.json`, `empty_mcp.json` |
+| `listener_probe.py` (scratch): accept qilmaydigan vs qiladigan listener | accept'siz `listen(1)` -> `port_open` `[True, False, False, False, False]`; accept bilan (`FOREIGN_LISTENER_CODE`) -> `[True, True, True, True, True]` |
+| Tekshirilmadi | VM 1.4 (Operator bajaradi, `docs/WINDOWS_VM_QABUL.md`); desktop oyna (pywebview); CI (push keyin) |

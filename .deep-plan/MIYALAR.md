@@ -299,3 +299,30 @@ Tavsiya: mutatsiya sinovi: subsurf/bevel o'chirilgan skript -> `finishing.bevel 
 ### 6. Qaror
 Kiritilgan o'zgarishlar: 92.1 HDRI/AgX/raytracing; 92.2 finishing bloki + sifat shartnomasi; 92.3 3 ko'rinish + quality pasporti; 92.4 vision review (gate'da majburiy yozuv, lekin ball asosiy mezon emas — o'lchovlar asosiy); 92.5-92.7 kontent/foto/shrift/kompozitsiya; 92.8 HTML mockup; 92.9 routing + UI auto; 92.10 token hisobi; 92.11 yakun; 92.12 SF3D/Hunyuan sinovi — TAKLIF, operator tasdig'i kerak.
 Ochiq savollar: (1) Operator uchun etalon sayt/3D namunalari; (2) 92.12 uchun ruxsat (HF token / model yuklab olish); (3) vizual ball chegarasi 7 dan boshlanadi va birinchi operator bahosidan keyin sozlanadi.
+
+## Multi-miya: 95-bo'lim (1-band — exe qabul sinovi) tanqidi (2026-12-20)
+
+### 1. Arxitektor
+Muammo: skript dist holatini o'chirib-tiklaydi; xato yoki Ctrl+C o'rtasida uzilsa foydalanuvchining demo chati/DB si yo'qoladi.
+Tavsiya: zaxirani `try/finally` da majburiy qaytarish; zaxira manzili JSON hisobotda; `--keep` faqat ongli flag bo'lsin; zaxira nusxasi o'chirilmasin.
+
+### 2. Skeptik
+Muammo: "toza profil" chegarasi noaniq — `memory/`, `research/` ham dist ichida bor; ularni o'chirish demo holatini buzadi, qoldirish "toza" degan da'voni zaiflashtiradi. `--check` servislarni to'xtatadi, `--no-window` qayta ko'taradi — vaqt limitlari yetmasa soxta yiqilish.
+Tavsiya: "toza profil" = foydalanuvchi holati (token, DB lar, engine_state, workspaces, logs) tozalanadi; staged konfig (engine.json, empty_mcp.json) va kod qoladi — bu yangi o'rnatishga teng. Limitlar: check 240s, no-window 150s, task 120s, stop 20s. `memory/`, `research/` tegmaydi — cheklov hujjatda yoziladi.
+
+### 3. Xavfsizlik
+Muammo: `--stop` begona port egasini o'ldirmasligi shart; skript ishga tushganda 8000/3000 ni dev server egallagan bo'lsa, "guard sinovi" ni bajarish uchun uni o'chirishga urinmasligi kerak. Token qiymati logga chiqmasligi kerak.
+Tavsiya: skript boshida portlar band bo'lsa va bizniki bo'lmasa — hech narsani o'ldirmasdan xato bilan to'xtaydi; guard sinovi uchun begona process faqat skriptning o'z farzandi (`python -c`) va u `finally` da to'xtatiladi; hisobotda token faqat yo'l sifatida, qiymati emas.
+
+### 4. Foydalanuvchi va UX
+Muammo: uzun log ichida qaysi qadam yiqilgani ko'rinmay qolishi mumkin.
+Tavsiya: har qadam `[ok]`/`[xato]` qatori, yakunda bitta JSON; xatoda `error` maydonida qadam nomi va sabab.
+
+### 5. Tester
+Muammo: "ok" faqat bitta muhitni bildiradi; haqiqiy toza Windows VM sinovsiz "VM o'tdi" deyish soxta da'vo bo'lardi. Ikkinchi nusxa exit 2 ni kutish eski instansiya qulfi tufayli chalg'itishi mumkin.
+Tavsiya: skript boshida `--stop` + portlar bo'shligini tekshirish; ikkinchi nusxada exit code va stdout matni ikkalasi tekshiriladi; VM bandi 1.4 [ ] ochiq qoladi, `docs/WINDOWS_VM_QABUL.md` qo'llanma beradi.
+
+### 6. Qaror
+Kiritildi: `try/finally` majburiy restore; guard sinovi faqat portlar oldindan bo'sh bo'lsa; har qadam status + yakuniy JSON; VM 1.4 ochiq qoladi; README 7.1 yopiladi (matn bor).
+Rad etildi: `memory/`, `research/` ni o'chirish (demo holatiga aloqasi yo'q, restore ni murakkablashtiradi).
+Ochiq savol: yo'q.
