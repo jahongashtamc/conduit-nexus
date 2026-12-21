@@ -1847,7 +1847,7 @@ async def run_real_agent_loop(
     max_attempts = 2
     result = None
     doer_started = time.time()
-    review_enabled = subagent in visual_review.REVIEW_SUBAGENTS
+    review_enabled = visual_review.review_required(subagent)
     review_record: Optional[Dict[str, Any]] = None
     review_prompt = agent_prompt
     for attempt in range(1, max_attempts + 1):

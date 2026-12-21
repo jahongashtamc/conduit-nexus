@@ -33,8 +33,12 @@ API_URL = "https://api.openverse.org/v1/images/"
 USER_AGENT = "ConduitSiteBuilder/1.0 (https://github.com/jahongashtamc/conduit-nexus)"
 MAX_BYTES = 8 * 1024 * 1024
 MIN_SIDE = 600
-MAX_WIDTH = 1600
+MAX_WIDTH = 1280
+TARGET_HEIGHT = 720
 TIMEOUT = 15
+PEXELS_API = "https://api.pexels.com/v1/search"
+UNSPLASH_API = "https://api.unsplash.com/search/photos"
+WIKIMEDIA_API = "https://commons.wikimedia.org/w/api.php"
 
 # Openverse `license_type=commercial,modification` bersa ham, natijadagi
 # litsenziya nomini o'zimiz tekshiramiz (NC/ND tasodifan o'tib ketmasin).
@@ -175,7 +179,17 @@ def build_queries(brief: Dict[str, Any], goal: str) -> Dict[str, str]:
     qilib bir xil so'rov (va bir xil foto) ikki kartada takrorlanmaydi.
     """
     niche = str(brief.get("niche") or "default")
-    pool = NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["default"]
+    archetype = str(brief.get("archetype") or "")
+    pool = None
+    if archetype:
+        try:
+            import site_archetypes  # noqa: PLC0415
+
+            pool = site_archetypes.ARCHETYPE_PHOTOS.get(archetype)
+        except Exception:  # noqa: BLE001 - arxetip moduli bo'lmasa legacy pool
+            pool = None
+    if not pool:
+        pool = NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["default"]
     brand = str(brief.get("brand") or "")
     shift = sum(ord(ch) for ch in brand) % len(pool)
     ordered = pool[shift:] + pool[:shift]
@@ -338,15 +352,198 @@ def save_photo(data: bytes, dest: str) -> bool:
         if min(image.size) < MIN_SIDE:
             return False
         image = image.convert("RGB")
-        if image.width > MAX_WIDTH:
-            ratio = MAX_WIDTH / float(image.width)
-            image = image.resize((MAX_WIDTH, int(image.height * ratio)))
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        # 16:9 markaziy kesish + 1280x720 normalizatsiya (yagona standart).
+        width, height = image.size
+        target_ratio = MAX_WIDTH / float(TARGET_HEIGHT)
+        if width / float(height) > target_ratio:
+            new_width = max(1, int(round(height * target_ratio)))
+            left = (width - new_width) // 2
+            image = image.crop((left, 0, left + new_width, height))
+        elif width / float(height) < target_ratio:
+            new_height = max(1, int(round(width / target_ratio)))
+            top = (height - new_height) // 2
+            image = image.crop((0, top, width, top + new_height))
+        image = image.resize((MAX_WIDTH, TARGET_HEIGHT), Image.LANCZOS)
+        os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
         image.save(dest, "JPEG", quality=82, optimize=True, progressive=True)
         return True
     except Exception as exc:  # noqa: BLE001 - buzilgan fayl saytni yiqitmasin
         LOGGER.warning("Rasm o'qilmadi: %s: %s", type(exc).__name__, exc)
         return False
+
+
+def search_pexels(query: str, count: int = 4, timeout: int = TIMEOUT) -> List[Dict[str, Any]]:
+    """Pexels API (PEXELS_API_KEY bo'lsa). Litsenziya: Pexels License (tijoriy ok)."""
+    key = (os.environ.get("PEXELS_API_KEY") or "").strip()
+    if not key:
+        return []
+    url = PEXELS_API + "?" + urllib.parse.urlencode({"query": query, "per_page": max(count * 2, 6)})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Authorization": key})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+    found: List[Dict[str, Any]] = []
+    for item in payload.get("photos") or []:
+        src = item.get("src") or {}
+        image_url = src.get("large2x") or src.get("large") or src.get("original")
+        if not image_url:
+            continue
+        found.append({
+            "title": (item.get("alt") or query)[:120],
+            "creator": (item.get("photographer") or "Pexels")[:80],
+            "license": "pexels",
+            "license_url": "https://www.pexels.com/license/",
+            "source": item.get("url") or "",
+            "image_url": image_url,
+            "width": int(item.get("width") or 0),
+            "height": int(item.get("height") or 0),
+        })
+        if len(found) >= count:
+            break
+    return found
+
+
+def search_unsplash(query: str, count: int = 4, timeout: int = TIMEOUT) -> List[Dict[str, Any]]:
+    """Unsplash API (UNSPLASH_ACCESS_KEY bo'lsa)."""
+    key = (os.environ.get("UNSPLASH_ACCESS_KEY") or "").strip()
+    if not key:
+        return []
+    url = UNSPLASH_API + "?" + urllib.parse.urlencode({"query": query, "per_page": max(count * 2, 6)})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Authorization": "Client-ID " + key})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+    found: List[Dict[str, Any]] = []
+    for item in payload.get("results") or []:
+        urls = item.get("urls") or {}
+        image_url = urls.get("regular") or urls.get("full")
+        if not image_url:
+            continue
+        user = item.get("user") or {}
+        found.append({
+            "title": (item.get("alt_description") or item.get("description") or query)[:120],
+            "creator": (user.get("name") or "Unsplash")[:80],
+            "license": "unsplash",
+            "license_url": "https://unsplash.com/license",
+            "source": (item.get("links") or {}).get("html") or "",
+            "image_url": image_url,
+            "width": int(item.get("width") or 0),
+            "height": int(item.get("height") or 0),
+        })
+        if len(found) >= count:
+            break
+    return found
+
+
+_WIKI_LICENSE_MAP = {
+    "cc0": "cc0",
+    "public domain": "pdm",
+    "cc by 2.0": "by",
+    "cc by 3.0": "by",
+    "cc by 4.0": "by",
+    "cc by-sa 2.0": "by-sa",
+    "cc by-sa 3.0": "by-sa",
+    "cc by-sa 4.0": "by-sa",
+}
+
+
+def search_wikimedia(query: str, count: int = 4, timeout: int = TIMEOUT) -> List[Dict[str, Any]]:
+    """Wikimedia Commons API (kalit kerak emas, xushmuomala User-Agent).
+
+    Uzun so'rov natija bermasa, qisqartirilgan variantlar (2 so'z) sinaladi.
+    """
+    words = [word for word in query.split() if word]
+    candidates: List[str] = []
+    for candidate in (query, " ".join(words[:2]), " ".join(words[-2:])):
+        if candidate and candidate not in candidates:
+            candidates.append(candidate)
+    for candidate in candidates:
+        params = {
+            "action": "query",
+            "format": "json",
+            "generator": "search",
+            "gsrsearch": f"filetype:bitmap {candidate}",
+            "gsrnamespace": "6",
+            "gsrlimit": max(count * 3, 9),
+            "prop": "imageinfo",
+            "iiprop": "url|size|extmetadata",
+            "iiurlwidth": str(MAX_WIDTH),
+        }
+        req = urllib.request.Request(
+            WIKIMEDIA_API + "?" + urllib.parse.urlencode(params),
+            headers={"User-Agent": USER_AGENT + " (site_images; polite 1 req/query)"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+        pages = (payload.get("query") or {}).get("pages") or {}
+        found: List[Dict[str, Any]] = []
+        for page in pages.values():
+            info = (page.get("imageinfo") or [{}])[0]
+            meta = info.get("extmetadata") or {}
+            license_raw = str((meta.get("LicenseShortName") or {}).get("value") or "").strip().lower()
+            license_name = _WIKI_LICENSE_MAP.get(license_raw, "")
+            if license_name not in SAFE_LICENSES:
+                continue
+            image_url = info.get("thumburl") or info.get("url")
+            if not image_url or "index.php" in image_url:
+                continue
+            width = int(info.get("width") or 0)
+            height = int(info.get("height") or 0)
+            if min(width, height) and min(width, height) < MIN_SIDE:
+                continue
+            artist = re.sub(r"<[^>]+>", "", str((meta.get("Artist") or {}).get("value") or ""))[:80] or "Wikimedia"
+            found.append({
+                "title": str(page.get("title") or candidate).replace("File:", "")[:120],
+                "creator": artist.strip(),
+                "license": license_name,
+                "license_url": info.get("descriptionurl") or "https://commons.wikimedia.org/",
+                "source": info.get("descriptionurl") or "",
+                "image_url": image_url,
+                "width": width,
+                "height": height,
+            })
+            if len(found) >= count:
+                break
+        if found:
+            return found
+    return []
+
+
+def _local_ai_hook(query: str, count: int = 2) -> List[Dict[str, Any]]:
+    """Ixtiyoriy lokal AI rasm generatori hook'i (CONDUIT_IMAGE_HOOK_DIR).
+
+    Hook papkasida oldindan generatsiya qilingan fayllar bo'lsa ular
+    ishlatiladi; yo'q bo'lsa bo'sh ro'yxat (soxta foto yo'q).
+    """
+    hook_dir = (os.environ.get("CONDUIT_IMAGE_HOOK_DIR") or "").strip()
+    if not hook_dir or not os.path.isdir(hook_dir):
+        return []
+    slug = re.sub(r"[^a-z0-9]+", "-", query.lower()).strip("-")[:40]
+    found: List[Dict[str, Any]] = []
+    for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        path = os.path.join(hook_dir, slug + ext)
+        if os.path.isfile(path):
+            found.append({
+                "title": slug or query,
+                "creator": "Conduit local image generator",
+                "license": "generated",
+                "license_url": "",
+                "source": "local-hook",
+                "image_url": "file://" + os.path.abspath(path).replace("\\", "/"),
+            })
+            break
+    return found[:count]
+
+
+def _provider_cascade() -> List[Tuple[str, Callable[..., List[Dict[str, Any]]]]]:
+    """Faol provayderlar kaskadi: Pexels -> Unsplash -> Openverse -> Wikimedia -> local hook."""
+    cascade: List[Tuple[str, Callable[..., List[Dict[str, Any]]]]] = []
+    if (os.environ.get("PEXELS_API_KEY") or "").strip():
+        cascade.append(("pexels", search_pexels))
+    if (os.environ.get("UNSPLASH_ACCESS_KEY") or "").strip():
+        cascade.append(("unsplash", search_unsplash))
+    cascade.append(("openverse", search_openverse))
+    cascade.append(("wikimedia", search_wikimedia))
+    cascade.append(("local_ai", _local_ai_hook))
+    return cascade
 
 
 def fetch_for_brief(
@@ -356,35 +553,82 @@ def fetch_for_brief(
     searcher: Optional[Callable[..., List[Dict[str, Any]]]] = None,
     downloader: Optional[Callable[..., Optional[bytes]]] = None,
 ) -> Dict[str, Any]:
-    """Brif uchun fotolar to'plami. Xato bo'lsa `ok: False` (sayt yiqilmaydi)."""
-    if os.environ.get("CONDUIT_SITE_IMAGES", "web").lower() == "code":
-        return {"ok": False, "provider": "code", "reason": "CONDUIT_SITE_IMAGES=code"}
+    """Brif uchun fotolar to'plami. Xato bo'lsa `ok: False` (sayt yiqilmaydi).
 
-    search = searcher or search_openverse
+    Provayder kaskadi: Pexels -> Unsplash -> Openverse -> Wikimedia Commons
+    -> lokal AI hook -> halol SVG fallback (`fallback_art: True`).
+    `searcher` in'ektsiya qilinsa — faqat u ishlatiladi (provider=openverse).
+    """
+    if os.environ.get("CONDUIT_SITE_IMAGES", "web").lower() == "code":
+        return {"ok": False, "provider": "code", "reason": "CONDUIT_SITE_IMAGES=code", "fallback_art": True}
+
     fetch = downloader or _download
     queries = build_queries(brief, goal)
+    alt_pool: List[str] = []
+    if searcher is None:
+        try:
+            import site_archetypes  # noqa: PLC0415
+            arch_key = str(brief.get("archetype") or "")
+            raw_pool = site_archetypes.ARCHETYPE_PHOTOS.get(arch_key) or []
+            alt_pool = [str(item) for item in raw_pool if item]
+        except Exception:  # noqa: BLE001 - pool bo'lmasa faqat asosiy so'rovlar
+            alt_pool = []
     photos_dir = os.path.join(site_dir, "assets", "photos")
+    cascade: List[Tuple[str, Callable[..., List[Dict[str, Any]]]]] = (
+        [("openverse", searcher)] if searcher is not None else _provider_cascade()
+    )
+    dead: set = set()
+    used_provider = ""
 
     chosen: Dict[str, Dict[str, Any]] = {}
     used_urls: set = set()
     used_hashes: set = set()
     credits: List[Dict[str, str]] = []
 
+    def gather(query: str) -> List[Dict[str, Any]]:
+        nonlocal used_provider
+        for provider_name, provider in cascade:
+            if provider_name in dead:
+                continue
+            try:
+                results = provider(query, 3) or []
+            except Exception as exc:  # noqa: BLE001 - tarmoq/API xatosi
+                LOGGER.warning("Qidiruv ishlamadi [%s] (%s): %s", provider_name, query[:50], exc)
+                if provider_name == "openverse":
+                    dead.add(provider_name)  # 429 limit qayta urinishdan saqlaydi
+                results = []
+            if results:
+                used_provider = used_provider or provider_name
+                return results
+        return []
+
     for key, query in queries.items():
-        try:
-            results = search(query, 3)
-        except Exception as exc:  # noqa: BLE001 - tarmoq/API xatosi
-            LOGGER.warning("Qidiruv ishlamadi (%s): %s", query[:50], exc)
+        attempts: List[str] = [query]
+        if alt_pool:
+            extras = [item for item in alt_pool if item not in queries.values() and item != query]
+            attempts.extend(extras[:5])
+        results = []
+        for attempt in attempts:
+            results = gather(attempt)
+            if results:
+                break
+        if not results:
             continue
         for item in results or []:
             if item.get("image_url") in used_urls:
                 continue
             # Defense-in-depth: qidiruv qatlami filtrini takrorlaymiz (NC/ND rad).
-            if str(item.get("license") or "").lower() not in SAFE_LICENSES:
+            license_name = str(item.get("license") or "").lower()
+            if license_name not in SAFE_LICENSES and license_name not in ("pexels", "unsplash", "generated"):
                 continue
             data = None
             try:
-                data = fetch(item["image_url"])
+                if str(item.get("image_url") or "").startswith("file://"):
+                    local_path = item["image_url"][7:]
+                    with open(local_path, "rb") as handle:
+                        data = handle.read(MAX_BYTES + 1)
+                else:
+                    data = fetch(item["image_url"])
             except Exception as exc:  # noqa: BLE001
                 LOGGER.warning("Yuklash xatosi: %s", exc)
             if not data:
@@ -413,8 +657,14 @@ def fetch_for_brief(
 
     works = [chosen[key]["file"] for key in sorted(chosen) if key.startswith("work-")]
     cta = chosen.get("cta", {}).get("file", "")
-    if not works and not cta:
-        return {"ok": False, "provider": "openverse", "reason": "mos foto topilmadi"}
+    hero = chosen.get("hero", {}).get("file", "")
+    if not works and not cta and not hero:
+        return {
+            "ok": False,
+            "provider": used_provider or "openverse",
+            "reason": "mos foto topilmadi",
+            "fallback_art": True,
+        }
 
     os.makedirs(photos_dir, exist_ok=True)
     with open(os.path.join(photos_dir, "CREDITS.json"), "w", encoding="utf-8", newline="\n") as fh:
@@ -423,7 +673,9 @@ def fetch_for_brief(
 
     return {
         "ok": True,
-        "provider": "openverse",
+        "provider": used_provider or "openverse",
+        "fallback_art": False,
+        "hero": hero,
         "cta": cta,
         "works": works,
         "credits": credits,

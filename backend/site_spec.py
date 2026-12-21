@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Dict, List, Optional
 
-SPEC_VERSION = 1
+SPEC_VERSION = 2
 
 # Ruxsat etilgan blok turlari -> odam o'qiydigan nom (dizayn hujjati uchun).
 BLOCK_TITLES = {
@@ -111,13 +111,44 @@ def default_spec(brief: Dict[str, Any]) -> Dict[str, Any]:
             "density": density,
         },
         "rhythm": RHYTHM[density],
+        # Flagship v2: arxetip, palitra kayfiyati, band ritmi, shrift jufti,
+        # 3D sahna va interaktiv modullar — bitta spetsifikatsiyada.
+        "archetype": str(brief.get("archetype") or ""),
+        "palette_mood": str(brief.get("palette_mood") or "")[:120],
+        "band_rhythm": str(brief.get("band_rhythm") or "alternate"),
+        "font_pair": [str(name)[:60] for name in (brief.get("font_pair") or [])][:4],
+        "scene_3d": str(brief.get("scene3d") or "")[:40],
+        "interactive_modules": [str(name)[:40] for name in (brief.get("interactive_modules") or [])][:16],
     }
+
+
+def migrate_spec(spec: Any) -> Any:
+    """v1 spetsifikatsiyani v2 ga ko'chiradi (eski saqlangan saytlar ochiladi)."""
+    if not isinstance(spec, dict):
+        return spec
+    try:
+        version = int(spec.get("version") or 1)
+    except (TypeError, ValueError):
+        version = 1
+    if version >= SPEC_VERSION:
+        return spec
+    migrated = dict(spec)
+    migrated["version"] = SPEC_VERSION
+    migrated.setdefault("archetype", "")
+    migrated.setdefault("palette_mood", "")
+    migrated.setdefault("band_rhythm", "alternate")
+    migrated.setdefault("font_pair", [])
+    migrated.setdefault("scene_3d", "")
+    migrated.setdefault("interactive_modules", [])
+    return migrated
 
 
 def validate_spec(spec: Any, brief: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     """Specni tekshiradi. Noto'g'ri bo'lsa `None` (chaqiruvchi zaxiraga o'tadi)."""
     if not isinstance(spec, dict):
         return None
+    original_version = spec.get("version")
+    spec = migrate_spec(spec)
     blocks = spec.get("blocks")
     if not isinstance(blocks, list) or not (4 <= len(blocks) <= 11):
         return None
@@ -136,20 +167,33 @@ def validate_spec(spec: Any, brief: Optional[Dict[str, Any]] = None) -> Optional
     accent = str(theme.get("accent") or "")
     if accent and not (accent.startswith("#") and len(accent) in (4, 7)):
         accent = ""
+    band_rhythm = str(spec.get("band_rhythm") or "alternate")
+    if band_rhythm not in ("alternate", "single"):
+        band_rhythm = "alternate"
+    font_pair = [str(name)[:60] for name in (spec.get("font_pair") or []) if isinstance(name, str)][:4]
+    modules = [str(name)[:40] for name in (spec.get("interactive_modules") or []) if isinstance(name, str)][:16]
     return {
         "version": SPEC_VERSION,
         "blocks": seen,
         "theme": {"accent": accent, "density": density},
         "rhythm": RHYTHM[density],
+        "archetype": str(spec.get("archetype") or "").strip().lower(),
+        "palette_mood": str(spec.get("palette_mood") or "")[:120],
+        "band_rhythm": band_rhythm,
+        "font_pair": font_pair,
+        "scene_3d": str(spec.get("scene_3d") or "")[:40],
+        "interactive_modules": modules,
     }
 
 
 def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
     types = ", ".join(sorted(BLOCK_TITLES))
+    archetype = brief.get("archetype") or "legacy"
     return (
         "Sen veb-dizaynersan. Quyidagi brif uchun sahifa TUZILISHINI tanla.\n"
         f"Brif: {goal}\n"
-        f"Brend: {brief.get('brand')}; soha: {brief.get('niche')}; uslub: {brief.get('layout')}\n"
+        f"Brend: {brief.get('brand')}; soha: {brief.get('niche')}; uslub: {brief.get('layout')}; "
+        f"arxetip: {archetype}; kayfiyat: {brief.get('palette_mood', '')}\n"
         f"Ruxsat etilgan bloklar: {types}.\n"
         "Qoidalar: birinchi blok albatta \"hero\", oxirgisi \"cta\"; 5-9 blok; "
         "takror yo'q; tanlangan bloklar mazmuniga mos bo'lsin (masalan narx bo'lsa pricing).\n"

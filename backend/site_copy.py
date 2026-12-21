@@ -54,7 +54,7 @@ def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
         "- Aniq, sotuvchi, umumiy gaplarsiz. 'Lorem', 'namuna matn', 'bu yerda' kabi so'zlar taqiqlanadi.\n"
         "- Raqamlar va tafsilotlar talabdan olinadi; o'ylab topilgan faktlar (mukofot, yillar) yozilmaydi.\n"
         "- Har bir maydon qisqa: headline <= 70 belgi, subhead <= 160, feature matni <= 90, "
-        "faq javobi <= 180.\n\n"
+        "faq javobi <= 180. So'zni o'rtasidan qisqartirma; maydon to'liq so'z bilan tugasin.\n\n"
         "FAQAT JSON qaytar (izohsiz, markdownsiz):\n"
         "{\n"
         '  "brand": "brend nomi",\n'
@@ -206,11 +206,38 @@ def extract_json(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def smart_trim(text: str, max_chars: int) -> str:
+    """Matnni `max_chars` ichida, so'z chegarasida qisqartiradi.
+
+    Natija uzunligi har doim `<= max_chars`; so'z o'rtasidan kesish yo'q
+    ("yuklab o" kabi buzuq CTA chiqmaydi). Bitta uzun so'z bo'lsa — oxiriga
+    ellipsis qo'yiladi, u ham limitdan oshmaydi.
+    """
+    if not isinstance(text, str):
+        return ""
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    try:
+        limit = int(max_chars)
+    except (TypeError, ValueError):
+        limit = 0
+    if limit <= 0:
+        return ""
+    if len(cleaned) <= limit:
+        return cleaned
+    window = cleaned[: limit + 1]
+    space = window.rfind(" ")
+    if space > 0:
+        head = window[:space].rstrip(" ,.;:—-–")
+        if head:
+            return head
+    body = cleaned[: max(1, limit - 1)].rstrip(" ,.;:—-–")
+    return (body + "…")[:limit]
+
+
 def _text(value: Any, limit: int) -> str:
     if not isinstance(value, str):
         return ""
-    cleaned = re.sub(r"\s+", " ", value).strip()
-    return cleaned[:limit]
+    return smart_trim(value, limit)
 
 
 def _pairs(value: Any, count: int, limits: tuple, fallback_icon: bool = False) -> List:

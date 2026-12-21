@@ -1044,3 +1044,15 @@ O'lchangan muhim faktlar:
   - Restavratsiyadan keyin dist: DB 1 chat `Stul — 3D model namuna`, 1 task, schema 2; 8000/3000 da LISTEN yo'q (faqat TIME_WAIT).
   - Ochiq: 1.4 VM sinovi (Operator); desktop oyna (pywebview) — `--no-window` + brauzer probelari bilan qoplangan.
   - CI **50652686419** (push `8cd0b61`) — **6/6 success**: setup 21s, voice 18s, frontend 1m33s, backend 2m13s, ui 5m30s, backend-windows 7m24s.
+
+- [x] 96 Universal Flagship Studio v2: 14+ arxetiplar, interaktiv modullar, 3D sahnalar, motion, ko'p provayderli foto, smart trim, ixtiyoriy bespoke codegen, elevated 3D/Blender, Design Studio, media presetlar, scaffolder, visual critique, security/probe geytlari. Dalil:
+  - `scripts/verify_flagship.py` toza yugurish (`$TEMP/verify_final5.log`, EXIT=0): `matrix=True cross=True negative=True overall=True`; `evidence/flagship/report.json` (52 KB) va `report.md`.
+  - Matrix 6 ta sayt PASS: travel (`globe_routes`, active 53373, flows 3/3), hardware_pc (`product_rig_rgb`, 27860, 2/2), real_estate (`arch_massing`, 84827, 3/3), restaurant_cafe (`ambient_steam_particles`, 36385, 3/3), ecommerce_fashion (`turntable_material_swap`, 66826, 3/3), saas_ai (`shader_aurora`, 62858, 2/2); barchasi `fallback_art=False`, motion True, issues yo'q.
+  - Cross PASS: 3D retseptlar 7 ulanish, eksport 3/3 (+thumb png), embed `data-model="assets/models/pc_case.glb"` va probe PASS; design booking/catalog render_ok=True, placeholder bo'sh; media intro/loop/contact sheet/reel/audio OK; raster palette/scrim OK; visual review halol unavailable (`cli_detected`).
+  - Negative 4/4 PASS: `truncated_cta`, `duplicate_svg_claimed_real`, `blank_canvas`, `injected_eval_innerhtml`.
+  - Focused: `backend/tests/test_flagship_studio.py tests/test_site_images.py tests/test_site_photos_quality.py tests/test_site_builder.py tests/test_site_builder_quality.py` -> 76 passed (44.24s); to'liq `pytest backend/tests -q` -> 1285 passed, 3 skipped (452.43s, exit=0).
+  - Frontend: `npx tsc --noEmit` 0; `npm run lint` 0 error (1 warning); `npm run build` OK.
+  - `python .venv/Scripts` orqali `scripts/build_app.py --skip-frontend` -> build OK, `Conduit Studio.exe --check` -> `{"ok": true}` (13.0s).
+  - Headless exe: `Conduit Studio.exe --no-window` -> `/api/sites` 200 (`premium-gaming-pc-builder`), `/api/sites` ro'yxatida ko'rinadi.
+  - Skrinshotlar: `evidence/flagship/sites/*/evidence/*.png` (desktop/tablet/mobile), `cross/3d`, `cross/design`, `cross/media`, `cross/raster`, `negative`.
+  - Cheklovlar: Openverse anon 429 -> Wikimedia qisman; visual review CLI aniqlandi lekin env'siz chaqirilmadi; mobil restaurant `Pauza` overlap; catalog mockup initial tile'lar.

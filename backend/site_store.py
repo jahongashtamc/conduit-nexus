@@ -312,9 +312,17 @@ def save_spec(
     if not goal:
         raise ValueError("Sayt tavsifi (goal) topilmadi")
     payload = spec if isinstance(spec, dict) else {}
+    existing = meta.get("design_spec") if isinstance(meta.get("design_spec"), dict) else {}
     candidate = {
         "blocks": payload.get("blocks"),
         "theme": {"density": payload.get("density")},
+        # Flagship v2: tahrirda arxetip/sahna/modul maydonlari saqlanadi.
+        "archetype": existing.get("archetype", ""),
+        "palette_mood": existing.get("palette_mood", ""),
+        "band_rhythm": existing.get("band_rhythm", "alternate"),
+        "font_pair": existing.get("font_pair", []),
+        "scene_3d": existing.get("scene_3d", ""),
+        "interactive_modules": existing.get("interactive_modules", []),
     }
     chosen = site_spec.validate_spec(candidate)
     if not chosen:

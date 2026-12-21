@@ -33,8 +33,35 @@ DEFAULT_MIN_SCORE = 7.0
 DEFAULT_AGENT = "plan"
 DEFAULT_TIMEOUT = 120
 
-#: 92.4: vizual tanqid qo'llanadigan rollar (run_real_agent_loop + evidence_gate).
+#: 92.4: vizual tanqid qo'llanadigan asosiy rollar (standart shartnoma).
 REVIEW_SUBAGENTS = ("sculptor", "designer")
+
+#: Flagship v2: vizual natija beradigan BARCHA rollar qamrovi. Standart
+#: rejimda gate faqat `REVIEW_SUBAGENTS` ni talab qiladi (mavjud testlar),
+#: `CONDUIT_VISUAL_REVIEW_EXTENDED=1` bo'lsa quyidagi rollar ham vizual
+#: tanqidsiz PASS olmaydi. `painter` ro'yxatda yo'q: u matn-only rasm
+#: vazifalarida alohida tekshiriladi (mavjud gate shartnomasi).
+EXTENDED_REVIEW_SUBAGENTS = (
+    "sculptor", "designer", "animator", "editor",
+    "inst_video", "inst_image", "inst_figma", "inst_blender", "inst_web",
+)
+VISUAL_OUTPUT_ROLES = EXTENDED_REVIEW_SUBAGENTS + ("painter", "site_builder", "project_runner")
+
+
+def review_required(agent_name: str) -> bool:
+    """Shu rol uchun vizual tanqid yozuvi majburiymi?"""
+    name = (agent_name or "").strip().lower()
+    if name in REVIEW_SUBAGENTS:
+        return True
+    extended = (os.environ.get("CONDUIT_VISUAL_REVIEW_EXTENDED") or "").strip().lower() in ("1", "true", "yes")
+    if not extended:
+        return False
+    env_extra = tuple(
+        item.strip().lower()
+        for item in (os.environ.get("CONDUIT_VISUAL_REVIEW_SUBAGENTS") or "").split(",")
+        if item.strip()
+    )
+    return name in EXTENDED_REVIEW_SUBAGENTS or name in env_extra
 
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 
@@ -428,3 +455,78 @@ def pick_image(workspace_dir: str) -> str:
         if _looks_like_image(candidate):
             return candidate
     return ""
+
+
+# ---------------------------------------------------------------------------
+# Flagship v2: cheklangan tanqid -> tuzatish -> qayta probe halqasi (1-2 iter)
+# ---------------------------------------------------------------------------
+
+def critique_and_patch(
+    images: List[str],
+    brief: str,
+    apply_patch: Callable[[List[str], int], Optional[List[str]]],
+    reprobe: Optional[Callable[[], List[str]]] = None,
+    max_iterations: int = 2,
+    runner: Optional[Callable[[List[str], float], Dict[str, Any]]] = None,
+    min_accept: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Vizual tanqid halqasi: 1-2 marta tanqid -> patch -> qayta probe.
+
+    `images` — tekshiriladigan skrinshotlar; `apply_patch(defects, iteration)`
+    nuqsonlar bo'yicha tuzatish qo'llaydi va yangi rasmlar ro'yxatini qaytaradi;
+    `reprobe()` (ixtiyoriy) yangi skrinshotlar ro'yxatini qaytaradi.
+    Vision CLI mavjud bo'lmasa halol `cli_unavailable` qaytadi — soxta PASS yo'q.
+    """
+    threshold = min_accept if min_accept is not None else min_score()
+    record: Dict[str, Any] = {
+        "ok": False,
+        "iterations": 0,
+        "max_iterations": max(1, min(2, int(max_iterations or 1))),
+        "score": None,
+        "history": [],
+        "cli_unavailable": False,
+        "error": "",
+    }
+    current = [path for path in (images or []) if path and os.path.isfile(path)]
+    if not current:
+        record["error"] = "tekshiriladigan skrinshot yo'q"
+        return record
+    for iteration in range(1, record["max_iterations"] + 1):
+        record["iterations"] = iteration
+        result = review(current[0], brief, runner=runner)
+        entry = {
+            "iteration": iteration,
+            "image": current[0],
+            "score": result.get("score"),
+            "verdict": result.get("verdict"),
+            "defects": list(result.get("defects") or []),
+            "error": result.get("error") or "",
+        }
+        record["history"].append(entry)
+        if result.get("error"):
+            record["error"] = str(result["error"])
+            if "CLI topilmadi" in record["error"] or "topilmadi" in record["error"]:
+                record["cli_unavailable"] = True
+            return record
+        record["score"] = result.get("score")
+        if result.get("verdict") == "accept" and float(result.get("score") or 0) >= threshold:
+            record["ok"] = True
+            return record
+        if iteration >= record["max_iterations"]:
+            break
+        defects = list(result.get("defects") or [])
+        try:
+            patched = apply_patch(defects, iteration)
+        except Exception as exc:  # noqa: BLE001 - patch xatosi halqa natijasida ko'rinadi
+            record["error"] = f"patch xatosi: {type(exc).__name__}: {exc}"
+            return record
+        if reprobe is not None:
+            try:
+                current = [path for path in (reprobe() or []) if path and os.path.isfile(path)]
+            except Exception as exc:  # noqa: BLE001
+                record["error"] = f"reprobe xatosi: {type(exc).__name__}: {exc}"
+                return record
+        elif patched:
+            current = list(patched)
+    record["error"] = "vizual sifat chegarasidan past (maksimal urinishlardan keyin)"
+    return record

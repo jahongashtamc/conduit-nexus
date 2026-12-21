@@ -107,7 +107,17 @@ import os
 import sqlite3
 from contextlib import closing
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+        "script-src 'self'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "data.db")
@@ -127,6 +137,15 @@ def init_db() -> None:
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Barcha javoblarga xavfsizlik sarlavhalarini qo'shadi."""
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers[name] = value
+    return response
 
 
 @app.get("/api/health")
@@ -202,7 +221,17 @@ def _template_files(project_name: str) -> Dict[str, str]:
         "package.json": _package_json(project_name) + "\n",
         "next.config.mjs": (
             "/** @type {import('next').NextConfig} */\n"
+            "const securityHeaders = [\n"
+            "  { key: 'Content-Security-Policy', value: \"default-src 'self'; img-src 'self' data:; "
+            "style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'\" },\n"
+            "  { key: 'X-Frame-Options', value: 'DENY' },\n"
+            "  { key: 'X-Content-Type-Options', value: 'nosniff' },\n"
+            "  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n"
+            "];\n\n"
             "const nextConfig = {\n"
+            "  async headers() {\n"
+            "    return [{ source: '/(.*)', headers: securityHeaders }];\n"
+            "  },\n"
             "  async rewrites() {\n"
             "    return [{ source: '/api/:path*', destination: 'http://127.0.0.1:8011/api/:path*' }];\n"
             "  },\n"

@@ -490,6 +490,20 @@ def _validate_html_page(path: str) -> dict:
     for marker in ("lorem ipsum", "lorem", "namuna matn", "todo", "fixme", "tbd"):
         if re.search(r"(?<![a-z])" + re.escape(marker) + r"(?![a-z])", plain):
             issues.append(f"placeholder matn aniqlandi: {marker}")
+    # Flagship v2: statik xavfsizlik va kesilgan CTA tekshiruvi (jim PASS yo'q).
+    try:
+        import security_guard  # noqa: PLC0415
+        for item in security_guard.truncated_text_issues(text):
+            issues.append(f"kesilgan CTA/sarlavha matni: {item['text'][:60]}")
+        audit = security_guard.audit_web_files({"index.html": text})
+        for item in audit.get("issues") or []:
+            rule = str(item.get("rule") or "")
+            if rule in ("truncated_cta", "eval", "new_function", "innerHTML",
+                        "inline_handler", "javascript_url", "secret_leak", "target_blank_rel"):
+                detail = str(item.get("detail") or "")[:80]
+                issues.append(f"xavfsizlik/sifat auditi ({rule}): {detail}")
+    except Exception as exc:  # noqa: BLE001 - audit moduli yiqilsa asosiy validator ishlaydi
+        LOGGER.debug("xavfsizlik auditi o'tkazib yuborildi: %s", exc)
     if element_count < 10:
         issues.append(f"juda kam element ({element_count} < 10)")
     return {"valid": not issues, "issues": issues, "bytes": size, "elements": element_count,
@@ -786,7 +800,7 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
 
     # 92.4: vizual tanqid — sculptor/designer vazifasi review yozuvisiz yoki
     # o'tish ballidan past ball bilan PASS olmaydi (jim PASS yo'q).
-    if agent_name in visual_review.REVIEW_SUBAGENTS:
+    if visual_review.review_required(agent_name):
         review = _load_visual_review(dest, evidence)
         report["visual_review"] = review
         if review is None:

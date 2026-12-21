@@ -76,6 +76,13 @@ _SCREEN_WORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("login", ("login", "kirish", "sign in", "signin", "auth", "parol", "hisobga kirish")),
     ("pricing", ("pricing", "tarif", "tariflar", "obuna", "planlar", "narxlar", "narx sahifa")),
     ("dashboard", ("dashboard", "panel", "statistika", "analitika", "monitoring", "admin")),
+    # Flagship v2: qo'shimcha ekranlar (legacy landing'dan oldin, lekin
+    # yuqoridagi 3 ekran bilan to'qnashmaydigan kalit so'zlar bilan).
+    ("catalog", ("katalog", "catalog", "mahsulotlar ro'yxati", "kolleksiya", "shop page", "do'kon sahifasi")),
+    ("booking", ("booking", "bron qilish", "bronlash", "band qilish", "rezerv", "mehmonxona", "sayohat", "travel", "trip")),
+    ("checkout", ("checkout", "savat", "to'lov sahifasi", "buyurtmani yakunlash", "cart page")),
+    ("analytics", ("analytics", "tahlil", "hisobot paneli", "grafiklar", "kpi", "savdo tahlili")),
+    ("portfolio", ("portfolio", "case study", "agentlik ishlari", "loyihalar to'plami", "ishlarim")),
     ("landing", ("landing", "sayt", "bosh sahifa", "promo", "sotuv", "hero")),
 )
 
@@ -213,6 +220,35 @@ def build_palette(goal: str) -> Dict[str, str]:
     dark = bool(explicit_bg and _luminance(explicit_bg) < 0.25) or any(
         word in low for word in _DARK_WORDS
     )
+    # Flagship v2: arxetip palitrasi (site_archetypes bilan 1:1 sinxron).
+    # Faqat matnda rang/fon/to'q so'zlari BO'LMASA qo'llanadi — eski testlar
+    # va foydalanuvchining aniq rang talabi ustun turadi.
+    if not colors and not dark and not explicit_bg:
+        try:
+            import site_archetypes  # noqa: PLC0415
+
+            archetype = site_archetypes.detect_archetype(text, "")
+            spec = site_archetypes.get(archetype) if archetype else {}
+            theme = spec.get("theme") or {}
+            src = theme.get("colors") or {}
+            if archetype and src:
+                fonts = list(theme.get("fonts") or ["Sora", "Inter"])
+                accent = src.get("accent", DEFAULT_PALETTE["accent"])
+                return {
+                    "bg": src.get("bg", DEFAULT_PALETTE["bg"]),
+                    "surface": src.get("surface", DEFAULT_PALETTE["surface"]),
+                    "ink": src.get("ink", DEFAULT_PALETTE["ink"]),
+                    "muted": src.get("muted", DEFAULT_PALETTE["muted"]),
+                    "line": src.get("line", DEFAULT_PALETTE["line"]),
+                    "accent": accent,
+                    "accent2": src.get("accent2", DEFAULT_PALETTE["accent2"]),
+                    "accent_ink": src.get("accent_ink") or _ink_on(accent),
+                    "archetype": archetype,
+                    "font_display": fonts[0] if fonts else "Sora",
+                    "font_body": fonts[1] if len(fonts) > 1 else "Inter",
+                }
+        except Exception as exc:  # noqa: BLE001 - arxetip moduli bo'lmasa standart palitra
+            LOGGER.debug("arxetip palitra olinmadi: %s", exc)
     if not colors and not dark:
         return dict(DEFAULT_PALETTE)
 
@@ -238,18 +274,56 @@ def build_palette(goal: str) -> Dict[str, str]:
 
 def design_tokens(palette: Dict[str, str], width: int = CANVAS_WIDTH,
                   height: int = CANVAS_HEIGHT) -> Dict[str, Any]:
-    """Dizayn tokenlari (spec/evidence uchun mashinada o'qiladigan)."""
-    return {
+    """Dizayn tokenlari (spec/evidence uchun mashinada o'qiladigan).
+
+    Flagship v2: arxetip palitrasi bo'lsa `site_archetypes.token_schema`
+    bilan bir xil sxema (colors, typography, radius, elevation, spacing,
+    band_rhythm, bands) sinxron qaytadi; eski kalitlar saqlanadi.
+    """
+    archetype = str(palette.get("archetype") or "")
+    display_family = str(palette.get("font_display") or "Sora")
+    body_family = str(palette.get("font_body") or "Inter")
+    radius_value = 14
+    elevation: Dict[str, str] = {
+        "sm": "0 1px 2px rgba(0,0,0,0.06)",
+        "md": "0 10px 24px -14px rgba(0,0,0,0.28)",
+        "lg": "0 24px 48px -24px rgba(0,0,0,0.35)",
+    }
+    bands: Dict[str, str] = {}
+    mood = ""
+    if archetype:
+        try:
+            import site_archetypes  # noqa: PLC0415
+
+            schema = site_archetypes.token_schema(archetype)
+            if schema:
+                mood = str(schema.get("palette_mood") or schema.get("mood") or "")
+                if isinstance(schema.get("elevation"), dict):
+                    elevation = dict(schema["elevation"])
+                if isinstance(schema.get("bands"), dict):
+                    bands = dict(schema["bands"])
+                raw_radius = str(schema.get("radius") or "14px")
+                match = re.search(r"\d+", raw_radius)
+                if match:
+                    radius_value = int(match.group(0))
+        except Exception as exc:  # noqa: BLE001
+            LOGGER.debug("arxetip token sxemasi olinmadi: %s", exc)
+    tokens: Dict[str, Any] = {
         "colors": {key: palette[key] for key in ("bg", "surface", "ink", "muted", "accent", "accent2")},
         "spacing": {"xs": 4, "sm": 8, "md": 16, "lg": 24, "xl": 32, "2xl": 48},
-        "radius": {"sm": 8, "md": 12, "lg": 14, "xl": 20, "pill": 999},
+        "radius": {"sm": 8, "md": 12, "lg": radius_value, "xl": 20, "pill": 999},
         "typography": {
-            "display": {"family": "Sora", "size": 52, "weight": 600, "line_height": 1.06},
-            "h1": {"family": "Sora", "size": 44, "weight": 600, "line_height": 1.1},
-            "h2": {"family": "Sora", "size": 34, "weight": 600, "line_height": 1.15},
-            "body": {"family": "Inter", "size": 15, "weight": 400, "line_height": 1.55},
-            "caption": {"family": "Inter", "size": 13, "weight": 500, "line_height": 1.4},
+            "display": {"family": display_family, "size": 52, "weight": 600, "line_height": 1.06},
+            "h1": {"family": display_family, "size": 44, "weight": 600, "line_height": 1.1},
+            "h2": {"family": display_family, "size": 34, "weight": 600, "line_height": 1.15},
+            "body": {"family": body_family, "size": 15, "weight": 400, "line_height": 1.55},
+            "caption": {"family": body_family, "size": 13, "weight": 500, "line_height": 1.4},
         },
+        "elevation": elevation,
+        "band_rhythm": "alternate",
+        "bands": bands,
+        "archetype": archetype,
+        "palette_mood": mood,
         "grid": {
             "columns": GRID_COLUMNS,
             "gutter": 24,
@@ -257,6 +331,7 @@ def design_tokens(palette: Dict[str, str], width: int = CANVAS_WIDTH,
             "canvas": [width, height],
         },
     }
+    return tokens
 
 
 # ---------------------------------------------------------------------------
@@ -855,14 +930,527 @@ def _screen_pricing(brand: str) -> str:
 """
 
 
+# ---------------------------------------------------------------------------
+# Flagship v2: yangi ekranlar (catalog, booking, checkout, analytics, portfolio)
+# ---------------------------------------------------------------------------
+
+_CATALOG_CSS = r"""
+.cat{height:1000px;display:flex;flex-direction:column;padding:0 64px;background:var(--bg)}
+.cat-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:34px 0 22px}
+.cat-head h2{font-size:44px;letter-spacing:-.03em;margin:10px 0 10px}
+.cat-head .lede{max-width:520px;font-size:16px}
+.cat-chips{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.cat-chip{padding:9px 16px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;background:var(--surface);color:var(--muted)}
+.cat-chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cat-count{font-size:13px;color:var(--muted);white-space:nowrap;padding-bottom:6px}
+.cat-layout{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;min-height:0}
+.cat-aside{padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);align-self:start;display:flex;flex-direction:column;gap:18px}
+.cat-aside h3{font-size:14px;letter-spacing:.02em}
+.cat-aside ul{display:grid;gap:8px;font-size:13.5px;color:var(--muted)}
+.cat-aside ul b{color:var(--ink);font-weight:600}
+.cat-sizes{display:flex;gap:6px;flex-wrap:wrap}
+.cat-sizes span{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:600}
+.cat-sizes span.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-content:start}
+.cat-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden;display:flex;flex-direction:column}
+.cat-media{height:158px;position:relative;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,var(--surface)),color-mix(in srgb,var(--accent-2) 20%,var(--surface)))}
+.cat-media b{position:absolute;left:16px;bottom:12px;font:600 26px var(--font-display);color:var(--surface);letter-spacing:-.02em;opacity:.92}
+.cat-media i{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 10px var(--font-body);letter-spacing:.08em;text-transform:uppercase;font-style:normal}
+.cat-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cat-body h3{font-size:17px}
+.cat-body p{font-size:12.5px;color:var(--muted)}
+.cat-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.cat-foot strong{font:600 18px var(--font-display)}
+.cat-foot .btn{height:36px;padding:0 14px;font-size:12.5px}
+.cat-bar{display:flex;gap:28px;padding:12px 0 12px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:12px}
+.cat-bar b{color:var(--ink);font-weight:600}
+"""
+
+
+def _screen_catalog(brand: str) -> str:
+    products = (
+        ("Namangan atlas ko'ylak", "Ustki kiyim", "890 000", "Yangi", "NA"),
+        ("Ipak ro'mol", "Aksessuar", "420 000", "-15%", "IR"),
+        ("Charm kamar", "Aksessuar", "310 000", "", "CK"),
+        ("Kashmir sviter", "Ustki kiyim", "1 150 000", "Tanlov", "KS"),
+        ("Qo'lda to'qilgan sumka", "Aksessuar", "670 000", "", "QS"),
+        ("Yozgi kepka", "Sport", "180 000", "-10%", "YK"),
+    )
+    cards = []
+    for name, cat, price, badge, initials in products:
+        badge_html = f"<i>{_esc(badge)}</i>" if badge else ""
+        cards.append(
+            f'<article class="cat-card"><div class="cat-media">{badge_html}<b>{_esc(initials)}</b></div>'
+            f'<div class="cat-body"><h3>{_esc(name)}</h3><p>{_esc(cat)} · O\'zbekistonda tikilgan</p>'
+            f'<div class="cat-foot"><strong>{_esc(price)} so\'m</strong><span class="btn btn-primary">Savatga</span></div></div></article>'
+        )
+    return f"""
+<div class="screen cat" data-screen="catalog">
+  <header class="land-nav">
+    <div class="brand">{_brand_mark(brand)}<span>{_esc(brand)}</span></div>
+    <nav aria-label="Katalog bo'limlari"><b>Kolleksiya</b><span>Yangiliklar</span><span>Aksiyalar</span><span>Savollar</span></nav>
+    <div class="acts"><a class="link" href="#" style="font-size:14px">Kirish</a><span class="btn btn-primary btn-sm">Savat · 3</span></div>
+  </header>
+  <section class="cat-head">
+    <div>
+      <p class="eyebrow">Katalog · 2027</p>
+      <h2>Yangi mavsum kolleksiyasi</h2>
+      <p class="lede">Tabiiy matolar, cheklangan partiyalar va har kuni kiyishga qulay bichimlar.</p>
+      <div class="cat-chips"><span class="cat-chip on">Barchasi</span><span class="cat-chip">Ustki kiyim</span><span class="cat-chip">Aksessuar</span><span class="cat-chip">Poyabzal</span><span class="cat-chip">Sport</span></div>
+    </div>
+    <span class="cat-count">42 ta mahsulot · 6 ta yangi</span>
+  </section>
+  <div class="cat-layout">
+    <aside class="cat-aside card">
+      <div><h3>Kategoriya</h3><ul><li><b>Ustki kiyim</b> (14)</li><li>Aksessuar (11)</li><li>Poyabzal (9)</li><li>Sport (8)</li></ul></div>
+      <div><h3>O'lcham</h3><div class="cat-sizes"><span>S</span><span class="on">M</span><span>L</span><span>XL</span></div></div>
+      <div><h3>Narx</h3><ul><li>1 200 000 so'mgacha</li><li>Bepul yetkazib berish</li></ul></div>
+      <span class="btn btn-ghost btn-block">Filtrlarni qo'llash</span>
+    </aside>
+    <section class="cat-grid" aria-label="Mahsulotlar">{''.join(cards)}</section>
+  </div>
+  <footer class="cat-bar"><span><b>Bepul yetkazib berish</b> 500 000 so'mdan</span><span><b>14 kun</b> qaytarish kafolati</span><span><b>Bo'lib to'lash</b> 0% ustama</span></footer>
+</div>
+"""
+
+
+_BOOKING_CSS = r"""
+.book{height:1000px;display:flex;flex-direction:column;padding:0 64px;background:var(--bg)}
+.book-head{padding:18px 0 12px;display:flex;flex-direction:column;gap:6px}
+.book .cat-bar{display:flex;gap:24px;flex-wrap:wrap;padding:10px 0 8px;margin-top:10px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+.book .cat-bar b{color:var(--ink);font-weight:600}
+.book-head h2{font-size:42px;letter-spacing:-.03em}
+.book-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;min-height:0}
+.book-summary{padding:18px 20px;display:flex;flex-direction:column;gap:10px;background:var(--ink);color:var(--bg);border-radius:var(--radius)}
+.book-summary .eyebrow{color:color-mix(in srgb,var(--bg) 72%,transparent)}
+.book-summary h3{font-size:26px;letter-spacing:-.02em}
+.book-media{height:120px;border-radius:10px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent-2) 60%,var(--ink)));display:flex;align-items:flex-end;padding:16px;font:600 13px var(--font-body);letter-spacing:.08em;text-transform:uppercase}
+.book-rows{display:grid;gap:10px;font-size:13.5px}
+.book-rows div{display:flex;justify-content:space-between;gap:16px;padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--bg) 18%,transparent)}
+.book-rows span{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.book-total{display:flex;align-items:baseline;justify-content:space-between;margin-top:auto}
+.book-total strong{font:600 30px var(--font-display);letter-spacing:-.02em}
+.book-note{font-size:12px;color:color-mix(in srgb,var(--bg) 68%,transparent)}
+.book-form{padding:26px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.book-form h3{font-size:20px}
+.book-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.book-field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.book-field span.input{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);display:flex;align-items:center;padding:0 14px;font:500 14px var(--font-body)}
+.book-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.book-opt{padding:12px 14px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);background:var(--bg)}
+.book-opt b{color:var(--ink);font-size:13.5px}
+.book-opt.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.book-actions{display:flex;gap:10px;margin-top:4px}
+.book-actions .btn{flex:1}
+.book-small{font-size:12px;color:var(--muted);line-height:1.5}
+"""
+
+
+def _screen_booking(brand: str) -> str:
+    return f"""
+<div class="screen book" data-screen="booking">
+  <header class="land-nav">
+    <div class="brand">{_brand_mark(brand)}<span>{_esc(brand)}</span></div>
+    <nav aria-label="Sayohat bo'limlari"><span>Yo'nalishlar</span><span>Mehmonxona</span><span>Xizmatlar</span><span>Bog'lanish</span></nav>
+    <div class="acts"><span class="btn btn-ghost btn-sm">Yordam</span></div>
+  </header>
+  <section class="book-head">
+    <p class="eyebrow">Bron qilish</p>
+    <h2>Safar joyingizni band qiling</h2>
+    <p class="lede">Sanalarni tanlang — mavjud xonalar va yakuniy narx darhol ko'rsatiladi.</p>
+  </section>
+  <div class="book-grid">
+    <aside class="book-summary">
+      <p class="eyebrow">Tanlangan safari</p>
+      <div class="book-media">Bali · Orol safari</div>
+      <h3>Bali — 7 kunlik orol safari</h3>
+      <ul class="book-rows">
+        <div><span>Sanalar</span><b>12–19 aprel 2027</b></div>
+        <div><span>Mehmonlar</span><b>2 kattalar</b></div>
+        <div><span>Turar joy</span><b>Laguna villa</b></div>
+        <div><span>Parvoz</span><b>Toshkent — Denpasar</b></div>
+        <div class="desk-only"><span>Bir kecha</span><b>2 450 000 so'm</b></div>
+      </ul>
+      <div class="book-total"><span>Jami</span><strong>17 150 000 so'm</strong></div>
+      <p class="book-note">Bepul bekor qilish 48 soatgacha · Aeroport transferi kiritilgan</p>
+    </aside>
+    <section class="book-form card">
+      <h3>Mehmon ma'lumotlari</h3>
+      <div class="book-row">
+        <label class="book-field">Ism<span class="input">Sardor</span></label>
+        <label class="book-field">Familiya<span class="input">Karimov</span></label>
+      </div>
+      <div class="book-row">
+        <label class="book-field">Telefon<span class="input">+998 90 123 45 67</span></label>
+        <label class="book-field">Email<span class="input">sardor@kapitan.uz</span></label>
+      </div>
+      <div class="book-field">Xona turi
+        <div class="book-options">
+          <div class="book-opt on"><b>Laguna villa</b><span>Hovuz bilan · 2 kishi</span></div>
+          <div class="book-opt desk-only"><b>Okean lyuks</b><span>Balkon · 2 kishi</span></div>
+        </div>
+      </div>
+      <div class="book-options desk-only">
+        <div class="book-opt on"><b>Transfer</b><span>Aeroport → mehmonxona</span></div>
+        <div class="book-opt"><b>Ekskursiya</b><span>Ubud va sharsharalar</span></div>
+      </div>
+      <div class="book-actions"><span class="btn btn-primary">Bronni tasdiqlash</span><span class="btn btn-ghost desk-only">Saqlab turish</span></div>
+      <p class="book-small">To'lov saytda emas, tasdiqdan keyin menejer tomonidan amalga oshiriladi.</p>
+    </section>
+  </div>
+  <footer class="cat-bar"><span><b>24/7</b> qo'llab-quvvatlash</span><span><b>0%</b> yashirin to'lovlar</span><span><b>12 400+</b> mamnun sayohatchi</span></footer>
+</div>
+"""
+
+
+_CHECKOUT_CSS = r"""
+.chk{height:1000px;display:flex;flex-direction:column;padding:0 64px;background:var(--bg)}
+.chk-head{padding:32px 0 20px;display:flex;flex-direction:column;gap:8px}
+.chk-head h2{font-size:42px;letter-spacing:-.03em}
+.chk-grid{flex:1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.85fr);gap:26px;min-height:0}
+.chk-items{display:flex;flex-direction:column;gap:12px}
+.chk-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.chk-thumb{width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,var(--surface)),color-mix(in srgb,var(--accent-2) 22%,var(--surface)));display:grid;place-items:center;font:600 18px var(--font-display);color:var(--surface)}
+.chk-item div{flex:1;display:flex;flex-direction:column;gap:2px}
+.chk-item h3{font-size:15.5px}
+.chk-item p{font-size:12.5px;color:var(--muted)}
+.chk-qty{display:inline-flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;background:var(--bg)}
+.chk-price{font:600 16px var(--font-display);white-space:nowrap}
+.chk-delivery{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.chk-opt{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.chk-opt b{color:var(--ink);font-size:14px}
+.chk-opt.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.chk-promo{display:flex;gap:10px;margin-top:4px}
+.chk-promo .input{flex:1;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 14px;display:flex;align-items:center;font-weight:600;letter-spacing:.06em}
+.chk-ok{font-size:12.5px;color:var(--pos);font-weight:600}
+.chk-sum{padding:26px;display:flex;flex-direction:column;gap:14px;align-self:start;background:var(--ink);color:var(--bg);border-radius:var(--radius)}
+.chk-sum h3{font-size:20px}
+.chk-sum ul{display:grid;gap:10px;font-size:14px}
+.chk-sum li{display:flex;justify-content:space-between;gap:12px;color:color-mix(in srgb,var(--bg) 74%,transparent)}
+.chk-sum li b{color:var(--bg);font-weight:600}
+.chk-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--bg) 20%,transparent)}
+.chk-total strong{font:600 28px var(--font-display)}
+.chk-pay{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+.chk-pay span{padding:10px 12px;border:1px solid color-mix(in srgb,var(--bg) 22%,transparent);border-radius:8px;font-weight:600}
+.chk-pay span.on{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.chk-secure{font-size:12px;color:color-mix(in srgb,var(--bg) 66%,transparent);text-align:center}
+"""
+
+
+def _screen_checkout(brand: str) -> str:
+    items = (
+        ("Kashmir sviter", "O'lcham M · Bej", "1", "1 150 000", "KS"),
+        ("Charm kamar", "O'lcham 90 · Qora", "2", "620 000", "CK"),
+        ("Ipak ro'mol", "Bir o'lcham · Terrakota", "1", "420 000", "IR"),
+    )
+    rows = "".join(
+        f'<article class="chk-item"><span class="chk-thumb">{_esc(ini)}</span>'
+        f'<div><h3>{_esc(name)}</h3><p>{_esc(meta)}</p></div>'
+        f'<span class="chk-qty">− {_esc(qty)} +</span><strong class="chk-price">{_esc(price)} so\'m</strong></article>'
+        for name, meta, qty, price, ini in items
+    )
+    return f"""
+<div class="screen chk" data-screen="checkout">
+  <header class="land-nav">
+    <div class="brand">{_brand_mark(brand)}<span>{_esc(brand)}</span></div>
+    <nav aria-label="Buyurtma bosqichlari"><b>Savat</b><span>Yetkazib berish</span><span>To'lov</span><span>Yordam</span></nav>
+    <div class="acts"><span class="btn btn-ghost btn-sm">Xaridni davom ettirish</span></div>
+  </header>
+  <section class="chk-head">
+    <p class="eyebrow">Buyurtma · 3 ta mahsulot</p>
+    <h2>To'lovni yakunlash</h2>
+  </section>
+  <div class="chk-grid">
+    <section>
+      <div class="chk-items">{rows}</div>
+      <div class="chk-delivery">
+        <div class="chk-opt on"><b>Kuryer · 1–2 kun</b><span>Toshkent bo'ylab · 45 000 so'm</span></div>
+        <div class="chk-opt desk-only"><b>Olib ketish</b><span>Do'kon: Amir Temur 108 · Bepul</span></div>
+      </div>
+      <div class="chk-promo"><span class="input">SAVE10</span><span class="btn btn-ghost">Qo'llash</span></div>
+      <p class="chk-ok">SAVE10 qo'llandi: barcha mahsulotlarga −10% chegirma</p>
+    </section>
+    <aside class="chk-sum">
+      <h3>Buyurtma yakuni</h3>
+      <ul>
+        <li><span>Mahsulotlar (3 ta)</span><b>2 190 000 so'm</b></li>
+        <li><span>Chegirma (SAVE10)</span><b>−219 000 so'm</b></li>
+        <li><span>Yetkazib berish</span><b>45 000 so'm</b></li>
+      </ul>
+      <div class="chk-total"><span>Jami</span><strong>2 016 000 so'm</strong></div>
+      <div class="chk-pay"><span class="on">Karta · 4242</span><span class="desk-only">Payme</span><span class="desk-only">Click</span><span class="desk-only">Naqd</span></div>
+      <span class="btn btn-primary btn-block" style="background:var(--bg);color:var(--ink)">Buyurtmani tasdiqlash</span>
+      <p class="chk-secure">Xavfsiz to'lov · 3D Secure · Ma'lumotlar shifrlangan</p>
+    </aside>
+  </div>
+</div>
+"""
+
+
+_ANALYTICS_CSS = r"""
+.anl{height:1000px;display:grid;grid-template-columns:230px minmax(0,1fr);background:var(--bg)}
+.anl-side{background:var(--ink);color:var(--bg);padding:28px 22px;display:flex;flex-direction:column;gap:26px}
+.anl-side .brand{color:var(--bg)}
+.anl-side nav{display:grid;gap:6px;font-size:13.5px;color:color-mix(in srgb,var(--bg) 68%,transparent)}
+.anl-side nav span{padding:10px 12px;border-radius:8px}
+.anl-side nav b{padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--bg) 14%,transparent);color:var(--bg);font-weight:600}
+.anl-user{margin-top:auto;display:flex;align-items:center;gap:10px;font-size:12.5px;color:color-mix(in srgb,var(--bg) 78%,transparent)}
+.anl-user i{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:600 12px var(--font-display);font-style:normal}
+.anl-main{padding:28px 36px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.anl-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.anl-top h2{font-size:30px;letter-spacing:-.02em}
+.anl-top p{font-size:13px;color:var(--muted);margin-top:4px}
+.anl-chips{display:flex;gap:8px;align-items:center}
+.anl-chips span{padding:8px 14px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface)}
+.anl-chips span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.anl-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.anl-kpi{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.anl-kpi span{font-size:12px;font-weight:600;color:var(--muted)}
+.anl-kpi strong{display:block;font:600 28px var(--font-display);letter-spacing:-.02em;margin:6px 0 4px}
+.anl-kpi em{font-style:normal;font-size:12px;font-weight:600;color:var(--pos)}
+.anl-kpi em.down{color:var(--neg)}
+.anl-mid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;min-height:0}
+.anl-card{padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);display:flex;flex-direction:column;gap:14px}
+.anl-card h3{font-size:15px}
+.anl-bars{flex:1;display:flex;align-items:flex-end;gap:10px;height:180px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.anl-bars i{flex:1;border-radius:3px 3px 0 0;background:var(--accent)}
+.anl-bars i.mut{background:color-mix(in srgb,var(--accent) 24%,var(--surface))}
+.anl-legend{display:flex;gap:18px;font-size:12px;color:var(--muted)}
+.anl-legend b{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--accent);margin-right:6px}
+.anl-legend b.alt{background:color-mix(in srgb,var(--accent) 24%,var(--surface))}
+.anl-ch{display:grid;gap:12px;font-size:13px}
+.anl-ch div{display:grid;gap:6px}
+.anl-ch span{display:flex;justify-content:space-between;color:var(--muted)}
+.anl-ch span b{color:var(--ink)}
+.anl-ch i{height:8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 20%,var(--surface));display:block;overflow:hidden}
+.anl-ch i b{display:block;height:100%;background:var(--accent);border-radius:999px}
+.anl-table{width:100%;border-collapse:collapse;font-size:13px}
+.anl-table th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 0 8px;font-weight:700}
+.anl-table td{padding:9px 0;border-top:1px solid var(--line)}
+.anl-table td:last-child{text-align:right;font-weight:600}
+.anl-table .ok{color:var(--pos);font-weight:600}
+"""
+
+
+def _screen_analytics(brand: str) -> str:
+    bars = (42, 58, 50, 74, 66, 86, 70, 92, 80, 98, 88, 76)
+    bar_html = "".join(
+        f'<i class="{"" if index % 3 else "mut"}" style="height:{value}%"></i>' for index, value in enumerate(bars)
+    )
+    channels = (("Instagram", 38), ("Telegram", 26), ("Qidiruv", 21), ("To'g'ridan-to'g'ri", 15))
+    ch_html = "".join(
+        f'<div><span>{_esc(name)} <b>{value}%</b></span><i><b style="width:{value}%"></b></i></div>'
+        for name, value in channels
+    )
+    orders = (
+        ("#1042", "Dilnoza R.", "890 000", "To'landi"),
+        ("#1041", "Jasur T.", "1 240 000", "To'landi"),
+        ("#1040", "Malika S.", "420 000", "Yo'lda"),
+        ("#1039", "Aziz K.", "670 000", "To'landi"),
+    )
+    order_rows = "".join(
+        f'<tr><td>{_esc(num)}</td><td>{_esc(client)}</td><td>{_esc(amount)} so\'m</td><td class="ok">{_esc(status)}</td></tr>'
+        for num, client, amount, status in orders
+    )
+    return f"""
+<div class="screen anl" data-screen="analytics">
+  <aside class="anl-side">
+    <div class="brand">{_brand_mark(brand)}<span>{_esc(brand)}</span></div>
+    <nav aria-label="Analitika bo'limlari"><span>Bosh panel</span><b>Analitika</b><span>Buyurtmalar</span><span>Mijozlar</span><span>Hisobotlar</span></nav>
+    <div class="anl-user"><i>SK</i><span>Sardor Karimov<br>Administrator</span></div>
+  </aside>
+  <main class="anl-main">
+    <header class="anl-top">
+      <div><h2>Savdo analitikasi</h2><p>1–31 mart 2027 · Barcha kanallar</p></div>
+      <div class="anl-chips"><span>Hafta</span><span class="on">Oy</span><span class="desk-only">Chorak</span></div>
+    </header>
+    <section class="anl-kpis">
+      <article class="anl-kpi"><span>Daromad</span><strong>184.2 mln</strong><em>+12.4% o'tgan oyga</em></article>
+      <article class="anl-kpi"><span>Buyurtmalar</span><strong>1 284</strong><em>+6.8% o'sish</em></article>
+      <article class="anl-kpi"><span>Konversiya</span><strong>3.9%</strong><em class="down">−0.3% pasayish</em></article>
+      <article class="anl-kpi"><span>O'rtacha chek</span><strong>143 400</strong><em>+4.1% o'sish</em></article>
+    </section>
+    <div class="anl-mid">
+      <section class="anl-card">
+        <h3>Kunlik daromad dinamikasi</h3>
+        <div class="anl-bars">{bar_html}</div>
+        <div class="anl-legend"><span><b></b>Joriy oy</span><span><b class="alt"></b>O'tgan oy</span></div>
+      </section>
+      <section class="anl-card">
+        <h3>Kanal ulushi</h3>
+        <div class="anl-ch">{ch_html}</div>
+      </section>
+    </div>
+    <section class="anl-card desk-only">
+      <h3>So'nggi buyurtmalar</h3>
+      <table class="anl-table"><thead><tr><th>Buyurtma</th><th>Mijoz</th><th>Summa</th><th>Holat</th></tr></thead><tbody>{order_rows}</tbody></table>
+    </section>
+  </main>
+</div>
+"""
+
+
+_PORTFOLIO_CSS = r"""
+.pf{height:1000px;display:flex;flex-direction:column;padding:0 64px;background:var(--bg)}
+.pf-head{display:grid;grid-template-columns:1.35fr .65fr;gap:32px;align-items:end;padding:36px 0 26px}
+.pf-head h1{font-size:56px;line-height:1.03;letter-spacing:-.035em;margin:14px 0 14px}
+.pf-head .lede{max-width:520px;font-size:16.5px}
+.pf-stats{display:flex;gap:30px;justify-content:flex-end;padding-bottom:6px}
+.pf-stats div{display:flex;flex-direction:column;gap:2px}
+.pf-stats strong{font:600 30px var(--font-display);letter-spacing:-.02em}
+.pf-stats span{font-size:12px;color:var(--muted);font-weight:600}
+.pf-grid{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:20px;min-height:0;padding-bottom:20px}
+.pf-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden;display:flex;flex-direction:column}
+.pf-card.big{grid-column:span 7}
+.pf-card.small{grid-column:span 5}
+.pf-card.wide{grid-column:span 7}
+.pf-card.tall{grid-column:span 5}
+.pf-media{flex:1;min-height:120px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;background:var(--ink);color:var(--bg)}
+.pf-card.small .pf-media{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent-2) 70%,var(--ink)))}
+.pf-media span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.78}
+.pf-media b{font:600 30px var(--font-display);letter-spacing:-.025em}
+.pf-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.pf-body h3{font-size:18px}
+.pf-body p{font-size:13px;color:var(--muted)}
+.pf-meta{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:4px}
+.pf-meta b{color:var(--ink);font-weight:600}
+.pf-foot{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0 26px;border-top:1px solid var(--line)}
+.pf-foot h2{font-size:24px;letter-spacing:-.02em}
+.pf-foot p{font-size:13px;color:var(--muted)}
+"""
+
+
+def _screen_portfolio(brand: str) -> str:
+    return f"""
+<div class="screen pf" data-screen="portfolio">
+  <header class="land-nav">
+    <div class="brand">{_brand_mark(brand)}<span>{_esc(brand)}</span></div>
+    <nav aria-label="Portfolio bo'limlari"><b>Ishlar</b><span>Xizmatlar</span><span>Studiya</span><span>Bog'lanish</span></nav>
+    <div class="acts"><span class="btn btn-primary btn-sm">Loyiha haqida</span></div>
+  </header>
+  <section class="pf-head">
+    <div>
+      <p class="eyebrow">Portfolio · 2024–2027</p>
+      <h1>Brendlar uchun raqamli tajribalar</h1>
+      <p class="lede">Strategiya, interfeys va muhandislikni bitta jamoada birlashtiramiz — natijani raqamlar bilan o'lchaymiz.</p>
+    </div>
+    <div class="pf-stats"><div><strong>24</strong><span>Loyiha</span></div><div><strong>9</strong><span>Mukofot</span></div><div><strong>6 yil</strong><span>Tajriba</span></div></div>
+  </section>
+  <section class="pf-grid">
+    <article class="pf-card big">
+      <div class="pf-media"><span>FinTech · Mobil ilova</span><b>Zamin Bank</b></div>
+      <div class="pf-body"><h3>Zamin Bank — mobil ilova</h3><p>Kundalik bank xizmatlarini bitta ekranga yig'gan yangi ilova.</p><div class="pf-meta"><span><b>+34%</b> faol foydalanuvchi</span><span><b>4.8</b> App Store reyting</span></div></div>
+    </article>
+    <article class="pf-card small">
+      <div class="pf-media"><span>Brending · Kafe</span><b>Kapitan Coffee</b></div>
+      <div class="pf-body"><h3>Kapitan Coffee — qayta brendlash</h3><p>9 ta filial uchun yagona vizual til va menyu tizimi.</p><div class="pf-meta"><span><b>+22%</b> o'rtacha chek</span></div></div>
+    </article>
+    <article class="pf-card wide desk-only">
+      <div class="pf-media"><span>Travel · Bron platformasi</span><b>Silk Road Travel</b></div>
+      <div class="pf-body"><h3>Silk Road Travel — bron platformasi</h3><p>Sayohat paketlarini 3 qadamda band qilish va onlayn to'lov.</p><div class="pf-meta"><span><b>2.1s</b> yuklanish vaqti</span><span><b>+41%</b> bronlar</span></div></div>
+    </article>
+    <article class="pf-card tall desk-only">
+      <div class="pf-media"><span>Health · Portal</span><b>Nur Clinic</b></div>
+      <div class="pf-body"><h3>Nur Clinic — bemor portali</h3><p>Qabulga yozilish, tahlil natijalari va shifokor jadvali.</p><div class="pf-meta"><span><b>−58%</b> qo'ng'iroqlar</span></div></div>
+    </article>
+  </section>
+  <footer class="pf-foot"><div><h2>Keyingi loyihangizni birga boshlaymiz</h2><p>2 hafta ichida birinchi prototipni ko'rsatamiz.</p></div><span class="btn btn-primary">Loyiha haqida gaplashish</span></footer>
+</div>
+"""
+
+
+_MOBILE_CSS = r"""
+html,body{width:390px !important;height:844px !important;overflow:hidden !important}
+body.mobile-mockup .screen{width:390px;height:844px;padding:0 18px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+body.mobile-mockup .land-nav{height:60px}
+body.mobile-mockup .land-nav nav{display:none}
+body.mobile-mockup .land-nav .acts .btn-ghost{display:none}
+body.mobile-mockup .desk-only{display:none !important}
+body.mobile-mockup h1{font-size:34px !important}
+body.mobile-mockup h2{font-size:26px !important;line-height:1.15}
+body.mobile-mockup .lede{font-size:14px}
+/* catalog */
+body.mobile-mockup .cat-head{padding:16px 0 6px;flex-direction:column;align-items:flex-start;gap:8px}
+body.mobile-mockup .cat-layout{display:block;flex:1;min-height:0}
+body.mobile-mockup .cat-grid{grid-template-columns:1fr 1fr;gap:10px}
+body.mobile-mockup .cat-card:nth-child(n+5){display:none}
+body.mobile-mockup .cat-media{height:92px}
+body.mobile-mockup .cat-media b{font-size:18px;left:10px;bottom:8px}
+body.mobile-mockup .cat-body{padding:10px}
+body.mobile-mockup .cat-body h3{font-size:13px}
+body.mobile-mockup .cat-foot strong{font-size:13px}
+body.mobile-mockup .cat-foot .btn{height:30px;padding:0 10px;font-size:11px}
+body.mobile-mockup .cat-bar{padding:12px 0 16px;gap:12px;flex-wrap:wrap;font-size:11px}
+/* booking */
+body.mobile-mockup .book-head{padding:16px 0 4px}
+body.mobile-mockup .book-grid{grid-template-columns:1fr;gap:12px;overflow:hidden}
+body.mobile-mockup .book .cat-bar{display:none}
+body.mobile-mockup .book-head{padding:10px 0 2px}
+body.mobile-mockup .book-grid{gap:8px}
+body.mobile-mockup .book-summary{padding:12px;gap:6px}
+body.mobile-mockup .book-summary .eyebrow{display:none}
+body.mobile-mockup .book-summary h3{font-size:16px}
+body.mobile-mockup .book-media{height:42px;font-size:10px;padding:10px}
+body.mobile-mockup .book-rows{font-size:11.5px;gap:5px}
+body.mobile-mockup .book-rows div{padding-bottom:5px}
+body.mobile-mockup .book-rows div:nth-child(n+3){display:none}
+body.mobile-mockup .book-total strong{font-size:18px}
+body.mobile-mockup .book-note{display:none}
+body.mobile-mockup .book-form{padding:12px;gap:8px}
+body.mobile-mockup .book-form h3{font-size:16px}
+body.mobile-mockup .book-row{grid-template-columns:1fr 1fr;gap:8px}
+body.mobile-mockup .book-field span.input{height:34px;font-size:12px;padding:0 10px}
+body.mobile-mockup .book-opt{padding:8px 10px}
+body.mobile-mockup .book-actions .btn{height:38px;font-size:12.5px}
+body.mobile-mockup .book-small{display:none}
+/* checkout */
+body.mobile-mockup .chk-head{padding:16px 0 4px}
+body.mobile-mockup .chk-grid{grid-template-columns:1fr;gap:12px;overflow:hidden}
+body.mobile-mockup .chk-item{padding:10px;gap:10px}
+body.mobile-mockup .chk-thumb{width:44px;height:44px;font-size:14px}
+body.mobile-mockup .chk-qty{display:none}
+body.mobile-mockup .chk-price{font-size:13px}
+body.mobile-mockup .chk-delivery{grid-template-columns:1fr}
+body.mobile-mockup .chk-sum{padding:16px;gap:10px}
+body.mobile-mockup .chk-total strong{font-size:22px}
+/* analytics */
+body.mobile-mockup .anl{display:flex;flex-direction:column;padding:0 18px;gap:10px}
+body.mobile-mockup .anl-side{display:none}
+body.mobile-mockup .anl-main{padding:16px 0 0;gap:12px}
+body.mobile-mockup .anl-top{flex-direction:column;align-items:flex-start;gap:8px}
+body.mobile-mockup .anl-kpis{grid-template-columns:1fr 1fr;gap:8px}
+body.mobile-mockup .anl-kpi{padding:12px}
+body.mobile-mockup .anl-kpi strong{font-size:20px}
+body.mobile-mockup .anl-mid{grid-template-columns:1fr;gap:10px}
+body.mobile-mockup .anl-bars{height:120px;gap:6px}
+/* portfolio */
+body.mobile-mockup .pf-head{grid-template-columns:1fr;padding:16px 0 6px;gap:10px}
+body.mobile-mockup .pf-grid{display:flex;flex-direction:column;gap:10px;overflow:hidden;padding-bottom:8px}
+body.mobile-mockup .pf-card{flex:none}
+body.mobile-mockup .pf-card.big .pf-media,body.mobile-mockup .pf-card.small .pf-media{min-height:84px;flex:none;padding:12px}
+body.mobile-mockup .pf-media b{font-size:20px}
+body.mobile-mockup .pf-body{padding:10px 12px 12px}
+body.mobile-mockup .pf-body h3{font-size:14px}
+body.mobile-mockup .pf-foot{padding:10px 0 14px;flex-direction:column;align-items:flex-start;gap:8px}
+body.mobile-mockup .pf-foot h2{font-size:16px}
+"""
+
 _SCREEN_BUILDERS = {
     "login": (_screen_login, _LOGIN_CSS),
     "dashboard": (_screen_dashboard, _DASHBOARD_CSS),
     "landing": (_screen_landing, _LANDING_CSS),
     "pricing": (_screen_pricing, _PRICING_CSS),
+    "catalog": (_screen_catalog, _CATALOG_CSS),
+    "booking": (_screen_booking, _BOOKING_CSS),
+    "checkout": (_screen_checkout, _CHECKOUT_CSS),
+    "analytics": (_screen_analytics, _ANALYTICS_CSS),
+    "portfolio": (_screen_portfolio, _PORTFOLIO_CSS),
 }
 
-SCREENS: Tuple[str, ...] = ("login", "dashboard", "landing", "pricing")
+SCREENS: Tuple[str, ...] = (
+    "login", "dashboard", "landing", "pricing",
+    "catalog", "booking", "checkout", "analytics", "portfolio",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -894,11 +1482,14 @@ def find_placeholder_text(html_text: str) -> List[str]:
 
 def build_mockup_html(goal: str, screen: Optional[str] = None, palette: Optional[Dict[str, str]] = None,
                       brand: Optional[str] = None, width: int = CANVAS_WIDTH,
-                      height: int = CANVAS_HEIGHT) -> str:
+                      height: int = CANVAS_HEIGHT, mobile: bool = False) -> str:
     """To'liq HTML hujjat qaytaradi (CSS ichida, shriftlar base64)."""
     screen = screen if screen in _SCREEN_BUILDERS else detect_screen(goal)
     palette = palette or build_palette(goal)
     brand = brand or detect_brand(goal)
+    is_mobile = bool(mobile or width <= 480)
+    if is_mobile and width == CANVAS_WIDTH:
+        width, height = 390, 844
     builder, screen_css = _SCREEN_BUILDERS[screen]
     colors = dict(DEFAULT_PALETTE)
     colors.update(palette)
@@ -910,16 +1501,19 @@ def build_mockup_html(goal: str, screen: Optional[str] = None, palette: Optional
         line=colors["line"], accent=colors["accent"], accent_ink=colors["accent_ink"],
         accent2=colors["accent2"],
     )
-    title = f"{brand} — {screen} mockup"
+    mobile_css = _MOBILE_CSS if is_mobile else ""
+    body_attr = ' class="mobile-mockup"' if is_mobile else ""
+    viewport = "width=device-width, initial-scale=1" if is_mobile else f"width={width}, initial-scale=1"
+    title = f"{brand} — {screen} {'mobil ' if is_mobile else ''}mockup"
     return f"""<!doctype html>
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width={width}, initial-scale=1">
+<meta name="viewport" content="{viewport}">
 <title>{_esc(title)}</title>
-<style>{base_css}{screen_css}</style>
+<style>{base_css}{screen_css}{mobile_css}</style>
 </head>
-<body>
+<body{body_attr}>
 {builder(brand)}
 </body>
 </html>
@@ -951,13 +1545,17 @@ def render_mockup(html_path: str, png_path: str, width: int = CANVAS_WIDTH,
 
 def build_mockup(goal: str, out_dir: str, width: int = CANVAS_WIDTH,
                  height: int = CANVAS_HEIGHT, render: bool = True,
-                 filename: str = "mockup.html") -> Dict[str, Any]:
+                 filename: str = "mockup.html", mobile: bool = False) -> Dict[str, Any]:
     """Ekran HTML mockupini yozadi va (imkon bo'lsa) PNG qilib render qiladi."""
     goal = (goal or "").strip()
+    if mobile and width == CANVAS_WIDTH:
+        width, height = 390, 844
     screen = detect_screen(goal)
     palette = build_palette(goal)
     brand = detect_brand(goal)
-    document = build_mockup_html(goal, screen=screen, palette=palette, brand=brand, width=width, height=height)
+    document = build_mockup_html(
+        goal, screen=screen, palette=palette, brand=brand, width=width, height=height, mobile=mobile
+    )
     os.makedirs(out_dir, exist_ok=True)
     html_path = os.path.join(out_dir, filename)
     with open(html_path, "w", encoding="utf-8", newline="\n") as handle:
@@ -984,6 +1582,34 @@ def build_mockup(goal: str, out_dir: str, width: int = CANVAS_WIDTH,
         "bytes": len(document.encode("utf-8")),
         "placeholders": find_placeholder_text(document),
         "grid_columns": GRID_COLUMNS,
+        "device": "mobile" if mobile else "desktop",
+    }
+
+
+def build_mockup_pair(goal: str, out_dir: str, render: bool = True) -> Dict[str, Any]:
+    """Desktop (1600x1000) + mobil (390x844) mockup juftligi (Flagship v2)."""
+    desktop = build_mockup(
+        goal, out_dir, width=CANVAS_WIDTH, height=CANVAS_HEIGHT, render=render,
+        filename="mockup.html", mobile=False,
+    )
+    mobile = build_mockup(
+        goal, out_dir, width=390, height=844, render=render,
+        filename="mockup_mobile.html", mobile=True,
+    )
+    return {
+        "ok": True,
+        "screen": desktop["screen"],
+        "brand": desktop["brand"],
+        "palette": desktop["palette"],
+        "tokens": desktop["tokens"],
+        "desktop": desktop,
+        "mobile": mobile,
+        "width": CANVAS_WIDTH,
+        "height": CANVAS_HEIGHT,
+        "mobile_width": 390,
+        "mobile_height": 844,
+        "placeholders": desktop["placeholders"] + mobile["placeholders"],
+        "render_ok": bool(desktop["render_ok"] and mobile["render_ok"]),
     }
 
 
@@ -995,7 +1621,7 @@ _REFERENCE_PROMPT = (
     "Sen UI dizayner-san. Skrinshotdagi dizaynni tahlil qil: ekran turi, brend nomi, "
     "asosiy sarlavha (h1) va asosiy ranglar.\n"
     "Javob QAT'IY bitta JSON obyekt bo'lsin, boshqa hech qanday matn yo'q:\n"
-    '{"screen": "login|dashboard|landing|pricing", "brand": "nom yoki bo\'sh", '
+    '{"screen": "login|dashboard|landing|pricing|catalog|booking|checkout|analytics|portfolio", "brand": "nom yoki bo\'sh", '
     '"headline": "asosiy sarlavha yoki bo\'sh", '
     '"colors": {"background": "#RRGGBB", "surface": "#RRGGBB", "accent": "#RRGGBB", '
     '"accent2": "#RRGGBB", "ink": "#RRGGBB", "muted": "#RRGGBB"}}\n'

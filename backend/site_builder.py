@@ -30,10 +30,195 @@ from string import Template
 from typing import Any, Dict, List, Optional, Tuple
 
 # 62-bo'lim: rasm qatlami — kod bilan generatsiya qilingan SVG art.
+import site_archetypes
 import site_art
+import site_modules
 import site_spec
 
 _ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+_SCENES_DIR = os.path.join(_ASSETS_DIR, "scenes")
+
+#: Flagship v2: band ritmi, harakat boshqaruvi, tilt yorug'ligi va reveal
+#: xavfsizligi uchun qo'shimcha CSS. Barcha `var(...)` :root da aniqlangan.
+FLAGSHIP_CSS = r"""
+/* ---------- Flagship v2: band ritmi, motion, tilt, reveal ---------- */
+:root {
+  --swatch: #8a8f98;
+  --val: 50%;
+}
+.scroll-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 100;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transform-origin: 0 50%; transform: scaleX(0); pointer-events: none;
+}
+.motion-toggle {
+  position: fixed; left: 16px; bottom: 16px; z-index: 80; display: inline-flex;
+  align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.motion-toggle:hover { border-color: var(--accent); }
+.motion-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.motion-paused .scene3d { filter: saturate(0.85); }
+.band-alt { background: var(--band-bg); color: var(--band-ink); }
+.band-alt .section-head h2, .band-alt h2, .band-alt h3, .band-alt h4, .band-alt strong,
+.band-alt .stat strong, .band-alt .plan-price, .band-alt blockquote, .band-alt summary { color: var(--band-ink); }
+.band-alt .section-lede, .band-alt p, .band-alt li, .band-alt .work-body p, .band-alt .card p,
+.band-alt .feature-row p, .band-alt .feature-list-item p, .band-alt .feature-cell p,
+.band-alt figcaption span, .band-alt .stat span, .band-alt .eyebrow, .band-alt .plan li { color: var(--band-muted); }
+.band-alt .card, .band-alt .work, .band-alt .plan, .band-alt details, .band-alt .feature-row,
+.band-alt .feature-list-item, .band-alt .feature-cell, .band-alt .mod-card {
+  background: var(--band-surface); border-color: var(--band-line); color: var(--band-ink);
+}
+.band-alt .quote {
+  background: radial-gradient(120% 140% at 12% 0%, var(--glow-1), transparent 60%), var(--band-surface);
+  border-color: var(--band-line); color: var(--band-ink);
+}
+.band-alt .feature-index, .band-alt .feature-num { color: var(--band-muted); }
+.band-alt .quote figcaption span { color: var(--band-muted); }
+.band-alt .btn-ghost { color: var(--band-ink); border-color: var(--band-line); }
+.band-alt .quote-mark { color: var(--accent); }
+.band-alt .card-icon { background: var(--band-bg); color: var(--accent); }
+/* Band ichidagi kartalar ham band ranglariga o'tadi (aks holda to'qmatn to'q fonda qolardi). */
+.band-alt .plan span:not(.plan-badge), .band-alt .plan-price span,
+.band-alt .card span, .band-alt .work span, .band-alt .mod-card span { color: var(--band-muted); }
+.band-alt .plan-badge { color: var(--accent-ink); }
+.band-alt .cta {
+  background:
+    radial-gradient(100% 120% at 100% 0%, var(--glow-1), transparent 62%),
+    radial-gradient(80% 120% at 0% 100%, var(--glow-2), transparent 60%),
+    var(--band-surface);
+  border-color: var(--band-line);
+}
+.band-alt .cta::after { background: linear-gradient(96deg, var(--band-surface) 10%, rgba(0, 0, 0, 0) 78%); }
+.band-alt .contact-row { color: var(--band-muted); }
+.band-alt .quote cite, .band-alt .quote-author { color: var(--band-ink); }
+.band-alt .plan li svg { color: var(--accent); }
+body.has-3d-world main > section { background: var(--veil); }
+body.has-3d-world main > section.band-alt { background: var(--band-bg); }
+/* Center hero: matn 3D obyekt ustida o'qilishi uchun shisha panel. */
+body.has-3d-world .hero--center .hero-center {
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 8px);
+  padding: clamp(24px, 4vw, 48px);
+  max-width: 900px;
+  margin-inline: auto;
+  box-shadow: var(--shadow);
+}
+body.has-3d-world main > section.modules-section,
+body.has-3d-world main > section.modules-section.band-alt { background: var(--bg); }
+.hero-art, .cta-art, .hero-photo { will-change: transform; }
+.hero--split .hero-visual .hero-art {
+  width: 100%; height: auto; border-radius: calc(var(--radius) + 6px);
+  border: 1px solid var(--line); box-shadow: var(--shadow); transform: rotate(-1.5deg);
+}
+@keyframes kenburns {
+  from { scale: 1.02; }
+  to { scale: 1.075; }
+}
+.hero-art, .hero-photo { animation: kenburns 22s ease-in-out infinite alternate; }
+.tilt { position: relative; }
+.tilt::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity 0.25s ease;
+  background: radial-gradient(360px circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.2), transparent 62%);
+}
+.tilt.is-tilting::after { opacity: 1; }
+.modules-section { background: var(--bg); }
+.modules-section .mod-card { color: var(--ink); }
+.work-thumb--photo-missing {
+  background: linear-gradient(135deg, var(--surface-1, var(--surface)), var(--surface-2, var(--surface)));
+  border: 1px solid var(--line);
+}
+/* Planshet (721-960px): uzun brend/menyu sig'masa — menyu ham tushadi. */
+@media (max-width: 960px) {
+  .nav { gap: 12px; }
+  .brand { min-width: 0; }
+  .brand-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-links {
+    position: absolute; top: 74px; left: 0; right: 0;
+    display: grid; gap: 0; padding: 8px 20px 18px;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    transform: translateY(-8px); opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 40;
+  }
+  body.nav-open .nav-links { opacity: 1; transform: none; pointer-events: auto; }
+  .nav-links a { padding: 12px 0; font-size: 1rem; border-bottom: 1px solid var(--line); }
+  .nav-links a:last-child { border-bottom: 0; }
+  .nav-cta { display: block; margin-top: 8px; color: var(--accent) !important; }
+  .nav-toggle { display: block; }
+  .nav-actions .btn-primary { display: none; }
+}
+"""
+
+
+def _mix_hex(first: str, second: str, ratio: float) -> str:
+    """Ikki #RRGGBB rangni aralashtiradi (ratio 0..1 — ikkinchi rang ulushi)."""
+    a = (first or "#000000").lstrip("#")
+    b = (second or "#FFFFFF").lstrip("#")
+    if len(a) != 6 or len(b) != 6:
+        return first
+    out = []
+    for index in (0, 2, 4):
+        left = int(a[index:index + 2], 16)
+        right = int(b[index:index + 2], 16)
+        out.append(max(0, min(255, int(round(left * (1 - ratio) + right * ratio)))))
+    return "#%02X%02X%02X" % tuple(out)
+
+
+def _band_tokens(theme: Dict[str, Any]) -> Dict[str, str]:
+    """Muqobil band tokenlari: yorug'↔to'q kontrast ritmi (WCAG AA)."""
+    colors = theme["colors"]
+    explicit = theme.get("bands")
+    if isinstance(explicit, dict) and explicit.get("bg") and explicit.get("ink"):
+        band = dict(explicit)
+    else:
+        dark_page = _luminance(colors["bg"]) < 0.4
+        if dark_page:
+            band = {"bg": "#EEF1F5", "surface": "#FFFFFF", "ink": "#0D1117", "line": "rgba(13,17,23,0.12)"}
+        else:
+            band = {"bg": colors["ink"], "surface": _mix_hex(colors["ink"], "#FFFFFF", 0.08),
+                    "ink": colors["bg"], "line": _hex_to_rgba(colors["bg"], 0.16)}
+    for key in ("bg", "surface", "ink"):
+        value = str(band.get(key) or colors["bg"])
+        if not (value.startswith("#") and len(value) in (4, 7)):
+            band[key] = colors["bg"]
+    if not band.get("line"):
+        band["line"] = _hex_to_rgba(band["ink"], 0.16)
+    muted = str(band.get("muted") or "")
+    if not muted or _contrast_ratio(muted, band["bg"]) < 4.5:
+        for candidate in (colors["muted"], colors["ink"], colors["bg"], "#FFFFFF", "#111111"):
+            if _contrast_ratio(candidate, band["bg"]) >= 4.5:
+                muted = candidate
+                break
+        band["muted"] = muted or ("#FFFFFF" if _luminance(band["bg"]) < 0.4 else "#111111")
+    if _contrast_ratio(band["ink"], band["surface"]) < 4.5:
+        band["surface"] = band["bg"]
+    return {
+        "bg": band["bg"], "surface": band["surface"], "ink": band["ink"],
+        "muted": band["muted"], "line": band["line"],
+    }
+
+
+def _scene_library_js() -> str:
+    """`backend/assets/scenes/*.js` registrini bitta skriptga yig'adi."""
+    chunks: List[str] = []
+    try:
+        names = sorted(name for name in os.listdir(_SCENES_DIR) if name.endswith(".js"))
+    except OSError:
+        return ""
+    for name in names:
+        try:
+            with open(os.path.join(_SCENES_DIR, name), encoding="utf-8") as handle:
+                chunks.append(handle.read())
+        except OSError:
+            continue
+    return "\n".join(chunks)
 
 LOGGER = logging.getLogger("conduit.site")
 # 58.7: sayt ichiga ko'chiriladigan GLB chegarasi (web uchun yetarli, repo shishmaydi).
@@ -793,8 +978,19 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         three_d_source = "requested"
     else:
         three_d_source = "default"
+    # Flagship v2: ko'p sohali arxetip (14 sanoat) — palitra, shrift, sahna,
+    # modullar va (yangi sanoatlarda) kontent registrdan olinadi.
+    archetype = site_archetypes.detect_archetype(goal, niche)
+    arch = site_archetypes.get(archetype)
     content = NICHES[niche]
-    theme = json.loads(json.dumps(THEMES[niche]))  # chuqur nusxa
+    if arch and arch.get("own_copy"):
+        content = {**content, **arch["copy"]}
+    # Legacy nishaga bog'langan arxetiplar (kafe/agentlik/ta'lim/fitnes/tadbir)
+    # eski palitra va shriftlarini saqlaydi — mavjud shartnomalar buzilmaydi.
+    if arch and arch.get("own_copy"):
+        theme = json.loads(json.dumps(arch["theme"]))
+    else:
+        theme = json.loads(json.dumps(THEMES[niche]))  # chuqur nusxa
     accent = _detect_accent(goal)
     if accent:
         colors = theme["colors"]
@@ -806,6 +1002,8 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         colors["accent2"] = _shade(accent, 0.62) if _luminance(colors["bg"]) > 0.55 else colors.get("accent2", accent)
         colors["glow1"] = _hex_to_rgba(accent, 0.22)
     brand = _detect_brand(goal, niche)
+    if arch and arch.get("own_copy") and brand == NICHES[niche]["brand"]:
+        brand = str(content.get("brand") or brand)
     offer = _detect_offer(goal)
     subhead = content["subhead"]
     if offer:
@@ -850,6 +1048,13 @@ def parse_site_brief(goal: str) -> Dict[str, Any]:
         "theme": theme,
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+    brief["archetype"] = archetype
+    brief["palette_mood"] = str(arch.get("mood") or "") if arch else ""
+    brief["band_rhythm"] = "alternate"
+    brief["font_pair"] = list(theme["fonts"])
+    brief["scene3d"] = str(arch.get("scene3d") or "") if arch else ""
+    brief["interactive_modules"] = list(arch.get("modules") or []) if arch else []
+    brief["band_tokens"] = _band_tokens(theme)
     # 66-bo'lim: hero tuzilmasi brend/nisha bo'yicha deterministik tanlanadi.
     brief["hero_variant"] = _pick_hero(brief)
     return brief
@@ -869,8 +1074,10 @@ def _luminance(hex_color: str) -> float:
 
 
 def _contrast_ink(hex_color: str) -> str:
-    """Aksent rang ustidagi matn rangi: yorug' rangda qora, to'q rangda oq."""
-    return "#111111" if _luminance(hex_color) > 0.45 else "#FFFFFF"
+    """Aksent rang ustidagi matn rangi: qora yoki oq — qaysi biri kontrastliroq."""
+    dark = _contrast_ratio("#111111", hex_color)
+    light = _contrast_ratio("#FFFFFF", hex_color)
+    return "#111111" if dark >= light else "#FFFFFF"
 
 
 def _shade(hex_color: str, factor: float) -> str:
@@ -1026,14 +1233,7 @@ HERO_SECTION = Template("""  <section class="hero$hero_modifier">
       </div>
       <div class="hero-visual" aria-hidden="true">
         $scene
-        <div class="visual-card">
-          <div class="visual-top"><span></span><span></span><span></span></div>
-          <div class="visual-body">
-            <div class="visual-hero"></div>
-            <div class="visual-lines"><i></i><i></i><i></i></div>
-            <div class="visual-grid"><b></b><b></b><b></b></div>
-          </div>
-        </div>
+        <img class="hero-art hero-photo" src="$hero_art" alt="" aria-hidden="true" loading="eager" decoding="sync">
         <div class="float-card float-a"><strong>$stat0_value</strong><span>$stat0_label</span></div>
         <div class="float-card float-b">$icon_star<strong>$stat3_value</strong><span>$stat3_label</span></div>
       </div>
@@ -1076,7 +1276,7 @@ HERO_EDITORIAL_SECTION = Template("""  <section class="hero$hero_modifier">
         <p class="hero-note">$note</p>
       </div>
       <div class="hero-aside">
-        <img class="hero-art" src="assets/art/hero.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <img class="hero-art hero-photo" src="$hero_art" alt="" aria-hidden="true" loading="eager" decoding="sync">
         <div class="aside-stats">
           <div class="aside-stat"><strong>$stat0_value</strong><span>$stat0_label</span></div>
           <div class="aside-stat"><strong>$stat3_value</strong><span>$stat3_label</span></div>
@@ -1100,7 +1300,7 @@ HERO_BAND_SECTION = Template("""  <section class="hero$hero_modifier">
         </div>
       </div>
       <figure class="hero-band-art" aria-hidden="true">
-        <img src="assets/art/hero.svg" alt="" loading="lazy" decoding="async">
+        <img src="$hero_art" alt="" loading="lazy" decoding="async">
       </figure>
       <div class="hero-band-stats">
         <div><strong>$stat0_value</strong><span>$stat0_label</span></div>
@@ -1170,7 +1370,7 @@ QUOTE_SECTION = Template("""  <section class="section quote-section">
 CTA_SECTION = Template("""  <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
-        <img class="cta-art" src="$cta_art_src" alt="$cta_art_alt" aria-hidden="true" loading="lazy" decoding="async">
+        $cta_art_img
         <div>
           <p class="eyebrow"><span class="dot"></span>Aloqa</p>
           <h2>$cta_title</h2>
@@ -1245,11 +1445,20 @@ $font_faces
   --glow-2: $glow2;
   --veil: $veil;
   --radius: $radius;
+  --band-bg: $band_bg;
+  --band-surface: $band_surface;
+  --band-ink: $band_ink;
+  --band-muted: $band_muted;
+  --band-line: $band_line;
+  --glare-x: 50%;
+  --glare-y: 50%;
+  --parallax-y: 0px;
   --font-display: "$display_font", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "$body_font", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
   /* 92.7: eski hero/feature variantlari ishlatgan, lekin aniqlanmagan tokenlar. */
   --surface-1: var(--surface);
+  --surface-2: var(--surface);
   --border-subtle: var(--line);
   --text-secondary: var(--muted);
   --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.55);
@@ -2667,6 +2876,7 @@ def _build_showcase(
     art_paths: Optional[list] = None,
     photo_paths: Optional[list] = None,
     variant: str = "split",
+    strict_real: bool = False,
 ) -> str:
     if not brief["sections"]["showcase"]:
         return ""
@@ -2692,10 +2902,13 @@ def _build_showcase(
                 f'<div class="work-thumb"><img class="work-img" src="{photo}" '
                 f'alt="{html.escape(title)}" width="900" height="620" loading="lazy" decoding="async"></div>'
             )
+        elif strict_real:
+            # Saytda real fotolar bor, lekin bu karta uchun foto topilmadi:
+            # SVG fallback "haqiqiy foto" deb ko'rsatilmaydi (jim PASS yo'q).
+            visual = '<div class="work-thumb work-thumb--photo-missing" aria-hidden="true"></div>'
         elif index < len(paths):
-            # 62-bo'lim: CSS bilan chizilgan soxta "thumb" o'rniga kod bilan
-            # generatsiya qilingan vektor rasm (brend palitrasida). Rasm
-            # `.work-thumb` konteynerini to'liq qoplaydi (nisbat konteynerdan).
+            # 62-bo'lim: oflayn rejimda kod bilan generatsiya qilingan vektor
+            # rasm (brend palitrasida).
             visual = (
                 f'<div class="work-thumb"><img class="work-img" src="{paths[index]}" '
                 f'alt="{html.escape(title)}" width="900" height="620" loading="lazy" decoding="async"></div>'
@@ -2773,7 +2986,8 @@ def _build_pricing(brief: Dict[str, Any]) -> str:
     if not brief["sections"]["pricing"]:
         return ""
     niche = str(brief.get("niche") or "default")
-    preset = NICHE_PRICING.get(niche)
+    arch = site_archetypes.get(str(brief.get("archetype") or ""))
+    preset = arch.get("pricing") if arch.get("pricing") else NICHE_PRICING.get(niche)
     if preset:
         title, lede, plans = preset
     else:
@@ -2942,6 +3156,12 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     brief["three_variant"] = three_variant
     three_js = _bundled_asset(os.path.join("vendor", "three.min.js"))
     three_scene = _bundled_asset("scene3d_three.js")
+    if three_scene:
+        library = _scene_library_js()
+        if library:
+            # Registr yadrodan OLDIN yuklanadi: yadro sahifada darhol `boot()`
+            # qiladi va `window.__CONDUIT_SCENES` tayyor bo'lishi kerak.
+            three_scene = "/* ---- scenes registry ---- */\n" + library + "\n" + three_scene
     three_tags = ""
     if three_js and three_scene:
         three_tags = (
@@ -2949,13 +3169,17 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
             '<script src="assets/scene3d_three.js" defer></script>\n'
         )
 
+    scene3d_name = str(brief.get("scene3d") or "") if three_d else ""
+    scene_attr = f' data-scene3d="{html.escape(scene3d_name)}"' if scene3d_name else ""
     if three_d:
         # 61-bo'lim: 3D — hero ichida emas, butun ekran "dunyo" sifatida.
         # Canvas body boshida (fixed, viewportni qoplaydi), kontent ustida parda.
         scene_markup = ""
         world_markup = (
-            f'<canvas class="scene3d scene3d--world" data-scene="world" data-variant="{three_variant}" aria-hidden="true"></canvas>\n'
+            f'<canvas class="scene3d scene3d--world" data-scene="world" data-variant="{three_variant}"{scene_attr} aria-hidden="true"></canvas>\n'
             '<div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>\n'
+            '<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" '
+            'aria-label="3D va fon harakatini to\'xtatish yoki davom ettirish">Pauza</button>\n'
         )
         body_class = f' class="has-3d-world" data-hero="{variant}"'
         hero_modifier = variant_class + " hero--immersive"
@@ -2969,10 +3193,18 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         extra_scripts = motion_tags
         veil = "transparent"
 
+    hero_uses_art = variant != "center"
+    work_photos = list(photos.get("works") or [])
+    hero_photo = photos.get("hero") or photos.get("cta") or ""
+    if not hero_photo and hero_uses_art and work_photos:
+        # CTA fotosi topilmadi, lekin ish fotosi bor: hero SVG'ga qaytmaydi,
+        # birinchi ish fotosini oladi va takroriy src uchun showcase'dan oladi.
+        hero_photo = work_photos[0]
+        work_photos = work_photos[1:]
     shared = {
         "scene": scene_markup,
         "hero_modifier": hero_modifier,
-        "hero_art": "assets/art/hero.svg",
+        "hero_art": hero_photo or "assets/art/hero.svg",
         "label": html.escape(brief["label"]),
         "brand": html.escape(brief["brand"]),
         "headline": brief["headline"],
@@ -3006,9 +3238,19 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         if brief["sections"]["showcase"]
         else []
     )
-    showcase_photos = list(photos.get("works") or [])
-    cta_src = photos.get("cta") or "assets/art/backdrop.svg"
-    cta_alt = "Mavzuga oid foto" if photos.get("cta") else ""
+    showcase_photos = work_photos
+    # Real fotolar bor saytda CTA hech qachon SVG'ni "foto" sifatida ko'rsatmaydi:
+    # foto bo'lmasa gradient qoladi; SVG backdrop faqat oflayn rejimda.
+    cta_src = ""
+    cta_alt = ""
+    if photos:
+        cta_photo = photos.get("cta") or ""
+        # Hero real foto olganda CTA foni o'sha faylni takrorlamaydi.
+        if cta_photo and not (hero_uses_art and cta_photo == shared["hero_art"] and not photos.get("hero")):
+            cta_src = cta_photo
+            cta_alt = "Mavzuga oid foto"
+    else:
+        cta_src = "assets/art/backdrop.svg"
     credits = photos.get("credits") or []
     if credits:
         try:
@@ -3022,11 +3264,23 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "hero": HERO_TEMPLATES.get(variant, HERO_SECTION).safe_substitute(shared),
         "stats": STATS_SECTION.safe_substitute(shared),
         "features": FEATURES_SECTION.safe_substitute(shared),
-        "showcase": _build_showcase(brief, showcase_art, showcase_photos, variant),
+        "showcase": _build_showcase(
+            brief, showcase_art, showcase_photos, variant,
+            strict_real=bool(photos.get("strict_real")),
+        ),
         "pricing": _build_pricing(brief),
         "quote": QUOTE_SECTION.safe_substitute(shared),
         "faq": _build_faq(brief),
-        "cta": CTA_SECTION.safe_substitute({**shared, "cta_art_src": cta_src, "cta_art_alt": cta_alt}),
+        "cta": CTA_SECTION.safe_substitute({
+            **shared,
+            "cta_art_src": cta_src,
+            "cta_art_alt": cta_alt,
+            "cta_art_img": (
+                f'<img class="cta-art" src="{html.escape(cta_src)}" alt="{html.escape(cta_alt)}" '
+                'aria-hidden="true" loading="lazy" decoding="async">'
+                if cta_src else ""
+            ),
+        }),
     }
 
     # 69-bo'lim: bo'limlar tartibi endi qattiq LAYOUTS emas — brif uchun
@@ -3034,7 +3288,22 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     spec = brief.get("design_spec") or site_spec.default_spec(brief)
     brief["design_spec"] = spec
     section_order = [name for name in spec["blocks"] if name in parts]
-    sections_html = "\n".join(parts[name] for name in section_order)
+    parts_html: List[str] = []
+    band_index = 0
+    for name in section_order:
+        chunk = parts[name]
+        # Flagship v2: muqobil yorug'↔to'q band ritmi (hero'dan keyin).
+        if band_index % 2 == 1 and "<section" in chunk:
+            chunk = re.sub(r'<section\s+class="', '<section class="band-alt ', chunk, count=1)
+        parts_html.append(chunk)
+        band_index += 1
+    sections_html = "\n".join(parts_html)
+
+    # Flagship v2: interaktiv modullar registri (site_modules.py).
+    modules = site_modules.render_modules(brief)
+    if modules.get("html"):
+        sections_html = sections_html + "\n" + modules["html"]
+    brief["_module_names"] = list(modules.get("names") or [])
 
     # 75-bo'lim: ko'p sahifali sayt - kamida "Biz haqimizda" va "Aloqa" sahifalari.
     brief.setdefault("pages", ["about", "contact"])
@@ -3119,6 +3388,7 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
                "sections": page_sections[page], "nav_links": nav_active}
         )
 
+    bands = brief.get("band_tokens") or _band_tokens(theme)
     css_out = CSS_TEMPLATE.safe_substitute(
         brand=brief["brand"],
         created_at=brief["created_at"],
@@ -3127,15 +3397,27 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         accent2=colors["accent2"],
         glow1=colors["glow1"], glow2=colors["glow2"], radius=theme["radius"],
         veil=veil,
+        band_bg=bands["bg"], band_surface=bands["surface"], band_ink=bands["ink"],
+        band_muted=bands["muted"], band_line=bands["line"],
         display_font=display_font, body_font=body_font,
         font_faces=font_face_css(display_font, body_font),
     )
+    css_out = css_out + "\n" + FLAGSHIP_CSS + "\n" + str(modules.get("css") or "")
 
-    js_out = JS_TEMPLATE.safe_substitute(brand=brief["brand"])
+    js_out = JS_TEMPLATE.safe_substitute(brand=brief["brand"]) + "\n" + str(modules.get("js") or "")
 
     spec = _design_spec(brief)
     meta = {k: v for k, v in brief.items() if k != "theme"}
-    meta.update({"tokens": colors, "fonts": theme["fonts"], "radius": theme["radius"], "editable": True})
+    meta.update({
+        "tokens": colors, "fonts": theme["fonts"], "radius": theme["radius"], "editable": True,
+        "archetype": brief.get("archetype", ""),
+        "palette_mood": brief.get("palette_mood", ""),
+        "band_rhythm": brief.get("band_rhythm", "single"),
+        "band_tokens": bands,
+        "scene3d": brief.get("scene3d", ""),
+        "interactive_modules": list(brief.get("_module_names") or []),
+        "fallback_art": "assets/photos/" not in html_out,
+    })
     files = {
         "index.html": html_out,
         **page_files,
@@ -3408,6 +3690,21 @@ def site_quality(
     if generic_hits:
         warnings.append("Shablon matni qoldi: " + ", ".join(generic_hits))
 
+    # Flagship v2: statik xavfsizlik auditi (eval, innerHTML, hotlink, rel).
+    try:
+        import security_guard  # noqa: PLC0415
+
+        security = security_guard.audit_web_files(files)
+    except Exception as exc:  # noqa: BLE001 - audit yiqilsa sayt yashirinmaydi
+        security = {"ok": False, "issues": [{"rule": "audit_xato", "detail": str(exc)}], "files": 0}
+    if not security.get("ok"):
+        rules = sorted({str(item.get("rule")) for item in security.get("issues", [])})
+        warnings.append("Xavfsizlik auditi: " + ", ".join(rules[:6]))
+    if "assets/photos/" not in html_text:
+        # Bu xato emas: oflayn rejimda SVG art ishlatiladi, lekin holat ochiq
+        # qayd etiladi (fallback_art), yashirin PASS yo'q.
+        pass
+
     return {
         "contrast_ok": ink_ratio >= 4.5 and muted_ratio >= 4.5,
         "ink_ratio": ink_ratio,
@@ -3443,6 +3740,15 @@ def site_quality(
             "count": len([name for name in files if name.endswith(".html")]),
             "linked": "about.html" in html_text and "contact.html" in html_text,
         },
+        "archetype": {
+            "name": brief.get("archetype", ""),
+            "mood": brief.get("palette_mood", ""),
+            "band_rhythm": brief.get("band_rhythm", "single"),
+            "scene3d": brief.get("scene3d", ""),
+            "modules": list(brief.get("_module_names") or brief.get("interactive_modules") or []),
+        },
+        "fallback_art": "assets/photos/" not in html_text,
+        "security": security,
         "warnings": warnings,
     }
 
@@ -3471,7 +3777,7 @@ def _embed_site_model(out_dir: str, brief: Dict[str, Any], model_path: Optional[
     `data-model` atributini oladi, `site.json` ga `model` yoziladi. Egasi shu
     funksiya: har chaqiruvda bitta nusxa (takror yozilmaydi).
     """
-    if brief.get("three_variant") != "model":
+    if brief.get("three_variant") != "model" and not brief.get("scene3d"):
         return None
     source = _site_model_source(model_path)
     if not source:
@@ -3506,6 +3812,17 @@ def _embed_site_model(out_dir: str, brief: Dict[str, Any], model_path: Optional[
             )
             with open(index_path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(html)
+        elif 'data-scene3d="' in html and "data-model=" not in html:
+            # Flagship v2: arxetip sahnasi (turntable_studio va h.k.) ham
+            # Conduit tomonidan yasalgan GLB ni yuklashi mumkin.
+            html = re.sub(
+                r'(<canvas\b[^>]*\bdata-scene3d="[^"\n]*"[^>]*?)(>)',
+                r'\1 data-model="' + rel + r'"\2',
+                html,
+                count=1,
+            )
+            with open(index_path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(html)
     except OSError as exc:
         LOGGER.warning("index.html ga model atributi yozilmadi: %s", exc)
     meta_path = os.path.join(out_dir, "site.json")
@@ -3533,6 +3850,7 @@ def write_site(
     prebuilt_photos: Optional[Dict[str, Any]] = None,
     logo_path: Optional[str] = None,
     model_path: Optional[str] = None,
+    bespoke: bool = False,
 ) -> Dict[str, Any]:
     """Saytni `out_dir` ga yozadi va natija haqida hisobot qaytaradi.
 
@@ -3547,6 +3865,28 @@ def write_site(
     (foydalanuvchi tahriri engine'dan ustun), `copy_overrides` esa
     headline/subhead/brand kabi matnlarni almashtiradi.
     """
+    # Flagship v2: opt-in bespoke rejim — mavjud CLI LLM engine orqali
+    # maxsus HTML/CSS/JS yoziladi, sanitizatsiyadan o'tadi. Muvaffaqiyatsiz
+    # bo'lsa sabab ochiq qayd etiladi va standart generator ishlaydi.
+    codegen_fallback = False
+    codegen_reason = ""
+    if bespoke or os.environ.get("CONDUIT_SITE_BESPOKE") == "1":
+        try:
+            import site_codegen  # noqa: PLC0415
+
+            generated = site_codegen.generate_bespoke_site(goal, out_dir)
+            if generated.get("ok"):
+                generated["tool"] = "site_build"
+                generated["agent"] = agent_id
+                generated["bespoke"] = True
+                generated["codegen_fallback"] = False
+                return generated
+            codegen_fallback = True
+            codegen_reason = str(generated.get("reason") or "noma'lum sabab")
+        except Exception as exc:  # noqa: BLE001 - bespoke qatlami saytni to'xtatmaydi
+            codegen_fallback = True
+            codegen_reason = f"{type(exc).__name__}: {exc}"
+        LOGGER.warning("Bespoke codegen ishlamadi: %s", codegen_reason)
     brief = parse_site_brief(goal)
     brief["copy_source"] = "template"
     # 85.8: brend logotipi (ixtiyoriy) — nusxalanadi va brend belgisi o'rnida ko'rsatiladi.
@@ -3605,6 +3945,11 @@ def write_site(
         except Exception as exc:  # noqa: BLE001 - tarmoq/API saytni to'xtatmaydi
             print(f"[site] Foto qatlami ishlamadi ({type(exc).__name__}): {exc}")
 
+    if photos.get("ok"):
+        # Yozish oqimida real fotolar bor sayt SVG'ni foto sifatida ko'rsatmaydi:
+        # yetishmagan kartalar gradient placeholder oladi (jim PASS yo'q).
+        photos = dict(photos)
+        photos["strict_real"] = True
     files = build_site_files(brief, photos=photos)
     os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
     written: List[str] = []
@@ -3648,6 +3993,14 @@ def write_site(
         "offer": brief.get("offer", ""),
         "copy_source": brief.get("copy_source", "template"),
         "images_source": "web" if photos.get("ok") else "code",
+        "fallback_art": not bool(photos.get("ok")),
+        "archetype": brief.get("archetype", ""),
+        "palette_mood": brief.get("palette_mood", ""),
+        "band_rhythm": brief.get("band_rhythm", "single"),
+        "scene3d": brief.get("scene3d", ""),
+        "interactive_modules": list(brief.get("_module_names") or []),
+        "codegen_fallback": codegen_fallback,
+        "codegen_reason": codegen_reason,
         "model": model_info,
         "photo_credits": len(photos.get("credits") or []),
         "fonts": font_paths,
