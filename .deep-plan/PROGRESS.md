@@ -1043,3 +1043,4 @@ O'lchangan muhim faktlar:
   - `python scripts/accept_first_run.py --report ...` -> `ok:true`, **38.2s**, 12 qadam `[ok]`: `--check` ok:true `token_created:true` 10.9s; `task_c7c0f550` inst_image **PASS** 3.5s (image 6549 B, sha256 `de050a284f06`); `bin/conduit.bat list` 1759 belgi; ikkinchi nusxa rc 2; guardlar: "port 8000 band, lekin u Nexus backend emas" / "port 3000 band, lekin u Nexus frontend emas", `foreign_alive_after_stop:true`; restore 6 yo'l qaytdi.
   - Restavratsiyadan keyin dist: DB 1 chat `Stul — 3D model namuna`, 1 task, schema 2; 8000/3000 da LISTEN yo'q (faqat TIME_WAIT).
   - Ochiq: 1.4 VM sinovi (Operator); desktop oyna (pywebview) — `--no-window` + brauzer probelari bilan qoplangan.
+  - CI **50652686419** (push `8cd0b61`) — **6/6 success**: setup 21s, voice 18s, frontend 1m33s, backend 2m13s, ui 5m30s, backend-windows 7m24s.
