@@ -57,6 +57,9 @@ async function main() {
 
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2500);
+  // Ichki yuklanishda ochiladigan "agentni tanlash" modali ≡ tugmasini qoplaydi.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
 
   const menuButton = page.getByRole('button', { name: "Bo'limlar menyusi" });
   const results = [];
