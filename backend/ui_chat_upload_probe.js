@@ -40,13 +40,25 @@ function ensureClip() {
     fs.copyFileSync(local, CLIP);
     return CLIP;
   }
-  const result = spawnSync(
-    'ffmpeg',
-    ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=24', '-t', '2', '-pix_fmt', 'yuv420p', CLIP],
-    { encoding: 'utf8' }
-  );
-  if (result.status !== 0 || !fs.existsSync(CLIP) || fs.statSync(CLIP).size < 1000) {
-    throw new Error('sinov klipi yaratilmadi: ' + String(result.stderr || result.error || '').slice(0, 300));
+  let ffmpegOk = false;
+  try {
+    const result = spawnSync(
+      'ffmpeg',
+      ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=24', '-t', '2', '-pix_fmt', 'yuv420p', CLIP],
+      { encoding: 'utf8' }
+    );
+    ffmpegOk = result.status === 0 && fs.existsSync(CLIP) && fs.statSync(CLIP).size > 1000;
+  } catch {}
+  if (!ffmpegOk) {
+    // CI runnerda ffmpeg bo'lmasa: minimal legaMP4 (ftyp + mdat) — yuklash probesiga yetarli.
+    fs.writeFileSync(
+      CLIP,
+      Buffer.from([
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0x00, 0x00, 0x00, 0x00,
+        0x69, 0x73, 0x6f, 0x6d, 0x69, 0x73, 0x6f, 0x31,
+        0x00, 0x00, 0x00, 0x08, 0x6d, 0x64, 0x61, 0x74,
+      ])
+    );
   }
   return CLIP;
 }
