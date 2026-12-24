@@ -75,9 +75,9 @@ async function labels(page) {
         const jonli = page.getByRole('button', { name: 'Jonli', exact: true }).first();
         if ((await jonli.count()) > 0) {
           await jonli.click();
-          await page.waitForTimeout(800);
+          await page.waitForTimeout(1500);
         }
-        await targetBtn.waitFor({ state: 'visible', timeout: 6000 });
+        await targetBtn.waitFor({ state: 'visible', timeout: 10000 });
       }
       const overlay = await page.evaluate(() => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
@@ -108,7 +108,7 @@ async function labels(page) {
             const r = el.getBoundingClientRect();
             const center = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
             return { text: el.innerText, disabled: el.disabled, rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], coveredBy: center ? center.tagName + (center.className ? '.' + String(center.className).slice(0, 40) : '') : null };
-          }) };
+          }), html: document.documentElement.innerHTML.slice(0, 20000) };
         }, t.text);
       } catch (e) { dbg = String(e); }
       results.push({ label: t.text, clickError: String(err).slice(0, 200), errors, crashed, debug: dbg });
