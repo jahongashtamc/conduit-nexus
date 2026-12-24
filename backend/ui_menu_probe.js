@@ -91,13 +91,14 @@ async function labels(page) {
         fs.mkdirSync(shotDir, { recursive: true });
         await page.screenshot({ path: require('path').join(shotDir, 'fail_' + t.text.replace(/[^a-z0-9]+/gi, '_').slice(0, 30) + '.png') }).catch(() => {});
         dbg = await page.evaluate((label) => {
+          const allBtns = Array.from(document.querySelectorAll('button')).map(b => b.innerText.trim()).filter(Boolean).slice(0, 50);
           const els = Array.from(document.querySelectorAll('button, [role="tab"]'))
             .filter(el => (el.innerText || '').trim().replace(/\s+/g, ' ') === label);
-          return els.map(el => {
+          return { allBtns, matches: els.map(el => {
             const r = el.getBoundingClientRect();
             const center = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
             return { text: el.innerText, disabled: el.disabled, rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], coveredBy: center ? center.tagName + (center.className ? '.' + String(center.className).slice(0, 40) : '') : null };
-          });
+          }) };
         }, t.text);
       } catch (e) { dbg = String(e); }
       results.push({ label: t.text, clickError: String(err).slice(0, 200), errors, crashed, debug: dbg });
