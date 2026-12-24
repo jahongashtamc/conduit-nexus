@@ -2,24 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Sparkles,
-  Monitor,
-  Users,
-  Network,
-  Brain,
-  Database,
-  Images,
-  Blocks,
-  FolderKanban,
-  Activity,
-  Box,
-  Globe2,
-  MousePointerClick,
-  Check,
   MessageSquare,
   SquareTerminal,
 } from 'lucide-react';
-import { StudioTopBar } from '@/components/DesktopTitlebar';
+
 import { DesktopStatusBar } from '@/components/DesktopStatusBar';
 import { ApprovalItem } from '@/components/ApprovalModal';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -936,16 +922,6 @@ export default function Home() {
     }
   };
 
-  // ≡ bo'limlar menyusi: Escape yoki fonni bosish bilan yopiladi.
-  useEffect(() => {
-    if (!isSectionsOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsSectionsOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isSectionsOpen]);
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -1161,73 +1137,6 @@ export default function Home() {
         isDark={isDark}
         onToggleTheme={toggleTheme}
       />
-
-      {/* 2. ≡ Bo'limlar menyusi: barcha ko'rinishlarda ochiladi. Ilgari
-          bo'limlar faqat chap ustunda edi va to'liq ekran bo'limga kirilganda
-          navigatsiya yo'qolib, foydalanuvchiga "studiya to'xtadi" bo'lib
-          ko'rinardi. Endi yagona kirish nuqtasi — topbar'dagi ≡ tugmasi. */}
-      {isSectionsOpen && (
-        <>
-          <div
-            role="presentation"
-            onClick={() => setIsSectionsOpen(false)}
-            className="fixed inset-0 z-[55] bg-black/40"
-          />
-          <nav
-            aria-label="Bo'limlar menyusi"
-            className="fixed left-3 top-[58px] z-[60] w-64 rounded-xl border border-white/15 bg-[#0f141d] shadow-2xl p-1.5"
-          >
-            <div className="flex flex-col gap-0.5">
-              {([
-                ['evolution', lang === 'uz' ? 'Evolyusiya' : 'Evolution', Sparkles],
-                ['workstation', lang === 'uz' ? 'Studiya' : 'Studio', Monitor],
-                ['agents', lang === 'uz' ? 'Agentlar' : 'Agents', Users],
-                ['network', lang === 'uz' ? "Agent tarmog'i" : 'Agent network', Network],
-                ['brain', lang === 'uz' ? 'Miya' : 'Brain', Brain],
-                ['memory', lang === 'uz' ? 'Xotira' : 'Memory', Database],
-                ['gallery', lang === 'uz' ? 'Artefakt' : 'Artifacts', Images],
-                ['apps', lang === 'uz' ? 'Ilovalar' : 'Apps', Blocks],
-                ['projects', lang === 'uz' ? 'Loyihalar' : 'Projects', FolderKanban],
-                ['sites', lang === 'uz' ? 'Saytlar' : 'Sites', Globe2],
-                ['operator', lang === 'uz' ? 'Operator' : 'Operator', MousePointerClick],
-                ['metrics', lang === 'uz' ? 'Ko\u2019rsatkichlar' : 'Metrics', Activity],
-          ['models', lang === 'uz' ? 'Modellar' : 'Models', Box],
-              ] as const).map(([tabKey, label, Icon]) => {
-                const isActive = activeTab === tabKey;
-                return (
-                  <button
-                    key={tabKey}
-                    onClick={() => {
-                      setActiveTab(tabKey);
-                      setIsSectionsOpen(false);
-                    }}
-                    aria-pressed={isActive}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-left transition-all border ${
-                      isActive
-                        ? 'nav-active text-white'
-                        : 'bg-transparent text-slate-300 hover:text-white hover:bg-white/[0.06] border-transparent'
-                    }`}
-                  >
-                    <Icon
-                      size={14}
-                      aria-hidden="true"
-                      className={isActive ? 'text-white' : 'text-slate-400'}
-                    />
-                    <span className="flex-1">{label}</span>
-                    {isActive && (
-                      <Check size={13} aria-hidden="true" className="text-emerald-300" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-1.5 px-3 py-1.5 border-t border-white/10 text-[10px] text-slate-500">
-              {lang === 'uz' ? 'Esc — yopish' : 'Esc — close'}
-            </div>
-          </nav>
-        </>
-      )}
 
       {/* 3. Main Studio Viewport */}
       {/* 68-bo'lim: bo'lim almashganda GSAP bilan yumshoq fade/slide. */}
