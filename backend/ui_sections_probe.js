@@ -17,7 +17,7 @@ const STRICT = process.env.STRICT === '1';
 const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
 
 const SECTIONS = [
-  'Evolyusiya',
+  'Evolyutsiya',
   'Agentlar',
   "Agent tarmog'i",
   'Miya',
@@ -81,7 +81,7 @@ async function main() {
         if (!opened) throw new Error('menyu ochilmadi');
         const clicked = await page.evaluate((label) => {
           const el = Array.from(document.querySelectorAll('button')).find(
-            (b) => (b.innerText || '').trim() === label
+            (b) => (b.innerText || '').trim().split('\n')[0] === label
           );
           if (!el) return false;
           el.click();
