@@ -70,6 +70,9 @@ async function main() {
       let clickError = null;
       try {
         await menuButton.click({ timeout: 4000 });
+        // Menyu ochilishi biroq kechikishi mumkin (overlay to'g'risidagi qayta-qo'llanish);
+        // nav ko'rinishini kutamiz, keyin bo'lim tugmasini bosamiz.
+        await page.locator('nav[aria-label="Bo\'limlar menyusi"]').waitFor({ state: 'visible', timeout: 4000 });
         const item = page.getByRole('button', { name: label, exact: true });
         await item.waitFor({ state: 'visible', timeout: 4000 });
         await item.click({ timeout: 4000 });
