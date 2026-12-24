@@ -78,7 +78,7 @@ async function labels(page) {
           await jonli.click();
           await page.waitForTimeout(1500);
         }
-        await targetBtn.waitFor({ state: 'visible', timeout: 10000 });
+        await targetBtn.waitFor({ state: 'visible', timeout: 20000 });
       }
       const overlay = await page.evaluate(() => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
