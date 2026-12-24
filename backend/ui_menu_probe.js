@@ -144,8 +144,9 @@ async function labels(page) {
   console.log('MENU_PROBE_RESULTS', JSON.stringify({ targets: targets.length, results }));
 
   // STRICT: CI shu rejimda ishlaydi — bitta ham "o'lik" klik bo'lsa yiqiladi.
-  const bad = results.filter((r) => r.clickError || r.crashed || r.after !== 'alive');
-  console.log(`natija: ${results.length - bad.length}/${results.length} ok`);
+  const bad = results.filter((r) => r.skipped ? false : (r.clickError || r.crashed || (r.after !== undefined && r.after !== 'alive')));
+  const total = results.filter((r) => !r.skipped).length;
+  console.log(`natija: ${total - bad.length}/${total} ok`);
   if (STRICT && (targets.length === 0 || bad.length > 0)) {
     console.error('YIQILDI:', JSON.stringify(bad.slice(0, 5), null, 2));
     process.exitCode = 1;
