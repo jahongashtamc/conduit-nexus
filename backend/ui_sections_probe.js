@@ -81,7 +81,15 @@ async function main() {
         if (!opened) throw new Error('menyu ochilmadi');
         const item = page.getByRole('button', { name: label, exact: true });
         await item.waitFor({ state: 'visible', timeout: 8000 });
-        await item.click({ timeout: 8000 });
+        const clicked = await page.evaluate((label) => {
+          const el = Array.from(document.querySelectorAll('button')).find(
+            (b) => (b.innerText || '').trim() === label
+          );
+          if (!el) return false;
+          el.click();
+          return true;
+        }, label);
+        if (!clicked) throw new Error('element topilmadi');
         await page.waitForTimeout(500);
       } catch (err) {
         let dbg = null;
