@@ -23,6 +23,7 @@ async function labels(page) {
     for (const el of document.querySelectorAll('button, [role="tab"]')) {
       const t = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
       if (!t) continue;
+      if (el.disabled) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
       if (seen.some((s) => s.text === t)) continue;
@@ -63,6 +64,9 @@ async function labels(page) {
     try {
       await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(2500);
+      // Ichki yuklanishda ochiladigan "agentni tanlash" modali sahifani qoplaydi — avval uni yopamiz.
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
       const overlay = await page.evaluate(() => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         return el ? el.tagName + ':' + String(el.className).slice(0, 70) : null;
