@@ -6,7 +6,7 @@
 ## 1. Bir qarashda
 
 Conduit — **local-first AI agent studiyasi**: brauzerda ishlaydigan UI, FastAPI backend,
-17 subagent, 13 ta CLI engine abstraksiyasi va bitta Windows `.exe` sifatida tarqatiladigan paket.
+22 subagent, 13 ta CLI engine abstraksiyasi va bitta Windows `.exe` sifatida tarqatiladigan paket.
 Agentlar vazifani bajaradi, natija **dalil darvozasi** (`evidence_gate`) bilan tekshiriladi.
 
 | Ko'rsatkich | Qiymat |
@@ -37,7 +37,7 @@ Next.js 15 (standalone)  ── Route Handler proksisi ──►  FastAPI :8000
                                     │                        │
                                     ▼                        ▼
                             engine/cli_runner          workspaces/<agent>/...
-                           13 engine (agy, opencode,  (skrinshot, GLB, sayt,
+                           14 engine (agy, opencode, hermes,  (skrinshot, GLB, sayt,
                            claude, gemini, cursor…)   montaj, dalil)
                                     │
                                     ▼
@@ -50,7 +50,7 @@ Next.js 15 (standalone)  ── Route Handler proksisi ──►  FastAPI :8000
 |---|---|
 | `main.py` (2428) | 115 route, 3 WebSocket (`/ws/live`, `/ws/task`, `/ws/terminal`), startup reconcile |
 | `engine/kernel.py` (1363) | 5 rejim, swarm missiyasi, EEPX/DEEPX tsikllari |
-| `engine/cli_runner.py` (2612) | 13 CLI engine, model/fallback, timeout, stream |
+| `engine/cli_runner.py` (2612) | 14 CLI engine, model/fallback, timeout, stream |
 | `tools.py` (3935) | agentlar ishlatadigan tool registri va instrumentlar |
 | `site_builder.py` (3398) | sayt generatori: HTML/CSS/JS, 3D sahna, model embed |
 | `app_adapter.py` (1519) | ilova adapterlari, GLB tekshirish, artefakt |
@@ -91,10 +91,12 @@ Auth: `x-conduit-token` middleware; ochiq faqat `/api/health`; WS birinchi xabar
 
 ## 6. Agentlar tizimi
 
-- **17 subagent**: 8 instrument (`inst_image`, `inst_video`, `inst_web`, `inst_blender`, `inst_figma`, …)
-  — LLM'siz, to'g'ridan-to'g'ri tool chaqiradi; 9 rol-agent (`scout`, `designer`, `editor`,
-  `painter`, `sculptor`, `animator`, `inspector`, `sentinel`, `voice`) — engine orqali.
-- **13 engine** (`agents.json`): agy, opencode, opencode_agent, gemini_cli, cursor_cli, qwen_cli,
+- **22 subagent**: 5 instrument (`inst_image`, `inst_video`, `inst_web`, `inst_blender`, `inst_figma`)
+  — LLM'siz, to'g'ridan-to'g'ri tool chaqiradi; 17 rol-agent (`scout`, `designer`, `editor`,
+  `painter`, `sculptor`, `animator`, `inspector`, `sentinel`, `voice`, `notion`, `slack`,
+  `superagent`, `code_reviewer`, `web_researcher`, `data_analyst`, `devops_engineer`,
+  `qa_engineer`) — engine orqali.
+- **14 engine** (`agents.json`): agy, opencode, opencode_agent, gemini_cli, cursor_cli, qwen_cli, hermes,
   kimi_cli, glm_cli, copilot_cli, aider, crush, claude_code, codex_cli + `env`.
   Har birida model, fallback, timeout, command template.
 - **10 ilova** (`apps.json`): blender, after_effects, davinci, premiere, maya, figma, slack,
@@ -146,7 +148,7 @@ Birinchi ishga tushirish: `config/` + token, port tekshiruvi, oyna (pywebview �
 | Muammo | Dalil | Ta'sir |
 |---|---|---|
 | `tools.py` 3935 qator monolit | wc -l | har o'zgarish regressiya xavfi |
-| `cli_runner.py` 2612 qator, 13 engine | wc -l | paritetni saqlash qiyin |
+| `cli_runner.py` 2612 qator, 14 engine | wc -l | paritetni saqlash qiyin |
 | SQLite + in-memory holat | `OPERATOR_RUNS`, WS ro'yxatlari | restartda yo'qoladi; ikki instansiya portlashadi |
 | Operator LLM narxi | ~27 000 input token/chaqiruv | 10 qadam ≈ 270k token |
 | Operator model beqarorligi | 87.4: bo'sh javob (kvota) | demo hali yopilmagan |

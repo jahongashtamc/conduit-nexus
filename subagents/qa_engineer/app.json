@@ -1,0 +1,13 @@
+{
+  "id": "qa_engineer",
+  "name": "QA Engineer",
+  "display_name_uz": "QA Engineer (Test muhandisi)",
+  "display_name_en": "QA Engineer",
+  "role_desc_uz": "Avtomatik testlar yozish va yuritish: pytest, Playwright, regressiya, chetki holatlar",
+  "role_desc_en": "Writing and running automated tests: pytest, Playwright, regression, edge cases",
+  "target_app": "Playwright / Pytest",
+  "status": "active",
+  "icon": "CheckCircle2",
+  "version": "1.0.0",
+  "timeout_seconds": 900
+}

@@ -55,6 +55,12 @@ LOGGER = logging.getLogger("nexus.cli_runner")
 # Bitta boshlang'ich urinish + eng ko'pi 2 ta qayta urinish (cheksiz sikl yo'q).
 MAX_ARTIFACT_ATTEMPTS = 3
 
+# Vizual dalil talab qilmaydigan agentlar: ular hisobot (report) bilan ishlaydi,
+# skrinshot ular uchun checker talabi emas (inspector/sentinel/notion/slack + 5 yangi rol-agent).
+REPORT_EVIDENCE_AGENTS = frozenset({
+    "inspector", "sentinel", "notion", "slack",
+    "code_reviewer", "web_researcher", "data_analyst", "devops_engineer", "qa_engineer",
+})
 # Vizual dalil talab qiladigan agentlar (evidence_gate.need_visual bilan bir xil).
 VISUAL_EVIDENCE_AGENTS = frozenset({"scout", "inst_figma", "designer", "inspector", "inst_web"})
 # Vazifa vizual ekanini bildiruvchi so'zlar (bitta manba: agent_contract).
@@ -80,6 +86,11 @@ DELIVERABLE_CONTRACT: Dict[str, Dict[str, str]] = {
     "designer": {"file": "<loyiha>.png", "kind": "render", "note": "PNG, kamida 640x360 va 8 KB"},
     "scout": {"file": "<nomi>.png", "kind": "render", "note": "PNG skrinshot, kamida 8 KB"},
     "inspector": {"file": "report.md", "kind": "report", "note": "Markdown, kamida 200 belgi"},
+    "code_reviewer": {"file": "review.md", "kind": "report", "note": "Markdown, kamida 200 belgi; har topilma fayl:qator bilan"},
+    "web_researcher": {"file": "research.md", "kind": "report", "note": "Markdown, kamida 200 belgi; kamida 3 ta manba URL"},
+    "data_analyst": {"file": "analysis.md", "kind": "report", "note": "Markdown, kamida 200 belgi; raqamlar va manba fayl/ustun"},
+    "devops_engineer": {"file": "devops_report.md", "kind": "report", "note": "Markdown, kamida 200 belgi; fayl:qator va tavsiya"},
+    "qa_engineer": {"file": "qa_report.md", "kind": "report", "note": "Markdown, kamida 200 belgi; buyruq, chiqish kodi, passed/failed"},
     "painter": {"file": "<nomi>.png", "kind": "image", "note": "PNG, kamida 480x360 va 4 KB"},
     "animator": {"file": "<nomi>.gif", "kind": "animation", "note": "GIF/MP4, kamida 24 kadr"},
     "editor": {"file": "<nomi>.mp4", "kind": "video", "note": "MP4, kamida 1 soniya"},
@@ -1844,7 +1855,13 @@ async def run_real_agent_loop(
     await notify("planner", "working", out=plan_summary)
 
     engine_label = engine_meta.get("name", chosen_engine)
-    max_attempts = 2
+    # 2026-12-23 (17-model benchmark): vizual ball har urinishda o'sdi (3->4, 2->3,
+    # 5->6) lekin 2 urinishda 7 ga yetmadi (sport mashina 4, villa 3, velosiped 6).
+    # Shuning uchun doer urinishlari soni env orqali sozlanadi, standart 3.
+    try:
+        max_attempts = max(2, int(os.environ.get("CONDUIT_MAX_DOER_ATTEMPTS", "3")))
+    except (TypeError, ValueError):
+        max_attempts = 3
     result = None
     doer_started = time.time()
     review_enabled = visual_review.review_required(subagent)
@@ -2648,7 +2665,7 @@ async def _run_agent_loop_inner(
         # Not every subagent produces a screenshot: inspector/sentinel/notion/slack
         # work on the system itself. Only visual agents need an image artefact.
         needs_screenshot = (
-            subagent not in ("inspector", "sentinel", "notion", "slack")
+            subagent not in REPORT_EVIDENCE_AGENTS
             and not subagent.startswith("inst_")
         ) or is_website_goal(task_goal)
 

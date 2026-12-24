@@ -30,8 +30,9 @@ python conduit.py demo designer   # Figma spec sinxronizatsiya
 
 | Tizim | Holat |
 |---|---|
-| 17 subagent (`subagents/`), `run/status/wait/list/kill-all` | ✅ |
+| 22 subagent (`subagents/`), `run/status/wait/list/kill-all` | ✅ |
 | Real instrumentlar: screenshot, interact_web, blender (haqiqiy render — 1080p MP4 tekshirilgan), figma, gen_image (PIL), video_render (FFmpeg MP4), anim_render (GIF), notion_api, slack_api | ✅ |
+| Creative Suite instrumentlari: `ae_motion`, `resolve_timeline`, `premiere_cut`, `maya_rig`, `maya_anim`, `ps_image_edit` — UCTI (real ilova yoki Blender/FFmpeg/PIL fallback), `creative_tool` CLI | ✅ 51 test, audit PASS (`evidence/creative_suite/report.json`) |
 | Jonli brauzer ko'rinishi (Jonli tab, 1.5s yangilanish) | ✅ |
 | Studio terminali: haqiqiy PTY (pywinpty), `conduit` CLI terminal ichida ishlaydi | ✅ |
 | Suhbat xotirasi (agent foydalanuvchi uslubini o'rganadi) | ✅ |
@@ -198,7 +199,12 @@ conduit/
 │   ├── animator/              # Animatsiya agenti (GIF/MP4)
 │   ├── editor/                # Montaj agenti (FFmpeg)
 │   ├── painter/               # Rasm agenti (PIL)
-│   └── designer/              # Dizayn agenti (sayt generatori / Figma spec)
+│   ├── designer/              # Dizayn agenti (sayt generatori / Figma spec)
+│   ├── code_reviewer/         # Kod auditi agenti (review.md)
+│   ├── web_researcher/        # Manbali web tadqiqot agenti (research.md)
+│   ├── data_analyst/          # Ma'lumot tahlili agenti (analysis.md)
+│   ├── devops_engineer/       # CI/CD va infratuzilma agenti (devops_report.md)
+│   └── qa_engineer/           # Test muhandisi agenti (qa_report.md)
 ├── backend/                   # FastAPI + SQLite + WebSockets
 │   ├── main.py
 │   ├── database.py

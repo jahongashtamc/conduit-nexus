@@ -485,6 +485,11 @@ DEMO_TASKS = {
     "notion":    "Notion uchun \"Sprint rejasi\" hujjat qoralamasini yarat (token bo'lmasa lokal qoralama)",
     "slack":     "Slack uchun #general kanaliga loyiha holati xabarini tayyorla (token bo'lmasa lokal qoralama)",
     "superagent":"Oddiy MVP: salom dunyo veb-sahifasi yarat",
+    "code_reviewer": "`backend/agent_rubric.py` faylini kod auditi qilib chiq: xatolar, xavfsizlik va uslub; review.md yoz",
+    "web_researcher": "FastAPI ning so'nggi versiyasi va chiqish sanasi haqida manbalar bilan web tadqiqot qil; research.md yoz",
+    "data_analyst": "Olti oylik daromad: 120, 135, 128, 160, 175, 190 (ming so'm). O'rtacha va o'sish sur'atini hisoblab analysis.md yoz",
+    "devops_engineer": "`.github/workflows/ci.yml` ni CI/CD auditi qilib chiq: xatolar va tavsiyalar; devops_report.md yoz",
+    "qa_engineer": "`backend/tests/test_agent_rubric.py` uchun bitta yangi regressiya testi yozib ishga tushir; qa_report.md yoz",
     # Instrument agentlari: LLM'siz, demosi bir necha sekundda tugaydi.
     "inst_image":   "640x480 png rasm yarat: qizil doira",
     "inst_blender": "Blender'da sfera render qil (preview)",

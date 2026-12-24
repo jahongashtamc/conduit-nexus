@@ -97,6 +97,38 @@ def route_task(prompt: str, requested_agent: str = None) -> Tuple[str, str]:
     ]):
         return "scout", "Vazifada asboblar tadqiqoti (DeepSearch + DeepX) aniqlandi -> Scout agentiga yo'naltirildi."
 
+    # ---- 97: 5 yangi rol-agent (tor iboralar; mavjud scout/inspector qoidalari buzilmaydi) ----
+    if any(k in p_lower for k in [
+        "test yoz", "test yarat", "testlar yoz", "test qo'sh", "pytest", "playwright",
+        "avtotest", "regressiya testi", "regressiya test", "qa engineer", "unit test",
+        "test qoplami",
+    ]):
+        return "qa_engineer", "Avtomatik test yozish/yuritish so'rovi -> QA Engineer."
+
+    if any(k in p_lower for k in [
+        "code review", "kod review", "kodni ko'rib chiq", "kodni ko'rib chiqish",
+        "kod auditi", "kodni tekshir", "kod tekshir", "pull request", "pr review",
+    ]):
+        return "code_reviewer", "Kod auditi so'rovi -> Code Reviewer."
+
+    if any(k in p_lower for k in [
+        "ma'lumot tahlili", "ma'lumotlar tahlili", "statistika", "statistik tahlil",
+        "pandas", "csv", "excel", "diagramma", "grafik chiz", "analiz qil", "hisob-kitob",
+    ]):
+        return "data_analyst", "Ma'lumot tahlili so'rovi -> Data Analyst."
+
+    if any(k in p_lower for k in [
+        "ci/cd", "deploy", "docker", "kubernetes", "k8s", "nginx", "devops",
+        "github actions", "workflow fayli", "workflow yoz", "dockerfile",
+    ]):
+        return "devops_engineer", "CI/CD va infratuzilma so'rovi -> DevOps Engineer."
+
+    if any(k in p_lower for k in [
+        "tadqiqot", "research", "manbalar bilan", "arxiv", "ma'lumot to'pla",
+        "web research", "manba havola",
+    ]):
+        return "web_researcher", "Manbali web tadqiqot so'rovi -> Web Researcher."
+
     # Ko'p bosqichli vazifalar (qidirish + tekshirish) -> Bosh Agent (Miya + Yurak)
     has_search = any(k in p_lower for k in ["qidir", "search", "google", "yig'ib", "topib"])
     has_test = any(k in p_lower for k in ["tekshir", "audit", "sinov", "verify"])

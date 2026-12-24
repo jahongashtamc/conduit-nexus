@@ -1,0 +1,13 @@
+{
+  "id": "code_reviewer",
+  "name": "Code Reviewer",
+  "display_name_uz": "Code Reviewer (Kod auditi)",
+  "display_name_en": "Code Reviewer (Code Audit)",
+  "role_desc_uz": "Kod sifatini ko'rib chiqish: xatolar, xavfsizlik, uslub va test qoplami",
+  "role_desc_en": "Code review: bugs, security, style and test coverage",
+  "target_app": "Git / GitHub",
+  "status": "active",
+  "icon": "Code2",
+  "version": "1.0.0",
+  "timeout_seconds": 900
+}

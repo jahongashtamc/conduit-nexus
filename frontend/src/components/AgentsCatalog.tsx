@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Search, Bot, Plus, ArrowLeft, Camera, Box, Palette, Film, ShieldCheck, Globe,
   Code2, PenTool, Network, FileText, MessageSquare,
-  Sparkles, Play, CheckCircle2, XCircle, Clock3,
+  Sparkles, Play, CheckCircle2, XCircle, Clock3, BarChart3, Server,
 } from 'lucide-react';
 import { Language } from '@/lib/translations';
 import type { SubagentInfo } from './TaskComposer';
@@ -40,6 +40,11 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   inst_image: Sparkles,
   inst_web: Globe,
   inst_figma: Palette,
+  code_reviewer: Code2,
+  web_researcher: Globe,
+  data_analyst: BarChart3,
+  devops_engineer: Server,
+  qa_engineer: CheckCircle2,
 };
 
 type Filter = 'all' | 'role' | 'instrument' | 'active';

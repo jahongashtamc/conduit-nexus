@@ -1,0 +1,13 @@
+{
+  "id": "web_researcher",
+  "name": "Web Researcher",
+  "display_name_uz": "Web Researcher (Web tadqiqotchi)",
+  "display_name_en": "Web Researcher",
+  "role_desc_uz": "Internetdan manbali ma'lumot yig'ish: rasmiy hujjat, versiya, narx, taqqoslash",
+  "role_desc_en": "Web research with cited sources: docs, versions, prices, comparisons",
+  "target_app": "Web Browser",
+  "status": "active",
+  "icon": "Globe",
+  "version": "1.0.0",
+  "timeout_seconds": 900
+}

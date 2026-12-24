@@ -1,0 +1,13 @@
+{
+  "id": "devops_engineer",
+  "name": "DevOps Engineer",
+  "display_name_uz": "DevOps Engineer (CI/CD va infratuzilma)",
+  "display_name_en": "DevOps Engineer (CI/CD & Infra)",
+  "role_desc_uz": "CI/CD, Docker, deploy va infratuzilma fayllarini tahlil qilish, tayyor tavsiya berish",
+  "role_desc_en": "CI/CD, Docker and infrastructure analysis with concrete recommendations",
+  "target_app": "CI/CD & Deploy",
+  "status": "active",
+  "icon": "Server",
+  "version": "1.0.0",
+  "timeout_seconds": 900
+}

@@ -1244,3 +1244,121 @@ CI: run 48231139862 (`72efb09`) — success.
 | Restavratsiya | 6 yo'l qaytdi (`config/api_token`, 3 DB, `workspaces`, `logs`); dist DB: 1 chat `Stul — 3D model namuna`, 1 task, schema 2; `config/` da `api_token`, `engine.json`, `empty_mcp.json` |
 | `listener_probe.py` (scratch): accept qilmaydigan vs qiladigan listener | accept'siz `listen(1)` -> `port_open` `[True, False, False, False, False]`; accept bilan (`FOREIGN_LISTENER_CODE`) -> `[True, True, True, True, True]` |
 | Tekshirilmadi | VM 1.4 (Operator bajaradi, `docs/WINDOWS_VM_QABUL.md`); desktop oyna (pywebview); CI (push keyin) |
+
+## 2026-12-23 — 17 ta 3D model benchmark (osson / o'rta / murakkab)
+
+Shartlar: `active_engine=agy` (gemini-4-hydrogen-medium), `sculptor`, `blender_headless_exec`,
+preview EEVEE 1920x1080, vizual tanqid (agy) `min_score=7.0`, `max_attempts=2` (tuzatishdan OLDIN).
+Drayver: scratch `bench17_driver.py`; xom natija: `evidence/3d_bench17/results.json`;
+jami 6245.1s, ketma-ket (workspace lock).
+
+| # | Daraja | Vazifa | Holat | Sek | Ball | Urinishlar (ballar) | GLB MB |
+|---|---|---|---|---|---|---|---|
+| 01 | osson | kofe krujka | PASS | 405.44 | 7.0 | 2: 5.0, 7.0 | 5.2 |
+| 02 | osson | o'yin kubi (dice) | PASS | 501.77 | 8.0 | 2: 4.0, 8.0 | 19.5 |
+| 03 | osson | qizil olma | PASS | 351.08 | 7.0 | 2: 5.0, 7.0 | 3.1 |
+| 04 | osson | donut | PASS | 318.93 | 7.0 | 2: 3.0, 7.0 | 21.0 |
+| 05 | osson | yog'och qalam | PASS | 148.34 | 7.0 | 1: 7.0 | 1.3 |
+| 06 | osson | yopilgan kitob | PASS | 298.62 | 8.0 | 2: 6.0, 8.0 | 1.6 |
+| 07 | orta | stul | PASS | 201.41 | 7.0 | 1: 7.0 | 0.8 |
+| 08 | orta | stol | PASS | 456.96 | 7.0 | 2: 6.0, 7.0 | 1.1 |
+| 09 | orta | stol chirog'i | PASS | 421.33 | 8.0 | 2: 4.0, 8.0 | 5.8 |
+| 10 | orta | quloqchin (headphones) | NEEDS_INSPECTION | 335.97 | 6.0 | 2: 6.0, 6.0 | 7.8 |
+| 11 | orta | choynak (teapot) | PASS | 344.49 | 8.0 | 2: 6.0, 8.0 | 6.0 |
+| 12 | orta | fotoapparat (DSLR camera) | PASS | 480.55 | 7.0 | 2: 5.0, 7.0 | 9.9 |
+| 13 | murakkab | sport mashinasi | NEEDS_INSPECTION | 391.51 | 4.0 | 2: 3.0, 4.0 | 8.2 |
+| 14 | murakkab | robot | PASS | 142.18 | 7.0 | 1: 7.0 | 3.6 |
+| 15 | murakkab | zamonaviy uy (villa) | NEEDS_INSPECTION | 621.61 | 3.0 | 2: 2.0, 3.0 | 6.0 |
+| 16 | murakkab | kvadrokopter dron | PASS | 376.33 | 7.0 | 2: 5.0, 7.0 | 4.4 |
+| 17 | murakkab | velosiped | NEEDS_INSPECTION | 442.02 | 6.0 | 2: 5.0, 6.0 | 19.3 |
+
+Natija: **PASS 13/17** — osson 6/6, o'rta 5/6, murakkab 2/5.
+Yiqilganlar: quloqchin 6.0, sport mashina 4.0, villa 3.0, velosiped 6.0 (hammasi 2 urinishdan keyin).
+Urinishlar ketma-ketligi ballning har urinishda o'sishini ko'rsatadi: 5→7, 4→8, 3→7, 6→8, 4→8, 6→8,
+5→7, 3→4, 2→3, 5→6, 6→6.
+
+Ildiz sabablar (DEBUG 96, 97): (1) `max_attempts=2` — 2 urinishdan keyin ball 7 ga yetmagan
+holatlar qayta urinilmaydi; (2) `find_recipe` birinchi aliasni oladi + `quloqchin` / `zamonaviy uy`
+aliaslari yo'q; sculptor promptida retseptlar faqat stul/stol uchun ko'rsatilgan — quloqchin va villa
+retseptlari ishlatilmagan (LLM skripti yozilgan).
+
+### 2026-12-23 — fix dan keyingi qayta urinishlar
+
+`CONDUIT_MAX_DOER_ATTEMPTS=3` (default) bilan 4 yiqilgan vazifa qayta yurildi
+(`evidence/3d_bench17/results_retry.json`, 2630.4s):
+
+| Vazifa | Urinishlar (ballar) | Natija | Sek |
+|---|---|---|---|
+| quloqchin | 1.0 (recipe:headphones) → 7.0 | **PASS** | 570.48 |
+| sport mashina | 3.0 → 4.0 → 4.0 | NEEDS_INSPECTION | 789.6 |
+| villa | 2.0 (recipe:minimal_villa_mass) → 5.0 → 6.0 | NEEDS_INSPECTION | 655.93 |
+| velosiped | 5.0 → 5.0 → 6.0 | NEEDS_INSPECTION | 606.87 |
+
+`CONDUIT_MAX_DOER_ATTEMPTS=5` bilan yana 3 tasi (`results_retry5.json`):
+
+| Vazifa | Urinishlar | Natija | Sek | Izoh |
+|---|---|---|---|---|
+| sport mashina | 3→4→5→4→3 | NEEDS_INSPECTION | 1154.27 | 5 urinish ham 7 ga yetmadi |
+| villa | — | BLOCKED | 122.95 | `CLI xato kodi 3` (agy krediti tugadi) |
+| velosiped | — | BLOCKED | 6.65 | `CLI xato kodi 3` (agy krediti tugadi) |
+
+Blok: agy `RESOURCE_EXHAUSTED 429 — AI credits balance is too low`; opencode free-limit;
+claude CLI login yo'q. SHuning uchun 5-urinishli sessiya tugallanmadi.
+
+Testlar: `test_visual_review.py + test_blender_recipes.py` **48 passed**;
+`test_cli_runner + test_agent_universality + test_tool_coverage` **84 passed, 1 failed**
+(env: Playwright chromium o'rnatilmagan — `test_figma_local_fallback_without_token`).
+
+Xulosa: 17 benchmark bo'yicha PASS 13/17 → tuzatishlardan keyin quloqchin qo'shildi = 14/17.
+Qolgan 3 (murakkab): mashina (4-5), villa (6), velosiped (6).
+
+### 2026-12-23 — Hermes CLI engine (agy o'rniga) E2E
+
+`agents.json` + `config/engine.json` ga 14-engine `hermes` qo'shildi
+(`hermes -z "{prompt}" -t terminal,file --ignore-rules`, timeout 1200s).
+`/api/engine/select {"engine":"hermes"}` -> active_engine hermes, available true.
+
+| Vazifa | Doer | Vizual tanqid | Natija | Sek |
+|---|---|---|---|---|
+| task_61095cf7 (stul) | hermes, 17 detal, GLB 811KB | — | NEEDS_INSPECTION | 93.79 |
+| task_61e9ae7b (stul) | hermes, task papkasi bo'sh | — | NEEDS_INSPECTION | 244.12 |
+| task_2a466aef (stul) | hermes, fayllar task papkasida | opencode 429 | NEEDS_INSPECTION | 122.18 |
+| task_c7702c0d (stul) | hermes, fayllar task papkasida | agy 429 | NEEDS_INSPECTION | 355.59 |
+| task_20c56482 (stul) | hermes | **hermes** 7.0/7.0 (243.25s) | **PASS** | 427.54 |
+| task_16a1d827 (stul) | hermes | **hermes** 8.0/7.0 (345.41s) | **PASS** | 533.69 |
+
+Tuzatishlar: `tools.py::_current_task_id()`/`app_adapter._current_task_id()` cwd fallback;
+`visual_review.py` hermes zaxira (limit 420s). Testlar: `test_visual_review.py + test_task_isolation.py`
+-> **53 passed** (5 yangi test).
+
+### 2026-12-23 — Hermes engine: qolgan 3 murakkab 3D vazifa
+
+`active_engine=hermes` (timeout 1200s -> 3600s -> 4800s, heartbeat = timeout).
+Sessiya: `evidence/3d_bench_hermes/results_remaining.json`, `results_car.json`.
+
+| Vazifa | Task | Urinishlar (ballar) | Natija | Sek |
+|---|---|---|---|---|
+| stul | task_20c56482 | 7.0 (hermes review) | **PASS** | 427.54 |
+| stul | task_16a1d827 | 8.0 (hermes review) | **PASS** | 533.69 |
+| sport mashina | task_a66472d9 | 3.0 -> 2-urinish 1200s da BLOCKED | BLOCKED | 1883.03 |
+| sport mashina (4800s) | task_b27c7fed | 3.0 -> 5.0 -> 3-urinish 4800s da uzildi | BLOCKED | 9390.25 |
+| villa | task_30fb3cea | 2.0 -> 6.0 -> 6.0 | NEEDS_INSPECTION | 6008.26 |
+| velosiped | task_45539d98 | 7.0 (agy review) | **PASS** | 472.45 |
+
+Eslatma: 1200s timeout 2 murakkab urinishga yetmadi (car BLOCKED); 3600/4800 ga oshirildi.
+Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha o'sdi).
+
+### 2026-12-24 — 97: 5 yangi rol-agent (code_reviewer, web_researcher, data_analyst, devops_engineer, qa_engineer)
+
+| Tekshiruv | Buyruq / usul | Natija |
+|---|---|---|
+| Yangi test fayli | `.venv/Scripts/python.exe -m pytest backend/tests/test_extended_subagents.py -q` | **52 passed** (5.81s) |
+| Targeted: routing + rubric + gate + native | 9 fayl/test (test_routing_quality, test_manager_router_agent_ids, test_routing_evidence_mismatch, test_backend, test_agent_rubric, test_agent_universality, test_native_subagents, test_evidence_gate, test_inst_agents_async::test_deliverable_contract_kinds_match_rubric) | **134 passed** (29.98s) |
+| Jim except (2 tuzatishdan keyin) | `pytest backend/tests/test_no_silent_except.py -q` | **3 passed** (6.52s) |
+| To'liq (4 Blender smoke deselect) | `.venv/Scripts/python.exe -m pytest backend/tests -q --deselect ...` | **1435 passed, 3 skipped, 0 failed** (527.49s) |
+| Frontend tsc | `cd frontend && npx tsc --noEmit` | exit 0 |
+| Frontend lint | `npm run lint` | exit 0 (0 error, 6 warning) |
+| Frontend build | `npm run build` | exit 0 (route / 182 kB, First Load JS 285 kB) |
+| Subagent skan | `subagent_scanner.scan_subagents()` | **22** agent (17 -> 22), 5 yangisi active, planner/doer/checker True |
+| Marshrutlash | `manager_router.route_task` 10 case | 10/10 to'g'ri agent |
+| Native sync | `native_subagents.sync_native_subagents(tmp_path)` | 22 fayl, `name: conduit_<id>` |

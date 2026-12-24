@@ -1,0 +1,13 @@
+{
+  "id": "data_analyst",
+  "name": "Data Analyst",
+  "display_name_uz": "Data Analyst (Ma'lumot tahlilchisi)",
+  "display_name_en": "Data Analyst",
+  "role_desc_uz": "CSV/JSON/jadval asosida hisob-kitob, statistika, taqqoslash va xulosa",
+  "role_desc_en": "Data analysis: statistics, comparisons and conclusions from CSV/JSON tables",
+  "target_app": "Python / Pandas",
+  "status": "active",
+  "icon": "BarChart3",
+  "version": "1.0.0",
+  "timeout_seconds": 900
+}

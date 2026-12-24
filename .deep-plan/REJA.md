@@ -1429,3 +1429,89 @@ Eng sodda variant: ~70 qator: talablar, 5 qadam buyruq + kutilgan natija, hisobo
 Nima qilinadi va qaysi fayllar: `pytest backend/tests -q` to'liq; `python scripts/accept_first_run.py --report <scratch>`; `gate.py scan`, `gate.py verify`; `.deep-plan/{PROGRESS,TEST,DEBUG}.md`; commit + push; CI 6/6; dist holati restavratsiyadan keyin toza (demo chat joyida, yangi test artefaktlari dist/workspaces da yo'q).
 Tugash sharti: pytest 0 failed; accept JSON `ok:true` (raqamlar bilan qayd etilgan); gate verify OK; CI run 6/6 success; `git status` faqat kutilgan fayllar.
 Eng sodda variant: to'liq pytest bir marta + accept skripti bir marta + docs + push.
+
+## 96. 2-band: ChatPanel'da "Video yuklash" — klip `_inputs` ga, yo'l promptga (2026-12-21)
+
+### Skaner natijasi — hozir nima bor
+- 62-bo'lim (2026-12-13): `TaskComposer` modalida "Video yuklash" bor — `POST /api/inputs` (multipart), chip, `Kirish fayli: <path>` promptga; `test_ui_navigation_guard.py::test_composer_uploads_input_file_and_appends_path` shularni qulflaydi; E2E editor `task_88d300c7` **PASS 94.1s**, `out.mp4` 20 792 B.
+- 93-bo'lim layout v2 (2026-12-19): asosiy vazifa kiritish joyi — o'ng paneldagi `ChatPanel` (Chat tab): faqat textarea + Yuborish, yuklash tugmasi YO'Q. `TaskComposer` modal endi faqat Agentlar katalogidan ochiladi (`openComposer`, page.tsx:1199 — bitta chaqiruv).
+- `ChatPanel.onSend(content)` -> `handleSendChat(content)` -> `POST /api/chats/{id}/messages {content}` va `POST /api/tasks {prompt: content, target_agent:'auto'}`: matn ikkala joyga bir xil ketadi, `page.tsx` ni o'zgartirmasdan content oxiriga yo'l qo'shsa yetadi.
+- `inputs_store.save_upload` -> `{name, path (absolyut), size, kind}`; allowlist video/audio/rasm/3D; 512 MB; nom tozalanadi; backendda `build_prompt_with_input(prompt, path)` bor (`\n\nKirish fayli: <path>`).
+- `scripts/accept_video_input.py`: ffmpeg klip (`workspaces/_inputs/_accept_clip.mp4`, 16 763 B mavjud) -> `/api/inputs` -> `--agent editor` vazifasi -> PASS kutadi (o'zgartirmasdan ishlatiladi).
+- `backend/tests/test_ui_navigation_guard.py` `COMPOSER` manbasidan literal satrlarni o'qiydi (`fetch('/api/inputs'`, `Kirish fayli: `) — refactor bo'lsa test lib'ga o'tkaziladi.
+
+### 96.1 Umumiy yuklash moduli `frontend/src/lib/inputs.ts`
+
+Nima qilinadi va qaysi fayllar: yangi `frontend/src/lib/inputs.ts`: `UploadedInput` tipi, `INPUT_ACCEPT = 'video/*,audio/*,image/*,.glb,.gltf,.obj,.fbx'`, `uploadInput(file)` (`POST /api/inputs`, `detail` xatosi, `{name, path, size}`), `buildPromptWithInput(prompt, path)` (`\n\nKirish fayli: <path>`). `TaskComposer.tsx` shu modulga o'tadi — xatti-harakat o'zgarmaydi (tugma, chip, `role="alert"`, default prompt).
+Tugash sharti: `npx tsc --noEmit` 0, `npm run lint` 0 error; `test_ui_navigation_guard.py` dagi composer upload testi lib + composer ikkisini tekshiradi va yashil; `TaskComposer.tsx` da duplicate `fetch('/api/inputs'` qolmaydi.
+Eng sodda variant: 30 qatorli modul; composerda faqat import va 2 chaqiruv almashtiriladi.
+
+### 96.2 ChatPanel: "Video yuklash" tugmasi, chip, xato
+
+Nima qilinadi va qaysi fayllar: `frontend/src/components/ChatPanel.tsx`: formada textarea chapida yashirin `input[type=file]` (`accept=INPUT_ACCEPT`, `data-testid="chat-upload-input"`) + ikonkali tugma (`type="button"`, Upload ikonka, `data-testid="chat-upload"`, `aria-label`/`title` "Video yuklash", uploading paytida disabled + spinner/`Yuklanmoqda...`); `uploadInput` natijasi `attached` state va chip (`data-testid="chat-attachment"`: nom `truncate max-w-[140px]`, KB, olib tashlash `aria-label="Faylni olib tashlash"`); xato `role="alert"`; bo'sh draft bo'lsa default prompt `Yuklangan klipdan qisqa montaj qil: <name>`; `sending || uploading` da Send disabled; qator `flex-wrap` (panel 300px gacha torayadi).
+Tugash sharti: `npx tsc --noEmit` 0, `npm run lint` 0 error; `test_ui_navigation_guard.py::test_chat_panel_uploads_input_file_and_appends_path` yashil (ChatPanel manbasida "Video yuklash", `data-testid="chat-upload"`, `data-testid="chat-attachment"`, `role="alert"`, `buildPromptWithInput`).
+Eng sodda variant: composerning sinalgan UI naqshini ko'chirish (yuklash mantiqi lib'da).
+
+### 96.3 Yuborishda promptga yo'l
+
+Nima qilinadi va qaysi fayllar: `ChatPanel.tsx::submit`: `onSend(buildPromptWithInput(draft.trim(), attached?.path))`; yuborilgach `attached = null`; `attached` bor bo'lsa draft bo'sh bo'lsa ham yuborish mumkin (default prompt bilan to'ldirilgan bo'ladi); `page.tsx` o'zgarmaydi.
+Tugash sharti: probe'da chat xabari `content` ham, `GET /api/tasks/{task_id}` `prompt` ham `Kirish fayli: <abs path>` bilan tugaydi; fayl `workspaces/_inputs/` da mavjud.
+Eng sodda variant: `onSend(content)` shartnomasini saqlash.
+
+### 96.4 Jonli UI probe — `backend/ui_chat_upload_probe.js` (+ CI)
+
+Nima qilinadi va qaysi fayllar: yangi Playwright probe (`ui_layout_v2_probe.js` naqshi: `CONDUIT_UI`, `STRICT=1`, `check()`/`req()`): sahifa -> Chat tab -> `setInputFiles('[data-testid=chat-upload-input]', workspaces/_inputs/_accept_clip.mp4)` -> chip nomi va default prompt -> Send -> xabar `Kirish fayli:` bilan -> API: chat xabari content, `task_id` -> `GET /api/tasks/{id}` prompt, fayl `_inputs` da mavjud (unique nom), 1280x720 overflow 0, pageerror 0; oxirida probe chatini DELETE va yuklangan nusxani `fs.unlinkSync` bilan o'chiradi. `.github/workflows/ci.yml` ui jobiga `node ui_chat_upload_probe.js` qo'shiladi (STRICT=1 muhitida).
+Tugash sharti: `STRICT=1 node ui_chat_upload_probe.js` exit 0, >=8 check OK; CI ui jobi yashil.
+Eng sodda variant: layout_v2 probe'dagi yordamchilarni ko'chirish; klip yo'q bo'lsa ffmpeg bilan yaratish.
+
+### 96.5 E2E: yuklangan klip bilan `editor` PASS
+
+Nima qilinadi va qaysi fayllar: jonli dev server (backend 8000 + frontend 3000) da `python scripts/accept_video_input.py --agent editor --timeout 900`; natija (`task_id`, status, artefakt `out.mp4` hajmi) TEST/PROGRESS ga yoziladi.
+Tugash sharti: skript exit 0, JSON `status: PASS`, `task_id` bor, artefakt fayl >0 B.
+Eng sodda variant: mavjud skriptni o'zgartirmasdan ishga tushirish.
+
+### 96.6 Hujjat, to'liq tekshiruv, CI
+
+Nima qilinadi va qaysi fayllar: `docs/APP_COMPLETENESS.md` 2-bo'lim ikkala band `[x]` + mezon dalili; `RESUME.md` holat/keyingi qadam; `.deep-plan/{PROGRESS,TEST}.md`; `gate.py scan`, `gate.py verify`; to'liq `pytest backend/tests -q`; frontend `tsc`/`lint`/`build`; commit + push; CI 6/6.
+Tugash sharti: pytest 0 failed; tsc/lint/build 0; gate verify OK; CI 6/6 success; APP_COMPLETENESS 2-bo'lim `[x]`.
+Eng sodda variant: 95-bo'lim yakun tartibi.
+
+## 97. Subagentlarni kuchaytirish: 5 yangi rol-agent (code_reviewer, web_researcher, data_analyst, devops_engineer, qa_engineer) (2026-12-24)
+
+Maqsad: 17 ta mavjud subagent qatoriga 5 ta yangi rol-agent qo'shish — kod auditi (code_reviewer), web tadqiqot (web_researcher), ma'lumot tahlili (data_analyst), DevOps/CI (devops_engineer), QA test (qa_engineer). Har biri mavjud mexanizm bilan ishlaydi, yangi infra yo'q: `app.json` + `role.md` + `inner.md` + `rubric.json`, `agent_rubric.DEFAULT_KINDS`, `cli_runner.DELIVERABLE_CONTRACT`, `evidence_gate`, `manager_router`, `native_subagents` sync, UI ikonka. Artifact kind — hammasi `report` (.md), har agentning o'z fayl nomi bilan.
+
+### 97.1 Subagent papkalari: 5 × app.json, role.md, inner.md, rubric.json
+
+Nima qilinadi va qaysi fayllar: `subagents/code_reviewer/`, `subagents/web_researcher/`, `subagents/data_analyst/`, `subagents/devops_engineer/`, `subagents/qa_engineer/` — har birida 4 fayl. `app.json`: id, name, display_name_uz/en, role_desc_uz/en, target_app, status `active`, icon, version `1.0.0`, timeout_seconds `900`. `role.md`: `# Subagent: <Nom>`, `## Vazifasi`, `## Universallik qoidasi`, `## Ruxsat etilgan toollar` (faqat mavjud `tools.TOOL_SPECS` nomlari — code_reviewer: run_process, get_logs, check_goal; web_researcher: web_search, screenshot, interact_web, get_logs, check_goal; data_analyst: run_process, get_logs, check_goal; devops_engineer: run_process, get_logs, check_goal; qa_engineer: run_process, get_logs, check_goal, screenshot), `## Ishlash tartibi`, `## Sifat talablari` (majburiy hisobot fayli: `review.md` / `research.md` / `analysis.md` / `devops_report.md` / `qa_report.md`; VERDICT JSON manifest; bo'sh hisobot FAIL). `inner.md`: `### REJA (planner)`, `### BAJARISH (doer)`, `### TEKSHIRISH (checker)`. `rubric.json`: `{"version": 1, "require_manifest": true, "limits": {"report": {"min_chars": 200}}}`.
+Tugash sharti: `subagent_scanner.scan_subagents()` 22 ta agent qaytaradi; 5 yangi agentda has_planner/has_doer/has_checker = True; `security_guard.get_allowed_tools(id)` bo'sh emas va har bir tool `tools.TOOL_SPECS` da mavjud; `agent_rubric.load(id)["kinds"] == ("report",)`.
+Eng sodda variant: inspector/sentinel papkalarining tuzilishini nusxalab, matnni yangi rolga moslash.
+
+### 97.2 Backend registratsiya: rubric, deliverable contract, evidence gate, checker
+
+Nima qilinadi va qaysi fayllar: `backend/agent_rubric.py` — `DEFAULT_KINDS` ga 5 yozuv (`"report"`); `backend/engine/cli_runner.py` — `DELIVERABLE_CONTRACT` ga 5 yozuv (code_reviewer → `review.md`, web_researcher → `research.md`, data_analyst → `analysis.md`, devops_engineer → `devops_report.md`, qa_engineer → `qa_report.md`; kind `report`; note fayl mazmuni talabi bilan) va `needs_screenshot` istisnosiga 5 nom qo'shiladi (inspector/sentinel/notion/slack qatoriga); `backend/evidence_gate.py` — yangi blok: `if agent_name in {...5 nom...}: require("report", TEXT_KEYS, (".md",), _validate_text_artifact, f"{agent_name} uchun mazmunli hisobot (.md) topilmadi.")`.
+Tugash sharti: `pytest backend/tests/test_inst_agents_async.py::test_deliverable_contract_kinds_match_rubric backend/tests/test_agent_rubric.py backend/tests/test_agent_universality.py -q` yashil; `evidence_gate.finalize_task` 5 agent uchun haqiqiy .md hisobot bilan PASS, hisobotsiz NEEDS_INSPECTION qaytaradi (yangi testda).
+Eng sodda variant: inspector/superagent bloklarini nusxalab, agent nomini almashtirish.
+
+### 97.3 Marshrutlash va native sync
+
+Nima qilinadi va qaysi fayllar: `backend/manager_router.py::route_task` — 5 yangi blok mavjud tartibdan oldin: qa_engineer ("test yoz", "test yarat", "pytest", "playwright", "avtotest", "regressiya testi", "qa engineer", "test qoplami") — inspector blokidan oldin; code_reviewer ("code review", "kod review", "kodni ko'rib chiq", "kod auditi", "pull request", "pr review", "review qil") — inspector/sentinel bloklaridan oldin; data_analyst ("ma'lumot tahlili", "statistika", "pandas", "csv", "excel", "diagramma", "grafik chiz", "analiz qil") — browser_intent tekshiruvidan oldin; devops_engineer ("ci/cd", "deploy", "docker", "kubernetes", "k8s", "nginx", "devops", "github actions", "workflow fayli"); web_researcher ("tadqiqot", "research", "manbalar bilan", "arxiv", "ma'lumot to'pla", "web research") — scout blokidan oldin. `native_subagents.sync_native_subagents()` ishga tushiriladi → `.agents/agents/conduit_<id>.md` (5 yangi fayl).
+Tugash sharti: yangi testda 5 ta route_task o'z agentiga yo'naltiradi; eski routing testlari (`test_routing_quality.py`, `test_backend.py`, `test_manager_router_agent_ids.py`, `test_routing_evidence_mismatch.py`) yashil; `.agents/agents/conduit_code_reviewer.md` va qolgan 4 tasi mavjud, `name: conduit_<id>`.
+Eng sodda variant: mavjud keyword bloklarini ko'chirish, tor keyword to'plami bilan.
+
+### 97.4 Frontend ikonkalar + hujjatlar
+
+Nima qilinadi va qaysi fayllar: `frontend/src/components/AgentsCatalog.tsx` — `ICONS` ga 5 yozuv (code_reviewer: Code2, web_researcher: Globe, data_analyst: BarChart3, devops_engineer: Server, qa_engineer: CheckCircle2; BarChart3 va Server lucide-react importiga qo'shiladi); `README.md` — 33-qator "17 subagent" → "22 subagent" va subagents daraxt ro'yxatiga 5 nom; `docs/PROJECT_MAP.md` — "17 subagent" → "22 subagent" va 5 yangi nom (rol-agent ro'yxati 9 → 14).
+Tugash sharti: `cd frontend && npx tsc --noEmit` 0, `npm run lint` 0 error, `npm run build` muvaffaqiyatli; README va PROJECT_MAP 22 ni ko'rsatadi.
+Eng sodda variant: mavjud ICONS yozuvlarini nusxalash.
+
+### 97.5 Regressiya testlari (yangi fayl)
+
+Nima qilinadi va qaysi fayllar: `backend/tests/test_extended_subagents.py` — 5 agent uchun: papka va 4 fayl borligi; app.json maydonlari (id mos, status active, timeout_seconds > 0); role.md tool ro'yxati faqat mavjud TOOL_SPECS nomlari; inner.md 3 bo'lim; rubric.load kinds == ("report",); route_task har biri; evidence_gate.finalize_task PASS/NEEDS_INSPECTION; sync_native_subagents 5 yangi fayl yaratadi; scan_subagents 22 ta.
+Tugash sharti: `.venv/Scripts/python.exe -m pytest backend/tests/test_extended_subagents.py -q` → hammasi passed; so'ng to'liq `pytest backend/tests -q` (4 Blender smoke deselect) 0 failed.
+Eng sodda variant: test_agent_universality naqshlarini ko'chirish.
+
+### 97.6 To'liq tekshiruv, PROGRESS/TEST/DEBUG, commit, CI
+
+Nima qilinadi va qaysi fayllar: `.deep-plan/PROGRESS.md` (97.1–97.6 `[x]` + o'lchangan dalil), `.deep-plan/TEST.md` (o'lchov jadvali), `.deep-plan/DEBUG.md` (topilgan xato bo'lsa raqamli bo'lim, `Ildiz sabab:` prefiksi bilan), `.agents/PROJECT.md` va `.agents/time-log.md`; to'liq pytest (4 Blender deselect), frontend `tsc`/`lint`/`build`; `gate.py scan`, `gate.py verify`; selective `git add` → commit (`feat(subagents): 5 yangi rol-agent ...`) → push → CI 6/6.
+Tugash sharti: pytest 0 failed; tsc/lint/build 0; `gate.py verify` OK; commit pushed; CI 6/6 success.
+Eng sodda variant: 96-bo'lim yakun tartibi.

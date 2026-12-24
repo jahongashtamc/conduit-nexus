@@ -921,6 +921,12 @@ def finalize_task(task_id: str, claim: str, evidence: Any, goal: str, workspace:
     if agent_name == "inspector":
         require("report", TEXT_KEYS, (".md",), _validate_text_artifact,
                 "inspector uchun mazmunli tekshiruv hisoboti (.md) topilmadi.")
+    if agent_name in (
+        "code_reviewer", "web_researcher", "data_analyst",
+        "devops_engineer", "qa_engineer",
+    ):
+        require("report", TEXT_KEYS, (".md",), _validate_text_artifact,
+                f"{agent_name} uchun mazmunli hisobot (.md) topilmadi.")
     if agent_name == "voice":
         require("audio", AUDIO_KEYS, AUDIO_EXTS, _validate_audio_artifact,
                 "voice uchun haqiqiy WAV audio topilmadi.")

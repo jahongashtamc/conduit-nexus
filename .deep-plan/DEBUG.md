@@ -2254,4 +2254,44 @@ Alomat: `scripts/accept_first_run.py` guard bosqichida 8000/3000 ga qo'yilgan be
 Ildiz sabab: Windows'da `listen(1)` navbati to'lgach (accept chaqirilmaydi), yadro keyingi ulanishlarni rad etadi — `connect_ex` xato beradi va port yopiq bo'lib ko'rinadi.
 Dalil: scratch `listener_probe.py`: accept qilmaydigan listener `listen(1)` -> `port_open` `[True, False, False, False, False]`; accept qilib darhol yopadigan listener -> `[True, True, True, True, True]`.
 Tuzatish: `scripts/accept_first_run.py::FOREIGN_LISTENER_CODE` — begona tinglovchi `accept()` qilib ulanishni darhol yopadi (javob bermaydi, shuning uchun Nexus deb topilmaydi); izoh yozildi.
-Tekshiruv: `python scripts/accept_first_run.py --report ...` -> `ok:true` 38.2s; guardlar: `"port 8000 band, lekin u Nexus backend emas"` (`check_rc:1`), `"port 3000 band, lekin u Nexus frontend emas"` (`check_rc:1`), `foreign_alive_after_stop:true`, `stop_rc:0`.
+Tekshiruv: `python scripts/accept_first_run.py --report ...` -> `ok:true` 38.2s; guardlar: `"port 8000 band, lekin u Nexus backend emas"` (`check_rc:1`), `"port 3000 band, lekin u Nexus frontend emas"` (`check_rc:1`), `foreign_alive_after_stop:true`, `stop_rc:` ... (oldingi yozuv)
+
+## 96. 2026-12-23 — 3D benchmark: vizual ball 2 urinishda 7 ga yetmadi (murakkab subyektlar)
+
+Alomat: 17 ta 3D vazifadan 4 tasi 2 urinishdan keyin ham vizual ball < 7 bo'lib NEEDS_INSPECTION bo'lib qoldi (sport mashina 4.0, villa 3.0, velosiped 6.0, quloqchin 6.0) — model har urinishda yaxshilangan bo'lsa ham 7 ga yetmagan.
+Ildiz sabab: `cli_runner.run_real_agent_loop` da `max_attempts = 2` edi (1 boshlang'ich + 1 retry). 17 ta vazifalik benchmarkda vizual ball har urinishda o'sgan (sport mashina 3→4, villa 2→3, velosiped 5→6, quloqchin 6→6) — ya'ni qaytar urinish ishlaydi, lekin 2 ta urinish 7 ballga yetmaydi va `NEEDS_INSPECTION` bo'lib qoladi. Urinish budjeti env orqali sozlanmasdi.
+Dalil: `evidence/3d_bench17/results.json` — PASS 13/17; yiqilgan 4 ta: sport mashina 4.0, villa 3.0, velosiped 6.0, quloqchin 6.0 (har biri 2 urinish).
+Tuzatish: `CONDUIT_MAX_DOER_ATTEMPTS` env (default 3): `cli_runner` da `max_attempts = max(2, int(env))`. Testlar: `test_loop_stops_after_retries_exhausted_when_score_stays_low` (3 urinish) + `test_loop_attempt_budget_env_override` (env=2 → 2 urinish).
+Tekshiruv: `results_retry.json` (budjet 3): quloqchin **1.0→7.0 PASS** (570.48s), villa 6.0, velosiped 6.0, mashina 4.0 (3→4→4). Budjet 5: mashina 5 urinish 3→4→5→4→3 → NEEDS_INSPECTION (1154.27s); villa/velosiped `CLI xato kodi 3` — agy krediti tugagan (RESOURCE_EXHAUSTED 429: "AI credits balance is too low"), opencode free-limit ham — keyingi urinishlar to'xtadi. Testlar: `test_visual_review.py + test_blender_recipes.py` 48 passed; kengroq `test_cli_runner + test_agent_universality + test_tool_coverage` 84 passed, 1 env xatosi (Playwright chromium yo'q).
+
+## 97. 2026-12-23 — retsept tanlash: `stol chirog'i` → table; quloqchin/villa retseptlari tanilmasdi
+
+Alomat: `stol chirog'i` so'rovida `find_recipe` table qaytarardi (chiroq emas); `quloqchin` uchun retsept topilmasdi; quloqchin va villa vazifalari LLM skripti bilan 6.0/3.0 ball olgan, retseptlar ishlatilmagan.
+Ildiz sabab: `blender_recipes.find_recipe` birinchi uchragan aliasni qaytarardi — `stol` (table) `chiroq` dan oldin turib `stol chirog'i` ni table qilardi. `quloqchin` va `zamonaviy uy` aliaslari yo'q edi. sculptor promptida retseptlar faqat `stul`/`stol` uchun ko'rsatilgan edi — quloqchin va villa retseptlari bor bo'lsa ham LLM o'z skriptini yozgan (`headphones.py`), natija 6.0 va 3.0.
+Dalil: `find_recipe('quloqchin')` -> None; `find_recipe("stol chirog'i")` -> table (avval); benchmark task_f0233c27 (6.0), task_0b81ac17 (3.0) — ikkalasi LLM skripti.
+Tuzatish: `find_recipe` eng uzun alias g'olib bo'ladi; aliaslar qo'shildi (`quloqchin`, `zamonaviy uy`, `stol chirog`/`stol chirog'i`, `kofe krujka`/`krujka`); `subagents/sculptor/role.md` da 11 retsept ro'yxati + `recipe:<kalit>` buyrug'i.
+Tekshiruv: `pytest test_blender_recipes.py test_visual_review.py` -> **48 passed**; yangi test `test_find_recipe_longest_alias_wins_and_new_aliases`. Retry: quloqchin avval `recipe:headphones` bilan 1.0 ball oldi (retsept 10 qutidan iborat, yumaloq yostiq yo'q) → retry (7.0) da model o'z skriptiga qaytdi va PASS.
+
+## 98. 2026-12-23 — Hermes CLI engine: artefaktlar task papkasi o'rniga agent papkasiga yozildi; vizual tanqid opencode/agy blokida ishlamadi
+
+Alomat: `hermes` engine bilan sculptor vazifasi 93-250s da NEEDS_INSPECTION ("vizual tanqid yozuvi topilmadi") bo'ldi; render/GLB `workspaces/sculptor/` ga tushdi, task papkasi bo'sh qoldi; vizual tanqid opencode "Free usage limit reached" va agy 429 bilan yiqildi.
+Ildiz sabab: Hermes CLI terminal tool subprocess env'ni tozalaydi — `CONDUIT_TASK_ID` (va boshqa CONDUIT_*) bolaga yetib bormaydi; `tools.py::_agent_out_dir` va `app_adapter.execute_blender_headless` faqat shu env ga tayanardi -> artefaktlar agent papkasiga yozildi -> vizual tanqid rasmni topmadi. Vizual tanqid zaxirasi faqat agy edi (opencode kvotasi + agy krediti tugagach ishlamadi).
+Dalil: task_61095cf7 (hermes, 93.79s) fayllar `workspaces/sculptor/render_snapshot.png` da; hermes terminalida `env | grep CONDUIT` bo'sh; `hermes -z` cwd to'g'ri (`pwd` = task dir); app_adapter 1627 `os.environ.get("CONDUIT_TASK_ID")` bo'sh -> `ws_sculptor` = agent papkasi.
+Tuzatish: `tools.py::_current_task_id()` + `app_adapter._current_task_id()` — env bo'lmasa cwd `.../workspaces/<agent>/tasks/<task_id>` naqshidan task_id oladi (tools: `_agent_out_dir`, input roots, voice; app_adapter: `_agent_out_dir`, `execute_blender_headless`); `visual_review.py` uchinchi zaxira — hermes (`-z ... -t vision --ignore-rules`, limit 420s; `CONDUIT_VISUAL_HERMES=0` / `CONDUIT_VISUAL_FALLBACK=0` o'chiradi); `agents.json` + `config/engine.json` ga `hermes` engine (`hermes -z "{prompt}" -t terminal,file --ignore-rules`; timeout 1200s; heartbeat 1200 — stream yo'q); Hermes `config.yaml` `terminal.env_passthrough` ga CONDUIT_* qo'shildi (backup `config.yaml.bak-20261223-hermes-engine`) — passthrough yordam bermadi, lekin zarar qilmadi.
+Tekshiruv: task_20c56482 **PASS** 427.54s (doer hermes; review hermes 7.0/7.0, fallback=true); task_16a1d827 **PASS** 533.69s (review hermes 8.0/7.0); testlar `test_visual_review.py + test_task_isolation.py` -> **53 passed** (yangi 5 test: build_hermes_command, hermes fallback, hermes xato, _current_task_id cwd fallback, env ustunligi); `visual_review.review()` to'g'ridan-to'g'ri: agy 60.5s 7.0/accept, hermes 239.8s 8/accept.
+
+## 99. 2026-12-24 — Hermes engine: 1200s urinish byudjeti murakkab 3D vazifaga (mashina) yetmadi -> BLOCKED
+
+Alomat: task_a66472d9 (sport mashinasi, hermes) 1-urinishdan keyin (ball 3.0, 682s) 2-urinish 1200s da "Umumiy vaqt limiti tugadi: 1200s" bilan BLOCKED bo'ldi (1883s).
+Ildiz sabab: `attempt_budget` = hermes `timeout_seconds=1200` (per-attempt). Hermes `-z` murakkab 3D da 1 urinishga 10-15 daq (ba'zida 40+ daq) sarflaydi — 1200s bitta urinishga zo'rg'a yetadi, retry boshlansa uziladi. `output_heartbeat_timeout` ham 1200 edi (stream yo'q).
+Dalil: task_a66472d9 attempt 1: 21:03:40->21:15:03 (682s, ball 3.0); attempt 2 21:15:03->21:35:03 (1200s, BLOCKED).
+Tuzatish: `agents.json` + `config/engine.json` dagi `hermes.timeout_seconds` va `output_heartbeat_timeout`: 1200 -> 3600 -> 4800.
+Tekshiruv: task_b27c7fed (mashina, 4800s): attempt 1 3.0 (925s), attempt 2 5.0 (00:44:34, 3666s), attempt 3 4800s da uzildi (02:04:34) -> BLOCKED 9390.25s. task_45539d98 (velosiped, 4800s): 1-urinishda **PASS** 7.0 (472.45s). task_30fb3cea (villa): 2.0 -> 6.0 -> 6.0, NEEDS_INSPECTION 6008.26s.
+
+## 100. 2026-12-24 — 97: kengaytirilgan subagentlar to'liq pytest da `test_no_silent_except` yiqildi (2 jim except)
+
+Alomat: to'liq pytest (97.5 dan keyin) `1434 passed, 1 failed` — `test_no_silent_except.py::test_no_silent_except_in_production_code` FAIL: `Jim yutilgan xatolar: backend/app_adapter.py:1123, backend/tools.py:1357`.
+Ildiz sabab: 98-bo'limda qo'shilgan `_current_task_id()` cwd fallback'i `except (...): pass` bilan jim yutardi; to'liq pytest 97.5 dan keyin yurgizilganda ma'lum bo'ldi.
+Dalil: `pytest backend/tests/test_no_silent_except.py -q` -> `offenders == ['backend/app_adapter.py:1123', 'backend/tools.py:1357']` (AST: `ExceptHandler` + yagona `Pass`).
+Tuzatish: ikkala joyda `except (...) as exc: LOGGER.debug("cwd dan task_id aniqlanmadi (%s): %s", agent_id, exc)` (`app_adapter` LOGGER `nexus.app_adapter`, `tools` LOGGER `conduit.tools`).
+Tekshiruv: `pytest backend/tests/test_no_silent_except.py backend/tests/test_extended_subagents.py -q` -> **55 passed**; to'liq pytest -> **1435 passed, 3 skipped, 0 failed** (527.49s).

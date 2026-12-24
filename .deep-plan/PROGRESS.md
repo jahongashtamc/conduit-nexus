@@ -678,6 +678,49 @@ eport_card (skrinshot emas), inspector xulosasi checks/\`failed dan, kernel plan
   Blok: `openrouter/*` -> 402 "can only afford 5292 tokens"; `opencode/*` -> `provider.free-limit`.
   Keyingi qadam: kvota tiklangach yoki `CONDUIT_OPERATOR_MODEL` boshqa vision provayderga
   qaratilganda demo qayta yuguriladi (10 qadam mezoni o'zgarmaydi).
+  HOLAT (2026-12-23): **yana 4 nuqson tuzatildi; demo yana provayder limitiga urildi**.
+  - `build_command`: opencode v2.4.5 da message variadic positional — prompt birinchi tursa
+    `--model/--agent/--file` matn ichida qolardi. Endi bayroqlar avval, prompt oxirida.
+  - `opencode.json` (repo ildizi): custom agent `conduit_planner` (JSON-only system prompt) —
+    built-in `plan` agenti va global pluginlar prose javobga majbur qilardi.
+  - `build_prompt`: boshiga "sen JSON API'san..." va oxiriga qat'iy "faqat JSON" qatori;
+    retry matnidagi `DONE` -> `{"action":"finish"}`.
+  - `ui_operator`: `start()` endi networkidle+600ms kutadi (birinchi skrinshot "Agentlar
+    yuklanmoqda..." edi); `act()` Playwright xatolarini OperatorError'ga o'raydi;
+    `operator_agent` kutilmagan Exception'ni ham ushlaydi.
+  Dalil: `test_ui_operator + test_operator_agent + test_operator_planner + test_operator_api +
+  test_operator_persistence` = **59 passed**. Planner valid JSON qaytardi (click amali bajarildi).
+  To'siq: `provider.free-limit` 429 — "Free usage limit reached">
+  `retryAfterMs=4239000` (~70 daq). `opencode/*` free modellar (mimo, muse-ember) limitda.
+  HOLAT (2026-12-23 05:00–06:20): **kvota UTC 00:00 da tiklandi (mahalliy 05:00); demo 3 qadamgacha bordi, maqsadga yetmadi**.
+  - `demo_874i` (mimo): 0.click "Bu agent bilan ishlash" -> 1-2.wait -> 3-qadamda planner 300s timeout (endi `planner_error` sifatida ushlanadi, yiqilmaydi).
+  - `demo_874j`/`874k` (mimo): 0.click modal -> 9 wait; ikkinchisida 4.click "Render" (noto'g'ri).
+  - `demo_874n` (mimo, yangilangan prompt): click -> 3 wait -> soxta `finish` (verifier bilan aniqlanadi).
+  - `demo_874m`/`874o` (muse-ember): 1 qadam click -> `finish` (13-24s).
+  - `nemotron-3.5-super-vl-free`: `provider.internal: Upstream request failed: Endpoint is unavailable`.
+  - `subq-savant`: 0 qadamda finish; `hy4`: click "To'xtatish"; `openrouter/*`: 402 (kredit ~10k token).
+  - Tuzatishlar: `ui_operator.resolve_click_target` (CSS -> role=button -> aria-label -> label -> matn);
+    `operator_agent` planner xatosini ushlaydi; prompt: ≡ `Bo'limlar menyusi`, ketma-ket wait taqiqi,
+    "odatiy qadamlar tartibi" (modal -> ≡ -> bo'lim -> finish); **finish tekshiruvi**: `make_verifier` +
+    `conduit_verifier` agenti (repo `opencode.json`) — finish'dan keyin skrinshot `{"done":true|false}`;
+    `success` faqat verifier `True` bo'lsa.
+  - Testlar: operator to'plami **68 passed** (yangi: resolve_click_target 4, planner_error 1, verifier 5).
+  - To'siq: `provider.free-limit` yana (retryAfterMs ~3.7e6, ~62 daq); maqsadga yetish uchun kuchliroq vision model kerak.
+  - Xavfsizlik (2026-12-23 09:40): `opencode.json` da `agent` (singular) -> `agents` (plural) + `permissions` —
+    planner/verifier endi toolsiz (`deny *`). Sabab: ochiq tool ruxsati bilan model repo ichida
+    `NEXT_ACTION_SCREENSHOT*.md` yozib qo'ygan (o'chirildi). Test: `test_repo_opencode_json_defines_planner_and_verifier_agents`; operator to'plami **69 passed**.
+  - Release (2026-12-23 10:20): `scripts/release.py --skip-dist` birinchi run FAIL (pytest exit 1, 1375 passed) —
+    repo-guard: bugun `subagents/*/role.md` ga qo'shilgan `blender_turntable` `.agents/agents/*.md` ga sync
+    bo'lmagani uchun test sessiyasida `sync_native_subagents` ularni yangilagan. Sync'dan keyin
+    `pytest -q` (backend cwd) **1375 passed, 3 skipped, EXIT=0**; release qayta: **521.7s — OK**
+    (pytest 508.5s, tsc 4.7s, lint 8.2s, gate 0.3s).
+  - dist/exe (2026-12-23 10:59): eski exe 2026-12-22 01:41 (git 72c7675) edi — bugungi o'zgarishlar yo'q edi.
+    `scripts/build_app.py` 199.6s OK (10:50); keyin payload'ga `tools/` (adapterlar + registry) va `opencode.json`
+    qo'shildi (avval dist da yo'q edi — real-app adapterlar va planner agentlari dist da ishlamasdi) →
+    `--skip-frontend` 125.7s OK (10:59), dist 530 MB. `Conduit Studio.exe --check` -> rc 0, **ok:true**
+    (backend/frontend/proxy true, 10.2s). Eslatma: portlarni 02:36 dagi eski dev serverlar (PID 13236/24796)
+    band qilib turgan edi — to'xtatildi.
+
 - [x] 87.5 Yakun: to'liq pytest, dist, gate verify, commit/push/CI.
   Dalil (2026-12-15): `scripts/release.py` **OK 653.7s** — pytest **924 passed, 1 skipped** (291.0s),
   tsc 8.9s OK, lint 9.9s OK, dist **504.0 MB** (183.5s, `--check` -> `{"ok":true,"frozen":true,
@@ -828,7 +871,7 @@ O'lchangan muhim faktlar:
   Qo'shimcha (jonli E2E topgan nuqson): wrapper avtomatik kadrlash faqat obyekt kadrdan chiqsa ishlardi — 0.9 m stul standart kamerada (11 m) kadrning 19% ini to'ldirardi. `FRAMING_MIN_FILL = 0.5`: `fill < 0.5` bo'lsa kamera obyekt markazi tomon yaqinlashtiriladi (`framing.fill/camera_distance`, clip_start/clip_end moslanadi).
   Dalil (jonli): task_4a055200 PASS (437s) — render 1920x1080 (1 835 677 B), GLB 905 560 B / 14 mesh / 35 904 tri / 3 material, report.json `views` 3 (three_quarter, side, snapshot), `quality {triangles 35904, parts 14, materials 3, views 3, resolution [1920, 1080]}`, `view_copies` 3; `task_zoomprobe` (chair.py qayta yugurtirildi) — `framing {adjusted true, fill 0.191, camera_distance 3.042}`, pasport `modifiers 14/14/14`, 3 valid ko'rinish. Testlar: test_render_views 11, bpy_studio_recipe 7, faza4 16 — 34 passed (59.82s).
   Ochiq: task_4a055200 agent skriptining `add_box` masshtab xatosi (size/2) — qismlar havoda va 0.22 m; vizual ball ~5/10 — buni 92.4 tanqid halqasi ushlashi kerak.
-- [ ] 92.4 `visual_review.py` + cli_runner tanqid halqasi (score<7 -> qayta urinish) + gate. **Kod tayyor, unit testlar yashil (29 passed); jonli "3D stul" E2E 92.11 da.**
+- [x] 92.4 `visual_review.py` + cli_runner tanqid halqasi (score<7 -> qayta urinish) + gate. **JONLI E2E (2026-12-23, hermes engine)**: task_20c56482 PASS (review hermes 7.0/7.0, 243.25s), task_16a1d827 PASS (review hermes 8.0/7.0, 345.41s); qayta urinish halqasi: quloqchin 1.0->7.0 PASS, villa 2->5->6, mashina 3->4->5->4->3. Testlar: test_visual_review + test_task_isolation 53 passed. **Kod tayyor, unit testlar yashil (29 passed); jonli "3D stul" E2E 92.11 da.**
   Bajarilgan: `backend/visual_review.py` (351 qator) — `review(image_path, brief, timeout, runner)` opencode `run --agent plan --model opencode/nemotron-3.5-super-vl-free --file <img>` orqali qat'iy JSON `{score, verdict, defects}`; CLI yo'q / xato / JSON emas -> `{error}` (jim PASS yo'q); `pick_image` hero renderini tanlaydi, `build_retry_note` nuqsonlar ro'yxatini promptga qo'shadi, `min_score()` `CONDUIT_VISUAL_MIN_SCORE` (default 7, 0..10 ga qisiladi).
   `cli_runner.run_real_agent_loop` — `sculptor`/`designer` da doer'dan keyin review; `score < min_score` va `attempt < 2` bo'lsa nuqsonlar bilan bitta qayta urinish; natija `evidence/<task>/visual_review.json` ga atomik yoziladi (`_write_visual_review`).
   `evidence_gate.finalize_task` — `sculptor`/`designer` vazifasi `visual_review.json` siz, xato yozuvi bilan yoki ball < min_score bo'lsa PASS olmaydi; `report.visual_review` / `visual_review_score` yoziladi.
@@ -836,6 +879,7 @@ O'lchangan muhim faktlar:
   Dalil: `pytest backend/tests/test_visual_review.py -q` -> **31 passed** (11.63s; stub runner: 13 parse/xato testi, 6 gate testi, 5 loop testi, `pick_image`/CLI testlari); `CONDUIT_VISUAL_CLI=__yoq_cli__` bilan ham 31 passed (CI'da `opencode` yo'q muhit simulyatsiyasi). `py_compile` 6 fayl -> OK.
   CI 50042415888: `backend` job 7 failed (stub runner ham CLI talab qilgani uchun) — tuzatildi: `review()` stub runner'da CLI qidirmaydi (`build_command(..., cli=)`), 2 regressiya testi qo'shildi. CI 50044096893 (push 51bdf53) — **6/6 success**: backend 1m40s, backend-windows 5m56s, ui 5m02s, frontend 1m41s, voice 30s, setup 19s.
   Tekshirilmagan: 9 fayllik birga to'plam (Operator buyrug'i bilan to'xtatildi — test qilmasdan push), to'liq pytest, jonli E2E visual_review score >= 7.
+  Qo'shimcha (2026-12-23): to'liq `pytest backend/tests -q` -> **1365 passed, 3 skipped** (521.6s, EXIT=0) — to'liq pytest bandi yopildi. Jonli visual_review E2E hali yo'q: nemotron-3.5-super-vl-free `provider.internal` 503 (Endpoint is unavailable) va opencode free-limit.
 - [x] 92.5 Sayt kontenti: NICHES matnlari, GENERIC_COPY taqiq, LLM copy default, nav takrori.
   Qilingan: `backend/site_builder.py` — NICHES ning 10 nishasiga `hero_badge`, `note`, `features_title`, `features_lede`, `cta_title`, `cta_text` + `contact_hint` maydonlari; `parse_site_brief` ularni brifga qo'shadi; `build_site_files` `_copy()` orqali oladi (brif/LLM ustun, bo'lmasa nisha matni, `html.escape` bilan); 2780-2792 dagi qotib qolgan SaaS matni olib tashlandi; `GENERIC_COPY` (6 ibora) va `site_quality` uning HTML'da qolganini `quality["copy"]["generic"]` + "Shablon matni qoldi" warning sifatida o'lchaydi; `_build_contact_rows` fallback "24 soat ichida javob beramiz" -> nisha `contact_hint`; `shop` featuresidagi "24 soat ichida" ham almashtirildi; nav: `#aloqa` "Aloqa" + `contact.html` "Aloqa sahifasi" takrori -> bitta `<a href="contact.html">Aloqa</a>`, `contact_href=="#aloqa"` bo'lsa header "Bog'lanish" tugmasi `contact.html` ga; 4 hero templatega `<p class="hero-badge">$hero_badge</p>` + `.hero-badge` CSS.
   `backend/site_copy.py` — prompt sxemasi, `normalize`, `apply_copy` yangi 6 maydonni qabul qiladi (ixtiyoriy; bo'sh bo'lsa nisha matni qoladi). `CONDUIT_SITE_COPY` default "1" allaqachon shunday edi (`site_store.py:157`, `tools.py:3611`; testlarda `conftest.py:141` 0) — regressiya testi qo'shildi.
@@ -1056,3 +1100,52 @@ O'lchangan muhim faktlar:
   - Headless exe: `Conduit Studio.exe --no-window` -> `/api/sites` 200 (`premium-gaming-pc-builder`), `/api/sites` ro'yxatida ko'rinadi.
   - Skrinshotlar: `evidence/flagship/sites/*/evidence/*.png` (desktop/tablet/mobile), `cross/3d`, `cross/design`, `cross/media`, `cross/raster`, `negative`.
   - Cheklovlar: Openverse anon 429 -> Wikimedia qisman; visual review CLI aniqlandi lekin env'siz chaqirilmadi; mobil restaurant `Pauza` overlap; catalog mockup initial tile'lar.
+
+
+- [x] 3D Studio Hour 1: blender_standards.py upgraded with grounding check (is_grounded), dimension budget, normal/UV check, PBR material check, JSON quality report. 15 unit tests pass.
+- [x] 3D Studio Hour 2: Recipe library expanded to 11 recipes (chair, table, desk_lamp, minimal_villa_mass, pc_case, sleek_speaker, headphones, perfume_bottle, coffee_cup_plate, product_pedestal, arch_archway). 7 reusable geometry helpers added (bevel_mesh, lathe_profile, boolean_cutout_safe, add_fillet_box, auto_uv_box_project, apply_transforms_and_freeze). All 11 recipes pass Blender standards headless (assembly, grounding, budget, PBR, UV). .glb exports in static/evidence/3d_studio_v2/phase_2/.
+- [x] 3D Studio Hour 3: PBR material library (pbr_materials.py, 20 materials) + studio lighting (studio_lighting.py, 3 presets) + 4-view contact sheet rendering for 5 models (pc_case, perfume_bottle, minimal_villa_mass, sleek_speaker, chair). Contact sheets + .glb exports in static/evidence/3d_studio_v2/phase_3/.
+- [x] 3D Studio Hour 4: scene3d_three.js enhanced with orbit drag controls (PointerEvent), window.__conduitSwapVariant() API (silver/obsidian/champagne/default), auto-framing after GLB load, canvas.__conduitRoot exposure. Contact shadow pedestal + play/pause already existed.
+- [x] 3D Studio Hour 5: 360° turntable video (Blender + ffmpeg) + visual critique loop (visual_review.py) + negative-case QA test. — `render_turntable.py` (60 kadr → MP4/WebM/frame_sheet), `visual_review.py`, flagship negative 4/4. WebM `-pix_fmt yuv420p` tuzatildi; frame_sheet fallback PIL.
+- [x] 3D Studio Hour 6: Integration into sculptor/inst_blender + E2E demo + regression suite + final report. — `blender_turntable` tool + sculptor/inst_blender allowlist; E2E `evidence/turntable_e2e_v2` (MP4 32,074 B + WebM 2,260 B + frame_sheet); `test_turntable_tool.py` 4 test; hisobot `3D_STUDIO_V2_REPORT.md` Hour 6 bo'limi.
+
+
+- [x] Sayt yaratishni yaxshilandi: real_estate arxetipi (Three.js arch_massing sahna, floorplan_filter, mortgage_calc, amenities_map, viewing_booking, lightbox modullari), WCAG AA kontrast, smart_trim, XSS-xavfsiz JS
+- [x] 3D model yaratishni yaxshilandi: 11 ta retsept (blender_recipes.py), blender_standards.py (grounding, dimension budget, normal/UV, PBR tekshiruvlari), 11/11 o'tdi
+- [x] Demo sayt yaratildi: toshkentda-uy-kvatiralarga-ijaralar, localhost:8000 da ishga tushdi, Playwright probe barcha tekshiruvlardan o'tdi (eval_ok=True, probe_ok=True, console_errors=[], network_failures=[], 3D active_pixels=84827)
+
+
+- [x] Studio UI yangilandi: page.tsx ni StudioShell bilan sarmalandi (StudioLayout + StudioHeader + StudioWorkstation)
+- [x] Yangi studio komponentlar: StudioButton, StudioCard, StudioTabs, StudioEmptyState, StudioLayout, StudioWorkstation, StudioHeader, StudioShell
+- [x] globals.css ga professional CSS uslublar qo'shildi: tugmalar, kartochkalar, tablari, chip'lar, inputlar, modal, scrollbar
+- [x] TSC toza (0 xatolik), Next.js build muvaffaqiyatli
+- [x] 33/33 flagship test o'tdi
+
+
+- [x] page.tsx StudioShell bilan sarmalandi: StudioTopBar → StudioHeader almashtirildi
+- [x] StudioShell.tsx ichidan StudioHeader, StudioButton, StudioCard, StudioTabs, StudioEmptyState, StudioLayout, StudioWorkstation re-export qilindi
+- [x] page.tsx da onTabChange type cast (tab: any) tuzatildi
+- [x] TSC toza, build muvaffaqiyatli
+- [x] 33/33 flagship test o'tdi
+
+- [x] 2026-12-23 — 17 ta 3D model benchmark (osson 6 / o'rta 6 / murakkab 5): **PASS 13/17** (osson 6/6, o'rta 5/6, murakkab 2/5), 6245.1s, `active_engine=agy`. Dalil: `evidence/3d_bench17/results.json`; jadval TEST.md "2026-12-23 — 17 ta 3D model benchmark".
+- [x] 2026-12-23 (bugfix) — retry budjeti `max_attempts=2 -> 3` (`CONDUIT_MAX_DOER_ATTEMPTS` env), `find_recipe` eng uzun alias g'olib, `quloqchin`/`zamonaviy uy`/`stol chirog'i`/`kofe krujka` aliaslari, sculptor promptida 11 retsept. Testlar: `test_visual_review.py + test_blender_recipes.py` → **48 passed**. DEBUG 96, 97.
+- [x] 2026-12-23 — Retry (budjet 3): quloqchin PASS (1.0 -> 7.0, 570s), villa 6.0, velosiped 6.0, mashina 4.0 — PASS 1/4 (2630.4s). Dalil: `evidence/3d_bench17/results_retry.json`.
+- [x] 2026-12-23 — Retry (budjet 5, `CONDUIT_MAX_DOER_ATTEMPTS=5`): mashina 5 urinish 3→4→5→4→3 → NEEDS_INSPECTION (1154.27s); villa/velosiped **BLOCKED** — agy `RESOURCE_EXHAUSTED 429: AI credits balance is too low` (opencode free-limit ham, claude login yo'q). Natija: `evidence/3d_bench17/results_retry5.json`. Umumiy: 13/17 → tuzatishdan keyin 14/17 (quloqchin qo'shildi).
+
+- [x] 2026-12-23 — `hermes` engine (14-chi) qo'shildi: `agents.json` + `config/engine.json` (`hermes -z "{prompt}" -t terminal,file --ignore-rules`, timeout 1200s, heartbeat 1200). `/api/engine/select` bilan tanlandi, available true. Dalil: `/api/engine/status`.
+- [x] 2026-12-23 (bugfix) — Hermes terminal env tozalaydi -> `tools.py::_current_task_id()` + `app_adapter._current_task_id()` cwd fallback (`.../workspaces/<agent>/tasks/<task_id>`); `visual_review.py` hermes zaxira tanqidchi (vision toolset, limit 420s; `CONDUIT_VISUAL_HERMES=0`). DEBUG 98.
+- [x] 2026-12-23 — Hermes E2E: task_20c56482 **PASS** 427.54s (review hermes 7.0/7.0), task_16a1d827 **PASS** 533.69s (review hermes 8.0/7.0). Testlar `test_visual_review + test_task_isolation` **53 passed**.
+
+- [x] 2026-12-24 — Hermes engine bilan qolgan 3 murakkab 3D vazifa (timeout 1200→4800): **velosiped task_45539d98 PASS** (7.0, 472.45s), **villa task_30fb3cea NEEDS_INSPECTION** (2.0→6.0→6.0, 6008.26s), **sport mashina task_b27c7fed BLOCKED** (3.0→5.0→3-urinish 4800s timeout, 9390.25s; oldingi task_a66472d9 1200s da BLOCKED). Dalil: `evidence/3d_bench_hermes/results_remaining.json`, `results_car.json`; DEBUG 99.
+
+## 97. 2026-12-24 — Subagentlarni kuchaytirish: 5 yangi rol-agent (code_reviewer, web_researcher, data_analyst, devops_engineer, qa_engineer)
+
+Reja `.deep-plan/REJA.md` ## 97, `gate.py approve` bilan muhrlangan (MIYALAR: 5 rol tanqidi, qaror bilan).
+
+- [x] 97.1 5 ta yangi subagent papkasi — `subagents/{code_reviewer,web_researcher,data_analyst,devops_engineer,qa_engineer}/` har birida 4 fayl: `app.json` (id, status `active`, icon, timeout_seconds 900), `role.md` (Vazifasi, Universallik qoidasi, Ruxsat etilgan toollar, tartib, sifat — majburiy hisobot fayli + VERDICT manifest), `inner.md` (REJA/BAJARISH/TEKSHIRISH), `rubric.json` (report, min_chars 200). Tools: code_reviewer/data_analyst/devops_engineer — run_process, get_logs, check_goal; web_researcher — + web_search, screenshot, interact_web; qa_engineer — + screenshot. Dalil: `scan_subagents()` -> **22** agent; 5 yangisi active, has_planner/has_doer/has_checker True; tool ro'yxati `tools.TOOL_SPECS` da; `agent_rubric.load(id)["kinds"] == ("report",)`.
+- [x] 97.2 Backend registratsiya — `agent_rubric.DEFAULT_KINDS` +5; `cli_runner.DELIVERABLE_CONTRACT` +5 (`review.md`, `research.md`, `analysis.md`, `devops_report.md`, `qa_report.md`, kind `report`) + `REPORT_EVIDENCE_AGENTS` (needs_screenshot istisnosi); `evidence_gate.py` — 5 agent uchun `require("report", TEXT_KEYS, (".md",), _validate_text_artifact, ...)`. Dalil: `test_inst_agents_async.py::test_deliverable_contract_kinds_match_rubric`, `test_agent_rubric.py`, `test_agent_universality.py` yashil; `test_extended_subagents.py` har agent uchun PASS + hisobotsiz NEEDS_INSPECTION.
+- [x] 97.3 Marshrutlash va native sync — `manager_router.route_task` ga 5 blok (qa_engineer, code_reviewer, data_analyst, devops_engineer, web_researcher; tor iboralar, mavjud qoidalardan oldin); `sync_native_subagents()` -> `.agents/agents/conduit_<id>.md` (5 yangi, jami 22). Dalil: 10/10 route case o'z agentiga; `test_routing_quality.py`, `test_backend.py`, `test_manager_router_agent_ids.py`, `test_routing_evidence_mismatch.py`, `test_native_subagents.py` yashil.
+- [x] 97.4 Frontend + hujjatlar — `AgentsCatalog.tsx` ICONS +5 (Code2, Globe, BarChart3, Server, CheckCircle2); README va `docs/PROJECT_MAP.md` 17 -> 22 subagent (rol-agent 9 -> 14). Dalil: `npx tsc --noEmit` 0; `npm run lint` 0 error; `npm run build` OK (route / 182 kB, First Load JS 285 kB).
+- [x] 97.5 Regressiya testlari — yangi fayl `backend/tests/test_extended_subagents.py` (52 test: papka/4 fayl, app.json, tool allowlist, inner 3 bo'lim, rubric, deliverable contract, 10 route case, finalize_task PASS/NEEDS_INSPECTION x5, sync tmp_path, scan 22). Dalil: `-q` -> **52 passed** (5.81s). Yo'l-yo'lakay topilgan 2 jim `except: pass` (`app_adapter.py:1123`, `tools.py:1357`) tuzatildi (DEBUG 100), `test_no_silent_except.py` **3 passed**.
+- [x] 97.6 Yakun — to'liq `pytest backend/tests -q` (4 Blender smoke deselect) -> **1435 passed, 3 skipped, 0 failed** (527.49s); tsc 0 / lint 0 error / build OK; `gate.py verify` OK; selective commit -> push -> CI (natija keyingi docs commitda qayd etiladi).

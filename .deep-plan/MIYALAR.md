@@ -326,3 +326,57 @@ Tavsiya: skript boshida `--stop` + portlar bo'shligini tekshirish; ikkinchi nusx
 Kiritildi: `try/finally` majburiy restore; guard sinovi faqat portlar oldindan bo'sh bo'lsa; har qadam status + yakuniy JSON; VM 1.4 ochiq qoladi; README 7.1 yopiladi (matn bor).
 Rad etildi: `memory/`, `research/` ni o'chirish (demo holatiga aloqasi yo'q, restore ni murakkablashtiradi).
 Ochiq savol: yo'q.
+
+## Multi-miya: 96-bo'lim (2-band — ChatPanel video yuklash) tanqidi (2026-12-21)
+
+### 1. Arxitektor
+Muammo: yuklash mantiqi TaskComposer va ChatPanel'da ikki nusxada qolsa xatti-harakat ajralib ketadi (biri default prompt qo'shadi, biri yo'q; xato formati boshqa).
+Tavsiya: `frontend/src/lib/inputs.ts` — bitta `uploadInput` + `buildPromptWithInput`; composer shu modulga o'tadi, guard testi lib + komponentni tekshiradi.
+
+### 2. Skeptik
+Muammo: APP_COMPLETENESS "SitesView/Workspace" deb yozadi; SitesView — sayt ro'yxati (o'z textarea'si sayt spec uchun), video yuklash unga aloqador emas; 93 dan keyin "Workspace" — o'ng paneldagi ChatPanel. E2E `editor` ~94s va LLM kvotasiga bog'liq — kvota tugasa PASS bo'lmasligi mumkin.
+Tavsiya: scope — faqat ChatPanel; SitesView o'zgarmaydi, izohda shu yoziladi. E2E yiqilsa sabab (kvota/engine) DEBUG'ga yoziladi va ochiq aytiladi.
+
+### 3. Xavfsizlik
+Muammo: `accept` faqat UI maslahati; haqiqiy nazorat serverda (`safe_filename`, allowlist, 512 MB, `unique_target`). Xabar DB'siga absolyut yo'l yoziladi (62 dagi kabi). Probe yuklagan fayl `_inputs` da to'planib qolmasin.
+Tavsiya: server validatsiyasi o'zgartirilmaydi; probe oxirida unique yuklangan nusxa `unlink`, `_accept_clip.mp4` qoladi.
+
+### 4. Foydalanuvchi va UX
+Muammo: o'ng panel 300px gacha torayadi; uzun fayl nomi chip'i gorizontal overflow beradi; matnli "Video yuklash" tugmasi Send yonida textarea'ni toraytiradi.
+Tavsiya: icon-tugma + `aria-label`/`title` "Video yuklash"; chip nomi `truncate max-w-[140px]`; qator `flex-wrap`; bo'sh draft'da default prompt to'ldiriladi.
+
+### 5. Tester
+Muammo: "yuklangan klip bilan editor PASS" mezonini faqat UI probe bilan qoplab bo'lmaydi — ChatPanel `target_agent:'auto'` yuboradi, router "montaj qil" + ".mp4" ni `inst_video` ga olishi mumkin; API skripti esa UI yuklashni isbotlamaydi.
+Tavsiya: uch qatlam dalil: (a) ChatPanel source guard testi; (b) UI probe — fayl ChatPanel'dan yuklandi, xabar va task promptida yo'l bor; (c) `accept_video_input.py --agent editor` — PASS + `out.mp4`. Probe'da `target_agent` qat'iy tekshirilmaydi.
+
+### 6. Qaror
+Kiritildi: `lib/inputs.ts` umumiy modul; ChatPanel icon-tugma + chip + `role="alert"` + default prompt; truncate/flex-wrap; probe + CI; uch qatlamli dalil; SitesView tegilmaydi.
+Rad etildi: SitesView'ga yuklash qo'shish (sayt spec formasi, video unga aloqador emas).
+Ochiq savol: yo'q.
+
+## Multi-miya: 97-bo'lim (5 yangi rol-agent) tanqidi (2026-12-24)
+
+### 1. Arxitektor
+Muammo: 5 agentni bitta `report` kind bilan qo'shish gate'ni soddalashtiradi, lekin `data_analyst` va `qa_engineer` tabiatan grafik/skrinshot ham beradi — kelajakda alohida kind kerak bo'lsa `DEFAULT_KINDS` + `DELIVERABLE_CONTRACT` + `evidence_gate` + `rubric.json` birga o'zgaradi.
+Tavsiya: hozircha hammasi `report` (`.md` ≥ 200 belgi + manifestda `report`), dalil agentning o'z hisoboti ichida: raqamlar, `fayl:qator`, manba havolasi, test chiqishi; kind kengaytmasi alohida bo'lim bo'ladi.
+
+### 2. Skeptik
+Muammo: `scout` allaqachon "brauzer/qidiruv" egasi; keng keyword to'plami mavjud routing testlarini buzadi ("Google qidiruvidan Conduit haqida ma'lumot top" -> scout; "Tizim testlarini ishga tushir va audit qil" -> inspector; "tahlil qil" browser_intent ichida -> scout).
+Tavsiya: tor, ko'p so'zli iboralar: `"test yoz"`, `"test yarat"`, `"pytest"`, `"playwright"`, `"avtotest"`, `"code review"`, `"kod auditi"`, `"ma'lumot tahlili"`, `"statistika"`, `"diagramma"`, `"deploy"`, `"docker"`, `"github actions"`, `"tadqiqot"`, `"arxiv"`; `data_analyst` bloki `browser_intent` tekshiruvidan oldin; 4 eski routing test fayli regressiya sifatida yurgiziladi.
+
+### 3. Xavfsizlik
+Muammo: `code_reviewer`, `data_analyst`, `devops_engineer`, `qa_engineer` ga `run_process` beriladi (inspector'da ham bor) — ishchi papka tashqarisiga yozish yoki tizim buyrug'ini bajarish nazorat talab qiladi; `web_researcher` `interact_web` + `screenshot` bilan URL ochadi.
+Tavsiya: `dedicated tool` qo'shilmaydi — mavjud `security_guard` allowlist va `tool_gate` tekshiruvi ishlaydi; rol matnida `devops_engineer` ga "deploy/purge bajarmaysan, faqat tahlil va plan yozasan" qoidasi qat'iy yoziladi; `test_agent_universality` har bir allowed tool nomini `tools.TOOL_SPECS` bilan tekshiradi.
+
+### 4. Foydalanuvchi va UX
+Muammo: katalog 22 agentga to'ydi; ikonkasiz yangi agentlar `Bot` fallback'ga tushadi; `status: later` bo'lsa katalog filtrlari ularni yashiradi.
+Tavsiya: `app.json` da `status: active`, `display_name_uz/en` + `role_desc_uz/en` qisqa, `ICONS` ga 5 yozuv; katalog API skaneridan oziqlanadi — qo'shimcha ro'yxat o'zgartirilmaydi.
+
+### 5. Tester
+Muammo: `role.md`/`inner.md` matnini unit test sifatini o'lchamaydi; agentlar `report`ni haqiqatan yozadimi — faqat jonli E2E ko'rsatadi; `finalize_task` yozuvchi `workspaces/<agent>` papkasiga ega bo'lishi kerak.
+Tavsiya: 97.5 — unit testlar (papka, app.json, role tool, inner 3 bo'lim, rubric kinds, route_task, finalize_task PASS/NEEDS_INSPECTION, sync_native_subagents, scan 22); E2E bitta agent bilan — vaqt/kvota imkon bersa PROGRESS'ga dalil, aks holda "tekshirilmadi" deb ochiq qoladi.
+
+### 6. Qaror
+Kiritildi: hammasi `report` kind + `rubric.json` `min_chars 200`; tor ibora keyword'lari; `devops_engineer` deploy qilmaydi (hisobot/plan); `needs_screenshot` istisnosi 5 nom bilan; 5 ta ikonka; yangi test fayli; E2E ochiq qoladi.
+Rad etildi: `data_analyst` ga alohida `image` kind (gate image o'lcham talabi qo'shimcha yiqilish manbai); `Window5Workspace` legacy select'ni tahrirlash (asosiy yo'l — `TaskComposer`, ro'yxatni API'dan oladi).
+Ochiq savol: yo'q.
