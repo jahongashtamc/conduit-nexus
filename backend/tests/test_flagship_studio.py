@@ -273,6 +273,7 @@ def test_negative_probe_blank_canvas_fails(tmp_path):
         encoding="utf-8",
     )
     probed = site_qa.probe_site(str(site), str(tmp_path / "ev"))
+    assert not probed.get("skipped"), f"probe o'tkazib yuborildi: {probed.get('reason')}"
     assert probed.get("ok") is False
     three = probed.get("three_d") or {}
     assert three.get("ok") is False

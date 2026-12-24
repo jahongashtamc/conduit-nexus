@@ -124,7 +124,10 @@ Har bir buyruq `--json` bilan JSON chiqaradi (agent o'qishi uchun qulay):
 ## Senga bog'langan subagent-tool'lar
 
 - `conduit_run_animator` (animator): Harakatli grafika, keyframe animatsiya va render
+- `conduit_run_code_reviewer` (code_reviewer): Kod sifatini ko'rib chiqish: xatolar, xavfsizlik, uslub va test qoplami
+- `conduit_run_data_analyst` (data_analyst): CSV/JSON/jadval asosida hisob-kitob, statistika, taqqoslash va xulosa
 - `conduit_run_designer` (designer): Lokal Figma-import UI/UX dizayni: ko'p ekranli SVG, spec, HTML va PNG preview
+- `conduit_run_devops_engineer` (devops_engineer): CI/CD, Docker, deploy va infratuzilma fayllarini tahlil qilish, tayyor tavsiya berish
 - `conduit_run_editor` (editor): Videomontaj, timeline qirqish, rang berish va render
 - `conduit_run_inspector` (inspector): Tizim auditi, testlar va PASS/FAIL tekshiruvchi
 - `conduit_run_inst_blender` (inst_blender): Blender bpy headless dvigateli: 3D model, sahna va render — GUI'siz, kod orqali.
@@ -134,12 +137,14 @@ Har bir buyruq `--json` bilan JSON chiqaradi (agent o'qishi uchun qulay):
 - `conduit_run_inst_web` (inst_web): Brauzer va qidiruv: veb qidiruv (DuckDuckGo), sahifa skrinshoti va o'zaro amallar.
 - `conduit_run_notion` (notion): Notion bilan bog'liq vazifalarni avtomatlashtirish
 - `conduit_run_painter` (painter): Rastrli san'at, tekstura xaritalari va raqamli chizish
+- `conduit_run_qa_engineer` (qa_engineer): Avtomatik testlar yozish va yuritish: pytest, Playwright, regressiya, chetki holatlar
 - `conduit_run_scout` (scout): Veb navigatsiya, tahlil va skrinshot olish
 - `conduit_run_sculptor` (sculptor): 3D modellashtirish, materiallar va headless rendering
 - `conduit_run_sentinel` (sentinel): Studio yaratgan kod va tizimlarni xavfsizlik va buzilishlarga sinovchi
 - `conduit_run_slack` (slack): Slack bilan bog'liq vazifalarni avtomatlashtirish
 - `conduit_run_superagent` (superagent): Murakkab MVP loyihalarni dekompozitsiya qilib, subagentlar to'dasi (swarm) orqali to'liq ishga tushiruvchi
 - `conduit_run_voice` (voice): Lokal ovoz yaratish, namunadan uslub ko'chirish va ovoz toifalarini o'zgartirish
+- `conduit_run_web_researcher` (web_researcher): Internetdan manbali ma'lumot yig'ish: rasmiy hujjat, versiya, narx, taqqoslash
 
 To'liq sxema, ruxsat etilgan toollar va token/narx bahosi: `conduit tools --json`.
 Har bir tool chaqiruvi: `conduit run <subagent> "<vazifa>"`.

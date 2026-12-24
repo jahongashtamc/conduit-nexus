@@ -131,6 +131,7 @@ def test_review_without_cli_and_without_runner_is_error(monkeypatch, tmp_path):
     monkeypatch.delenv("CONDUIT_VISUAL_CLI", raising=False)
     monkeypatch.setattr(visual_review, "_resolve_cli", lambda: None)
     monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: None)
+    monkeypatch.setattr(visual_review, "_resolve_hermes_cli", lambda: None)
     res = visual_review.review(image, "stul")
     assert "CLI topilmadi" in str(res.get("error")), res
     assert "score" not in res
@@ -505,18 +506,32 @@ def test_loop_does_not_retry_when_score_is_good(monkeypatch, tmp_path):
     assert all("Vizual tanqid natijasi" not in p for p in prompts)
 
 
-def test_loop_stops_after_single_retry_when_score_stays_low(monkeypatch, tmp_path):
+def test_loop_stops_after_retries_exhausted_when_score_stays_low(monkeypatch, tmp_path):
+    # 17-model benchmark (2026-12-23): standart urinish budjeti 3 (env bilan sozlanadi),
+    # chunki ball har urinishda o'sadi (3->4, 2->3, 5->6) — 2 ta yetmasdi.
     agent_ws, task_ws, calls, prompts, review_calls, logs = _setup_loop_env(
         monkeypatch, tmp_path,
         reviews=[{"score": 3.0, "verdict": "revise", "defects": ["yomon"], "min_score": 7.0}],
     )
     asyncio.run(cli_runner.run_real_agent_loop("task_loop_01", "sculptor", "3D stul yarat"))
-    assert calls["doer"] == 2, "eng ko'pi bitta qayta urinish"
-    assert len(review_calls) == 2
+    assert calls["doer"] == 3, "standart 3 urinish (CONDUIT_MAX_DOER_ATTEMPTS=3)"
+    assert len(review_calls) == 3
     saved = json.loads(
         (agent_ws / "evidence" / "task_loop_01" / "visual_review.json").read_text(encoding="utf-8")
     )
     assert saved["score"] == 3.0
+
+
+def test_loop_attempt_budget_env_override(monkeypatch, tmp_path):
+    """CONDUIT_MAX_DOER_ATTEMPTS bilan urinishlar soni qayta sozlanadi."""
+    monkeypatch.setenv("CONDUIT_MAX_DOER_ATTEMPTS", "2")
+    agent_ws, task_ws, calls, prompts, review_calls, logs = _setup_loop_env(
+        monkeypatch, tmp_path,
+        reviews=[{"score": 3.0, "verdict": "revise", "defects": ["yomon"], "min_score": 7.0}],
+    )
+    asyncio.run(cli_runner.run_real_agent_loop("task_loop_01", "sculptor", "3D stul yarat"))
+    assert calls["doer"] == 2
+    assert len(review_calls) == 2
 
 
 def test_loop_review_error_is_logged_and_not_retried(monkeypatch, tmp_path):
@@ -553,3 +568,37 @@ def test_review_fallback_gets_longer_timeout(tmp_path, monkeypatch):
     assert res.get("score") == 8.0
     assert primary.calls[0][1] == visual_review.review_timeout()
     assert fallback.calls[0][1] >= 180.0
+
+def test_build_hermes_command_shape(tmp_path):
+    """Hermes zaxira tanqidchi argv: -z prompt -t vision --ignore-rules."""
+    image = _image(tmp_path / "hero.png")
+    argv = visual_review.build_hermes_command(os.path.abspath(image), "stul", cli="hermes")
+    assert argv[:2] == ["hermes", "-z"]
+    prompt = argv[2]
+    assert os.path.abspath(image) in prompt and "vision_analyze" in prompt and "JSON" in prompt
+    assert argv[3:] == ["-t", "vision", "--ignore-rules"]
+
+
+def test_review_falls_back_to_hermes_when_agy_unavailable(tmp_path, monkeypatch):
+    """opencode kvota + agy yo'q → Hermes CLI vision toolset bilan tanqid qiladi."""
+    image = _image(tmp_path / "hero.png")
+    monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: None)
+    monkeypatch.setattr(visual_review, "_resolve_hermes_cli", lambda: "/usr/bin/hermes")
+    primary = _stub_runner("", returncode=1, stderr="Error: Free usage limit reached")
+    hermes = _stub_runner('{"score": 8, "verdict": "accept", "defects": []}')
+    res = visual_review.review(image, "stul", runner=primary, fallback_runner=hermes)
+    assert res.get("error") is None, res
+    assert res["score"] == 8.0 and res["verdict"] == "accept"
+    assert res["model"] == "hermes" and res["fallback"] is True
+    assert hermes.calls and hermes.calls[0][0][0] == "/usr/bin/hermes"
+
+
+def test_review_hermes_failure_is_still_error(tmp_path, monkeypatch):
+    image = _image(tmp_path / "hero.png")
+    monkeypatch.setattr(visual_review, "_resolve_fallback_cli", lambda: None)
+    monkeypatch.setattr(visual_review, "_resolve_hermes_cli", lambda: "/usr/bin/hermes")
+    primary = _stub_runner("", returncode=1, stderr="quota")
+    hermes = _stub_runner("bahosi yaxshi", returncode=0)
+    res = visual_review.review(image, "stul", runner=primary, fallback_runner=hermes)
+    assert "error" in res and "score" not in res
+    assert "hermes tanqidchi" in res["error"]

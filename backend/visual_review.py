@@ -311,6 +311,40 @@ def build_fallback_command(image_path: str, brief: str, cli: Optional[str] = Non
     argv += ["--dangerously-skip-permissions", "-p", prompt, "--output-format", "text"]
     return argv
 
+#: 2026-12-23: Hermes CLI — uchinchi tanqidchi (`vision` toolset). opencode
+#: bepul kvotasi va agy krediti tugaganda ham vizual tanqid ishlashi uchun.
+DEFAULT_HERMES_CLI = "hermes"
+
+
+def _resolve_hermes_cli() -> Optional[str]:
+    """Hermes CLI (vision toolset bilan); `CONDUIT_VISUAL_HERMES=0` o'chiradi."""
+    # `CONDUIT_VISUAL_FALLBACK=0` — zaxira tanqidchilar butunlay o'chadi (agy + hermes).
+    fallback_flag = (os.environ.get("CONDUIT_VISUAL_FALLBACK") or "1").strip().lower()
+    if fallback_flag in ("0", "false", "off", "no"):
+        return None
+    flag = (os.environ.get("CONDUIT_VISUAL_HERMES") or "1").strip().lower()
+    if flag in ("0", "false", "off", "no"):
+        return None
+    cand = (os.environ.get("CONDUIT_VISUAL_HERMES_CLI") or DEFAULT_HERMES_CLI).strip() \
+        or DEFAULT_HERMES_CLI
+    resolved = cand if os.path.isfile(cand) else shutil.which(cand)
+    if not resolved:
+        return None
+    return os.path.abspath(resolved)
+
+
+def build_hermes_command(image_path: str, brief: str, cli: Optional[str] = None) -> List[str]:
+    """`hermes -z <prompt> -t vision --ignore-rules` — hermes rasmni vision_analyze bilan ko'radi."""
+    resolved = cli if cli is not None else _resolve_hermes_cli()
+    if not resolved:
+        return []
+    prompt = (
+        f"Rasm fayli: {image_path}\n"
+        "Avval shu rasmni vision_analyze tool bilan ochib ko'r, so'ng quyidagi topshiriqni bajar.\n\n"
+        + build_prompt(brief)
+    )
+    return [resolved, "-z", prompt, "-t", "vision", "--ignore-rules"]
+
 
 def _run_cli(argv: List[str], timeout: float) -> Dict[str, Any]:
     """Ochiq CLI chaqiruvi: muvaffaqiyatda `stdout`, xatoda `error`."""
@@ -418,6 +452,23 @@ def review(
                 "seconds": round(time.time() - started, 2),
             }
         error = f"{error}; zaxira tanqidchi (agy) ham xato: {fb_error}"
+
+    # 2026-12-23: agy ham yiqilsa (kredit tugagan) — Hermes CLI (vision toolset).
+    hm_cli = _resolve_hermes_cli() if (runner is None or fallback_runner is not None) else None
+    if hm_cli:
+        hm_argv = build_hermes_command(os.path.abspath(image_path), brief, cli=hm_cli)
+        # O'lchandi: hermes -z + vision_analyze katta PNG da ~240s (240s limitga urilgan edi).
+        hm_limit = max(limit, 420.0)
+        hm_normalized, hm_error = _attempt(hm_argv, fallback_runner or _run_cli, hm_limit)
+        if hm_normalized is not None:
+            return {
+                **base, **hm_normalized,
+                "model": "hermes",
+                "fallback": True,
+                "primary_error": error[:200],
+                "seconds": round(time.time() - started, 2),
+            }
+        error = f"{error}; hermes tanqidchi ham xato: {hm_error}"
 
     return _fail(error)
 

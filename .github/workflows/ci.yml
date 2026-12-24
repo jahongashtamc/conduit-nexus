@@ -31,6 +31,16 @@ jobs:
         run: pip install -r requirements.txt
       - name: Playwright brauzerini o'rnatish
         run: python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - name: Node Playwright (sayt QA probi)
+        # `site_qa.probe_site` -> `node site_qa_probe.js`, u `playwright` npm
+        # paketini talab qiladi (backend/package.json). Usiz probe
+        # "Cannot find module 'playwright'" bilan yiqiladi (run 51550152570).
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: FFmpeg o'rnatish
         # Media qatlami (anim_render, video montaj, ffprobe tekshiruvlari)
         # ffmpeg'siz ishlamaydi. Runner'da u yo'q edi va testlar shu sabab
