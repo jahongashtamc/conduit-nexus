@@ -69,10 +69,16 @@ async function main() {
       const started = Date.now();
       let clickError = null;
       try {
-        await menuButton.click({ timeout: 4000 });
-        // Menyu ochilishi biroq kechikishi mumkin (overlay to'g'risidagi qayta-qo'llanish);
-        // nav ko'rinishini kutamiz, keyin bo'lim tugmasini bosamiz.
-        await page.locator('nav[aria-label="Bo\'limlar menyusi"]').waitFor({ state: 'visible', timeout: 4000 });
+        // Har safar ≡ tugmasini bosamiz (menyu yopilgan/ochiq holatdan boshlanishi mumkin).
+        let opened = false;
+        for (let attempt = 0; attempt < 3 && !opened; attempt++) {
+          await menuButton.click({ timeout: 4000 });
+          try {
+            await page.locator('nav[aria-label="Bo\'limlar menyusi"]').waitFor({ state: 'visible', timeout: 2000 });
+            opened = true;
+          } catch {}
+        }
+        if (!opened) throw new Error('menyu ochilmadi');
         const item = page.getByRole('button', { name: label, exact: true });
         await item.waitFor({ state: 'visible', timeout: 4000 });
         await item.click({ timeout: 4000 });
