@@ -46,7 +46,7 @@ const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
   // Sarlavhadagi rejim indikatori: DEEPX tanlansa ogohlantirish ko'rinadi.
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
-  await page.locator('button[title^="DEEPX Rejim"]').click({ timeout: 5000 });
+  await page.locator('button[title="DEEPX"]').click({ timeout: 5000 });
   await page.waitForTimeout(400);
   const topNote = page.locator('[role="note"]').filter({ hasText: "chetlab o'tadi" });
   const topbarNoteVisible = await topNote.isVisible().catch(() => false);
