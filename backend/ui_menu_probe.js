@@ -63,7 +63,8 @@ async function labels(page) {
     page.on('crash', () => { crashed = true; });
     try {
       await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(2500);
+      await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(1500);
       // Ichki yuklanishda ochiladigan "agentni tanlash" modali sahifani qoplaydi.
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
