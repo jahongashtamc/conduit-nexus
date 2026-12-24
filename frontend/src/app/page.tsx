@@ -41,7 +41,7 @@ import { ChatPanel, type ChatMessage } from '@/components/ChatPanel';
 import { ResultDock } from '@/components/ResultDock';
 
 // Studio shell — modular interfeys (header + workstation + layout)
-import { StudioShell, StudioHeader } from '@/components/studio/StudioShell';
+import { StudioShell } from '@/components/studio/StudioShell';
 
 interface BrainState {
   active_subagent?: string;
@@ -1104,39 +1104,6 @@ export default function Home() {
       isDark={isDark}
       onToggleTheme={toggleTheme}
     >
-
-      {/* 1. StudioHeader (yuqori panel: brend, rejim switcher, WS holati, kill all, til, oynalar) */}
-      <StudioHeader
-        lang={lang}
-        onToggleLang={() => setLang(lang === 'uz' ? 'en' : 'uz')}
-        activeTab={activeTab}
-        onTabChange={(tab: any) => setActiveTab(tab)}
-        onOpenSections={() => setIsSectionsOpen((v) => !v)}
-        sectionsOpen={isSectionsOpen}
-        wsStatus={wsStatus}
-        onKillAll={handleKillAll}
-        onOpenCmd={() => setIsCmdOpen(true)}
-        onOpenEvolution={() => setActiveTab('evolution')}
-        onOpenApprovals={() => setIsApprovalsOpen(true)}
-        onOpenResources={() => setIsResourcesOpen(true)}
-        onOpenConnections={() => setIsConnectionsOpen(true)}
-        skillsCount={skillsCount}
-        totalCost={resourceSummary?.total_cost_usd || 0}
-        hasDangerousApprovals={approvals.some(
-          (a) =>
-            a.is_dangerous ||
-            ['file_delete', 'git_push', 'db_drop'].includes(a.action_type) ||
-            ["o'chirish", 'delete', 'rm', 'git push', 'drop', 'wipe'].some((kw) =>
-              (a.risk_description || '').toLowerCase().includes(kw)
-            )
-        )}
-        hasMissingConnections={connections.some((c) => !c.is_ready)}
-        pendingApprovalsCount={approvals.length}
-        kernelMode={kernelMode}
-        onModeChange={handleModeChange}
-        isDark={isDark}
-        onToggleTheme={toggleTheme}
-      />
 
       {/* 3. Main Studio Viewport */}
       {/* 68-bo'lim: bo'lim almashganda GSAP bilan yumshoq fade/slide. */}
