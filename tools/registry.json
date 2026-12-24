@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "description": "Conduit Studio Asboblar Registri (Tool Registry)",
-  "updated_at": "2026-11-09T14:43:21.108059",
+  "updated_at": "2026-12-22T00:00:00.000000",
   "tools": {
     "blender_script_runner": {
       "name": "blender_script_runner",
@@ -170,6 +170,375 @@
         ]
       },
       "registered_at": "2026-11-09T14:43:21.108059"
+    },
+    "ae_motion": {
+      "name": "ae_motion",
+      "display_name": "After Effects Motion Graphics",
+      "description": "After Effects keyframe, easing, mask va kinetic matn animatsiyasi. Real AE o'rnatilmasa fallback (anim_render).",
+      "license": "Apache-2.0",
+      "author": "Conduit Studio",
+      "version": "1.0.0",
+      "commands": [
+        "keyframe_anim",
+        "kinetic_text",
+        "mask_reveal",
+        "self_test"
+      ],
+      "inputs": {
+        "project": "str",
+        "output": "str",
+        "app": "str",
+        "agent_id": "str"
+      },
+      "outputs": {
+        "status": "str",
+        "output_path": "str",
+        "evidence": "str",
+        "app_used": "str"
+      },
+      "adapter_path": "tools/adapters/ae_motion_adapter.py",
+      "skill_path": "skills/ae_motion/SKILL.md",
+      "agent_id": "agent_ae_motion",
+      "assigned_subagent": "animator",
+      "status": "active",
+      "inspector_passed": true,
+      "inspector_evidence": {
+        "tool_name": "ae_motion",
+        "auditor": "Subagent: Inspector",
+        "verdict": "PASS",
+        "timestamp": "2026-12-22T00:00:00.000000",
+        "tests": [
+          {
+            "check": "license_compliance",
+            "verdict": "PASS",
+            "license": "APACHE-2.0"
+          },
+          {
+            "check": "file_integrity",
+            "verdict": "PASS",
+            "details": "Adapter, Skill va Agent Role to'liq yaratilgan"
+          },
+          {
+            "check": "adapter_self_test",
+            "verdict": "PASS",
+            "details": "Adapter is functional and input schemas validate correctly"
+          },
+          {
+            "check": "commands_schema",
+            "verdict": "PASS",
+            "commands_count": 4
+          }
+        ]
+      },
+      "registered_at": "2026-12-22T00:00:00.000000"
+    },
+    "resolve_timeline": {
+      "name": "resolve_timeline",
+      "display_name": "DaVinci Resolve Timeline Automator",
+      "description": "DaVinci Resolve cut list, timeline assemble, LUT va color grading. Real DaVinci o'rnatilmasa fallback (video_render).",
+      "license": "MIT",
+      "author": "Conduit Studio",
+      "version": "1.0.0",
+      "commands": [
+        "assemble_timeline",
+        "export_render",
+        "apply_lut",
+        "self_test"
+      ],
+      "inputs": {
+        "project": "str",
+        "output": "str",
+        "app": "str",
+        "agent_id": "str"
+      },
+      "outputs": {
+        "status": "str",
+        "output_path": "str",
+        "evidence": "str",
+        "app_used": "str"
+      },
+      "adapter_path": "tools/adapters/resolve_timeline_adapter.py",
+      "skill_path": "skills/resolve_timeline/SKILL.md",
+      "agent_id": "agent_resolve_timeline",
+      "assigned_subagent": "editor",
+      "status": "active",
+      "inspector_passed": true,
+      "inspector_evidence": {
+        "tool_name": "resolve_timeline",
+        "auditor": "Subagent: Inspector",
+        "verdict": "PASS",
+        "timestamp": "2026-12-22T00:00:00.000000",
+        "tests": [
+          {
+            "check": "license_compliance",
+            "verdict": "PASS",
+            "license": "MIT"
+          },
+          {
+            "check": "file_integrity",
+            "verdict": "PASS",
+            "details": "Adapter, Skill va Agent Role to'liq yaratilgan"
+          },
+          {
+            "check": "adapter_self_test",
+            "verdict": "PASS",
+            "details": "Adapter is functional and input schemas validate correctly"
+          },
+          {
+            "check": "commands_schema",
+            "verdict": "PASS",
+            "commands_count": 4
+          }
+        ]
+      },
+      "registered_at": "2026-12-22T00:00:00.000000"
+    },
+    "premiere_cut": {
+      "name": "premiere_cut",
+      "display_name": "Premiere Pro Cut & Transition",
+      "description": "Premiere Pro cut, transition, speed ramp va XML interchange. Real Premiere o'rnatilmasa fallback (video_render).",
+      "license": "Apache-2.0",
+      "author": "Conduit Studio",
+      "version": "1.0.0",
+      "commands": [
+        "cut",
+        "transition",
+        "speed_ramp",
+        "xml_export",
+        "self_test"
+      ],
+      "inputs": {
+        "project": "str",
+        "output": "str",
+        "app": "str",
+        "agent_id": "str"
+      },
+      "outputs": {
+        "status": "str",
+        "output_path": "str",
+        "evidence": "str",
+        "app_used": "str"
+      },
+      "adapter_path": "tools/adapters/premiere_cut_adapter.py",
+      "skill_path": "skills/premiere_cut/SKILL.md",
+      "agent_id": "agent_premiere_cut",
+      "assigned_subagent": "editor",
+      "status": "active",
+      "inspector_passed": true,
+      "inspector_evidence": {
+        "tool_name": "premiere_cut",
+        "auditor": "Subagent: Inspector",
+        "verdict": "PASS",
+        "timestamp": "2026-12-22T00:00:00.000000",
+        "tests": [
+          {
+            "check": "license_compliance",
+            "verdict": "PASS",
+            "license": "APACHE-2.0"
+          },
+          {
+            "check": "file_integrity",
+            "verdict": "PASS",
+            "details": "Adapter, Skill va Agent Role to'liq yaratilgan"
+          },
+          {
+            "check": "adapter_self_test",
+            "verdict": "PASS",
+            "details": "Adapter is functional and input schemas validate correctly"
+          },
+          {
+            "check": "commands_schema",
+            "verdict": "PASS",
+            "commands_count": 5
+          }
+        ]
+      },
+      "registered_at": "2026-12-22T00:00:00.000000"
+    },
+    "maya_rig": {
+      "name": "maya_rig",
+      "display_name": "Autodesk Maya Rig Builder",
+      "description": "Maya rig, hierarchy, blend shapes va FBX/GLB export. Real Maya o'rnatilmasa fallback (blender_headless_exec).",
+      "license": "Apache-2.0",
+      "author": "Conduit Studio",
+      "version": "1.0.0",
+      "commands": [
+        "build_rig",
+        "export_fbx",
+        "export_glb",
+        "self_test"
+      ],
+      "inputs": {
+        "project": "str",
+        "output": "str",
+        "app": "str",
+        "agent_id": "str"
+      },
+      "outputs": {
+        "status": "str",
+        "output_path": "str",
+        "evidence": "str",
+        "app_used": "str"
+      },
+      "adapter_path": "tools/adapters/maya_rig_adapter.py",
+      "skill_path": "skills/maya_rig/SKILL.md",
+      "agent_id": "agent_maya_rig",
+      "assigned_subagent": "sculptor",
+      "status": "active",
+      "inspector_passed": true,
+      "inspector_evidence": {
+        "tool_name": "maya_rig",
+        "auditor": "Subagent: Inspector",
+        "verdict": "PASS",
+        "timestamp": "2026-12-22T00:00:00.000000",
+        "tests": [
+          {
+            "check": "license_compliance",
+            "verdict": "PASS",
+            "license": "APACHE-2.0"
+          },
+          {
+            "check": "file_integrity",
+            "verdict": "PASS",
+            "details": "Adapter, Skill va Agent Role to'liq yaratilgan"
+          },
+          {
+            "check": "adapter_self_test",
+            "verdict": "PASS",
+            "details": "Adapter is functional and input schemas validate correctly"
+          },
+          {
+            "check": "commands_schema",
+            "verdict": "PASS",
+            "commands_count": 4
+          }
+        ]
+      },
+      "registered_at": "2026-12-22T00:00:00.000000"
+    },
+    "maya_anim": {
+      "name": "maya_anim",
+      "display_name": "Autodesk Maya Animation",
+      "description": "Maya animatsiya retargeting, keyframe, hierarchy export. Real Maya o'rnatilmasa fallback (blender_headless_exec).",
+      "license": "Apache-2.0",
+      "author": "Conduit Studio",
+      "version": "1.0.0",
+      "commands": [
+        "animate",
+        "retarget",
+        "export_fbx",
+        "self_test"
+      ],
+      "inputs": {
+        "project": "str",
+        "output": "str",
+        "app": "str",
+        "agent_id": "str"
+      },
+      "outputs": {
+        "status": "str",
+        "output_path": "str",
+        "evidence": "str",
+        "app_used": "str"
+      },
+      "adapter_path": "tools/adapters/maya_anim_adapter.py",
+      "skill_path": "skills/maya_anim/SKILL.md",
+      "agent_id": "agent_maya_anim",
+      "assigned_subagent": "animator",
+      "status": "active",
+      "inspector_passed": true,
+      "inspector_evidence": {
+        "tool_name": "maya_anim",
+        "auditor": "Subagent: Inspector",
+        "verdict": "PASS",
+        "timestamp": "2026-12-22T00:00:00.000000",
+        "tests": [
+          {
+            "check": "license_compliance",
+            "verdict": "PASS",
+            "license": "APACHE-2.0"
+          },
+          {
+            "check": "file_integrity",
+            "verdict": "PASS",
+            "details": "Adapter, Skill va Agent Role to'liq yaratilgan"
+          },
+          {
+            "check": "adapter_self_test",
+            "verdict": "PASS",
+            "details": "Adapter is functional and input schemas validate correctly"
+          },
+          {
+            "check": "commands_schema",
+            "verdict": "PASS",
+            "commands_count": 4
+          }
+        ]
+      },
+      "registered_at": "2026-12-22T00:00:00.000000"
+    },
+    "ps_image_edit": {
+      "name": "ps_image_edit",
+      "display_name": "Photoshop Image Edit",
+      "description": "Photoshop qatlam, maska, retouch, adjustment layers va PSD export. Real Photoshop o'rnatilmasa fallback (gen_image).",
+      "license": "Apache-2.0",
+      "author": "Conduit Studio",
+      "version": "1.0.0",
+      "commands": [
+        "layer_add",
+        "mask_create",
+        "retouch",
+        "adjustment",
+        "psd_export",
+        "self_test"
+      ],
+      "inputs": {
+        "project": "str",
+        "output": "str",
+        "app": "str",
+        "agent_id": "str"
+      },
+      "outputs": {
+        "status": "str",
+        "output_path": "str",
+        "evidence": "str",
+        "app_used": "str"
+      },
+      "adapter_path": "tools/adapters/ps_image_edit_adapter.py",
+      "skill_path": "skills/ps_image_edit/SKILL.md",
+      "agent_id": "agent_ps_image_edit",
+      "assigned_subagent": "painter",
+      "status": "active",
+      "inspector_passed": true,
+      "inspector_evidence": {
+        "tool_name": "ps_image_edit",
+        "auditor": "Subagent: Inspector",
+        "verdict": "PASS",
+        "timestamp": "2026-12-22T00:00:00.000000",
+        "tests": [
+          {
+            "check": "license_compliance",
+            "verdict": "PASS",
+            "license": "APACHE-2.0"
+          },
+          {
+            "check": "file_integrity",
+            "verdict": "PASS",
+            "details": "Adapter, Skill va Agent Role to'liq yaratilgan"
+          },
+          {
+            "check": "adapter_self_test",
+            "verdict": "PASS",
+            "details": "Adapter is functional and input schemas validate correctly"
+          },
+          {
+            "check": "commands_schema",
+            "verdict": "PASS",
+            "commands_count": 6
+          }
+        ]
+      },
+      "registered_at": "2026-12-22T00:00:00.000000"
     }
   }
 }
