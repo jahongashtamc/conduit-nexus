@@ -84,7 +84,22 @@ async function main() {
         await item.click({ timeout: 4000 });
         await page.waitForTimeout(500);
       } catch (err) {
-        clickError = String(err.message || err).split('\n')[0].slice(0, 160);
+        let dbg = null;
+        try {
+          dbg = await page.evaluate(() => {
+            const nav = document.querySelector('nav[aria-label="Bo\'limlar menyusi"]');
+            const hamb = document.querySelector('button[aria-label="Bo\'limlar menyusi"]');
+            return {
+              hambVisible: hamb ? !!hamb.offsetParent : null,
+              hambExpanded: hamb ? hamb.getAttribute('aria-expanded') : null,
+              navPresent: !!nav,
+              navVisible: nav ? !!nav.offsetParent : null,
+              bodyClass: document.body.className,
+              allBtns: Array.from(document.querySelectorAll('button')).map(b => b.getAttribute('aria-label') || b.innerText).filter(Boolean).slice(0, 40),
+            };
+          });
+        } catch (e) { dbg = String(e); }
+        clickError = String(err.message || err).split('\n')[0].slice(0, 160) + ' | dbg=' + JSON.stringify(dbg);
       }
       const nodes = await page.evaluate(() => document.querySelectorAll('*').length);
       const menuClosed = await page
