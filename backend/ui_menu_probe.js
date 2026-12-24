@@ -64,9 +64,11 @@ async function labels(page) {
     try {
       await page.goto(BASE, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(2500);
-      // Ichki yuklanishda ochiladigan "agentni tanlash" modali sahifani qoplaydi — avval uni yopamiz.
+      // Ichki yuklanishda ochiladigan "agentni tanlash" modali sahifani qoplaydi.
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
+      // Tugmalar asinxron mount bo'ladi (quick site chiplari) — kutiladi, click xatosi bo'lmasligi kerak.
+      await page.getByRole('button', { name: t.text, exact: false }).first().waitFor({ state: 'visible', timeout: 8000 });
       const overlay = await page.evaluate(() => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         return el ? el.tagName + ':' + String(el.className).slice(0, 70) : null;
