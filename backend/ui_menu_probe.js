@@ -82,7 +82,23 @@ async function labels(page) {
       }
       results.push({ label: t.text, overlay, before, after, crashed, errors, shot });
     } catch (err) {
-      results.push({ label: t.text, clickError: String(err).slice(0, 200), errors, crashed });
+      let dbg = null;
+      try {
+        const fs = require('fs');
+        const shotDir = require('path').join(__dirname, 'workspaces', 'ui_menu_probe');
+        fs.mkdirSync(shotDir, { recursive: true });
+        await page.screenshot({ path: require('path').join(shotDir, 'fail_' + t.text.replace(/[^a-z0-9]+/gi, '_').slice(0, 30) + '.png') }).catch(() => {});
+        dbg = await page.evaluate((label) => {
+          const els = Array.from(document.querySelectorAll('button, [role="tab"]'))
+            .filter(el => (el.innerText || '').trim().replace(/\s+/g, ' ') === label);
+          return els.map(el => {
+            const r = el.getBoundingClientRect();
+            const center = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { text: el.innerText, disabled: el.disabled, rect: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], coveredBy: center ? center.tagName + (center.className ? '.' + String(center.className).slice(0, 40) : '') : null };
+          });
+        }, t.text);
+      } catch (e) { dbg = String(e); }
+      results.push({ label: t.text, clickError: String(err).slice(0, 200), errors, crashed, debug: dbg });
     }
     await ctx.close();
     process.stdout.write('.');
@@ -90,6 +106,7 @@ async function labels(page) {
   require('fs').writeFileSync(OUT, JSON.stringify({ targets: targets.length, results }, null, 2));
   await browser.close();
   console.log('\nwritten', OUT);
+  console.log('MENU_PROBE_RESULTS', JSON.stringify({ targets: targets.length, results }));
 
   // STRICT: CI shu rejimda ishlaydi — bitta ham "o'lik" klik bo'lsa yiqiladi.
   const bad = results.filter((r) => r.clickError || r.crashed || r.after !== 'alive');
