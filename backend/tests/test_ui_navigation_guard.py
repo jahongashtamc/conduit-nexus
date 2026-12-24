@@ -21,6 +21,7 @@ COMPOSER = os.path.join(FRONTEND, "src", "components", "TaskComposer.tsx")
 CHAT_PANEL = os.path.join(FRONTEND, "src", "components", "ChatPanel.tsx")
 INPUTS_LIB = os.path.join(FRONTEND, "src", "lib", "inputs.ts")
 OPERATOR_VIEW = os.path.join(FRONTEND, "src", "components", "OperatorView.tsx")
+SHELL = os.path.join(FRONTEND, "src", "components", "studio", "StudioShell.tsx")
 
 
 def _read(path: str) -> str:
@@ -36,7 +37,7 @@ def test_topbar_has_sections_menu_button():
 
 
 def test_sections_menu_lists_every_view():
-    source = _read(PAGE)
+    source = _read(SHELL)
     assert "aria-label=\"Bo'limlar menyusi\"" in source, "≡ menyusi render qilinmaydi"
     for key in ("'evolution'", "'workstation'", "'agents'", "'network'", "'brain'", "'memory'", "'gallery'", "'apps'", "'projects'", "'sites'", "'metrics'", "'models'"):
         assert key in source, f"menyuda bo'lim yo'q: {key}"
@@ -159,8 +160,9 @@ def test_models_section_uses_the_models_api():
 def test_operator_section_is_reachable_and_wired():
     """87.3: Operator bo'limi menyuda va API'ga ulangan."""
     page = _read(PAGE)
+    shell = _read(SHELL)
     assert "OperatorView" in page, "OperatorView import/render yo'q"
-    assert "['operator'" in page, "menyuda 'operator' bandi yo'q"
+    assert "'operator'" in shell, "menyuda 'operator' bandi yo'q"
     assert "activeTab === 'operator'" in page, "bo'lim render qilinmaydi"
 
     view = _read(OPERATOR_VIEW)
