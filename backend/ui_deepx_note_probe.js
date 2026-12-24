@@ -47,7 +47,7 @@ const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.locator('button[title="DEEPX"]').click({ timeout: 5000 });
-  const topNote = page.locator('[role="note"]').filter({ hasText: "chetlab o'tadi" });
+  const topNote = page.getByText('Aniq agent chetlab o‘tadi').first();
   await topNote.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   const topbarNoteVisible = await topNote.isVisible().catch(() => false);
   const topbarNoteText = topbarNoteVisible ? (await topNote.innerText()).replace(/\s+/g, ' ').trim() : '';
