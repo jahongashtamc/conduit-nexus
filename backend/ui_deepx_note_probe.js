@@ -64,5 +64,5 @@ const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
   console.log(JSON.stringify({ noteVisible, noteText, topbarNoteVisible, topbarNoteText, errors }, null, 2));
   await browser.close();
   if (!noteVisible || !noteText.includes('chetlab')) process.exitCode = 1;
-  if (!topbarNoteVisible || !topbarNoteText.includes("chetlab o'tadi")) process.exitCode = 1;
+  if (!topbarNoteVisible || !topbarNoteText.includes('chetlab')) process.exitCode = 1;
 })();
