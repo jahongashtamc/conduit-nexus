@@ -19,6 +19,7 @@ import re
 import socketserver
 import subprocess
 import threading
+import shutil
 from typing import Any, Dict, List, Optional
 
 LOGGER = logging.getLogger("conduit.site_qa")
@@ -100,6 +101,18 @@ def static_site_checks(site_dir: str) -> Dict[str, Any]:
         if not any(existing.get("rule") == "truncated_cta" and existing.get("detail") == item["text"] for existing in issues):
             issues.append({"rule": "truncated_cta", "file": "index.html", "detail": item["text"]})
     return {"ok": not issues, "issues": issues, "meta_fallback_art": meta.get("fallback_art")}
+
+
+def node_probe_available() -> bool:
+    """`node site_qa_probe.js` ishlashi uchun node va playwright npm paketi bormi.
+
+    Probe skripti `require('playwright')` qiladi; u `backend/node_modules` da
+    bo'lmasa probe "Cannot find module 'playwright'" bilan yiqiladi (CI'ning
+    windows job'i node paketini o'rnatmaydi). Testlar shu shart bo'yicha skip.
+    """
+    if not (shutil.which("node") or shutil.which("node.exe")):
+        return False
+    return os.path.isdir(os.path.join(BACKEND_DIR, "node_modules", "playwright"))
 
 
 def probe_site(site_dir: str, out_dir: Optional[str] = None,

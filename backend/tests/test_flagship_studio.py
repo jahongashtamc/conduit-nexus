@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import os
 import random
-import shutil
 import sys
 
 import pytest
@@ -261,7 +260,7 @@ def test_negative_static_gate_eval_innerhtml(tmp_path):
     assert {"eval", "innerHTML"} <= rules
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="node yo'q")
+@pytest.mark.skipif(not site_qa.node_probe_available(), reason="node playwright npm paketi yo'q")
 def test_negative_probe_blank_canvas_fails(tmp_path):
     site = tmp_path / "blank"
     site.mkdir()

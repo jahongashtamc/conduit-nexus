@@ -35,6 +35,12 @@ def _node_tools_available() -> bool:
 def test_tools_py_direct_screenshot():
     if not _node_tools_available():
         pytest.skip("node/tools muhiti mavjud emas (CI)")
+    plugin_lib = os.path.expanduser(r"~/.gemini/config/plugins/agent-studio-plugin/lib")
+    if not os.path.isdir(plugin_lib):
+        # tools.tool_screenshot: python yo'li `agent_studio` modulini, node
+        # fallback'i esa shu plagin lib ini talab qiladi — plagin bo'lmasa
+        # (CI) ikkala yo'l ham ishlamaydi.
+        pytest.skip("agent-studio plagini lib yo'q — screenshot node fallback ishlamaydi")
     # Use target site (never localhost:3000 Conduit itself)
     res = tools.tool_screenshot("https://www.google.com")
     assert res.get("success") is True
