@@ -761,3 +761,5 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - 2026-12-24 (97): 5 yangi rol-agent — `code_reviewer` (review.md), `web_researcher` (research.md), `data_analyst` (analysis.md), `devops_engineer` (devops_report.md), `qa_engineer` (qa_report.md); jami 22 subagent; `route_task` 5 blok; `.agents/agents/conduit_<id>.md` sync; `test_extended_subagents.py` 52 passed; to'liq pytest 1435 passed/3 skipped.
 
 - 2026-12-24 (97 CI): CI 51558462556 (push 2cb06c1) **6/6 success**; backend job ga Node Playwright (`npm ci` + `npx playwright install`), `site_qa.node_probe_available()`, guide bloklari 22 subagentga sync (`AGENTS/CLAUDE/GEMINI.md`), `visual_review.py` hermes zaxira tanqidchisi commit.
+
+- 2026-12-24 (96-davomi + CI): `2991beb` 3D Studio v2, `40269b8` creative suite, `84f8de0` Hermes engine/UI; UI probelar tuzatildi (`ui_modal/menu/sections/deepx/chat_upload`) — CI **51627359812 6/6 success**. DEBUG 103-107.

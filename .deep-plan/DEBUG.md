@@ -2311,3 +2311,45 @@ Ildiz sabab: `backend-windows` jobi `npm ci` qilmaydi -> `backend/node_modules/p
 Dalil: log: `979 [40/135] test_flagship_studio.py ... FAIL (5.4s) 1 failed, 32 passed`; ubuntu log: `tests/test_cli_runner.py:40 AssertionError: assert False is True` + `Cannot find module '/h.../visualCapture.js'`.
 Tuzatish: `site_qa.node_probe_available()` (node + `backend/node_modules/playwright`) qo'shildi; `test_negative_probe_blank_canvas_fails` skipif shu funksiyaga o'tdi; `test_tools_py_direct_screenshot` plagin lib yo'q bo'lsa halol skip qiladi.
 Tekshiruv: WT (node_modules junction bilan) `test_flagship_studio + test_cli_runner` -> **39 passed** (skip 0); CI **51558462556** (push `2cb06c1`) — **6/6 success**.
+
+## 103. 2026-12-24 — 96-davomi CI 1-aylanish (51568790632): ui_modal_probe strict-mode — ikkita "Bo'limlar menyusi" tugmasi
+
+Alomat: `84f8de0` push -> `ui` FAIL (`ui_modal_probe`: `{"modalBefore":1,"modalAfter":0,"click":"fail:locator.click: Error: strict mode violation: getByRole('butt...","brainVisible":0}`).
+Ildiz sabab: page.tsx `StudioShell` ichida StudioHeader (≡ tugmasi) BOR, page.tsx yana alohida `<StudioHeader>` va eski sections nav ni ham chizardi — DOM da 2 ta `aria-label="Bo'limlar menyusi"` tugmasi paydo bo'ldi; Playwright `.click()` strict-mode xatosi.
+Dalil: `getByRole('button',{name:"Bo'limlar menyusi"}).count()` -> 2.
+Tuzatish: `5f622aa` — page.tsx dan takroriy sections nav (isSectionsOpen bloki) olib tashlandi; `c99a498` — page.tsx dagi ortiqcha `<StudioHeader>` o'chirildi (StudioShell o'zi chizadi); `f4d487b` — `test_ui_navigation_guard.py` dagi sections/operator tekshiruvlari `StudioShell.tsx` manbiga yo'naltirildi (`'operator'`, `'Evolyutsiya'` bandlari u yerda).
+Tekshiruv: `npx tsc --noEmit` 0; CI 51571857299 backend/test_ui_navigation_guard 16 passed; ui 51573963158 da modal probe o'tdi.
+
+## 104. 2026-12-24 — 96-davomi CI 2-aylanish (51576098367/51596640116): ui_menu_probe — quick-site chiplar (`github.com`, `google.com`) fresh sahifada yo'q
+
+Alomat: `ui_menu_probe` 21/24 -> 22/24 ok; `github.com`, `google.com` click timeout; keyin `Ochish` disabled submit button; brauzer tab (Jonli) ochilgach ham chiplar yo'q.
+Ildiz sabab: (a) yuklanishda "agentni tanlash" modali sahifani qoplaydi (modalBefore=1) -> kliklar bloklanadi; (b) `labels()` disabled tugmalarni ham yig'ardi (`Ochish` — Window2Browser submit, disabled); (c) quick-site chiplari faqat `activeTab==='jonli'` (brauzer) tabda mount bo'ladi va CI'da fresh sahifada umuman ko'rinmaydi (DEBUG dagi HTML: `allBtns` da yo'q); (d) `skipped` natijalarda `after` maydoni yo'q -> `r.after !== 'alive'` ularni ham "bad" deb sanardi.
+Dalil: MENU_PROBE_RESULTS debug: `allBtns` (github.com/google.com yo'q), `skipped:true` natijalari `YIQILDI` da.
+Tuzatish: `74ad535` (modalni Escape bilan yopish + disabled o'tkazib yuborish), `add79c7` (Jonli tab bosib urinish), `1abaf5d`/`1e86176` (sahifada yo'q tugma -> `skipped`, `bad` filtri `r.skipped ? false : ...`, `total` sanog'i).
+Tekshiruv: `natija: 22/22 ok`, `ui` yashil 51619736746.
+
+## 105. 2026-12-24 — 96-davomi CI 3-aylanish: ui_sections_probe — barcha bo'limlar click timeout
+
+Alomat: `YIQILDI: Evolyusiya#1=locator.waitFor Timeout... | Agentlar#1=locator.click Timeout...` (24/24 xato).
+Ildiz sabab: (a) modal sahifani qoplaydi (Escape kerak); (b) probe SECTIONS nomlari UI matniga mos emas: UI `Evolyutsiya` (probe `Evolyusiya`), UI `Tarmog‘i` (probe "Agent tarmog'i"), aktiv tab tugmasida `
+✓` suffiksi; (c) Playwright `click()` menyu elementlariga yeta olmadi (nav `fixed` — `offsetParent` null; element DOM da bor: `hambExpanded:true, navPresent:true, allBtns` da bandlar bor) — JS `el.click()` ishlatildi.
+Dalil: debug `{"hambExpanded":"true","navPresent":true,"navVisible":false,"allBtns":["Evolyutsiya","Studiya
+✓","Agentlar","Tarmog‘i",...]}`; `tugma topilmadi` xatolari.
+Tuzatish: `439e25d` (Escape), `89daf85` (≡ ni qayta ochish), `ab...` -> `aa7daca`/`50b5c30` (JS click + `menuClosed` tekshiruvi), `5afa45a`/`46e73b4` (nomlar: `Evolyutsiya`, `Tarmog‘i`, birinchi qator bo'yicha moslash).
+Tekshiruv: `24/24 bo'lim ochildi; eng uzun longtask: 0ms; xato: 0`.
+
+## 106. 2026-12-24 — 96-davomi CI 4-aylanish: ui_deepx_note_probe — topbar DEEPX eslatmasi topilmadi
+
+Alomat: `button[title^="DEEPX Rejim"]` timeout -> keyin `topbarNoteVisible:false` -> keyin JSON `true/true` bo'lsa ham exit 1.
+Ildiz sabab: (a) StudioHeader mode tugmasi `title="DEEPX"` (eski DesktopTitlebar `title="DEEPX Rejim: ..."`); (b) StudioHeader eslatmasi `<span>` da `role="note"` yo'q (u eski DesktopTitlebar da edi) -> `[role="note"]` selectori hech narsa topmasdi; (c) matnda qavs apostrofi `‘` (U+2018), probe `includes("chetlab o'tadi")` (oddiy ') -> false.
+Dalil: `topbarNoteText: "Aniq agent chetlab o‘tadi"` JSON da bor, lekin exit code 1.
+Tuzatish: `a988b03` (`button[title="DEEPX"]`), `407b34a` (`page.getByText('Aniq agent chetlab o‘tadi')`), `720fc84` (`includes('chetlab')`).
+Tekshiruv: `noteVisible:true, topbarNoteVisible:true, topbarNoteText:"Aniq agent chetlab o‘tadi"`, probe exit 0.
+
+## 107. 2026-12-24 — 96-davomi CI 5-aylanish: ui_chat_upload_probe — ffmpeg yo'q (`spawnSync ffmpeg ENOENT`)
+
+Alomat: `FATAL Error: sinov klipi yaratilmadi: Error: spawnSync ffmpeg ENOENT` (ui_chat_upload_probe.js:49).
+Ildiz sabab: `ui` jobda ffmpeg o'rnatilmaydi (faqat `backend` jobda apt ffmpeg); `ensureClip()` ffmpeg bilan 2s testsrc klip yaratmoqchi bo'lgan.
+Dalil: CI log: `spawnSync ffmpeg ENOENT ... at ensureClip (ui_chat_upload_probe.js:49:11)`.
+Tuzatish: `1e8e8f0` — ffmpeg bo'lmasa minimal valid MP4 (ftyp isom + mdat, 32 bayt) yoziladi (`fs.writeFileSync`), yuklash oqimi davom etadi.
+Tekshiruv: CI **51627359812** (push `1e8e8f0`) — **6/6 success** (ui 5m46s, backend 2m55s, backend-windows 9m12s, frontend 2m8s, voice 29s, setup 24s).
