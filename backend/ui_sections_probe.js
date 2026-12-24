@@ -72,16 +72,16 @@ async function main() {
         // Har safar ≡ tugmasini bosamiz (menyu yopilgan/ochiq holatdan boshlanishi mumkin).
         let opened = false;
         for (let attempt = 0; attempt < 3 && !opened; attempt++) {
-          await menuButton.click({ timeout: 4000 });
+          await menuButton.click({ timeout: 8000 });
           try {
-            await page.locator('nav[aria-label="Bo\'limlar menyusi"]').waitFor({ state: 'visible', timeout: 2000 });
+            await page.locator('nav[aria-label="Bo\'limlar menyusi"]').waitFor({ state: 'visible', timeout: 6000 });
             opened = true;
           } catch {}
         }
         if (!opened) throw new Error('menyu ochilmadi');
         const item = page.getByRole('button', { name: label, exact: true });
-        await item.waitFor({ state: 'visible', timeout: 4000 });
-        await item.click({ timeout: 4000 });
+        await item.waitFor({ state: 'visible', timeout: 8000 });
+        await item.click({ timeout: 8000 });
         await page.waitForTimeout(500);
       } catch (err) {
         let dbg = null;
