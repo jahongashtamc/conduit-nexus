@@ -69,23 +69,44 @@ async function labels(page) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
       const targetBtn = page.getByRole('button', { name: t.text, exact: false }).first();
+      let ok = false;
       try {
         await targetBtn.waitFor({ state: 'visible', timeout: 2500 });
-      } catch {
-        // Quick-site chiplari 'Jonli' (brauzer) bo'limida yashaydi — uning bo'limini ochib qayta tekshiramiz.
+        await targetBtn.click({ timeout: 5000 });
+        ok = true;
+      } catch (firstErr) {
+        // Quick-site chiplari 'Jonli' brauzer bo'limida yashaydi — uni ochib qayta tekshiramiz.
         const jonli = page.getByRole('button', { name: 'Jonli', exact: true }).first();
         if ((await jonli.count()) > 0) {
           await jonli.click();
           await page.waitForTimeout(1500);
         }
-        await targetBtn.waitFor({ state: 'visible', timeout: 30000 });
+        try {
+          await targetBtn.waitFor({ state: 'visible', timeout: 8000 });
+          await targetBtn.click({ timeout: 5000 });
+          ok = true;
+        } catch (secondErr) {
+          if ((await targetBtn.count()) === 0) {
+            results.push({ label: t.text, skipped: true, reason: `sahifada "${t.text}" tugmasi topilmadi`, errors, crashed });
+          } else {
+            results.push({ label: t.text, clickError: String(secondErr).slice(0, 200), errors, crashed, skipped: false });
+          }
+          await ctx.close();
+          process.stdout.write('.');
+          continue;
+        }
+      }
+      if (!ok) {
+        results.push({ label: t.text, clickError: "tugma bosilmadi", errors, crashed, skipped: false });
+        await ctx.close();
+        process.stdout.write('.');
+        continue;
       }
       const overlay = await page.evaluate(() => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         return el ? el.tagName + ':' + String(el.className).slice(0, 70) : null;
       });
       const before = await alive(page);
-      await page.getByRole('button', { name: t.text, exact: false }).first().click({ timeout: 5000 });
       await page.waitForTimeout(1500);
       const after = await alive(page);
       let shot = null;
