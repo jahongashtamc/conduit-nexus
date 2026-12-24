@@ -19,6 +19,49 @@ SESSIONS_ROOT = os.path.join(ROOT, "workspaces", "operator")
 ACTIONS = ("click", "type", "scroll", "wait", "key", "goto")
 
 
+def _first_if_any(locator):
+    """Locator mavjud bo'lsa birinchi elementni, aks holda None qaytaradi."""
+    try:
+        if locator.count() > 0:
+            return locator.first
+    except Exception as exc:  # noqa: BLE001 - noto'g'ri CSS selektor bo'lishi mumkin
+        LOGGER.debug("locator mos kelmadi: %s", exc)
+    return None
+
+
+def resolve_click_target(page, target: str):
+    """target bo'yicha bosiladigan elementni topadi: CSS -> role=button -> aria-label -> matn.
+
+    Model ko'p hollarda tugmaning ko'rinadigan matnini yoki a11y nomini beradi
+    (masalan `Bo'limlar menyusi` — ≡ tugmasining aria-label'i), u CSS selektor
+    emas. Shu sababli oddiy `locator(target)` dan tashqari accessibility
+    qidiruvlari ham sinaladi.
+    """
+    found = _first_if_any(page.locator(target))
+    if found is not None:
+        return found
+    try:
+        found = _first_if_any(page.get_by_role("button", name=target, exact=False))
+    except Exception as exc:  # noqa: BLE001 - eski Playwright/fake page
+        LOGGER.debug("role=button qidiruvi xato: %s", exc)
+    if found is not None:
+        return found
+    try:
+        escaped = target.replace("\\", "\\\\").replace('"', '\\"')
+        found = _first_if_any(page.locator(f'[aria-label="{escaped}"]'))
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.debug("aria-label qidiruvi xato: %s", exc)
+    if found is not None:
+        return found
+    try:
+        found = _first_if_any(page.get_by_label(target, exact=False))
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.debug("get_by_label qidiruvi xato: %s", exc)
+    if found is not None:
+        return found
+    return page.get_by_text(target, exact=False).first
+
+
 class OperatorError(ValueError):
     """Amal noto'g'ri yoki sahifa yo'q."""
 
@@ -98,6 +141,14 @@ class Operator:
         self._browser = self._pw.chromium.launch(headless=True)
         self.page = self._browser.new_page(viewport={"width": 1440, "height": 900})
         self.page.goto(self.url, wait_until="domcontentloaded")
+        # Sahifa client-side yuklanadi (Next.js + /api fetch): darhol skrinshot
+        # "Agentlar yuklanmoqda..." holatini ko'rsatardi va model mavjud
+        # bo'lmagan tugmani bosmoqchi bo'lardi. Biroz kutamiz.
+        try:
+            self.page.wait_for_load_state("networkidle", timeout=4000)
+        except Exception as exc:  # noqa: BLE001 - timeout bo'lsa ham davom etamiz
+            LOGGER.debug("networkidle kutilmadi: %s", exc)
+        self.page.wait_for_timeout(600)
 
     def screenshot(self, label: str = "step") -> str:
         if self.page is None:
@@ -112,25 +163,26 @@ class Operator:
             raise OperatorError("sessiya boshlanmagan")
         started = time.time()
         kind = clean["action"]
-        if kind == "click":
-            target = clean["target"]
-            locator = self.page.locator(target)
-            if locator.count() == 0:
-                locator = self.page.get_by_text(target, exact=False).first
-            locator.click(timeout=5000)
-        elif kind == "type":
-            if clean.get("target"):
-                self.page.locator(clean["target"]).fill(clean["text"], timeout=5000)
-            else:
-                self.page.keyboard.type(clean["text"], delay=15)
-        elif kind == "key":
-            self.page.keyboard.press(clean["key"])
-        elif kind == "scroll":
-            self.page.mouse.wheel(0, clean["dy"])
-        elif kind == "wait":
-            self.page.wait_for_timeout(clean["ms"])
-        elif kind == "goto":
-            self.page.goto(clean["url"], wait_until="domcontentloaded")
+        try:
+            if kind == "click":
+                resolve_click_target(self.page, clean["target"]).click(timeout=5000)
+            elif kind == "type":
+                if clean.get("target"):
+                    self.page.locator(clean["target"]).fill(clean["text"], timeout=5000)
+                else:
+                    self.page.keyboard.type(clean["text"], delay=15)
+            elif kind == "key":
+                self.page.keyboard.press(clean["key"])
+            elif kind == "scroll":
+                self.page.mouse.wheel(0, clean["dy"])
+            elif kind == "wait":
+                self.page.wait_for_timeout(clean["ms"])
+            elif kind == "goto":
+                self.page.goto(clean["url"], wait_until="domcontentloaded")
+        except OperatorError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - Playwright xatolari (timeout va h.k.)
+            raise OperatorError(f"{kind} bajarilmadi: {str(exc).splitlines()[0][:200]}") from exc
         shot = self.screenshot(kind)
         step = {**clean, "shot": shot, "seconds": round(time.time() - started, 2),
                 "url": self.page.url}

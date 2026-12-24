@@ -84,3 +84,7 @@ release-report.json
 
 # 93.2: dvigatel holati (runtime, avtomatik yoziladi)
 config/engine_state.json
+
+# Generatsiya evidence (katta fayllar): repo tarixiga qo'shilmaydi
+evidence/
+static/

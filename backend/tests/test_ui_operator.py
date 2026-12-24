@@ -52,3 +52,69 @@ def test_unknown_action_rejected():
         ui_operator.normalize_action({"action": "rm -rf"})
     with pytest.raises(ui_operator.OperatorError):
         ui_operator.normalize_action("click")
+
+
+class _FakeLocator:
+    def __init__(self, page, kind, count):
+        self.page = page
+        self.kind = kind
+        self._count = count
+
+    def count(self):
+        return self._count
+
+    @property
+    def first(self):
+        return self
+
+    def click(self, timeout=None):
+        self.page.clicked.append(self.kind)
+
+
+class _FakePage:
+    """Playwright page stub: click target qidiruv tartibini tekshiradi."""
+
+    def __init__(self, css=0, role=0, aria=0, label=0, text=1):
+        self.counts = {"css": css, "role": role, "aria": aria, "label": label, "text": text}
+        self.clicked = []
+
+    def locator(self, selector):
+        if selector.startswith("[aria-label="):
+            return _FakeLocator(self, "aria", self.counts["aria"])
+        return _FakeLocator(self, "css", self.counts["css"])
+
+    def get_by_role(self, role, name=None, exact=None):
+        return _FakeLocator(self, "role", self.counts["role"])
+
+    def get_by_label(self, text, exact=None):
+        return _FakeLocator(self, "label", self.counts["label"])
+
+    def get_by_text(self, text, exact=None):
+        return _FakeLocator(self, "text", self.counts["text"])
+
+
+def test_click_target_prefers_css_selector():
+    page = _FakePage(css=1, role=1, aria=1)
+    ui_operator.resolve_click_target(page, "#run").click(timeout=1000)
+    assert page.clicked == ["css"]
+
+
+def test_click_target_falls_back_to_role_button():
+    page = _FakePage(css=0, role=1, aria=1)
+    ui_operator.resolve_click_target(page, "Bo'limlar menyusi").click()
+    assert page.clicked == ["role"]
+
+
+def test_click_target_falls_back_to_aria_label():
+    page = _FakePage(css=0, role=0, aria=1, label=1)
+    ui_operator.resolve_click_target(page, "Bo'limlar menyusi").click()
+    assert page.clicked == ["aria"]
+
+
+def test_click_target_falls_back_to_label_then_text():
+    page = _FakePage(css=0, role=0, aria=0, label=1)
+    ui_operator.resolve_click_target(page, "Qidirish").click()
+    assert page.clicked == ["label"]
+    page = _FakePage(css=0, role=0, aria=0, label=0, text=1)
+    ui_operator.resolve_click_target(page, "Saytlar").click()
+    assert page.clicked == ["text"]

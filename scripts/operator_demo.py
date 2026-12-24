@@ -35,6 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--engine", default="opencode")
     parser.add_argument("--model", default="")
     parser.add_argument("--timeout", type=int, default=0)
+    parser.add_argument("--no-verify", action="store_true",
+                        help="finish dan keyin skrinshotni tekshiruvchi so'rovni o'chirish")
     args = parser.parse_args(argv)
 
     planner = operator_planner.make_planner(
@@ -43,12 +45,21 @@ def main(argv: list[str] | None = None) -> int:
         model=args.model or None,
         timeout=args.timeout or None,
     )
+    verifier = None
+    if not args.no_verify:
+        verifier = operator_planner.make_verifier(
+            args.goal,
+            engine_key=args.engine,
+            model=args.model or None,
+            timeout=args.timeout or None,
+        )
     result = operator_agent.run(
         args.goal,
         planner,
         session=args.session,
         url=args.url,
         max_steps=args.steps,
+        verifier=verifier,
     )
     summary = {key: value for key, value in result.items() if key != "history"}
     history = [

@@ -114,3 +114,46 @@ def test_immediate_done_is_not_success(fake):
 def test_empty_goal_is_rejected(fake):
     with pytest.raises(ui_operator.OperatorError):
         operator_agent.run("   ", lambda shot, hist: None)
+
+
+def test_planner_exception_is_captured(fake):
+    def boom(shot, hist):
+        raise RuntimeError("planner timeout")
+
+    result = operator_agent.run("xato", boom)
+    assert result["success"] is False
+    assert result["stopped"].startswith("planner_error")
+    assert fake.instances[0].closed is True
+
+
+def test_finish_with_verifier_true_is_success(fake):
+    plan = [{"action": "click", "target": "#a"}]
+    seen = []
+
+    def verifier(shot):
+        seen.append(shot)
+        return True
+
+    result = operator_agent.run("ochish", lambda shot, hist: plan.pop(0) if plan else None,
+                                verifier=verifier)
+    assert result["success"] is True
+    assert result["stopped"] == "planner_done"
+    assert result["verified"] is True
+    assert seen
+
+
+def test_finish_with_verifier_false_is_not_success(fake):
+    plan = [{"action": "click", "target": "#a"}]
+    result = operator_agent.run("ochish", lambda shot, hist: plan.pop(0) if plan else None,
+                                verifier=lambda shot: False)
+    assert result["success"] is False
+    assert result["stopped"] == "goal_not_verified"
+    assert result["verified"] is False
+
+
+def test_finish_with_verifier_error_is_not_success(fake):
+    plan = [{"action": "click", "target": "#a"}]
+    result = operator_agent.run("ochish", lambda shot, hist: plan.pop(0) if plan else None,
+                                verifier=lambda shot: None)
+    assert result["success"] is False
+    assert result["stopped"] == "goal_verify_error"

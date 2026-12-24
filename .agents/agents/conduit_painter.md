@@ -37,6 +37,7 @@ Rastrli grafika, teksturalar yaratish, procedural materiallar va rasm ishlovlari
 - `screenshot`
 - `run_process`
 - `get_logs`
+- `ps_image_edit`
 
 ## Sifat talablari
 - "Tekstura", "pattern", "naqsh", "abstract", "gradient" so'ralganda butun kadrni

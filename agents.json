@@ -178,6 +178,18 @@
       "stream_json_flag": "--json",
       "mcp_free_args": [],
       "mcp_free_note": "codex o'z config.toml/auth'i orqali ishlaydi (global config'ga tegilmadi). OpenAI auth bo'lmasa 401 halol xato. MCP serverlar config.toml'dan keladi; MCU xatolari stderr'da ko'rinadi lekin fatal emas."
+    },
+    "hermes": {
+      "name": "Hermes Agent CLI",
+      "binary": "hermes",
+      "non_interactive_flag": "-z",
+      "command_template": "hermes -z \"{prompt}\" -t terminal,file --ignore-rules",
+      "model": "",
+      "fallback_model": "",
+      "timeout_seconds": 4800,
+      "output_heartbeat_timeout": 4800,
+      "mcp_free_args": [],
+      "mcp_free_note": "Hermes CLI `-z` (oneshot): bitta prompt -> faqat yakuniy javob matni stdout'ga, tool previews yo'q (stream yo'q, shuning uchun heartbeat = timeout). `-t terminal,file` - Conduit subagenti faqat shu toolsetlarni oladi (system prompt kichik). `--ignore-rules` - repo AGENTS.md/memory/skills inject qilinmaydi; faqat Conduit prompti ishlaydi. Model: ~/AppData/Local/hermes/config.yaml dagi default. Timeout 3600s: 3 urinish x ~10-15 daq (murakkab 3D) sig'ishi uchun; -z chiqish bermaydi, heartbeat = timeout."
     }
   }
 }

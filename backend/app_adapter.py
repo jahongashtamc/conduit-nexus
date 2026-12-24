@@ -1081,6 +1081,251 @@ def get_all_adapters_status() -> List[Dict[str, Any]]:
         result.append(get_app_metadata(app_id))
     return result
 
+
+def check_app_status(app_id: str) -> Dict[str, Any]:
+    """Creative ilova o'rnatilganligini tekshiradi.
+
+    Qaytaradi: {"installed": bool, "exe_path": str|None, "app_id": str, "name": str}
+    Qisqa nomlar ham qabul qilinadi: "ae" -> "after_effects", "ps" -> "photoshop".
+    """
+    alias = {"ae": "after_effects", "ps": "photoshop"}
+    normalized = alias.get((app_id or "").strip().lower(), (app_id or "").strip().lower())
+    meta = get_app_metadata(normalized)
+    return {
+        "installed": bool(meta.get("is_installed")),
+        "exe_path": meta.get("detected_exe"),
+        "app_id": normalized,
+        "name": meta.get("name", normalized),
+    }
+
+
+def _current_task_id(agent_id: str) -> str:
+    """Joriy vazifa ID si: avval `CONDUIT_TASK_ID` env, bo'lmasa cwd dan.
+
+    2026-12-23 (hermes engine): Hermes CLI terminal subprocessi env'ni tozalaydi —
+    `CONDUIT_TASK_ID` bolaga yetib bormaydi. Conduit CLI ni
+    `cwd=workspaces/<agent>/tasks/<task_id>` bilan ishga tushiradi, shuning uchun
+    joriy papkadan task_id ni aniqlaymiz (aks holda render/GLB agent papkasiga
+    tushib, vizual tanqid topilmaydi).
+    """
+    task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+    if task_id:
+        return task_id
+    try:
+        tasks_root = os.path.abspath(
+            os.path.join(WORKSPACES_ROOT, agent_id, "tasks")
+        )
+        cwd = os.path.abspath(os.getcwd())
+        if os.path.commonpath([cwd, tasks_root]) == tasks_root:
+            rel = os.path.relpath(cwd, tasks_root)
+            if rel and rel != os.curdir:
+                return rel.split(os.sep)[0]
+    except (ValueError, OSError) as exc:
+        LOGGER.debug("cwd dan task_id aniqlanmadi (%s): %s", agent_id, exc)
+    return ""
+
+
+def _agent_out_dir(agent_id: str) -> str:
+    """Agent workspace papkasini qaytaradi (app_adapter uchun lokal nusxa)."""
+    task_id = _current_task_id(agent_id)
+    if task_id:
+        try:
+            import workspace_manager
+            return workspace_manager.get_task_workspace(agent_id, task_id)
+        except Exception as exc:
+            LOGGER.warning("Task workspace olinmadi (%s, %s): %s", agent_id, task_id, exc)
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "workspaces", agent_id))
+
+
+CREATIVE_TOKEN_STATE_MARKER = "creative_token_borrowed"
+
+
+def _engine_state_file_path() -> str:
+    """`config/engine_state.json` yo'li (env bilan almashtirish mumkin)."""
+    override = (os.environ.get("CONDUIT_ENGINE_STATE_FILE") or "").strip()
+    if override:
+        return override
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "config", "engine_state.json"))
+
+
+def creative_token_source() -> Dict[str, Any]:
+    """Creative tool chaqiruvlari qaysi tokendan foydalanishini qaytaradi.
+
+    Subagent `CONDUIT_API_TOKEN` ni `config/api_token` faylidan oladi (env
+    zaxira). Alohida Adobe/Autodesk ID token talab qilinmaydi — foydalanuvchi
+    o'z ilovasiga login qiladi.
+    """
+    token_path = os.environ.get("CONDUIT_API_TOKEN_FILE") or os.path.join(
+        os.path.dirname(__file__), "..", "config", "api_token"
+    )
+    token_path = os.path.abspath(token_path)
+    has_token = bool(
+        (os.environ.get("CONDUIT_API_TOKEN") or "").strip()
+        or (os.path.isfile(token_path) and os.path.getsize(token_path) > 0)
+    )
+    return {
+        "source": "config/api_token",
+        "api_token_available": has_token,
+        "app_auth_required": False,
+    }
+
+
+def mark_creative_token_borrowed(agent_id: str, tool: str = "") -> Dict[str, Any]:
+    """`config/engine_state.json` ga `creative_token_borrowed: true` yozadi.
+
+    Engine holatlari (`agy`/`opencode`/...) dict yozuvlari bilan bir qatorda
+    top-level marker saqlanadi; `cli_runner.load_engine_states` dict bo'lmagan
+    yozuvlarni e'tiborsiz qoldiradi, shuning uchun mavjud oqim buzilmaydi.
+    """
+    state_path = _engine_state_file_path()
+    try:
+        with open(state_path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data[CREATIVE_TOKEN_STATE_MARKER] = True
+    data["creative_token_borrowed_by"] = (agent_id or "").strip().lower()
+    data["creative_token_borrowed_tool"] = (tool or "").strip().lower()
+    data["creative_token_borrowed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    data["creative_token_source"] = "config/api_token"
+    try:
+        folder = os.path.dirname(state_path)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
+        with open(state_path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError as exc:
+        LOGGER.warning("creative_token_borrowed belgisi yozilmadi: %s", exc)
+        return {"success": False, "error": str(exc)}
+    return {"success": True, "path": state_path}
+
+
+def run_creative_tool(tool: str, project: str, output: str = None,
+                      app: str = None, command: str = None,
+                      agent_id: str = None) -> Dict[str, Any]:
+    """Real creative ilova orqali yoki fallback orqali bajaradi.
+
+    Har bir tool uchun alohida adapter bo'ladi:
+      - ae_motion  -> After Effects (ExtendScript) / fallback anim_render
+      - resolve_timeline -> DaVinci (Lua/API) / fallback video_render
+      - premiere_cut -> Premiere Pro (ExtendScript) / fallback video_render
+      - maya_rig   -> Maya (cmds/PyMel) / fallback blender_headless_exec
+      - maya_anim  -> Maya animatsiya / fallback blender_headless_exec
+      - ps_image_edit -> Photoshop (ExtendScript) / fallback gen_image
+
+    Qaytaradi: dict {success, tool, app, app_used, output_path, evidence, ...}
+    """
+    agent = (agent_id or os.environ.get("CONDUIT_AGENT") or "sculptor").strip().lower()
+    tool = (tool or "").strip().lower()
+    app = (app or "").strip().lower()
+    project = (project or "").strip()
+    output = output or os.path.join(_agent_out_dir(agent), f"{tool}_output")
+
+    # Bosqich 7: engine tokeni (config/api_token) creative tool uchun foydalanilmoqda.
+    mark_creative_token_borrowed(agent, tool)
+
+    status = check_app_status(app)
+    app_used = "real" if status.get("installed") else "fallback"
+
+    # Tool -> adapter mapping (har bir uchun alohida adapter fayl kerak)
+    ADAPTER_MAP = {
+        "ae_motion": "ae_motion_adapter",
+        "resolve_timeline": "resolve_timeline_adapter",
+        "premiere_cut": "premiere_cut_adapter",
+        "maya_rig": "maya_rig_adapter",
+        "maya_anim": "maya_anim_adapter",
+        "ps_image_edit": "ps_image_edit_adapter",
+    }
+    adapter_name = ADAPTER_MAP.get(tool)
+
+    if app_used == "real" and adapter_name:
+        try:
+            import importlib.util
+            adapter_file = os.path.abspath(os.path.join(
+                os.path.dirname(__file__), "..", "tools", "adapters", f"{adapter_name}.py"))
+            spec = importlib.util.spec_from_file_location(f"conduit_creative_{adapter_name}", adapter_file)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            result = mod.execute(command or "default", {
+                "project": project,
+                "output": output,
+                "app": app,
+                "agent_id": agent,
+            })
+            data = result.get("data") if isinstance(result, dict) else None
+            artifact = data.get("output_path") if isinstance(data, dict) else ""
+            if isinstance(result, dict) and result.get("success") and artifact and os.path.isfile(artifact):
+                result["app_used"] = "real"
+                result["app"] = app
+                result["tool"] = tool
+                return result
+            LOGGER.warning("Real creative adapter %s haqiqiy artefakt qaytarmadi — fallback ishlatiladi", adapter_name)
+        except Exception as exc:
+            LOGGER.warning("Real creative adapter %s ishlamadi: %s, fallbackga o'tilmoqda", adapter_name, exc)
+
+    # Fallback jarayon (real adapter artefakt bermasa yoki ilova yo'q bo'lsa)
+    app_used = "fallback"
+    fallback_map = {
+        "ae_motion": ("anim_render", "gif"),
+        "resolve_timeline": ("video_render", "mp4"),
+        "premiere_cut": ("video_render", "mp4"),
+        "maya_rig": ("blender_headless_exec", "glb"),
+        "maya_anim": ("blender_headless_exec", "glb"),
+        "ps_image_edit": ("gen_image", "png"),
+    }
+    fallback_tool, ext = fallback_map.get(tool, ("video_render", "mp4"))
+    output_path = f"{output}.{ext}" if not output.lower().endswith(ext) else output
+
+    fallback_result = None
+    try:
+        if fallback_tool == "anim_render":
+            from tools import tool_anim_render
+            kf = project.strip()
+            if not (kf.startswith("[") or kf.lower().endswith(".json")):
+                kf = json.dumps([
+                    {"t": 0.0, "x": 0.25, "y": 0.50, "color": "#38bdf8"},
+                    {"t": 0.5, "x": 0.50, "y": 0.30, "color": "#818cf8"},
+                    {"t": 1.0, "x": 0.75, "y": 0.50, "color": "#22d3ee"},
+                ])
+            fallback_result = tool_anim_render(keyframes_json=kf, duration=2.0,
+                                               output_path=output_path)
+        elif fallback_tool == "video_render":
+            from tools import tool_video_render
+            fallback_result = tool_video_render(spec=project, duration=3.0,
+                                                output_path=output_path)
+        elif fallback_tool == "blender_headless_exec":
+            from tools import tool_blender_headless
+            code = project
+            if not (project.strip().startswith("recipe:") or "import bpy" in project):
+                try:
+                    import blender_recipes
+                    key = blender_recipes.find_recipe(project)
+                    if key:
+                        code = f"recipe:{key}"
+                except Exception as exc:
+                    LOGGER.warning("blender_recipes qidirilmadi (%s): %s", tool, exc)
+            fallback_result = tool_blender_headless(script_code=code, model_name=tool,
+                                                    agent_id=agent, quality="preview")
+        elif fallback_tool == "gen_image":
+            from tools import tool_gen_image
+            fallback_result = tool_gen_image(prompt=project, width=1024, height=1024,
+                                             output_path=output_path, agent_id=agent)
+    except Exception as exc:
+        return {"success": False, "tool": tool, "app": app,
+                "app_used": "fallback", "error": str(exc)[:300]}
+
+    if fallback_result is not None and isinstance(fallback_result, dict):
+        fallback_result["app_used"] = app_used
+        return fallback_result
+
+    return {"success": False, "tool": tool, "app": app,
+            "app_used": "fallback",
+            "error": f"Noma'lum creative tool: '{tool}'"}
+
+
 # ==================== AVTONOM SKRIPT GENERATSIYASI (runScript) ====================
 
 def run_isolated_script(
@@ -1405,7 +1650,7 @@ def execute_blender_headless(
     # 92.3: vazifa kontekstida (CONDUIT_TASK_ID) chiqishlar joriy vazifa papkasiga
     # yoziladi. Aks holda render/GLB/ko'rinishlar workspace ildizida qolib, dalil
     # darvozasi ularni vazifa chegarasidan tashqarida deb rad etardi.
-    _task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+    _task_id = _current_task_id(agent_id)
     if _task_id and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", _task_id):
         _task_ws = os.path.join(ws_sculptor, "tasks", _task_id)
         if os.path.isdir(_task_ws):

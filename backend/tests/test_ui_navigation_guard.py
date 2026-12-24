@@ -18,6 +18,8 @@ PAGE = os.path.join(FRONTEND, "src", "app", "page.tsx")
 TOP_BAR = os.path.join(FRONTEND, "src", "components", "DesktopTitlebar.tsx")
 MODAL = os.path.join(FRONTEND, "src", "components", "AgentChoiceModal.tsx")
 COMPOSER = os.path.join(FRONTEND, "src", "components", "TaskComposer.tsx")
+CHAT_PANEL = os.path.join(FRONTEND, "src", "components", "ChatPanel.tsx")
+INPUTS_LIB = os.path.join(FRONTEND, "src", "lib", "inputs.ts")
 OPERATOR_VIEW = os.path.join(FRONTEND, "src", "components", "OperatorView.tsx")
 
 
@@ -74,6 +76,25 @@ def test_agent_choice_modal_can_be_dismissed_with_escape():
     assert "onClick={onSkip}" in source, "fon bosilganda yopilmaydi"
 
 
+def test_agent_choice_modal_does_not_claim_missing_cli_while_loading():
+    """Skrinshot regressiyasi: 'Agentlar yuklanmoqda...' + 'CLI topilmadi' birga chiqqan.
+
+    Ildiz sabab: (1) modal `!selectedReady` bilan, ma'lumot hali kelmaganida ham
+    ogohlantirardi; (2) page.tsx proksi xato JSON'ini (401/500) muvaffaqiyat deb
+    o'qib, ro'yxatni abadiy bo'sh qoldirardi — yuklanish ham, xato ham ko'rinmasdi.
+    """
+    modal = _read(MODAL)
+    page = _read(PAGE)
+    assert "const showMissing = Boolean(chosen && selectedInfo && !selectedReady);" in modal, (
+        "'CLI topilmadi' ogohlantirishi ma'lumotsiz (yuklanishda) ham chiqadi"
+    )
+    assert "{showMissing && (" in modal, "modal hali ham !selectedReady bilan ogohlantiradi"
+    assert "loadError" in modal and "onRetry" in modal, "yuklanish xatosi / qayta urinish yo'q"
+    assert "if (!r.ok) throw new Error" in page, "API xato javobi muvaffaqiyat deb o'qiladi"
+    assert "setEnginesLoadError" in page, "xato modalga uzatilmaydi"
+    assert "loadError={enginesLoadError}" in page, "modalga loadError berilmaydi"
+
+
 def test_composer_warns_that_deepx_skips_explicit_agents():
     """DEEPX tanlansa ham aniq agent o'z ishini bajaradi — buni UI aytishi shart."""
     source = _read(COMPOSER)
@@ -85,12 +106,28 @@ def test_composer_warns_that_deepx_skips_explicit_agents():
 def test_composer_uploads_input_file_and_appends_path():
     """2-band: yuklangan klip `_inputs` ga tushadi va promptga yo'li qo'shiladi."""
     source = _read(COMPOSER)
+    lib = _read(INPUTS_LIB)
     assert "Video yuklash" in source, "yuklash tugmasi yo'q"
-    assert "fetch('/api/inputs'" in source, "yuklash API'ga ulanmagan"
-    assert "Kirish fayli: " in source, "vazifa promptiga fayl yo'li qo'shilmaydi"
-    assert 'accept="video/*,audio/*,image/*' in source, "fayl turlari cheklanmagan"
+    assert "fetch('/api/inputs'" in lib, "yuklash API'ga ulanmagan"
+    assert "Kirish fayli: " in lib, "vazifa promptiga fayl yo'li qo'shilmaydi"
+    assert "video/*,audio/*,image/*" in lib, "fayl turlari cheklanmagan"
+    assert "INPUT_ACCEPT" in source, "composer umumiy accept ro'yxatidan foydalanmaydi"
     assert 'role="alert"' in source, "yuklash xatosi ko'rsatilmaydi"
     assert "setAttached(null)" in source, "faylni olib tashlash yo'q"
+
+
+def test_chat_panel_uploads_input_file_and_appends_path():
+    """96: ChatPanel (asosiy kiritish joyi) klipni `_inputs` ga yuklaydi va yo'lni promptga qo'shadi."""
+    source = _read(CHAT_PANEL)
+    assert "Video yuklash" in source, "ChatPanel'da yuklash tugmasi yo'q"
+    assert 'data-testid="chat-upload"' in source, "yuklash tugmasi test-id'si yo'q"
+    assert 'data-testid="chat-upload-input"' in source, "yashirin file input yo'q"
+    assert 'data-testid="chat-attachment"' in source, "yuklangan fayl chip'i yo'q"
+    assert "accept={INPUT_ACCEPT}" in source, "fayl turlari cheklanmagan"
+    assert 'role="alert"' in source, "yuklash xatosi ko'rsatilmaydi"
+    assert "setAttached(null)" in source, "faylni olib tashlash yo'q"
+    assert "uploadInput(" in source, "umumiy yuklash moduli ishlatilmaydi"
+    assert "buildPromptWithInput(" in source, "yuborishda fayl yo'li promptga qo'shilmaydi"
 
 
 def test_topbar_labels_active_deepx_mode():

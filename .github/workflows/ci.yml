@@ -241,6 +241,7 @@ jobs:
           node ui_deepx_note_probe.js
           node ui_projects_probe.js
           node ui_sites_probe.js
+          node ui_chat_upload_probe.js
       - name: Terminal probe (POSIX PTY)
         working-directory: backend
         # 58-bo'lim: Linux runner'da bir marta tasdiqlandi (run 48460817910:

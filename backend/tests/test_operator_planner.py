@@ -105,13 +105,14 @@ def test_build_command_has_json_format_and_no_auto(tmp_path):
     command = operator_planner.build_command("prompt", "opencode/big-pickle", str(shot), "opencode")
     assert command[0].lower().endswith("opencode") or command[0].lower().endswith("opencode.cmd")
     assert command[1] == "run"
-    # Prompt birinchi pozitsiyada: `--file` dan keyin tursa model uni ko'rmaydi.
-    assert command[2] == "prompt"
-    assert "--format" in command and "json" in command
+    # opencode v2.4.5: message variadic positional — prompt OXIRIDA turadi,
+    # aks holda undan keyingi bayroqlar matn ichida qolib ketadi.
+    assert command[-1] == "prompt"
+    assert command[2] == "--format" and "json" in command
     assert "--model" in command and "opencode/big-pickle" in command
     assert command[command.index("--file") + 1] == str(shot)
     # Xavfsizlik: read-only agent, `--auto` yo'q.
-    assert command[command.index("--agent") + 1] == "plan"
+    assert command[command.index("--agent") + 1] == operator_planner.PLANNER_AGENT == "conduit_planner"
     assert "--auto" not in command
 
 
@@ -263,7 +264,7 @@ def test_make_planner_retries_once_when_model_chats(tmp_path, monkeypatch):
     planner = operator_planner.make_planner("goal", timeout=10)
     assert planner(shot, []) == {"action": "wait", "ms": 300}
     assert len(calls) == 2
-    assert "OLDINGI JAVOB QABUL QILINMADI" in calls[1][2]
+    assert "OLDINGI JAVOB QABUL QILINMADI" in calls[1][-1]
 
 
 def test_make_planner_gives_up_after_two_bad_answers(tmp_path, monkeypatch):
@@ -297,7 +298,7 @@ def test_make_planner_rejects_done_at_first_step(tmp_path, monkeypatch):
     monkeypatch.setattr(operator_planner.subprocess, "run", fake_run)
     planner = operator_planner.make_planner("goal", timeout=10)
     assert planner(shot, []) == {"action": "click", "target": "Saytlar"}
-    assert "TARIX BO'SH" in calls[1][2]
+    assert "TARIX BO'SH" in calls[1][-1]
 
 
 def test_make_planner_done_at_first_step_twice_raises(tmp_path, monkeypatch):
@@ -354,3 +355,37 @@ def test_make_planner_surfaces_provider_error(tmp_path, monkeypatch):
         planner(shot, [])
     assert "provayder xatosi" in str(exc.value)
     assert "free-limit" in str(exc.value)
+
+
+def test_build_verify_prompt_and_parse_verify():
+    prompt = operator_planner.build_verify_prompt("Saytlar bo'limiga o't", "/tmp/shot.png")
+    assert "Saytlar bo'limiga o't" in prompt
+    assert "/tmp/shot.png" in prompt
+    assert '{"done": true}' in prompt
+    assert operator_planner.parse_verify('{"done": true}') is True
+    assert operator_planner.parse_verify('{"done": false}') is False
+    assert operator_planner.parse_verify('{"done": "ha"}') is True
+    assert operator_planner.parse_verify("javob yo'q") is None
+    assert operator_planner.parse_verify('{"done": 1}') is None
+
+
+def test_repo_opencode_json_defines_planner_and_verifier_agents():
+    """`opencode.json` — planner/verifier agentlari toolsiz (deny *) bo'lishi shart.
+
+    Regressiya: agent konfiguratsiyasida tool ruxsati ochiq bo'lsa model
+    `edit`/`shell` ishlatib repo ichida begona fayllar yozardi (topilgan:
+    NEXT_ACTION_SCREENSHOT*.md). V2 sxemada kalit `agents` (ko'plik) va
+    `permissions` — `agent`/`prompt` bilan permissions qo'llanilmaydi.
+    """
+    path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+        "opencode.json",
+    )
+    assert os.path.isfile(path), "opencode.json yo'q"
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    agents = data.get("agents") or {}
+    for name in (operator_planner.PLANNER_AGENT, operator_planner.VERIFIER_AGENT):
+        assert name in agents, f"{name} opencode.json da yo'q"
+        perms = agents[name].get("permissions") or []
+        assert {"action": "*", "resource": "*", "effect": "deny"} in perms, f"{name} toolsiz emas"

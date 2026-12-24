@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Send, Sparkles, Box, ScanSearch, Palette, Film, Cpu, Globe, Upload, Paperclip } from 'lucide-react';
 import { Language } from '@/lib/translations';
+import { buildPromptWithInput, defaultClipPrompt, INPUT_ACCEPT, uploadInput, type UploadedInput } from '@/lib/inputs';
 
 export interface SubagentInfo {
   id: string;
@@ -55,7 +56,7 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
   const [agent, setAgent] = useState(preferred);
   const [mode, setMode] = useState<string>(kernelMode || 'standard');
   const [busy, setBusy] = useState(false);
-  const [attached, setAttached] = useState<{ name: string; path: string; size: number } | null>(null);
+  const [attached, setAttached] = useState<UploadedInput | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -82,7 +83,7 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
     try {
       // Yuklangan fayl yo'li promptga qo'shiladi: agent uni `_inputs` dan topadi.
       const text = prompt.trim();
-      const finalPrompt = attached ? `${text}\n\nKirish fayli: ${attached.path}` : text;
+      const finalPrompt = buildPromptWithInput(text, attached?.path);
       await onDispatch(finalPrompt, agent, mode);
       setPrompt('');
       setAttached(null);
@@ -96,17 +97,9 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
     setUploading(true);
     setUploadError('');
     try {
-      const body = new FormData();
-      body.append('file', file);
-      const response = await fetch('/api/inputs', { method: 'POST', body });
-      const data = (await response.json().catch(() => ({}))) as {
-        detail?: string; name?: string; path?: string; size?: number;
-      };
-      if (!response.ok || !data.path) {
-        throw new Error(data.detail || `Yuklash xatosi (${response.status})`);
-      }
-      setAttached({ name: data.name || file.name, path: data.path, size: data.size ?? file.size });
-      setPrompt((prev) => (prev.trim() ? prev : `Yuklangan klipdan qisqa montaj qil: ${data.name}`));
+      const uploaded = await uploadInput(file);
+      setAttached(uploaded);
+      setPrompt((prev) => (prev.trim() ? prev : defaultClipPrompt(uploaded.name)));
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Yuklash xatosi');
     } finally {
@@ -194,7 +187,7 @@ export const TaskComposer: React.FC<TaskComposerProps> = ({
                 ref={fileInputRef}
                 type="file"
                 className="hidden"
-                accept="video/*,audio/*,image/*,.glb,.gltf,.obj,.fbx"
+                accept={INPUT_ACCEPT}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void uploadFile(file);

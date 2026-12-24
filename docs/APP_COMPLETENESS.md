@@ -10,9 +10,9 @@ Maqsad: "studio" — ishlaydigan mahsulot, demo emas. Har band o'lchanadigan mez
 - Mezon: exe ochiladi, :8000 va :3000 ko'tariladi, bitta vazifa PASS bo'ladi. — lokal: `accept_first_run.py` `ok:true` 37.9s (task_207eba59 `inst_image` PASS); VM: 1.4.
 
 ## 2. Video yuklash (83 qoldig'i)
-- [ ] `SitesView`/`Workspace`da "Video yuklash" tugmasi → `workspaces/_inputs/`.
-- [ ] Yuklangan fayl yo'li vazifa promptiga avtomatik qo'shiladi.
-- Mezon: yuklangan klip bilan `editor` vazifasi PASS.
+- [x] `SitesView`/`Workspace`da "Video yuklash" tugmasi → `workspaces/_inputs/`. — 96: 93 dan keyin asosiy kiritish joyi `ChatPanel` (o'ng panel, Chat tab) — ikonkali tugma (`data-testid=chat-upload`) + yashirin `input[type=file]` + chip; `SitesView` (sayt spec formasi) tegilmadi. Probe `ui_chat_upload_probe.js` 22/22: `accept_clip-2.mp4 16 KB` `_inputs` da.
+- [x] Yuklangan fayl yo'li vazifa promptiga avtomatik qo'shiladi. — 96: `buildPromptWithInput` → `Kirish fayli: <abs path>`; chat xabari `content` i va `GET /api/tasks/{id}` `prompt` i ikkalasi ham (`task_3aa3a541` `inst_video`).
+- Mezon: yuklangan klip bilan `editor` vazifasi PASS. — 96.5: `scripts/accept_video_input.py --agent editor` → `task_587b0ee0` **PASS 73.9s**, `out.mp4` 20 792 B, sha256 `8c34cd2acf3f`.
 
 ## 3. Operator (85 qoldig'i)
 - [ ] `operator_agent.run` ga LLM planner ulash (screenshot → JSON amal).
@@ -39,3 +39,11 @@ Maqsad: "studio" — ishlaydigan mahsulot, demo emas. Har band o'lchanadigan mez
 
 ## Tartib
 1 → 2 → 3 → 4 → 5 → 6 → 7. Birinchi ko'rinadigan natija: **exe** (1-band), chunki "ilova" so'zi shuni talab qiladi.
+
+## 8. Creative Suite (AE / DaVinci / Premiere / Maya / Photoshop vositalari)
+- [x] `tools/registry.json` ga 6 ta creative tool yozuvi (`inspector_passed: true`). — `ae_motion`, `resolve_timeline`, `premiere_cut`, `maya_rig`, `maya_anim`, `ps_image_edit`.
+- [x] Har bir tool uchun adapter + skill + subagent `role.md` allowlist + `tests/test_creative_suite.py`. — 51 passed.
+- [x] UCTI orqali real ilova yoki fallback (Blender/FFmpeg/PIL) ishlatish. — `tool_creative_base`, `check_app_status`, `run_creative_tool`.
+- [x] Token model: `config/api_token` + `creative_token_borrowed` markeri. — `app_adapter.creative_token_source()`.
+- [x] Inspector audit: `backend/verify_creative_suite.py` → `evidence/creative_suite/report.json`. — GLOBAL VERDICT: PASS.
+- Mezon: har bir tool real fayl/evidence qaytaradi, `check_goal` PASS; ilovalar to'liq o'rnatilmaydi.

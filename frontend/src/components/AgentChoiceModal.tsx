@@ -20,17 +20,33 @@ interface AgentChoiceModalProps {
   lang: Language;
   onSelect: (key: string) => void;
   onSkip: () => void;
+  // Ro'yxat hali yuklanayotgani / xato bilan tugagani alohida beriladi:
+  // aks holda bo'sh ro'yxat abadiy "yuklanmoqda" bo'lib qoladi va pastda
+  // yolg'on "CLI topilmadi" chiqadi (skrinshotdagi holat).
+  loading?: boolean;
+  loadError?: string | null;
+  onRetry?: () => void;
 }
 
 export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
   isOpen, engines, engineInfo, current, lang, onSelect, onSkip,
+  loading, loadError = null, onRetry,
 }) => {
   // `current`/`engines` serverdan kech keladi. Tanlovni state'da majburan
   // nusxalash o'rniga faol qiymatni hosil qilamiz: foydalanuvchi bosmaguncha
   // serverdagi `current` (yoki birinchi mavjud engine) ishlatiladi. Bu stale
   // "agy" tanlanishining oldini oladi va effect ichida setState qilmaydi.
   const [picked, setPicked] = useState('');
-  const chosen = picked || current || engines[0] || '';
+  // Faol agent CLI'si yo'q bo'lsa birinchi TAYYOR agent tanlanadi:
+  // engines[0] yo'q bo'lgan agent bo'lsa tugma o'lik qolardi.
+  const firstReady = engines.find((key) => engineInfo[key]?.available === true) || '';
+  const chosen = picked
+    || (current && engineInfo[current]?.available ? current : '')
+    || firstReady
+    || current
+    || engines[0]
+    || '';
+  const isLoading = loading ?? engines.length === 0;
 
   // Escape = "keyinroq sozlash". Ilgari modalda yagona chiqish yo'li pastdagi
   // tugma edi: uni bosmasa butun studiya ustidan to'siq qolib, barcha
@@ -46,7 +62,11 @@ export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
 
   if (!isOpen) return null;
 
-  const selectedReady = engineInfo[chosen]?.available === true;
+  const selectedInfo = chosen ? engineInfo[chosen] : undefined;
+  const selectedReady = selectedInfo?.available === true;
+  // "CLI topilmadi" faqat agent MA'LUM va available=false bo'lganda aytiladi.
+  // Yuklanish paytida ma'lumot yo'q — o'sha paytda bu ogohlantirish yolg'on.
+  const showMissing = Boolean(chosen && selectedInfo && !selectedReady);
 
   return (
     <div
@@ -90,7 +110,40 @@ export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
 
         <div className="p-6">
           {engines.length === 0 ? (
-            <p className="text-sm text-slate-400">{lang === 'uz' ? 'Agentlar yuklanmoqda...' : 'Loading agents...'}</p>
+            loadError ? (
+              <div role="alert">
+                <p className="text-sm text-red-300">
+                  {lang === 'uz' ? 'Agentlar ro‘yxati yuklanmadi.' : 'Failed to load the agent list.'}
+                </p>
+                <p className="text-xs text-slate-400 mt-1 break-words">{loadError}</p>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition"
+                  >
+                    {lang === 'uz' ? 'Qayta urinish' : 'Retry'}
+                  </button>
+                )}
+              </div>
+            ) : isLoading ? (
+              <p className="text-sm text-slate-400">{lang === 'uz' ? 'Agentlar yuklanmoqda...' : 'Loading agents...'}</p>
+            ) : (
+              <div role="alert">
+                <p className="text-sm text-slate-300">
+                  {lang === 'uz' ? 'Hech qanday agent topilmadi.' : 'No agents found.'}
+                </p>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition"
+                  >
+                    {lang === 'uz' ? 'Qayta urinish' : 'Retry'}
+                  </button>
+                )}
+              </div>
+            )
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {engines.map((key) => {
@@ -146,12 +199,12 @@ export const AgentChoiceModal: React.FC<AgentChoiceModalProps> = ({
             >
               {lang === 'uz' ? 'Keyinroq sozlash' : 'Configure later'}
             </button>
-            {!selectedReady && (
+            {showMissing && (
               <p className="text-xs text-amber-400">
                 {lang === 'uz' ? 'Bu agent CLI topilmadi — ' : 'This agent CLI is missing — '}
-                {engineInfo[chosen]?.install_url ? (
+                {selectedInfo?.install_url ? (
                   <a
-                    href={engineInfo[chosen].install_url}
+                    href={selectedInfo.install_url}
                     target="_blank"
                     rel="noreferrer"
                     className="underline hover:text-amber-300"

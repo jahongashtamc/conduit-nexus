@@ -422,3 +422,246 @@ main [data-empty="1"] {
   color: var(--text-secondary);
   text-align: center;
 }
+
+/* ============================================================
+   Studio komponentlar — professional ko'rinish
+   ============================================================ */
+
+/* Studio tugmalari */
+.studio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  font-weight: 500;
+  transition: all 150ms;
+}
+.studio-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.studio-btn-primary {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+}
+.studio-btn-primary:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.studio-btn-secondary {
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid #475569;
+}
+.studio-btn-secondary:hover {
+  background-color: #475569;
+  border-color: #64748b;
+}
+.studio-btn-ghost {
+  background-color: transparent;
+  color: #94a3b8;
+  border: 1px solid transparent;
+}
+.studio-btn-ghost:hover {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+.studio-btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+}
+.studio-btn-danger:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+}
+.studio-btn-sm {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.75rem;
+}
+.studio-btn-md {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+.studio-btn-lg {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+/* Studio kartochkalar */
+.studio-card {
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-1);
+}
+.studio-card-elevated {
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-1);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.studio-card-elevated:hover {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+/* Studio tablari */
+.studio-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-1);
+}
+.studio-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 150ms;
+  color: #94a3b8;
+}
+.studio-tab:hover {
+  color: #f8fafc;
+  background-color: #1e293b/50;
+}
+.studio-tab-active {
+  background-color: rgb(37 99 235 / 10%);
+  color: #60a5fa;
+  border: 1px solid rgb(59 130 246 / 50%);
+}
+
+/* Bo'sh holat (empty state) */
+.studio-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #94a3b8;
+}
+
+/* Modals — aniq chegaralar, yoritish */
+.studio-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgb(0 0 0 / 60%);
+  backdrop-filter: blur(1px);
+}
+.studio-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 50;
+  width: 100%;
+  max-width: 36rem;
+  max-height: 90vh;
+  translate: -50% -50%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-1);
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25%);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Form controllar */
+.studio-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-1);
+  color: #cbd5e1;
+}
+.studio-input::placeholder {
+  color: #64748b;
+}
+.studio-input:focus {
+  border-color: #2563eb;
+  outline: none;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+.studio-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-bottom: 0.375rem;
+}
+
+/* Chip / badge */
+.studio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-width: 1px;
+}
+.studio-chip-pass {
+  background-color: rgb(21 128 61 / 12%);
+  color: #15803d;
+  border-color: rgb(21 128 61 / 50%);
+}
+.studio-chip-fail {
+  background-color: rgb(220 38 38 / 12%);
+  color: #dc2626;
+  border-color: rgb(220 38 38 / 50%);
+}
+.studio-chip-working {
+  background-color: rgb(37 99 235 / 12%);
+  color: #2563eb;
+  border-color: rgb(37 99 235 / 50%);
+}
+.studio-chip-approval {
+  background-color: rgb(180 83 9 / 12%);
+  color: #b45309;
+  border-color: rgb(180 83 9 / 50%);
+}
+
+/* Scrollbar — tinch, ko'rinadigan */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.06);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: #3d4857;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 9999px;
+  min-height: 36px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #5a6879;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html {
+  scrollbar-color: #3d4857 rgba(148, 163, 184, 0.06);
+}
+
+.scroll-area {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}

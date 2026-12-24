@@ -52,6 +52,7 @@ TOOL_SPECS = (
     ("blender_headless_exec", ("blender_headless_exec", "blender", "sculpt"), "bpy_code|recipe:<nom> [model] [preview|final]", "Blender headless 3D model/render yaratadi (bitta render, sifat profili bilan). Tayyor retseptlar: recipe:stul, recipe:stol."),
     ("blender_video", ("blender_video", "blender_anim"), "script.py [out.mp4] [fps]", "Haqiqiy Blender animatsiya videosini render qiladi."),
     ("blender_anim_scene", ("blender_anim_scene", "anim_scene"), "goal [seconds] [out.mp4] [fps]", "Vazifa matnidan 3D animatsiya MP4 (kamera orbitasi) render qiladi — bpy skript yozish shart emas."),
+    ("blender_turntable", ("blender_turntable", "turntable"), "model.glb [output_dir] [frames]", "GLB modeldan 360° turntable video (MP4/WebM) va frame sheet render qiladi (Blender headless + FFmpeg)."),
     ("runscript", ("runscript", "run_script"), "subagent script.py code", "Izolyatsiyalangan workspace'da skript bajaradi."),
     ("figma_sync", ("figma_sync", "figma"), "[file_key] [requirement] [local]", "Figma dizayn: lokal SVG/JSON/HTML/PNG yoki token bilan REST ma'lumotlari."),
     ("gen_image", ("gen_image", "genimage", "paint"), "prompt [w] [h] [out]", "Haqiqiy PNG rasm yaratadi."),
@@ -66,6 +67,7 @@ TOOL_SPECS = (
     ("voice_doctor", ("voice_doctor", "voice_check"), "", "Ovoz dvigatelining holatini tekshiradi."),
     ("voice_catalog", ("voice_catalog", "voices"), "", "Mavjud ovoz modellari va toifalarini ro'yxatlaydi."),
     ("voice_stream", ("voice_stream", "stream_voice"), "text [category] [language] [out_dir]", "Matnni ketma-ket WAV bo'laklariga oqim qilib chiqaradi."),
+    ("creative_tool", ("creative_tool", "creative", "ucti", "ae_motion", "resolve_timeline", "premiere_cut", "maya_rig", "maya_anim", "ps_image_edit"), "tool project output [--app ae|davinci|premiere|maya|ps] [--cmd command]", "Universal Creative Tool Interface — After Effects, DaVinci, Premiere, Maya, Photoshop vositalarini subagent-instrument sifatida chaqiradi. Real ilova mavjud bo'lsa uni ishlatadi, yo'q bo'lsa ochiq fallback (Blender/FFmpeg/PIL) orqali natija beradi."),
 )
 TOOL_ALIASES = {alias: canonical for canonical, aliases, _usage, _desc in TOOL_SPECS for alias in aliases}
 
@@ -89,7 +91,7 @@ def _deliver_voice_artifact(result: dict) -> dict:
     if not isinstance(result, dict) or not result.get("success"):
         return result
     raw_path = str(result.get("wav_path") or "").strip()
-    if not raw_path or not os.environ.get("CONDUIT_TASK_ID", "").strip():
+    if not raw_path or not _current_task_id():
         return result
     source = os.path.abspath(raw_path)
     if not os.path.isfile(source):
@@ -1194,6 +1196,112 @@ def tool_blender_headless(script_code: str, model_name: str = "3d_scene", agent_
     except Exception as e:
         return {"success": False, "tool": "blender_headless_exec", "error": str(e)}
 
+def tool_blender_turntable(model_path: str, output_dir: str = None,
+                           agent_id: str = "sculptor", frames: int = 60) -> dict:
+    """GLB modeldan 360° turntable video (MP4/WebM) va frame sheet render qiladi.
+
+    `backend/render_turntable.py` ni Blender headless rejimida ishga tushiradi:
+    60 kadr (6° qadam) atrofida aylanadigan kamera, FFmpeg orqali MP4 (H.264)
+    va WebM (VP9) eksport, 6 kadrdan frame_sheet.png.
+    """
+    model = (model_path or "").strip()
+    if not model:
+        return {"success": False, "tool": "blender_turntable", "error": "model.glb yo'li bo'sh"}
+    if not os.path.isfile(model):
+        # Nisbiy nom — agent workspace'idan qidiramiz.
+        try:
+            candidate = os.path.join(_agent_out_dir(agent_id), os.path.basename(model))
+        except Exception as exc:
+            LOGGER.warning("agent workspace olinmadi (%s): %s", agent_id, exc)
+            candidate = ""
+        if candidate and os.path.isfile(candidate):
+            model = candidate
+        else:
+            return {"success": False, "tool": "blender_turntable",
+                    "error": f"Model fayli topilmadi: {model_path}"}
+    try:
+        import app_adapter
+        blender_exe = app_adapter.find_app_executable("blender")
+    except Exception as exc:
+        return {"success": False, "tool": "blender_turntable", "error": f"app_adapter: {exc}"}
+    if not blender_exe or not os.path.isfile(blender_exe):
+        return {"success": False, "tool": "blender_turntable",
+                "error": "Blender topilmadi — turntable render imkonsiz"}
+    out_dir = os.path.abspath(output_dir) if output_dir else os.path.join(_agent_out_dir(agent_id), "turntable")
+    os.makedirs(out_dir, exist_ok=True)
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "render_turntable.py")
+    if not os.path.isfile(script):
+        return {"success": False, "tool": "blender_turntable", "error": f"render_turntable.py topilmadi: {script}"}
+
+    try:
+        frames_int = min(max(int(frames or 60), 8), 360)
+    except (TypeError, ValueError):
+        frames_int = 60
+    cmd = [blender_exe, "--background", "--python", script, "--", os.path.abspath(model), out_dir]
+    env = dict(os.environ)
+    env["CONDUIT_TURNTABLE_FRAMES"] = str(frames_int)
+    start_t = time.time()
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=1200, env=env)
+    except subprocess.TimeoutExpired:
+        return {"success": False, "tool": "blender_turntable", "error": "Turntable render timeout (1200s)"}
+
+    payload = None
+    for line in (proc.stdout or "").splitlines():
+        line = line.strip()
+        if line.startswith("{") and "mp4" in line and "success" in line:
+            try:
+                payload = json.loads(line)
+                break
+            except json.JSONDecodeError:
+                continue
+    if not isinstance(payload, dict) or not payload.get("success"):
+        return {"success": False, "tool": "blender_turntable",
+                "error": f"Turntable natijasi o'qilmadi (rc={proc.returncode})",
+                "log": (proc.stdout or proc.stderr or "")[-600:]}
+
+    mp4_path = payload.get("mp4") or ""
+    if not mp4_path or not os.path.isfile(mp4_path) or os.path.getsize(mp4_path) <= 0:
+        return {"success": False, "tool": "blender_turntable",
+                "error": f"Turntable MP4 yaratilmadi: {mp4_path}"}
+
+    frame_sheet = payload.get("frame_sheet")
+    if not frame_sheet or not os.path.isfile(str(frame_sheet)):
+        # Blender embedded Python'da PIL bo'lmasligi mumkin — backend PIL bilan yasaymiz.
+        try:
+            from PIL import Image
+            frame_files = sorted(f for f in os.listdir(out_dir)
+                                 if f.startswith("frame_") and f.endswith(".png"))
+            if frame_files:
+                n = len(frame_files)
+                idxs = sorted(set(i for i in (0, n // 4, n // 2, 3 * n // 4,
+                                               max(0, n - 2), n - 1) if 0 <= i < n))
+                imgs = [Image.open(os.path.join(out_dir, frame_files[i])).convert("RGB") for i in idxs]
+                w, h = imgs[0].size
+                sheet = Image.new("RGB", (w * 3, h * 2), (20, 20, 24))
+                for img, pos in zip(imgs, [(0, 0), (w, 0), (2 * w, 0), (0, h), (w, h), (2 * w, h)]):
+                    sheet.paste(img, pos)
+                frame_sheet = os.path.join(out_dir, "frame_sheet.png")
+                sheet.save(frame_sheet, "PNG", optimize=True)
+        except Exception as exc:
+            LOGGER.warning("frame_sheet yasalmadi: %s", exc)
+
+    return {
+        "success": True,
+        "tool": "blender_turntable",
+        "video_path": mp4_path,
+        "mp4_bytes": os.path.getsize(mp4_path),
+        "webm_path": payload.get("webm"),
+        "webm_bytes": int(payload.get("webm_bytes") or 0),
+        "frame_sheet": frame_sheet,
+        "frames": payload.get("frames"),
+        "output_dir": out_dir,
+        "execution_time_seconds": round(time.time() - start_t, 1),
+        "evidence": f"turntable MP4 {os.path.getsize(mp4_path)} B, {payload.get('frames')} kadr",
+    }
+
+
 def tool_run_script(subagent: str, script_name: str, code: str = None, language: str = "python") -> dict:
     """Subagentning xavfsiz muhiti chegarasida skript yaratadi va ishga tushiradi."""
     try:
@@ -1224,6 +1332,33 @@ def tool_figma_sync(file_key: str = "", requirement: str = "", mode: str = "api"
         return {"success": False, "tool": "figma_sync", "error": str(e)}
 
 
+def _current_task_id(agent_id: str = "") -> str:
+    """Joriy vazifa ID si: avval `CONDUIT_TASK_ID` env, bo'lmasa cwd dan.
+
+    2026-12-23 (hermes engine): Hermes CLI terminal subprocessiga env'ni
+    tozalab beradi — `CONDUIT_TASK_ID` bolaga yetib bormaydi va artefaktlar
+    `workspaces/<agent>/` ga tushib qolardi. Conduit esa CLI ni
+    `cwd=workspaces/<agent>/tasks/<task_id>` bilan ishga tushiradi, shuning
+    uchun joriy papkadagi `.../workspaces/<agent>/tasks/<task_id>` naqshidan
+    task_id ni aniqlaymiz.
+    """
+    task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+    if task_id:
+        return task_id
+    try:
+        parts = os.path.abspath(os.getcwd()).replace("\\", "/").split("/")
+        if "workspaces" in parts and "tasks" in parts:
+            wi = parts.index("workspaces")
+            ti = parts.index("tasks")
+            if ti == wi + 2 and ti + 1 < len(parts) and parts[ti + 1]:
+                if agent_id and parts[wi + 1] != agent_id:
+                    return ""
+                return parts[ti + 1]
+    except (OSError, ValueError) as exc:
+        LOGGER.debug("cwd dan task_id aniqlanmadi (%s): %s", agent_id, exc)
+    return ""
+
+
 def _agent_out_dir(agent_id: str) -> str:
     """Artefaktlarni chaqiruvchi agentning o'z workspace'iga saqlash.
 
@@ -1235,7 +1370,7 @@ def _agent_out_dir(agent_id: str) -> str:
     """
     try:
         import workspace_manager
-        task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+        task_id = _current_task_id(agent_id)
         if task_id:
             try:
                 return workspace_manager.get_task_workspace(agent_id, task_id)
@@ -3150,7 +3285,7 @@ def _find_reference_image(text: str, agent_id: str = "designer") -> str:
     roots: List[str] = []
     try:
         import workspace_manager  # noqa: PLC0415 - ixtiyoriy
-        task_id = (os.environ.get("CONDUIT_TASK_ID") or "").strip()
+        task_id = _current_task_id(agent_id)
         if task_id:
             roots.append(workspace_manager.get_task_workspace(agent_id, task_id))
         roots.append(workspace_manager.get_agent_workspace(agent_id))
@@ -3725,6 +3860,144 @@ def tool_create_model(kind: str, out_path: str = None, agent_id: str = None) -> 
     except Exception as exc:  # noqa: BLE001 - foydalanuvchi kiritishi
         return {"success": False, "tool": "model_create", "error": str(exc)[:300]}
 
+def tool_creative_base(tool: str, project: str, output: str = None,
+                       app: str = None, command: str = None,
+                       agent_id: str = None) -> dict:
+    """Universal Creative Tool Interface (UCTI) — asosiy darvoza.
+
+    Creative vositalarni (After Effects, DaVinci Resolve, Premiere Pro,
+    Autodesk Maya, Photoshop) subagent-instrument sifatida chaqiradi.
+
+    Jarayon:
+      1. `tool` — creative tool nomi (ae_motion, resolve_timeline,
+         premiere_cut, maya_rig, maya_anim, ps_image_edit).
+      2. `app` — ilova nomi (ae, davinci, premiere, maya, ps). Berilmasa,
+         `tool` dan avtomatik aniqlanadi.
+      3. Agar real ilova o'rnatilgan bo'lsa — adapter orqali uni ishlatadi.
+      4. Agar yo'q bo'lsa — ochiq fallback (Blender / FFmpeg / PIL) orqali
+         xuddi shu interfeysda natija beradi.
+      5. Har bir natija real fayl/URL/log sifatida qaytariladi (evidence).
+
+    Qaytaradi: dict {success, tool, app_used, output_path, evidence, ...}
+    """
+    agent = (agent_id or os.environ.get("CONDUIT_AGENT") or "sculptor").strip().lower()
+    tool = (tool or "").strip().lower()
+    project = (project or "").strip()
+    if not project:
+        return {"success": False, "tool": "creative_tool", "error": "Project bo'sh"}
+
+    # Tool -> app avtomatik mapping (apps.json id'lari bilan mos)
+    TOOL_APP_MAP = {
+        "ae_motion": "after_effects",
+        "resolve_timeline": "davinci",
+        "premiere_cut": "premiere",
+        "maya_rig": "maya",
+        "maya_anim": "maya",
+        "ps_image_edit": "photoshop",
+    }
+    if not app and tool in TOOL_APP_MAP:
+        app = TOOL_APP_MAP[tool]
+    app = (app or "").strip().lower()
+    # Qisqa nomlar (CLI --app ae|ps) -> apps.json id
+    APP_ALIASES = {"ae": "after_effects", "ps": "photoshop"}
+    app = APP_ALIASES.get(app, app)
+
+    # Fallback mapping (ilsa real app yo'q bo'lsa)
+    FALLBACK_MAP = {
+        "after_effects": "anim_render",
+        "ae": "anim_render",
+        "davinci": "video_render",
+        "premiere": "video_render",
+        "maya": "blender_headless_exec",
+        "photoshop": "gen_image",
+        "ps": "gen_image",
+    }
+
+    # Bosqich 7: engine tokeni (config/api_token) creative tool uchun foydalanilmoqda.
+    try:
+        import app_adapter
+        app_adapter.mark_creative_token_borrowed(agent, tool)
+    except Exception as exc:
+        LOGGER.warning("creative_token_borrowed belgisi yozilmadi: %s", exc)
+
+    # Real ilova mavjudligini tekshirish (apps.json orqali)
+    app_used = "fallback"
+    try:
+        import app_adapter
+        app_status = app_adapter.check_app_status(app)
+        if app_status.get("installed"):
+            app_used = "real"
+    except Exception as exc:
+        LOGGER.warning("check_app_status ishlamadi (%s): %s", app, exc)
+
+    if app_used == "real":
+        try:
+            import app_adapter
+            return app_adapter.run_creative_tool(tool, project, output,
+                                                 app=app, command=command,
+                                                 agent_id=agent)
+        except Exception as exc:
+            LOGGER.warning("Real creative adapter ishlamadi (%s): fallbackga o'tildi", exc)
+
+    # Fallback jarayon (real adapter artefakt bermasa yoki ilova yo'q bo'lsa)
+    app_used = "fallback"
+    fallback_tool = FALLBACK_MAP.get(app, "video_render")
+    fallback_result = None
+    try:
+        if fallback_tool == "anim_render":
+            # project JSON keyframes yoki .json fayli bo'lsa — o'shandan; aks holda
+            # deterministik 3 keyframe (harakat + rang o'tishi) yasaladi.
+            kf = project.strip()
+            if not (kf.startswith("[") or kf.lower().endswith(".json")):
+                kf = json.dumps([
+                    {"t": 0.0, "x": 0.25, "y": 0.50, "color": "#38bdf8"},
+                    {"t": 0.5, "x": 0.50, "y": 0.30, "color": "#818cf8"},
+                    {"t": 1.0, "x": 0.75, "y": 0.50, "color": "#22d3ee"},
+                ])
+            fallback_result = tool_anim_render(
+                keyframes_json=kf, duration=2.0,
+                output_path=output or os.path.join(_agent_out_dir(agent), f"{tool}_fallback.gif"),
+            )
+        elif fallback_tool == "video_render":
+            fallback_result = tool_video_render(
+                spec=project, duration=3.0,
+                output_path=output or os.path.join(_agent_out_dir(agent), f"{tool}_fallback.mp4"),
+            )
+        elif fallback_tool == "blender_headless_exec":
+            # project "import bpy..." skript, "recipe:..." yoki matn (retsept qidiriladi).
+            code = project
+            if not (project.strip().startswith("recipe:") or "import bpy" in project):
+                try:
+                    import blender_recipes
+                    key = blender_recipes.find_recipe(project)
+                    if key:
+                        code = f"recipe:{key}"
+                except Exception as exc:
+                    LOGGER.warning("blender_recipes qidirilmadi (%s): %s", tool, exc)
+            fallback_result = tool_blender_headless(
+                script_code=code, model_name=tool,
+                agent_id=agent, quality="preview",
+            )
+        elif fallback_tool == "gen_image":
+            fallback_result = tool_gen_image(
+                prompt=project, width=1024, height=1024,
+                output_path=output or os.path.join(_agent_out_dir(agent), f"{tool}_fallback.png"),
+                agent_id=agent,
+            )
+    except Exception as exc:
+        return {"success": False, "tool": "creative_tool",
+                "error": f"Fallback ham ishlamadi: {exc}",
+                "app_used": app_used}
+
+    if fallback_result is not None and isinstance(fallback_result, dict):
+        fallback_result["app_used"] = app_used
+        return fallback_result
+
+    return {"success": False, "tool": "creative_tool",
+            "error": f"Noma'lum creative tool: '{tool}'",
+            "app_used": app_used}
+
+
 def tool_build_site(goal: str, out_dir: str = None, agent_id: str = None) -> dict:
     """Talab matnidan to'liq sayt yaratadi: HTML + CSS + JS + dizayn spec.
 
@@ -3868,7 +4141,16 @@ def main():
     if agent_id:
         try:
             import security_guard
-            security_guard.verify_tool_access(agent_id, cmd)
+            access_name = cmd
+            creative_names = {"ae_motion", "resolve_timeline", "premiere_cut",
+                              "maya_rig", "maya_anim", "ps_image_edit"}
+            if cmd == "creative_tool":
+                raw_low = raw_cmd.strip().lower()
+                if raw_low in creative_names:
+                    access_name = raw_low
+                elif args and args[0].strip().lower() in creative_names:
+                    access_name = args[0].strip().lower()
+            security_guard.verify_tool_access(agent_id, access_name)
         except Exception as exc:
             print(json.dumps({
                 "success": False,
@@ -3948,6 +4230,16 @@ def main():
             goal_text, seconds_arg, output_path=out_arg, fps=fps_arg,
             agent_id=os.environ.get("CONDUIT_AGENT", "sculptor"),
         )
+    elif cmd in ["blender_turntable", "turntable"]:
+        model_arg = args[0] if args else ""
+        out_dir_arg = args[1] if len(args) > 1 else None
+        try:
+            frames_arg = int(args[2]) if len(args) > 2 else 60
+        except (TypeError, ValueError):
+            frames_arg = 60
+        result = tool_blender_turntable(model_arg, out_dir_arg,
+                                        agent_id=os.environ.get("CONDUIT_AGENT", "sculptor"),
+                                        frames=frames_arg)
     elif cmd in ["runscript", "run_script"]:
         subagent = args[0] if args else "sculptor"
         s_name = args[1] if len(args) > 1 else "script.py"
@@ -4089,6 +4381,34 @@ def main():
         result = tool_slack_api(args[0] if args else "post", args[1] if len(args) > 1 else "", args[2] if len(args) > 2 else "Conduit xabari")
     elif cmd in ("voice_speak", "voice_clone", "voice_convert", "voice_doctor", "voice_catalog", "voice_stream"):
         result = _voice_tool(cmd, args)
+    elif cmd in ("creative_tool", "creative", "ucti"):
+        creative_direct = {"ae_motion", "resolve_timeline", "premiere_cut",
+                           "maya_rig", "maya_anim", "ps_image_edit"}
+        if raw_cmd.strip().lower() in creative_direct:
+            # `python tools.py ae_motion "<loyiha>" [chiqish]` — tool nomi bilan bevosita
+            c_tool = raw_cmd.strip().lower()
+            c_project = args[0] if args else ""
+            c_output = args[1] if len(args) > 1 else None
+            i = 2
+        else:
+            c_tool = args[0] if args else ""
+            c_project = args[1] if len(args) > 1 else ""
+            c_output = args[2] if len(args) > 2 else None
+            i = 3
+        c_app = None
+        c_command = None
+        while i < len(args):
+            if args[i] == "--app" and i + 1 < len(args):
+                c_app = args[i + 1]
+                i += 2
+            elif args[i] == "--cmd" and i + 1 < len(args):
+                c_command = args[i + 1]
+                i += 2
+            else:
+                i += 1
+        result = tool_creative_base(tool=c_tool, project=c_project, output=c_output,
+                                    app=c_app, command=c_command,
+                                    agent_id=os.environ.get("CONDUIT_AGENT", ""))
     else:
         result = {
             "success": False,

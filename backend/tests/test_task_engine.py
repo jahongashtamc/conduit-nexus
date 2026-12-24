@@ -69,3 +69,20 @@ def test_run_agent_loop_forwards_task_engine(monkeypatch):
     )
     assert result == {"status": "PASS"}
     assert captured == {"task_id": "task_engine_03", "engine_key": "agy"}
+
+def test_hermes_engine_registered_in_both_configs():
+    """Hermes CLI engine (`hermes -z`) agents.json va engine.json da bir xil bo'lsin."""
+    import json
+    import os
+
+    base = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    for rel in ("agents.json", "config/engine.json"):
+        with open(os.path.join(base, rel), encoding="utf-8") as fh:
+            data = json.load(fh)
+        engines = data.get("agents") or data.get("engines") or {}
+        entry = engines.get("hermes")
+        assert entry, f"{rel} da hermes engine yo'q"
+        assert entry["binary"] == "hermes"
+        assert entry["command_template"].startswith('hermes -z "{prompt}"')
+        assert "-t terminal,file" in entry["command_template"]
+        assert "--ignore-rules" in entry["command_template"]

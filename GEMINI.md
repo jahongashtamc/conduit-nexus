@@ -42,6 +42,7 @@ instrumentlarni chaqiradi. To'liq sxema uchun `python tools.py list_tools`:
 - `python tools.py blender_headless_exec bpy_code|recipe:<nom> [model] [preview|final]` — Blender headless 3D model/render yaratadi (bitta render, sifat profili bilan). Tayyor retseptlar: recipe:stul, recipe:stol.
 - `python tools.py blender_video script.py [out.mp4] [fps]` — Haqiqiy Blender animatsiya videosini render qiladi.
 - `python tools.py blender_anim_scene goal [seconds] [out.mp4] [fps]` — Vazifa matnidan 3D animatsiya MP4 (kamera orbitasi) render qiladi — bpy skript yozish shart emas.
+- `python tools.py blender_turntable model.glb [output_dir] [frames]` — GLB modeldan 360° turntable video (MP4/WebM) va frame sheet render qiladi (Blender headless + FFmpeg).
 - `python tools.py runscript subagent script.py code` — Izolyatsiyalangan workspace'da skript bajaradi.
 - `python tools.py figma_sync [file_key] [requirement] [local]` — Figma dizayn: lokal SVG/JSON/HTML/PNG yoki token bilan REST ma'lumotlari.
 - `python tools.py gen_image prompt [w] [h] [out]` — Haqiqiy PNG rasm yaratadi.
@@ -56,6 +57,7 @@ instrumentlarni chaqiradi. To'liq sxema uchun `python tools.py list_tools`:
 - `python tools.py voice_doctor` — Ovoz dvigatelining holatini tekshiradi.
 - `python tools.py voice_catalog` — Mavjud ovoz modellari va toifalarini ro'yxatlaydi.
 - `python tools.py voice_stream text [category] [language] [out_dir]` — Matnni ketma-ket WAV bo'laklariga oqim qilib chiqaradi.
+- `python tools.py creative_tool tool project output [--app ae|davinci|premiere|maya|ps] [--cmd command]` — Universal Creative Tool Interface — After Effects, DaVinci, Premiere, Maya, Photoshop vositalarini subagent-instrument sifatida chaqiradi. Real ilova mavjud bo'lsa uni ishlatadi, yo'q bo'lsa ochiq fallback (Blender/FFmpeg/PIL) orqali natija beradi.
 
 Ruxsat har subagentning `role.md` faylidan olinadi; `CONDUIT_AGENT` muhit
 o'zgaruvchisi orqali `tools.py` uni o'zi tekshiradi. Ruxsat etilmagan tool

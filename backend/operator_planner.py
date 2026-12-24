@@ -32,6 +32,10 @@ DEFAULT_MODEL = VISION_MODEL
 FALLBACK_MODEL = "opencode/deepseek-v4.1-flash-free"
 MAX_HISTORY = 6
 MAX_TIMEOUT = 300
+#: Repo `opencode.json` dagi qat'iy JSON-only custom agent.
+PLANNER_AGENT = "conduit_planner"
+#: Verifier uchun alohida agent: `{"done": true|false}` sxemasi (planner agenti action JSON talab qiladi).
+VERIFIER_AGENT = "conduit_verifier"
 AGENTS_FILE = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agents.json")
 )
@@ -127,6 +131,8 @@ def build_prompt(
     bo'sh). Tugash signali — `{"action":"finish"}`.
     """
     lines = [
+        "MUHIM: Sen faqat JSON qaytaradigan API'san. Har qanday holatda ham faqat bitta JSON obyekt qaytarasan.",
+        "Hech qanday matn, markdown sarlavha, izoh, savol yoki taklif yozmaysan.",
         "Sen UI avtomatlashtirish plannerisan: skrinshotga qarab keyingi bitta amalni tanlaysan.",
         "Javob formati qat'iy — faqat bitta JSON obyekt; izoh, salomlashuv va matn yozilmaydi.",
         f"Maqsad: {str(goal or '').strip()}",
@@ -137,14 +143,26 @@ def build_prompt(
         "",
         "Namunalar (aynan shu formatda):",
         '{"action":"click","target":"Saytlar"}',
-        '{"action":"wait","ms":400}',
+        '{"action":"click","target":"Bo\'limlar menyusi"}',
         '{"action":"finish"}',
         "",
         "Qoidalar:",
         "- Amal sahifada haqiqatan ko'rinadigan elementga tayansin.",
+        "- `target` — elementning ko'rinadigan matni yoki tugma nomi (aria-label).",
+        "- `wait` faqat sahifa yuklanayotganini (spinner, 'Yuklanmoqda') ko'rsang ishlatilsin; aks holda `click` qil.",
         "- Tarix bo'sh bo'lsa (hali hech narsa qilinmagan), tugatish amalini yozma.",
+        "- Oxirgi qadamlar ketma-ket `wait` bo'lsa, `wait`ni takrorlama — mos elementni `click` qil.",
+        "- `finish` faqat skrinshotda maqsad bo'limi haqiqatan ochilgani ko'rinsa yoziladi.",
         "- Maqsad bajarilgan bo'lsa: {\"action\":\"finish\"}.",
         "- Javobing birinchi belgisi `{` bo'lsin.",
+        "",
+        "Bu ilovadagi odatiy qadamlar tartibi:",
+        "1) Agar ekranda 'Bu agent bilan ishlash' tugmasi bo'lsa — uni bos.",
+        "2) Keyin yuqori chap burchakdagi ≡ tugmasini bos: target — `Bo'limlar menyusi`.",
+        "3) Ochilgan ro'yxatdan maqsadda nomi kelgan bo'limni bos (masalan `Saytlar`).",
+        "4) Bo'lim ochilgach — {\"action\":\"finish\"}.",
+        "",
+        'JAVOB: faqat bitta JSON obyekt (yoki {"action":"finish"}). Matn, izoh va savol yozish taqiqlanadi.',
     ]
     steps = list(history or [])[-max(1, int(max_history)):]
     if steps:
@@ -211,6 +229,40 @@ def provider_error(raw: str) -> str:
             return f"{kind}: {message}"[:200]
         return (message or kind)[:200]
     return ""
+
+
+VERIFY_PROMPT_HEAD = "Sen tekshiruvchisan: skrinshotga qarab maqsad bajarilganini aniqlaysan."
+
+
+def build_verify_prompt(goal: str, shot: str) -> str:
+    """`finish` dan keyin maqsad haqiqatan bajarilganini tekshirish prompti."""
+    return "\n".join([
+        VERIFY_PROMPT_HEAD,
+        'Faqat bitta JSON obyekt qaytarasan: {"done": true} yoki {"done": false}.',
+        f"Maqsad: {str(goal or '').strip()}",
+        f"Skrinshot fayli: {shot}",
+        "Skrinshotda maqsad bo'limi haqiqatan ochilgani ko'rinsa — true, aks holda false.",
+        "JAVOB: faqat bitta JSON obyekt.",
+    ])
+
+
+def parse_verify(text: str) -> Optional[bool]:
+    """Verifier javobidan `done` qiymatini ajratadi (buzuq JSON -> None)."""
+    obj = _first_json_object(text or "")
+    if not obj:
+        return None
+    try:
+        data = json.loads(obj)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    value = data.get("done")
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "yes", "ha", "done")
+    return None
 
 
 def _first_json_object(text: str) -> str:
@@ -282,6 +334,7 @@ def build_command(
     model: str,
     shot: Optional[str] = None,
     binary: Optional[str] = None,
+    agent: str = PLANNER_AGENT,
 ) -> List[str]:
     """`opencode run` buyrug'i. `--auto` ATAYLAB qo'shilmaydi (xavfsizlik).
 
@@ -291,14 +344,18 @@ def build_command(
     """
     requested = binary or DEFAULT_ENGINE
     executable = shutil.which(requested) or requested
-    # MUHIM: prompt BIRINCHI pozitsiyada bo'lishi shart. Uzun ko'p qatorli prompt
-    # `--file` dan keyin tursa, model uni ko'rmaydi (o'lchandi: "no task was stated").
-    command = [executable, "run", prompt, "--format", "json", "--model", model]
-    # `--agent plan` — read-only agent: LLM fayl yozmasligi/ vosita ishlatmasligi shart
-    # (o'lchandi: usiz model sessiyaga `001-next.png` yozib qo'ydi).
-    command += ["--agent", "plan"]
+    # DIQQAT (2026-12-23, opencode v2.4.5): message variadic positional
+    # (`[<message...>]`) — prompt birinchi tursa, undan keyingi bayroqlar
+    # (`--model`, `--agent plan`, `--file`) matn ichida qolib ketadi va
+    # standart build agenti ishlaydi. Shu sababli bayroqlar AVVAL, prompt oxirida.
+    command = [executable, "run", "--format", "json", "--model", model]
+    # `--agent conduit_planner` — repo opencode.json dagi custom agent:
+    # system prompt "faqat bitta JSON obyekt" deb qat'iy belgilaydi (built-in
+    # `plan` agenti va global pluginlar prose javobga majbur qilardi).
+    command += ["--agent", agent]
     if shot and os.path.isfile(shot):
         command += ["--file", shot]
+    command += [prompt]
     return command
 
 
@@ -334,9 +391,9 @@ def make_planner(
         for attempt in range(2):
             prompt = command_tail if attempt == 0 else (
                 command_tail
-                + "\n\nOLDINGI JAVOB QABUL QILINMADI. Faqat bitta JSON obyekt yoki DONE yoz."
+                + '\n\nOLDINGI JAVOB QABUL QILINMADI. Faqat bitta JSON obyekt yoki {"action":"finish"} yoz.' 
             )
-            command = build_command(prompt, chosen_model, full, executable)
+            command = build_command(prompt, chosen_model, full, executable, agent=VERIFIER_AGENT)
             started = time.time()
             try:
                 proc = subprocess.run(
@@ -387,3 +444,49 @@ def make_planner(
         raise PlannerError(str(last_error or "planner javob bermadi"))
 
     return planner
+
+
+def make_verifier(
+    goal: str,
+    engine_key: str = DEFAULT_ENGINE,
+    model: Optional[str] = None,
+    timeout: Optional[int] = None,
+    binary: Optional[str] = None,
+) -> Callable[[str], Optional[bool]]:
+    """`finish` dan keyin skrinshotni tekshiruvchi callable qaytaradi.
+
+    Verifier `True` — maqsad haqiqatan bajarilgan; `False` — model erta
+    `finish` bergan; `None` — javob o'qilmadi (xato/timeout). `None` ham
+    muvaffaqiyat hisoblanmaydi: soxta `finish` demo natijasini buzmasin.
+    """
+    defaults = load_engine_defaults(engine_key)
+    chosen_model = model or defaults["model"]
+    limit = int(timeout or defaults["timeout"])
+    executable = binary or defaults.get("binary")
+
+    def verifier(shot: str) -> Optional[bool]:
+        full = _checked_shot(shot)
+        prompt = build_verify_prompt(goal, full)
+        command = build_command(prompt, chosen_model, full, executable)
+        started = time.time()
+        try:
+            proc = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=limit,
+            )
+        except subprocess.TimeoutExpired:
+            LOGGER.warning("operator verifier: %ss ichida javob kelmadi", limit)
+            return None
+        text = extract_text(proc.stdout or "")
+        if not text:
+            LOGGER.warning("operator verifier bo'sh javob: %s", provider_error(proc.stdout or "") or "noma'lum")
+            return None
+        verdict = parse_verify(text)
+        LOGGER.info("operator verifier: %.1fs, done=%s, model=%s", time.time() - started, verdict, chosen_model)
+        return verdict
+
+    return verifier

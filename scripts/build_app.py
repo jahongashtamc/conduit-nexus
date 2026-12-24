@@ -55,8 +55,9 @@ BACKEND_IGNORE = shutil.ignore_patterns(
     "node_modules/.cache",
 )
 
-PAYLOAD_DIRS = ("backend", "subagents", "skills", "vendor")
-PAYLOAD_FILES = ("agents.json", "apps.json", "tools.lock.json", "conduit.ico", "conduit.png", "README.md")
+PAYLOAD_DIRS = ("backend", "subagents", "skills", "vendor", "tools")
+PAYLOAD_FILES = ("agents.json", "apps.json", "tools.lock.json", "conduit.ico", "conduit.png", "README.md",
+                 "opencode.json")
 CONFIG_STAGE_FILES = ("engine.json", "empty_mcp.json")
 
 

@@ -44,6 +44,7 @@ def run(
     url: str = DEFAULT_URL,
     max_steps: int = MAX_STEPS,
     stop_file: Optional[str] = None,
+    verifier: Optional[Callable[[str], Optional[bool]]] = None,
 ) -> Dict[str, Any]:
     """Maqsadni bajaradi. `planner` None qaytarsa yoki chegara tugasa to'xtaydi."""
     if not isinstance(goal, str) or not goal.strip():
@@ -53,6 +54,7 @@ def run(
     started = time.time()
     history: List[Dict[str, Any]] = []
     stopped = "max_steps"
+    verified: Optional[bool] = None
     try:
         op.start()
         shot = op.screenshot("start")
@@ -60,16 +62,41 @@ def run(
             if stop_file and os.path.exists(stop_file):
                 stopped = "stop_file"
                 break
-            action = planner(shot, list(history))
+            try:
+                action = planner(shot, list(history))
+            except Exception as exc:  # noqa: BLE001 - planner xatosi sikl yiqilmasin, sababi qayd etilsin
+                LOGGER.warning("Planner xato: %s: %s", type(exc).__name__, exc)
+                stopped = f"planner_error: {type(exc).__name__}: {str(exc)[:200]}"
+                break
             if not action:
                 # 0 qadamda DONE — maqsad bajarilgan bo'lishi mumkin emas:
                 # bu soxta muvaffaqiyat (o'lchangan: model darhol DONE dedi).
-                stopped = "planner_done" if history else "planner_done_immediately"
+                if not history:
+                    stopped = "planner_done_immediately"
+                    break
+                if verifier is None:
+                    stopped = "planner_done"
+                    break
+                try:
+                    verified = verifier(shot)
+                except Exception as exc:  # noqa: BLE001 - verifier xatosi sikl yiqmasin
+                    LOGGER.warning("Verifier xato: %s: %s", type(exc).__name__, exc)
+                    verified = None
+                if verified is True:
+                    stopped = "planner_done"
+                elif verified is False:
+                    stopped = "goal_not_verified"
+                else:
+                    stopped = "goal_verify_error"
                 break
             try:
                 record = op.act(action)
             except ui_operator.OperatorError as exc:
                 stopped = f"bad_action: {exc}"
+                break
+            except Exception as exc:  # noqa: BLE001 - kutilmagan Playwright xatosi siklni yiqitmasin
+                LOGGER.warning("Operator amali xato: %s: %s", type(exc).__name__, exc)
+                stopped = f"action_error: {type(exc).__name__}: {str(exc)[:150]}"
                 break
             history.append({"step": index, **record})
             shot = record.get("shot") or shot
@@ -86,6 +113,7 @@ def run(
         "session": session,
         "steps": len(history),
         "stopped": stopped,
+        "verified": verified,
         "seconds": round(time.time() - started, 2),
         "history": history,
         "steps_file": os.path.join(ui_operator.session_dir(session), "steps.jsonl"),

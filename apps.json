@@ -123,6 +123,20 @@
       ],
       "default_status": "ready",
       "enabled": true
+    },
+    {
+      "id": "photoshop",
+      "name": "Adobe Photoshop",
+      "category": "Raster Graphics & Retouch",
+      "executable": "Photoshop.exe",
+      "common_paths": [
+        "C:\\Program Files\\Adobe\\Adobe Photoshop 2024\\Photoshop.exe",
+        "C:\\Program Files\\Adobe\\Adobe Photoshop 2025\\Photoshop.exe",
+        "C:\\Program Files\\Adobe\\Adobe Photoshop 2023\\Photoshop.exe"
+      ],
+      "icon": "Image",
+      "default_status": "not installed",
+      "enabled": true
     }
   ]
 }

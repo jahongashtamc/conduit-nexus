@@ -54,6 +54,9 @@ import { ChatSidebar, type ChatSummary, type EngineStateMeta } from '@/component
 import { ChatPanel, type ChatMessage } from '@/components/ChatPanel';
 import { ResultDock } from '@/components/ResultDock';
 
+// Studio shell — modular interfeys (header + workstation + layout)
+import { StudioShell, StudioHeader } from '@/components/studio/StudioShell';
+
 interface BrainState {
   active_subagent?: string;
   active_command?: unknown;
@@ -181,6 +184,8 @@ export default function Home() {
   // CLI'ni ko'radi va tanlaydi (agy, opencode, crush, claude, codex, ...).
   const [engines, setEngines] = useState<string[]>([]);
   const [engineInfo, setEngineInfo] = useState<Record<string, EngineInfo>>({});
+  const [enginesLoading, setEnginesLoading] = useState(true);
+  const [enginesLoadError, setEnginesLoadError] = useState<string | null>(null);
   const [activeEngine, setActiveEngine] = useState<string>('');
   const [isEngineChoiceOpen, setIsEngineChoiceOpen] = useState(false);
 
@@ -188,10 +193,22 @@ export default function Home() {
   // Dvigatel ro'yxati va holati (agents.json + config/engine_state.json).
   // 93.3: holat nuqtalari (ok/auth/quota/missing) 20s da bir yangilanadi.
   const refreshEngineStatus = React.useCallback(() => {
+    setEnginesLoading(true);
     fetch('/api/engine/status')
-      .then((r) => r.json())
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        // Proksi/proksi xatosi (401/500/502) ham JSON qaytaradi: r.ok siz
+        // u muvaffaqiyat deb o'qilib, ro'yxat abadiy bo'sh qolardi.
+        if (!r.ok) throw new Error(d?.detail || `HTTP ${r.status}`);
+        return d;
+      })
       .then((d) => {
         const list = Object.keys(d?.engines || {});
+        if (!list.length) {
+          setEnginesLoadError('Backend agentlar ro‘yxatini qaytarmadi (bo‘sh ro‘yxat).');
+          return;
+        }
+        setEnginesLoadError(null);
         setEngines(list);
         setEngineInfo(d?.engines || {});
         if (d?.active_engine) {
@@ -203,7 +220,13 @@ export default function Home() {
           localStorage.setItem('conduit-launch-agent', d.active_engine);
         }
       })
-      .catch((e) => console.warn('Nexus: dvigatel holati olinmadi', e));
+      .catch((e) => {
+        console.warn('Nexus: dvigatel holati olinmadi', e);
+        // Mavjud ro'yxatni o'chirmaymiz (20s polldagi vaqtincha uzilish
+        // tanlovni yo'qotmasin); modal xatoni faqat ro'yxat bo'sh bo'lsa ko'rsatadi.
+        setEnginesLoadError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => setEnginesLoading(false));
   }, []);
 
   useEffect(() => {
@@ -1074,14 +1097,44 @@ export default function Home() {
   const selectedAgent = subagents.find((a) => a.id.toLowerCase() === selectedAgentId?.toLowerCase()) || null;
 
   return (
-    <div className="relative flex flex-col w-screen h-screen overflow-hidden text-zinc-100 font-sans">
+    <StudioShell
+      lang={lang}
+      onToggleLang={() => setLang(lang === 'uz' ? 'en' : 'uz')}
+      activeTab={activeTab}
+      onTabChange={(tab) => setActiveTab(tab as any)}
+      onOpenSections={() => setIsSectionsOpen((v) => !v)}
+      sectionsOpen={isSectionsOpen}
+      wsStatus={wsStatus}
+      onKillAll={handleKillAll}
+      onOpenCmd={() => setIsCmdOpen(true)}
+      onOpenEvolution={() => setActiveTab('evolution')}
+      onOpenApprovals={() => setIsApprovalsOpen(true)}
+      onOpenResources={() => setIsResourcesOpen(true)}
+      onOpenConnections={() => setIsConnectionsOpen(true)}
+      skillsCount={skillsCount}
+      totalCost={resourceSummary?.total_cost_usd || 0}
+      hasDangerousApprovals={approvals.some(
+        (a) =>
+          a.is_dangerous ||
+          ['file_delete', 'git_push', 'db_drop'].includes(a.action_type) ||
+          ["o'chirish", 'delete', 'rm', 'git push', 'drop', 'wipe'].some((kw) =>
+            (a.risk_description || '').toLowerCase().includes(kw)
+          )
+      )}
+      hasMissingConnections={connections.some((c) => !c.is_ready)}
+      pendingApprovalsCount={approvals.length}
+      kernelMode={kernelMode}
+      onModeChange={handleModeChange}
+      isDark={isDark}
+      onToggleTheme={toggleTheme}
+    >
 
-      {/* 1. Global Native PC Desktop Studio TopBar */}
-      <StudioTopBar
+      {/* 1. StudioHeader (yuqori panel: brend, rejim switcher, WS holati, kill all, til, oynalar) */}
+      <StudioHeader
         lang={lang}
         onToggleLang={() => setLang(lang === 'uz' ? 'en' : 'uz')}
         activeTab={activeTab}
-        onTabChange={(tab) => setActiveTab(tab)}
+        onTabChange={(tab: any) => setActiveTab(tab)}
         onOpenSections={() => setIsSectionsOpen((v) => !v)}
         sectionsOpen={isSectionsOpen}
         wsStatus={wsStatus}
@@ -1097,7 +1150,7 @@ export default function Home() {
           (a) =>
             a.is_dangerous ||
             ['file_delete', 'git_push', 'db_drop'].includes(a.action_type) ||
-            ['o\'chirish', 'delete', 'rm', 'git push', 'drop', 'wipe'].some((kw) =>
+            ["o'chirish", 'delete', 'rm', 'git push', 'drop', 'wipe'].some((kw) =>
               (a.risk_description || '').toLowerCase().includes(kw)
             )
         )}
@@ -1452,6 +1505,9 @@ export default function Home() {
         engineInfo={engineInfo}
         current={activeEngine}
         lang={lang}
+        loading={enginesLoading}
+        loadError={enginesLoadError}
+        onRetry={refreshEngineStatus}
         onSelect={(key) => { selectEngine(key); setIsEngineChoiceOpen(false); }}
         onSkip={() => {
           const key = activeEngine || engines[0] || '';
@@ -1493,6 +1549,6 @@ export default function Home() {
         lang={lang}
       />
       {/* Neon/aurora nur qatlami olib tashlandi — tinch, tekis ish maydoni */}
-    </div>
+    </StudioShell>
   );
 }

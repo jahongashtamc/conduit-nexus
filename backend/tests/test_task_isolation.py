@@ -178,3 +178,27 @@ def test_3d_model_discovery_stays_inside_current_task():
     assert os.path.normcase(os.path.dirname(os.path.realpath(model))) == os.path.normcase(
         os.path.realpath(task_ws)
     )
+
+
+def test_current_task_id_falls_back_to_cwd_when_env_missing(monkeypatch):
+    """Hermes CLI terminal subprocessi env'ni tozalaydi — CONDUIT_TASK_ID yetib bormaydi.
+
+    Conduit CLI ni cwd=workspaces/<agent>/tasks/<task_id> bilan ishga tushiradi;
+    shu papkadan task_id aniqlanishi kerak (aks holda artefaktlar agent papkasiga
+    tushib, vizual tanqid topilmaydi).
+    """
+    task_ws = workspace_manager.get_task_workspace("sculptor", "task_cwd_fallback")
+    monkeypatch.delenv("CONDUIT_TASK_ID", raising=False)
+    monkeypatch.chdir(task_ws)
+    assert tools._current_task_id("sculptor") == "task_cwd_fallback"
+    assert _norm(tools._agent_out_dir("sculptor")) == _norm(task_ws)
+    # `tasks` ildizining o'zida task_id yo'q
+    monkeypatch.chdir(os.path.dirname(task_ws))
+    assert tools._current_task_id("sculptor") == ""
+
+
+def test_current_task_id_env_wins_over_cwd(monkeypatch):
+    task_ws = workspace_manager.get_task_workspace("sculptor", "task_cwd_other")
+    monkeypatch.setenv("CONDUIT_TASK_ID", "task_env_wins")
+    monkeypatch.chdir(task_ws)
+    assert tools._current_task_id("sculptor") == "task_env_wins"
