@@ -759,3 +759,5 @@ git'da yo'q — endi yuklash vositasi bor); `/ws/task` frontend'da ishlatilmaydi
 - 2026-12-24: hermes benchmark (3 murakkab): velosiped PASS 7.0 (472s), villa NI 6.0 (2->6->6), mashina BLOCKED (3->5, 3-urinish 4800s timeout). hermes timeout 1200->4800. Stul x2 PASS (7.0, 8.0).
 
 - 2026-12-24 (97): 5 yangi rol-agent — `code_reviewer` (review.md), `web_researcher` (research.md), `data_analyst` (analysis.md), `devops_engineer` (devops_report.md), `qa_engineer` (qa_report.md); jami 22 subagent; `route_task` 5 blok; `.agents/agents/conduit_<id>.md` sync; `test_extended_subagents.py` 52 passed; to'liq pytest 1435 passed/3 skipped.
+
+- 2026-12-24 (97 CI): CI 51558462556 (push 2cb06c1) **6/6 success**; backend job ga Node Playwright (`npm ci` + `npx playwright install`), `site_qa.node_probe_available()`, guide bloklari 22 subagentga sync (`AGENTS/CLAUDE/GEMINI.md`), `visual_review.py` hermes zaxira tanqidchisi commit.
