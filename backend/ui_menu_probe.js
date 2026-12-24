@@ -67,8 +67,18 @@ async function labels(page) {
       // Ichki yuklanishda ochiladigan "agentni tanlash" modali sahifani qoplaydi.
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
-      // Tugmalar asinxron mount bo'ladi (quick site chiplari) — kutiladi, click xatosi bo'lmasligi kerak.
-      await page.getByRole('button', { name: t.text, exact: false }).first().waitFor({ state: 'visible', timeout: 8000 });
+      const targetBtn = page.getByRole('button', { name: t.text, exact: false }).first();
+      try {
+        await targetBtn.waitFor({ state: 'visible', timeout: 2500 });
+      } catch {
+        // Quick-site chiplari 'Jonli' (brauzer) bo'limida yashaydi — uning bo'limini ochib qayta tekshiramiz.
+        const jonli = page.getByRole('button', { name: 'Jonli', exact: true }).first();
+        if ((await jonli.count()) > 0) {
+          await jonli.click();
+          await page.waitForTimeout(800);
+        }
+        await targetBtn.waitFor({ state: 'visible', timeout: 6000 });
+      }
       const overlay = await page.evaluate(() => {
         const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
         return el ? el.tagName + ':' + String(el.className).slice(0, 70) : null;
