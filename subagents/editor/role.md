@@ -13,6 +13,8 @@ DaVinci Resolve va Premiere Pro loyihalarini avtomatlashtirish, timeline montaji
 - `get_logs`
 - `check_goal`
 - `screenshot`
+- `resolve_timeline`
+- `premiere_cut`
 
 ## Sifat talablari
 - Natija haqiqiy MP4 bo'lsin: `validation.valid: true`, `frames >= 24`,

@@ -165,6 +165,7 @@
     var colorB = new THREE.Color(accent2);
     var root = new THREE.Group();
     scene.add(root);
+    canvas.__conduitRoot = root;
     var frames = 0;
     var clock = new THREE.Clock();
     var active = null;
@@ -421,4 +422,104 @@
     btn.addEventListener('click', function () { setPaused(!paused); });
   });
   if (startPaused) { document.documentElement.classList.add('motion-paused'); }
+
+  // -----------------------------------------------------------------------
+  // Orbit drag control (PointerEvent) — modelni beshqarish
+  // -----------------------------------------------------------------------
+  var dragState = { active: false, startX: 0, startY: 0 };
+  canvases.forEach(function (canvas) {
+    var sceneGroup = null;
+    Object.defineProperty(canvas, '__conduitRoot', {
+      get: function () { return sceneGroup; },
+      set: function (v) { sceneGroup = v; },
+    });
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      dragState.active = true;
+      dragState.startX = e.clientX;
+      dragState.startY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    }, { passive: false });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!dragState.active || !sceneGroup) return;
+      var dx = (e.clientX - dragState.startX) * 0.005;
+      var dy = (e.clientY - dragState.startY) * 0.005;
+      sceneGroup.rotation.y += dx;
+      sceneGroup.rotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, sceneGroup.rotation.x + dy));
+      dragState.startX = e.clientX;
+      dragState.startY = e.clientY;
+    }, { passive: false });
+    canvas.addEventListener('pointerup', function () {
+      dragState.active = false;
+      try { canvas.releasePointerCapture(); } catch (err) { /* eski brauzer */ }
+    }, { passive: false });
+    canvas.addEventListener('pointercancel', function () {
+      dragState.active = false;
+    }, { passive: false });
+  });
+
+  // -----------------------------------------------------------------------
+  // Material / rang variant almashtirish API
+  // window.__conduitSwapVariant(canvas, variantKey)
+  // variantKey: 'silver', 'obsidian', 'champagne', 'default'
+  // -----------------------------------------------------------------------
+  window.__conduitSwapVariant = function (canvas, variantKey) {
+    if (!canvas || !canvas.__conduitRoot) return false;
+    var root = canvas.__conduitRoot;
+    var colors = {
+      silver: [0.72, 0.74, 0.76],
+      obsidian: [0.08, 0.08, 0.10],
+      champagne: [0.85, 0.78, 0.62],
+      default: [0.42, 0.44, 0.46],
+    };
+    var target = colors[variantKey] || colors.default;
+    var changed = 0;
+    root.traverse(function (child) {
+      if (child.isMesh && child.material) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach(function (m) {
+            if (m.isMeshStandardMaterial) {
+              m.color.setRGB(target[0], target[1], target[2]);
+              m.needsUpdate = true;
+              changed += 1;
+            }
+          });
+        } else if (child.material.isMeshStandardMaterial) {
+          child.material.color.setRGB(target[0], target[1], target[2]);
+          child.material.needsUpdate = true;
+          changed += 1;
+        }
+      }
+    });
+    canvas.dataset.variant = variantKey;
+    try {
+      window.dispatchEvent(new CustomEvent('conduit:variant', { detail: { variant: variantKey, canvas: canvas } }));
+    } catch (err) { /* eski brauzer */ }
+    return changed > 0;
+  };
+
+  // -----------------------------------------------------------------------
+  // GLB yuklangandan so'ra avto-framing (kamera masofasini bounding sphere bo'yicha)
+  // -----------------------------------------------------------------------
+  var _originalLoadModel = loadModelInto;
+  loadModelInto = function (group, canvas, onLoaded) {
+    var wrapped = function (mesh) {
+      if (onLoaded) onLoaded(mesh);
+      try {
+        var box = new THREE.Box3().setFromObject(mesh);
+        var size = box.getSize(new THREE.Vector3());
+        var radius = Math.max(0.001, Math.max(size.x, size.y, size.z) * 0.5);
+        var center = box.getCenter(new THREE.Vector3());
+        if (canvas.dataset.scene3d || canvas.dataset.variant === 'model') {
+          var dist = Math.max(radius * 2.5, 3.0);
+          camera.position.set(center.x + dist * 0.6, center.y + dist * 0.3, center.z + dist);
+          camera.lookAt(center);
+        }
+        canvas.dataset.modelRadius = String(radius);
+        canvas.dataset.modelCenter = [center.x, center.y, center.z].join(',');
+      } catch (err) { /* framing xatosi — kritmaslik */ }
+    };
+    _originalLoadModel(group, canvas, wrapped);
+  };
+
 })();

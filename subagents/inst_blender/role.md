@@ -11,5 +11,6 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 
 ## Ruxsat etilgan toollar
 - `blender_headless_exec`
+- `blender_turntable`
 - `check_goal`
 - `get_logs`

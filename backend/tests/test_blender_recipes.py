@@ -140,3 +140,13 @@ def test_tool_blender_headless_passes_plain_code_through(monkeypatch):
     code = "import bpy\nbpy.ops.mesh.primitive_cube_add()\n"
     tools.tool_blender_headless(code, "kub")
     assert captured["code"] == code
+
+def test_find_recipe_longest_alias_wins_and_new_aliases():
+    """17-model benchmark (2026-12-23): eng uzun alias g'olib bo'lishi kerak.
+
+    Avval "stol chirog'i" matnida `stol` (table) birinchi uchrab qolardi.
+    """
+    assert blender_recipes.find_recipe("stol chirog'i yarat va render ol") == "desk_lamp"
+    assert blender_recipes.find_recipe("quloqchin (headphones) yarat") == "headphones"
+    assert blender_recipes.find_recipe("zamonaviy uy (villa) yarat") == "minimal_villa_mass"
+    assert blender_recipes.find_recipe("kofe krujka yarat va render ol") == "coffee_cup_plate"

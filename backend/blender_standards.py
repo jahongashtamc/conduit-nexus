@@ -187,6 +187,210 @@ QUALITY_CONTRACT = (
 #: qism boshqasiga tegmaydi (floating).
 ASSEMBLY_GAP_M = 0.02
 
+#: Minimal yersalishi (grounding): eng past qismning z koordinatasi 0.0 dan
+#: oshmaydigan cheklama (m). 0.5 sm = 0.005 m.
+GROUNDING_TOLERANCE_M = 0.005
+
+#: O'lcham chegaralari (m): qism 1 sm dan 2 m gacha bo'lishi kerak.
+DIM_MIN_M = 0.005
+DIM_MAX_M = 2.0
+
+#: Uchburchak / vertex byudjeti (web-ready .glb uchun hero model).
+TRIANGLE_BUDGET_MAX = 200000
+VERTEX_BUDGET_MAX = 100000
+
+#: PBR material tekshiruv: default gri (0.5, 0.5, 0.5) ga teng bo'lgan
+#: Base Color "flat default" deb hisoblanadi.
+PBR_DEFAULT_GREY = (0.5, 0.5, 0.5)
+PBR_GREY_TOLERANCE = 0.01
+
+
+# ---------------------------------------------------------------------------
+# YANGI: qat'iy geometriya nazorati (blender_standards v2)
+# ---------------------------------------------------------------------------
+
+def grounding_report(boxes: list, tolerance: float = GROUNDING_TOLERANCE_M) -> dict:
+    """AABB qutilaridan yersalish (grounding) hisoboti.
+
+    Kamida bitta qismning eng past nuqtasi (min_z) 0.0 m dan `tolerance`
+    oralig'ida bo'lishi kerak — model yerdan qilinmasin (floating).
+    Qaytaradi: {"parts", "grounded_count", "floating", "is_grounded"}.
+    """
+    grounded = 0
+    floating = []
+    for name, lo, hi in boxes:
+        min_z = lo[2]
+        if abs(min_z - 0.0) <= tolerance:
+            grounded += 1
+        else:
+            floating.append({"name": name, "min_z": round(min_z, 4)})
+    return {
+        "parts": len(boxes),
+        "grounded_count": grounded,
+        "floating": floating[:12],
+        "is_grounded": grounded >= 1,
+    }
+
+
+def dimension_budget_report(boxes: list,
+                            dim_min: float = DIM_MIN_M,
+                            dim_max: float = DIM_MAX_M,
+                            max_tris: int = TRIANGLE_BUDGET_MAX,
+                            max_verts: int = VERTEX_BUDGET_MAX,
+                            triangle_count: int = 0,
+                            vertex_count: int = 0) -> dict:
+    """O'lcham va triangle/vertex byudjet nazorati.
+
+    Qaytaradi: {"parts", "oversized", "undersized", "triangle_count",
+                "vertex_count", "within_budget", "all_dims_ok"}.
+    """
+    oversized = []
+    undersized = []
+    all_dims_ok = True
+    for name, lo, hi in boxes:
+        dims = tuple(hi[i] - lo[i] for i in range(3))
+        for dim in dims:
+            if dim > dim_max:
+                oversized.append({"name": name, "dim": round(dim, 4)})
+                all_dims_ok = False
+            elif dim < dim_min - 1e-9:
+                undersized.append({"name": name, "dim": round(dim, 4)})
+                all_dims_ok = False
+    within_budget = triangle_count <= max_tris and vertex_count <= max_verts
+    return {
+        "parts": len(boxes),
+        "oversized": oversized[:12],
+        "undersized": undersized[:12],
+        "triangle_count": triangle_count,
+        "vertex_count": vertex_count,
+        "within_budget": within_budget,
+        "all_dims_ok": all_dims_ok,
+    }
+
+
+def normal_uv_report(mesh) -> dict:
+    """Bitta bpy mesh obyektiga normal va UV tekshiruvi.
+
+    Qaytaradi: {"has_uv", "uv_layers", "smooth_consistent", "has_normals"}.
+    """
+    has_uv = len(mesh.uv_layers) > 0
+    uv_layers = [uv.name for uv in mesh.uv_layers]
+    # Normal consistency: barcha poligonlar smooth bo'lishi kerak (auto-smooth).
+    polys = mesh.polygons
+    smooth_all = all(p.use_smooth for p in polys) if len(polys) > 0 else False
+    return {
+        "has_uv": has_uv,
+        "uv_layers": uv_layers,
+        "smooth_consistent": smooth_all,
+        "polygon_count": len(polys),
+    }
+
+
+def pbr_material_report(material) -> dict:
+    """Bitta bpy material obyektiga PBR tekshiruvi.
+
+    Agar material None bo'lsa yoki Principled BSDF yo'q bo'lsa yoki Base Color
+    default gri (0.5, 0.5, 0.5) bo'lsa — PBR yo'q.
+    Qaytaradi: {"has_principled_bsdf", "base_color", "is_default_grey",
+                "roughness", "metallic", "pbr_ok"}.
+    """
+    if material is None:
+        return {"has_principled_bsdf": False, "pbr_ok": False,
+                "reason": "no_material"}
+    if not material.use_nodes:
+        return {"has_principled_bsdf": False, "pbr_ok": False,
+                "reason": "no_nodes"}
+    nt = material.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    if bsdf is None:
+        return {"has_principled_bsdf": False, "pbr_ok": False,
+                "reason": "no_principled_bsdf"}
+    try:
+        base_color = tuple(bsdf.inputs["Base Color"].default_value[:3])
+        roughness = float(bsdf.inputs["Roughness"].default_value)
+        metallic = float(bsdf.inputs["Metallic"].default_value)
+    except Exception:
+        base_color = (0.0, 0.0, 0.0)
+        roughness = 0.0
+        metallic = 0.0
+    is_default_grey = all(abs(base_color[i] - PBR_DEFAULT_GREY[i])
+                          <= PBR_GREY_TOLERANCE for i in range(3))
+    pbr_ok = (not is_default_grey and roughness > 0.0)
+    return {
+        "has_principled_bsdf": True,
+        "base_color": base_color,
+        "is_default_grey": is_default_grey,
+        "roughness": roughness,
+        "metallic": metallic,
+        "pbr_ok": pbr_ok,
+    }
+
+
+def full_quality_report(parts_data: dict) -> dict:
+    """Butun model uchun to'liq sifat hisoboti.
+
+    `parts_data` kalitlari:
+      - boxes: ((name, (w,d,h), (cx,cy,cz))) ro'yxati (AABB)
+      - assembly: nexus_assembly_check natijasi
+      - triangles: int
+      - vertices: int
+      - materials: {name: material_obj} lug'ati
+      - meshes: {name: mesh_obj} lug'ati
+
+    Qaytaradi: butun hisobot JSON-ga saqlanishi uchun dict.
+    """
+    boxes = parts_data.get("boxes", [])
+    assembly = parts_data.get("assembly", {})
+    triangles = parts_data.get("triangles", 0)
+    vertices = parts_data.get("vertices", 0)
+    materials = parts_data.get("materials", {})
+    meshes = parts_data.get("meshes", {})
+
+    grounding = grounding_report(boxes)
+    budget = dimension_budget_report(
+        boxes, triangle_count=triangles, vertex_count=vertices)
+
+    pbr_results = {}
+    pbr_ok_all = True
+    for mat_name, mat in materials.items():
+        pbr_results[mat_name] = pbr_material_report(mat)
+        if not pbr_results[mat_name].get("pbr_ok"):
+            pbr_ok_all = False
+
+    uv_results = {}
+    uv_ok_all = True
+    for mesh_name, mesh in meshes.items():
+        uv_results[mesh_name] = normal_uv_report(mesh)
+        if not uv_results[mesh_name].get("has_uv"):
+            uv_ok_all = False
+
+    overall_ok = (assembly.get("connected", False)
+                  and grounding.get("is_grounded", False)
+                  and budget.get("within_budget", False)
+                  and budget.get("all_dims_ok", False)
+                  and pbr_ok_all
+                  and uv_ok_all)
+
+    return {
+        "assembly": assembly,
+        "grounding": grounding,
+        "budget": budget,
+        "pbr": pbr_results,
+        "pbr_all_ok": pbr_ok_all,
+        "uv": uv_results,
+        "uv_all_ok": uv_ok_all,
+        "overall_ok": overall_ok,
+        "checks_passed": sum([
+            1 if assembly.get("connected") else 0,
+            1 if grounding.get("is_grounded") else 0,
+            1 if budget.get("within_budget") else 0,
+            1 if budget.get("all_dims_ok") else 0,
+            1 if pbr_ok_all else 0,
+            1 if uv_ok_all else 0,
+        ]),
+        "checks_total": 6,
+    }
+
 
 def assembly_report(boxes: list, gap: float = ASSEMBLY_GAP_M) -> dict:
     """(nom, lo, hi) AABB qutilaridan yig'ilganlik hisoboti (sof Python, bpy'siz).

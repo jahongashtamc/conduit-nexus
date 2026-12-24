@@ -13,6 +13,8 @@ After Effects va harakatli grafika modullari uchun animatsiya skriptlari, keyfra
 - `screenshot`
 - `run_process`
 - `get_logs`
+- `ae_motion`
+- `maya_anim`
 
 ## Sifat talablari
 - Keyframe'lar bo'sh bo'lmasin: kamida 3 ta nuqta, har birida `t`, `x`, `y`, `color`.

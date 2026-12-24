@@ -17,7 +17,10 @@ tekshiriladi — barcha qismlar AABB bo'yicha bitta bo'lak bo'lishi shart.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, List, Optional, Tuple
+
+LOGGER = logging.getLogger("nexus.blender_recipes")
 
 #: Retseptlar. `parts`: (nom, (w, d, h) TO'LIQ o'lcham m, (cx, cy, cz) markaz m, material kaliti).
 RECIPES: Dict[str, Dict[str, Any]] = {
@@ -105,7 +108,7 @@ RECIPES: Dict[str, Dict[str, Any]] = {
         ],
     },
     "desk_lamp": {
-        "aliases": ("stol chiroq", "desk lamp", "chiroq", "lamp"),
+        "aliases": ("stol chirog", "stol chirog'i", "stol chiroq", "desk lamp", "chiroq", "lamp"),
         "materials": {
             "metal": {"name": "Chiroq_Metal", "color": (0.16, 0.17, 0.19), "rough": 0.30,
                       "metallic": 1.0, "noise": 0.0, "bump": 0.0},
@@ -156,7 +159,7 @@ RECIPES: Dict[str, Dict[str, Any]] = {
         ],
     },
     "coffee_cup_plate": {
-        "aliases": ("kofe piyola", "cappuccino", "cup and saucer", "chashka", "fincan"),
+        "aliases": ("kofe krujka", "krujka", "kofe piyola", "cappuccino", "cup and saucer", "chashka", "fincan"),
         "materials": {
             "ceramic": {"name": "Chashka_Sopol", "color": (0.92, 0.90, 0.86), "rough": 0.18,
                         "metallic": 0.0, "noise": 0.0, "bump": 0.0},
@@ -209,7 +212,7 @@ RECIPES: Dict[str, Dict[str, Any]] = {
         ],
     },
     "minimal_villa_mass": {
-        "aliases": ("villa", "uy massasi", "minimal house", "architectural massing"),
+        "aliases": ("zamonaviy uy", "villa", "uy massasi", "minimal house", "architectural massing"),
         "materials": {
             "concrete": {"name": "Villa_Beton", "color": (0.78, 0.75, 0.70), "rough": 0.82,
                          "metallic": 0.0, "noise": 9.0, "bump": 0.12},
@@ -234,6 +237,83 @@ RECIPES: Dict[str, Dict[str, Any]] = {
             ("UstkiHajm", (0.55, 0.55, 0.42), (0.45, 0.15, 0.90), "concrete"),
             ("UstkiDeraza", (0.36, 0.02, 0.26), (0.45, -0.13, 0.92), "glass"),
             ("KaminKorpus", (0.10, 0.10, 0.60), (-0.60, 0.25, 0.98), "concrete"),
+        ],
+    },
+    "arch_archway": {
+        "aliases": ("arch", "peshtoq", "darvoza", "archway"),
+        "materials": {
+            "stone": {"name": "Peshtoq_Tosh", "color": (0.74, 0.70, 0.63), "rough": 0.82,
+                      "metallic": 0.0, "noise": 15.0, "bump": 0.28},
+            "gold": {"name": "Peshtoq_Oltin", "color": (0.78, 0.60, 0.26), "rough": 0.24,
+                     "metallic": 1.0, "noise": 1.0, "bump": 0.0},
+            "light": {"name": "Peshtoq_Chiroq", "color": (1.0, 0.86, 0.55), "rough": 0.25,
+                      "metallic": 0.0, "noise": 0.0, "bump": 0.0},
+            "plant": {"name": "Peshtoq_Barg", "color": (0.16, 0.34, 0.16), "rough": 0.9,
+                      "metallic": 0.0, "noise": 22.0, "bump": 0.3},
+        },
+        # Klassik peshtoq ~0.90 x 0.32 x 0.92 m.
+        "parts": [
+            ("UstunL", (0.22, 0.24, 0.70), (-0.34, 0.0, 0.35), "stone"),
+            ("UstunR", (0.22, 0.24, 0.70), (0.34, 0.0, 0.35), "stone"),
+            ("BazaL", (0.30, 0.32, 0.06), (-0.34, 0.0, 0.03), "stone"),
+            ("BazaR", (0.30, 0.32, 0.06), (0.34, 0.0, 0.03), "stone"),
+            ("KapitelL", (0.28, 0.30, 0.06), (-0.34, 0.0, 0.73), "stone"),
+            ("KapitelR", (0.28, 0.30, 0.06), (0.34, 0.0, 0.73), "stone"),
+            ("Balka", (0.90, 0.28, 0.10), (0.0, 0.0, 0.81), "stone"),
+            ("Toj", (0.96, 0.32, 0.04), (0.0, 0.0, 0.88), "stone"),
+            ("Yozuv", (0.40, 0.012, 0.05), (0.0, -0.145, 0.845), "gold"),
+            ("ChiroqL", (0.08, 0.08, 0.10), (-0.26, 0.0, 0.70), "light"),
+            ("ChiroqR", (0.08, 0.08, 0.10), (0.26, 0.0, 0.70), "light"),
+            ("Gultuvak", (0.18, 0.18, 0.14), (0.52, 0.0, 0.10), "plant"),
+        ],
+    },
+    "headphones": {
+        "aliases": ("quloqchin", "kulak kundan", "headphones", "naushnik", "kulak ausiti"),
+        "materials": {
+            "aluminum": {"name": "Kulak_Alyuminiy", "color": (0.52, 0.54, 0.57), "rough": 0.28,
+                         "metallic": 0.95, "noise": 2.0, "bump": 0.03},
+            "leather": {"name": "Kulak_Dermon", "color": (0.12, 0.08, 0.06), "rough": 0.92,
+                        "metallic": 0.0, "noise": 24.0, "bump": 0.35},
+            "foam": {"name": "Kulak_Qirvliq", "color": (0.90, 0.88, 0.84), "rough": 0.95,
+                    "metallic": 0.0, "noise": 30.0, "bump": 0.28},
+            "plastic": {"name": "Kulak_Plastik", "color": (0.15, 0.16, 0.18), "rough": 0.55,
+                       "metallic": 0.1, "noise": 5.0, "bump": 0.06},
+        },
+        # Kulak kundan ~0.20 x 0.22 x 0.18 m (burchakli eshik bilan).
+        "parts": [
+            ("BoshQiruv", (0.14, 0.14, 0.02), (0.0, 0.0, 0.17), "plastic"),
+            ("Qirvliq_L", (0.075, 0.075, 0.035), (-0.085, 0.0, 0.145), "foam"),
+            ("Qirvliq_R", (0.075, 0.075, 0.035), (0.085, 0.0, 0.145), "foam"),
+            ("UchishOrtaqa_L", (0.04, 0.02, 0.05), (-0.115, 0.0, 0.165), "aluminum"),
+            ("UchishOrtaqa_R", (0.04, 0.02, 0.05), (0.115, 0.0, 0.165), "aluminum"),
+            ("Eshik_L", (0.006, 0.10, 0.12), (-0.145, 0.0, 0.145), "leather"),
+            ("Eshik_R", (0.006, 0.10, 0.12), (0.145, 0.0, 0.145), "leather"),
+            ("Band", (0.18, 0.02, 0.04), (0.0, 0.10, 0.165), "leather"),
+            ("BandYagli", (0.17, 0.015, 0.03), (0.0, 0.105, 0.17), "aluminum"),
+            ("KabelChiqa", (0.012, 0.012, 0.15), (0.0, 0.09, 0.08), "plastic"),
+        ],
+    },
+    "perfume_bottle": {
+        "aliases": ("parfum", "perfume bottle", "golib", "xushbo y sisisi"),
+        "materials": {
+            "glass": {"name": "Golib_Shisha", "color": (0.22, 0.38, 0.46), "rough": 0.05,
+                     "metallic": 0.1, "noise": 0.0, "bump": 0.0},
+            "metal": {"name": "Golib_Qoshiq", "color": (0.78, 0.60, 0.26), "rough": 0.24,
+                    "metallic": 1.0, "noise": 1.0, "bump": 0.0},
+            "label": {"name": "Golib_Laybel", "color": (0.10, 0.10, 0.12), "rough": 0.65,
+                    "metallic": 0.0, "noise": 8.0, "bump": 0.15},
+        },
+        # Parfum sisisi ~0.07 x 0.07 x 0.15 m (shisha transfer bilan).
+        "parts": [
+            ("Gov", (0.06, 0.06, 0.095), (0.0, 0.0, 0.065), "glass"),
+            ("Boy", (0.05, 0.05, 0.025), (0.0, 0.0, 0.115), "glass"),
+            ("Qoshiq", (0.035, 0.035, 0.035), (0.0, 0.0, 0.142), "metal"),
+            ("QoshiqTepa", (0.025, 0.025, 0.015), (0.0, 0.0, 0.159), "metal"),
+            ("Laybel", (0.045, 0.005, 0.045), (0.0, 0.0, 0.075), "label"),
+            ("LabelOrnament", (0.015, 0.005, 0.015), (0.0, 0.0, 0.075), "metal"),
+            ("SprayNozzel", (0.018, 0.018, 0.025), (0.0, 0.0, 0.167), "metal"),
+            ("SprayTube", (0.005, 0.005, 0.045), (0.0, 0.0, 0.125), "glass"),
+            ("BottomCap", (0.055, 0.055, 0.012), (0.0, 0.0, 0.006), "glass"),
         ],
     },
     "arch_archway": {
@@ -341,13 +421,21 @@ def build_source(key: str) -> str:
 
 
 def find_recipe(text: str) -> Optional[str]:
-    """Matndan retsept kalitini topadi (masalan '3D stul yarat' -> 'chair')."""
+    """Matndan retsept kalitini topadi (masalan '3D stul yarat' -> 'chair').
+
+    Eng UZUN mos alias g'olib bo'ladi: `stol chirog'i` -> desk_lamp (avval
+    qisqaroq `stol` birinchi uchrab `table` qaytardi — noto'g'ri retsept).
+    """
     low = (text or "").lower()
+    best_key: Optional[str] = None
+    best_len = 0
     for key, recipe in RECIPES.items():
         for alias in recipe["aliases"]:
-            if alias in low:
-                return key
-    return None
+            a = str(alias).lower()
+            if a and a in low and len(a) > best_len:
+                best_key = key
+                best_len = len(a)
+    return best_key
 
 
 def is_recipe_code(code: str) -> Optional[str]:
@@ -371,3 +459,180 @@ def recipe_summary() -> Dict[str, Dict[str, Any]]:
         }
         for key, recipe in RECIPES.items()
     }
+
+
+# ---------------------------------------------------------------------------
+# YANGI: qayta ishlanadigan bpy geometriya yordamchilari (blender_recipes v2)
+# ---------------------------------------------------------------------------
+
+def bevel_mesh(obj, width=0.003, segments=3, angle_limit_deg=30.0):
+    """Mesh obyektga Bevel modifier qo'shadi va qo'llaydi (silliq qirralar).
+
+    `obj` — bpy.types.Object (MESH). Width metrda, segments — silliqlik darajasi.
+    """
+    import bpy
+    import math
+    if obj.type != "MESH":
+        return False
+    existing = [m.type for m in obj.modifiers]
+    if "BEVEL" not in existing:
+        mod = obj.modifiers.new(name="NexusBevel", type="BEVEL")
+        mod.width = width
+        mod.segments = segments
+        mod.limit_method = "ANGLE"
+        mod.angle_limit = math.radians(angle_limit_deg)
+        try:
+            mod.harden_normals = True
+        except Exception as exc:
+            LOGGER.debug("harden_normals o'rnatilmadi: %s", exc)
+    return True
+
+
+def lathe_profile(profile_points, segments=24, name="Lathe"):
+    """Profil nuqtalaridan (radius, height) juftliklari yig'ilgan silliq jism.
+
+    `profile_points` — [(r, h), ...] ro'yxati. `segments` — aylantirish parchalari.
+    Qaytaradi: bpy.types.Object (MESH).
+    """
+    import bpy
+    import math
+    from mathutils import Vector
+
+    verts = []
+    faces = []
+    for i, (r, h) in enumerate(profile_points):
+        for s in range(segments):
+            angle = 2.0 * math.pi * s / segments
+            x = r * math.cos(angle)
+            z = r * math.sin(angle)
+            verts.append(Vector((x, h, z)))
+    for i in range(len(profile_points) - 1):
+        for s in range(segments):
+            s_next = (s + 1) % segments
+            a = i * segments + s
+            b = i * segments + s_next
+            c = (i + 1) * segments + s_next
+            d = (i + 1) * segments + s
+            faces.append((a, b, c, d))
+
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    obj = bpy.data.objects.new(name, mesh)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def boolean_cutout_safe(target_obj, cutter_obj, operation="DIFFERENCE"):
+    """Ikki MESH obyekt orasida xavfsiz boolean operatsiya.
+
+    `target_obj` — asosiy obyekt, `cutter_obj` — kesuvchi obyekt.
+    `operation` — "DIFFERENCE", "UNION", yoki "INTERSECT".
+    Qaytaradi: True agar muvaffaqiyatli bo'lsa.
+    """
+    import bpy
+    if target_obj.type != "MESH" or cutter_obj.type != "MESH":
+        return False
+    # Cutter obyektini sahna qo'shamiz (agar bo'lmasa)
+    if cutter_obj.name not in bpy.context.collection.objects:
+        bpy.context.collection.objects.link(cutter_obj)
+    bpy.context.view_layer.objects.active = target_obj
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    target_obj.select_set(True)
+    mod = target_obj.modifiers.new(name="NexusBoolean", type="BOOLEAN")
+    mod.operation = operation
+    mod.object = cutter_obj
+    try:
+        bpy.ops.object.modifier_apply(modifier="NexusBoolean")
+    except Exception:
+        return False
+    bpy.data.objects.remove(cutter_obj, do_unlink=True)
+    return True
+
+
+def add_fillet_box(name, size, center, radius=0.02, segments=3, material=None):
+    """Radiusli qirralarli (fillet) quti yasaydi.
+
+    `size` — (w, d, h) to'liq o'lcham, `center` — markaz, `radius` — qirra radiusi.
+    Qaytaradi: bpy.types.Object.
+    """
+    import bpy
+    import math
+    from mathutils import Vector
+
+    w, d, h = size
+    cx, cy, cz = center
+    hw, hd, hh = w / 2, d / 2, h / 2
+
+    # 8 burchak + fillet segmentlar uchun kuchlangan vertikalari
+    verts = []
+    # Past qavat
+    for z_sign in (-1, 1):
+        z = cz + z_sign * hh
+        for y_sign in (-1, 1):
+            y = cy + y_sign * hd
+            for x_sign in (-1, 1):
+                x = cx + x_sign * hw
+                verts.append(Vector((x, y, z)))
+
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    obj = bpy.data.objects.new(name, mesh)
+    # Oddiy kub, keyin bevel orqali fillet
+    mesh.from_pydata(verts, [], [])
+    # 6 yuzini qo'shamiz (kub)
+    faces = [
+        (0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1),
+        (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3),
+    ]
+    mesh.polygons.add(count=len(faces))
+    for i, f in enumerate(faces):
+        mesh.polygons[i].vertices = f
+    mesh.update()
+    bpy.context.collection.objects.link(obj)
+
+    # Bevel modifier orqali qirralarni silliqlash (fillet asar)
+    bevel_mesh(obj, width=radius, segments=segments)
+
+    if material is not None:
+        obj.data.materials.append(material)
+    return obj
+
+
+def auto_uv_box_project(obj):
+    """Mesh obyektga Box UV unwrapping qo'llaydi (uv_layer qo'shadi)."""
+    import bpy
+    if obj.type != "MESH":
+        return False
+    bpy.context.view_layer.objects.active = obj
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    obj.select_set(True)
+    try:
+        bpy.ops.uv.smart_project(angle_limit=66, island_margin=0.02)
+    except Exception:
+        try:
+            bpy.ops.uv.cube_pack()
+        except Exception:
+            return False
+    return True
+
+
+def apply_transforms_and_freeze(obj):
+    """Obyekt masshtabini (scale) qo'llaydi va qayta tekshiradi (scale=(1,1,1)).
+
+    `obj` — bpy.types_OBJECT. Transform lar apply qilinadi, loc/rot/scale tozalanadi.
+    """
+    import bpy
+    if obj.type != "MESH":
+        return False
+    bpy.context.view_layer.objects.active = obj
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    obj.select_set(True)
+    try:
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    except Exception:
+        return False
+    return True
+
