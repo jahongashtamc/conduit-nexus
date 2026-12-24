@@ -19,7 +19,7 @@ const OUT_DIR = path.join(__dirname, '..', 'workspaces', 'ui_sections_probe');
 const SECTIONS = [
   'Evolyutsiya',
   'Agentlar',
-  "Agent tarmog'i",
+  'Tarmog‘i',
   'Miya',
   'Xotira',
   'Artefakt',
