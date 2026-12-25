@@ -38,6 +38,7 @@ import { AgentChoiceModal, type EngineInfo } from '@/components/AgentChoiceModal
 // 93: layout v2 — chat sidebar, Chat|Terminal panel, 3D ko'rinish doki
 import { ChatSidebar, type ChatSummary, type EngineStateMeta } from '@/components/ChatSidebar';
 import { ChatPanel, type ChatMessage } from '@/components/ChatPanel';
+import { type Onboarding } from '@/components/FirstRunCard';
 import { ResultDock } from '@/components/ResultDock';
 
 // Studio shell — modular interfeys (header + workstation + layout)
@@ -174,6 +175,9 @@ export default function Home() {
   const [enginesLoadError, setEnginesLoadError] = useState<string | null>(null);
   const [activeEngine, setActiveEngine] = useState<string>('');
   const [isEngineChoiceOpen, setIsEngineChoiceOpen] = useState(false);
+
+  const [onboarding, setOnboarding] = useState<Onboarding | null>(null);
+  const [firstTaskStatus, setFirstTaskStatus] = useState<'idle' | 'working' | 'PASS' | 'FAIL' | 'BLOCKED' | null>('idle');
 
 
   // Dvigatel ro'yxati va holati (agents.json + config/engine_state.json).
@@ -509,6 +513,60 @@ export default function Home() {
     }
   }, [activeChatId, activeEngine, kernelMode, selectTaskById]);
 
+  // 99.1: "Birinchi vazifa" kartasi — inst_image orqali qabul-sinovi vazifasini yuboraydi va 120s gacha kutiladi.
+  const handleFirstTask = React.useCallback(async () => {
+    setFirstTaskStatus('working');
+    try {
+      const chatId = activeChatId;
+      const chatIdValue: number = chatId!;
+      const text = "qabul sinovi: ko'k kvadrat ichida oq doira, 512x512";
+      const msgRes = await fetch(`/api/chats/${chatIdValue}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: text, role: 'user' }),
+      });
+      if (!msgRes.ok) throw new Error('Xabar saqlanmadi');
+      const msgData = await msgRes.json();
+      const userMessage: ChatMessage = msgData.message;
+      setChatMessages((prev) => [...prev, userMessage]);
+      const taskRes = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: text,
+          target_agent: 'inst_image',
+          execution_mode: kernelMode,
+          engine: activeEngine || undefined,
+        }),
+      });
+      if (!taskRes.ok) throw new Error(`Vazifa yaratilmadi (HTTP ${taskRes.status})`);
+      const taskData = await taskRes.json().catch(() => null);
+      if (!taskData?.task_id) throw new Error("task_id yo'q");
+      const taskId = String(taskData.task_id);
+      await fetch(`/api/chats/${chatIdValue}/messages/${userMessage.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_id: taskId }),
+      });
+      const t0 = Date.now();
+      let finalStatus: 'PASS' | 'FAIL' | 'BLOCKED' | null = null;
+      while (Date.now() - t0 < 120000) {
+        await new Promise((r) => setTimeout(r, 2500));
+        const tr = await fetch(`/api/tasks/${taskId}`);
+        const td = await tr.json().catch(() => ({}));
+        const s = String(td?.status || '').toUpperCase();
+        if (s === 'PASS' || s === 'FAIL' || s === 'BLOCKED' || s === 'ERROR' || s === 'INTERRUPTED') {
+          finalStatus = (s === 'PASS' || s === 'FAIL' || s === 'BLOCKED' ? s : 'FAIL') as 'PASS' | 'FAIL' | 'BLOCKED';
+          break;
+        }
+      }
+      setFirstTaskStatus(finalStatus ?? 'BLOCKED');
+    } catch (e) {
+      setFirstTaskStatus('FAIL');
+      setChatError(e instanceof Error ? e.message : String(e));
+    }
+  }, [activeChatId, activeEngine, kernelMode]);
+
   // 93.6: jarayondagi vazifalar holati 2.5s poll bilan xabarlarga yangilanadi.
   const chatHasPendingTask = chatMessages.some((m) => {
     if (!m.task_id) return false;
@@ -669,6 +727,9 @@ export default function Home() {
         if (resRes) setResourceSummary(resRes);
         if (Array.isArray(connRes)) setConnections(connRes);
         if (kernelRes && kernelRes.active_mode) setKernelMode(kernelRes.active_mode);
+        const onbRes = await fetch('/api/onboarding').then((r) => r.json()).catch(() => null);
+        if (onbRes && typeof onbRes === 'object') setOnboarding(onbRes as Onboarding);
+
         if (Array.isArray(tasksRes) && tasksRes.length > 0) {
           setTasks(tasksRes);
           // Chat allaqachon vazifa tanlagan bo'lsa, ustidan yozmaymiz (93.6):
@@ -1316,6 +1377,10 @@ export default function Home() {
                   onRefresh={() => {
                     if (activeChatId) void openChat(activeChatId);
                   }}
+                  onboarding={onboarding}
+                  onStart={handleFirstTask}
+                  busy={chatSending}
+                  status={firstTaskStatus}
                 />
               )}
               <Window1Terminal lang={lang} hidden={rightTab !== 'terminal'} />

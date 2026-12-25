@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, MessageSquarePlus, RefreshCw, ExternalLink, Paperclip, Upload, X } from 'lucide-react';
 import { buildPromptWithInput, defaultClipPrompt, INPUT_ACCEPT, uploadInput, type UploadedInput } from '@/lib/inputs';
+import { FirstRunCard } from '@/components/FirstRunCard';
 
 export interface ChatTaskSummary {
   task_id?: string;
@@ -34,6 +35,16 @@ interface ChatPanelProps {
   onNewChat: () => void;
   onOpenTask?: (taskId: string) => void;
   onRefresh?: () => void;
+  /** Birinchi-ishga-tushirish kartasi (boshqaruvchi sahifadan). */
+  onboarding?: {
+    token: { ok: boolean };
+    engine: { active: string | null; available: boolean; state: string; state_message: string; name: string };
+    ok: boolean;
+    hints: Array<{ code: string; uz: string; en: string }>;
+  };
+  onStart?: () => Promise<void>;
+  busy?: boolean;
+  status?: 'idle' | 'working' | 'PASS' | 'FAIL' | 'BLOCKED' | null;
 }
 
 function statusStyle(status?: string): string {
@@ -58,6 +69,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onNewChat,
   onOpenTask,
   onRefresh,
+  onboarding,
+  onStart,
+  busy,
+  status,
 }) => {
   const [draft, setDraft] = useState('');
   const [attached, setAttached] = useState<UploadedInput | null>(null);
@@ -203,6 +218,15 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             );
           })
         )}
+      {(!chatId || messages.length === 0 || !messages.some((m) => m.task_id)) && (
+        <FirstRunCard
+          lang={lang}
+          onboarding={onboarding}
+          onStart={onStart}
+          busy={busy || sending}
+          status={status}
+        />
+      )}
       </div>
 
       {error && (

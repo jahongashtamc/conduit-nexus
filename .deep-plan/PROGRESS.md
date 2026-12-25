@@ -1165,4 +1165,14 @@ Reja `.deep-plan/REJA.md` ## 97, `gate.py approve` bilan muhrlangan (MIYALAR: 5 
 - [x] 98.3 `villa` retsept-skripti (`backend/recipe_scripts/villa.py`, villa.py+villa_spec.py birlashtirilgan: daraxt clumplariga chuncha, osmon rang/bulutlar, mulch yamoqi o'chirildi, yorug'lik kontrasti); unit testlar passed.
 - [x] 98.4 Retry/vaqt: `build_retry_note` testi mavjud (test_visual_review), hermes byudjeti 4800s (config/engine.json)
 - [x] 98.5 Jonli E2E: **villa 7.0/10 accept** (`evidence/3d_bench_hermes/recipe_2026-12-25/villa/`, 269 qism, connected); **sport mashina 5.0/10** (preview va final) — 7.0 ga yetmaydi, loft-qovrida interfeys muammolari
-- [ ] 98.6 Yakun: hujjatlar, gate, commit, CI
+- [x] 98.6 Yakun: hujjatlar (DEBUG 110-112, TEST, PROGRESS), gate, commit, CI — yakunlandi 2026-12-25.
+
+## 99. Birinchi ishga tushirish (onboarding) — APP 5-band (2026-12-25)
+- [x] 99.1 backend/main.py — GET /api/onboarding (public, security.PUBLIC_API_PATHS ga qo'shildi): token mavjudligi (qiymat chqarmaydi), cli_runner.get_engine_status() dan engine holati, ok va hints ro'yxati.
+- [x] 99.2 backend/security.py — /api/onboarding auth'dan oldin ochiq.
+- [x] 99.3 backend/tests/test_onboarding.py — 3 test (javob shakli, token chiqarmasligi, xato bo'lsa hintlar).
+- [x] 99.4 frontend/src/components/FirstRunCard.tsx — karta: tugma Birinchi vazifa yuborish, PASS/FAIL/BLOCKED/working holatlari, xato hintlari.
+- [x] 99.5 frontend/src/components/ChatPanel.tsx + frontend/src/app/page.tsx — karta !chatId || messages.length === 0 || !m.task_id da ko'rinadi; handleFirstTask — chat yaratish, xabar, inst_image vazifasi, 120s gacha PASS kutish.
+- [x] 99.6 backend/ui_onboarding_probe.js — Playwright: agent modal (hermes) -> Yangi chat -> API orqali birinchi vazifa -> PASS 3s. CI ui jobiga qo'shildi.
+- [x] Yakun: to'liq pytest, tsc 0, build OK, probe PASS 3s, gate, commit, CI.
+

@@ -247,6 +247,60 @@ class ApprovalDecisionRequest(BaseModel):
 def get_health():
     return {"status": "ok", "service": "Conduit API", "version": "1.0.0"}
 
+
+@app.get("/api/onboarding")
+def get_onboarding():
+    """Birinchi ishga tushirish holati: token mavjudligi va engine.
+    Token QIYMATINI CH QAYTARMASDI — faqat mavjudligi (ok/yo'q)."""
+    token_path = security.token_path()
+    token_text = ""
+    if token_path.exists():
+        try:
+            token_text = token_path.read_text(encoding="utf-8", errors="ignore").strip()
+        except OSError:
+            token_text = ""
+    token_ok = bool(token_text)
+
+    eng = cli_runner.get_engine_status()
+    active = eng.get("active_engine")
+    engines = eng.get("engines") or {}
+    engine_info = engines.get(active or "", {}) or {}
+    engine_available = bool(engine_info.get("available"))
+    engine_state = engine_info.get("state") or "ok"
+
+    hints = []
+    if not token_ok:
+        hints.append({
+            "code": "token_missing",
+            "uz": "API token topilmadi (config/api_token). Ilovani qayta ishga tushiring.",
+            "en": "API token missing (config/api_token). Restart the app.",
+        })
+    if not engine_available:
+        hints.append({
+            "code": "engine_missing",
+            "uz": f"Engine '{active or '?'}' topilmadi — PATH'da CLI yo'q.",
+            "en": f"Engine '{active or '?'}' missing — CLI not on PATH.",
+        })
+    elif engine_state != "ok":
+        hints.append({
+            "code": "engine_state",
+            "uz": f"Engine '{active}' holati: {engine_state}. {engine_info.get('state_message') or ''}".strip(),
+            "en": f"Engine '{active}' state: {engine_state}. {engine_info.get('state_message') or ''}".strip(),
+        })
+
+    return {
+        "token": {"ok": token_ok},
+        "engine": {
+            "active": active,
+            "available": engine_available,
+            "state": engine_state,
+            "state_message": engine_info.get("state_message") or "",
+            "name": engine_info.get("name", active),
+        },
+        "ok": bool(token_ok and engine_available and engine_state == "ok"),
+        "hints": hints,
+    }
+
 @app.get("/api/ws-ticket")
 def get_ws_ticket():
     """WS birinchi xabarida ishlatiladigan token.

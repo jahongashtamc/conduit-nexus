@@ -1376,3 +1376,4 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | `test_no_silent_except.py` | **3 passed** (recipe_scripts da `except ...: pass` 18 ta tuzatildi) |
 | Frontend tsc/lint/build | exit 0 / 0 xatolik / build OK |
 | `gate.py scan` + `gate.py verify` | OK |
+- 99 (onboarding): backend/tests/test_onboarding.py — 3 passed (GET /api/onboarding shakli, token chiqarmasligi, xato hintlari). GET /api/onboarding — token ok, engine holati, ok=true, hints bo'sh.

@@ -45,8 +45,10 @@ TOKEN_HEADER = "x-conduit-token"
 # tarmoqda ham 1.5s yetadi, lekin env bilan oshirish mumkin.
 DEFAULT_WS_AUTH_TIMEOUT = 1.5
 
-# /api ostidagi himoyasiz yo'llar. `/api/health` doker/doctor uchun.
-PUBLIC_API_PATHS = frozenset({"/api/health"})
+# /api ostidagi himoyasiz yo'llar. `/api/health` doker/doctor uchun,
+# `/api/onboarding` esa ilova birinchi marta ochilganda token hali
+# yaratilmagan bo'lishi mumkin, shuning uchun auth'dan oldin ochiq.
+PUBLIC_API_PATHS = frozenset({"/api/health", "/api/onboarding"})
 
 STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 

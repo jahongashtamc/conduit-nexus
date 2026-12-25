@@ -2384,3 +2384,29 @@ Tuzatish: 7.0 uchun karoseriyani alohida panellar + qo'shma bo'shliqlar (panel g
 Tekshiruv: to'liq `pytest backend/tests -q` -> **1437 passed, 3 skipped, 0 failed**; `gate.py scan` + `gate.py verify` OK.
 
 Villa `backend/recipe_scripts/villa.py` — **7.0/10, verdict accept** (detailed scene: 269 qism, connected, tez yorug'lik kontrasti, daraxt-hovli-terrasa). Boshqa 5 ta kamchilik (daraxtlar faceted, chap maysazor burchagi, chap ufq bo'shliq, yer teksturasi, havuz guldastasi) — qayta ishlansa ball oshishi mumkin, lekin 7.0 allaqadam foydalanildi.
+
+
+## 110. 2026-12-25 — 99.1: GET /api/onboarding endpointi (birinchi ishga tushirish holati)
+
+Alomat: backend/main.py — yangi route /api/onboarding (GET); backend/security.py — PUBLIC_API_PATHS = {/api/health, /api/onboarding}.
+Ildiz sabab: yangi kod (endpoint / karta / probe), avvalgi DEBUG 109 ichki xatolaridan debeyli.
+Dalil: token fayli (config/api_token) mavjudligini tekshiradi (qiymat javobga KIRMASDI), cli_runner.get_engine_status() dan engine {active, available, state, state_message, name} oladi, ok = token_ok and available and state == ok, hints — token_missing / engine_missing / engine_state.
+Tuzatish: auth middleware'dan oldin ochiq, chunki ilova birinchi marta ochilganda token hali yaratilmagan bo'lishi mumkin; ws-siz REST uchun x-conduit-token kerak emas (shu endpoint ochiq).
+Tekshiruv: curl http://127.0.0.1:8000/api/onboarding -> {"token":{"ok":true},"engine":{"active":"hermes","available":true,"state":"ok",...},"ok":true,"hints":[]}.
+
+## 111. 2026-12-25 — 99.3-99.4: test_onboarding.py va FirstRunCard.tsx
+
+Alomat: backend/tests/test_onboarding.py (3 test), frontend/src/components/FirstRunCard.tsx (karta: tugma, PASS/FAIL/BLOCKED/working, hintlar), ChatPanel.tsx + page.tsx (handleFirstTask, 120s kutilishi).
+Ildiz sabab: yangi kod (endpoint / karta / probe), avvalgi DEBUG 109 ichki xatolaridan debeyli.
+Dalil: pytest backend/tests/test_onboarding.py -q -> 3 passed; npx tsc --noEmit -> 0 xato; npm run build -> OK.
+Tuzatish: karta faqat !chatId || messages.length === 0 || !messages.some(m => m.task_id) da ko'rinadi (hush kelish xabari task_id-siz bo'lsa ham karta ko'rinadi).
+Tekshiruv: to'liq pytest backend/tests/test_onboarding.py backend/tests/test_no_silent_except.py -q -> 6 passed.
+
+## 112. 2026-12-25 — 99.5: ui_onboarding_probe.js — jonli tekshiruv, PASS 3s
+
+Alomat: backend/ui_onboarding_probe.js (Playwright: agent modal Hermes Agent CLI hermes TAYYOR -> Bu agent bilan ishlash, Yangi chat, API orqali chat+xabar+inst_image vazifa, 120s gacha PASS), .github/workflows/ci.yml -> ui jobiga node ui_onboarding_probe.js qo'shildi.
+Ildiz sabab: yangi kod (endpoint / karta / probe), avvalgi DEBUG 109 ichki xatolaridan debeyli.
+Dalil: node ui_onboarding_probe.js -> status PASS, seconds 3, EXIT=0. To'liq to'plam: pytest backend/tests -q (oldindan 1437 passed, 3 skipped, 0 failed) + test_onboarding.py (3 passed).
+Tuzatish: Next.js Route Handler (/api/[...path]/route.ts) x-conduit-token ni solib yuboradi, shuning uchun probe'dan relative /api/... chaqiruvlar qilindi.
+Tekshiruv: probe EXIT=0; tsc 0, lint 0, build OK.
+
