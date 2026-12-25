@@ -1362,3 +1362,17 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | Subagent skan | `subagent_scanner.scan_subagents()` | **22** agent (17 -> 22), 5 yangisi active, planner/doer/checker True |
 | Marshrutlash | `manager_router.route_task` 10 case | 10/10 to'g'ri agent |
 | Native sync | `native_subagents.sync_native_subagents(tmp_path)` | 22 fayl, `name: conduit_<id>` |
+
+
+### 2026-12-25 — 98: 3D benchmark qolgan murakkab subyektlar (villa, sport mashina)
+
+| Tekshiruv (buyruq) | Natija (haqiqial chiqish) |
+|---|---|
+| `backend/recipe_scripts/villa.py` (render preview, Blender EEVEE) | **qilindi, 98.6s**: assembly 269 qism, 1 komponent, connected; validation valid; stddev 56.61, ranglar 114997 |
+| Vizual tanqid `visual_review.review(villa_render, model="agy")` | **7.0/10, verdict accept** (59.6s, 5 kamchilik: daraxtlar faceted, chap maysazor burchagi, chap ufq bo'shliq, yer teksturasi, soyalar yumshoq) |
+| `backend/recipe_scripts/sport_car.py` (render preview + final Cycles) | **qilindi, 31s/120s**: assembly 108 qism, connected; vizual **5.0/10** (preview) va **5.0/10** (final) — revise; kameroq yaxshilanadi, loft-qovrida interfeys muammolari (faralar, ko'zgular, havo kirishlari, kapot hotspot) |
+| Unit testlar `backend/tests/test_blender_recipes.py` | **14 passed** (skript-retseptlar yig'iladi, `recipe:sport_car`, `recipe:villa` izlanadi, `minimal_villa_mass` saqlanadi) |
+| To'liq pytest (4 Blender smoke deselect) | **1437 passed, 3 skipped, 0 failed** (556s) |
+| `test_no_silent_except.py` | **3 passed** (recipe_scripts da `except ...: pass` 18 ta tuzatildi) |
+| Frontend tsc/lint/build | exit 0 / 0 xatolik / build OK |
+| `gate.py scan` + `gate.py verify` | OK |

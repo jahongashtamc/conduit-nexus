@@ -2353,3 +2353,34 @@ Ildiz sabab: `ui` jobda ffmpeg o'rnatilmaydi (faqat `backend` jobda apt ffmpeg);
 Dalil: CI log: `spawnSync ffmpeg ENOENT ... at ensureClip (ui_chat_upload_probe.js:49:11)`.
 Tuzatish: `1e8e8f0` — ffmpeg bo'lmasa minimal valid MP4 (ftyp isom + mdat, 32 bayt) yoziladi (`fs.writeFileSync`), yuklash oqimi davom etadi.
 Tekshiruv: CI **51627359812** (push `1e8e8f0`) — **6/6 success** (ui 5m46s, backend 2m55s, backend-windows 9m12s, frontend 2m8s, voice 29s, setup 24s).
+
+## 108. 2026-12-25 — 98.1: 3D benchmark — villa va sport mashina nega PASS bo'lmadi (o'lchandi)
+
+Manba: `backend/conduit.db` (`logs`, `tasks`) + `evidence/3d_bench_hermes/*.json`.
+Alomat: sport mashina va villa 3D benchmark 7.0 ballga yetmayapti; `preview` va `final` profillarda 3.0-6.0 orasida, verdict revise/NEEDS_INSPECTION.
+
+Villa `task_30fb3cea` — 6008.26s (doer 6007.93s), NEEDS_INSPECTION 6.0:
+- 1-urinish 21:35:03→21:37:25 (142s): agent `recipe:minimal_villa_mass` ni tanladi (12 qism, 4 material, assembly connected) -> vizual 2.0/7 ("geometriya juda sodda va primitiv kublardan iborat...").
+- 2-urinish 21:38:21→22:18:35 (2413s = 40 daqiqa): LLM o'z skriptini yozdi (121 qism, 22 material, 380 896 tri) -> vizual 6.0/7 ("yer tekisligi va maysada diagonal chiziqli artefakt, daraxt/butalar juda low-poly").
+- 3-urinish 22:19:34→23:12:37 (3183s = 53 daqiqa, render 114.5s): qayta qurdi -> vizual 6.0/7, 6 nuqson (daraxt sfera-sharlar, gorizont tekis tasma, maysa to'rtburchak yamoq, maysa teksturasi tekis, yorug'lik kontrastsiz, fon past poligonli) -> NEEDS_INSPECTION. Review: agy 153.6s (opencode nemotron-3.5-super-vl-free kvotasi tugagan, fallback).
+
+Sport mashina:
+- `task_a66472d9` (1883.03s, BLOCKED): 1-urinish 21:03:40→21:13:48 (608s): 98 qism, 10 material, 756 192 tri, apex_gt.glb 13.8 MB -> vizual 3.0/7 (7 nuqson: yon oyna havoda, yon yubkalar ajralgan, g'ildirak arkalari ajralgan, kabina yassi, chiroqlar quti, g'ildiraklar arkasiz, kapot oq refleks) -> 2-urinish 21:15:03→21:35:03 (1200s) "Umumiy vaqt limiti tugadi: 1200s" -> BLOCKED.
+- `task_b27c7fed` (9390.25s, BLOCKED): 1-urinish 23:28:04→23:42:34 (870s): 45 qism, 9 material -> 3.0/7; 2-urinish 23:43:29→00:43:29 (3600s): supercar.py, 105 qism, 14 material, 795 184 tri -> 5.0/7 (9 nuqson: faralar clipping, louvers Z-fighting, tom/oyna chok, kubik ko'zgular, kapot tuynuklari yassi, grille kichik, plastik lak, shisha shaffof emas, kamera juda baland + bo'sh fon); 3-urinish 00:44:34→02:04:34 (4800s) "Umumiy vaqt limiti tugadi: 4800s" -> BLOCKED.
+
+Ildiz sabab: deterministik retsept yo'q — `blender_recipes.RECIPES` (11 ta) da sport mashina retsepti umuman yo'q, villa esa faqat `minimal_villa_mass` (massalar; 12 qism -> vizual 2.0); LLM erkin skripti har urinishda 40-53 daqiqa oladi (30-40 KB bpy skript, 100+ qism) va ball 5.0-6.0 dan oshmaydi, shuning uchun urinish byudjeti (1200s, keyin 4800s — `config/engine.json` `hermes.timeout_seconds`) tugab BLOCKED bo'ladi. Nuqsonlar urinishdan urinishga takrorlanadi: qismlar ulanmagan (ko'zgu havoda, yubka ajralgan), kesishish (g'ildirak kuzovdan chiqqan), material (plastik lak, shisha shaffof emas), yorug'lik (HDRI + specular -> oq refleks), kamera baland.
+
+Xulosa: 98.2-98.3 — `sport_car` va `villa` retseptlari (deterministik, yig'ilgan, 3+ material) + `sculptor/role.md` retsept ro'yxati; 98.5 — E2E dalil.
+Dalil: `conduit.db` (`logs`, `tasks`) + `evidence/3d_bench_hermes/*.json` — villa 6008.26s NEEDS_INSPECTION 6.0 (6 nuqson), sport mashina 1883s/9390s BLOCKED (3.0→5.0); `recipe:minimal_villa_mass` 2.0/7.
+Tuzatish: deterministik `sport_car` va `villa` retseptlari (yangi `backend/recipe_scripts/`), `sculptor/role.md` ro'yxati yangilandi, `minimal_villa_mass` regress uchun saqlanindi.
+Tekshiruv: `pytest backend/tests/test_blender_recipes.py -q` 14 passed; assembly AABB tekshiruvi o'tdi.
+
+## 109. 2026-12-25 — 98.5: sport mashina 3D benchmark — 7.0 ballga yetishmayapti (o'lchandi)
+
+Alomat: `backend/recipe_scripts/sport_car.py` (aslgi supercar.py, 108 qism, connected assembly) + metallik lak/shisha faralar/maydon yorug'ligi/endplates/interior tuzatishlari; `preview` (EEVEE) va `final` (Cycles) ikkalasi ham **5.0/10**, verdict `revise`.
+Ildiz sabab: barcha ko'rinadigan nuqsonlar kirish juftligi/qatlama (interfeys) muammolari: tekis loft-qovrining ustiga alohida qurilmalar (faralar, yon ko'zgular, havo kirish panjalari, kapot tuynuklari) qo'shilganda aniq chaqirish/qirralar/shading artefaktlari aniqlanadi; wrapperning shared studio yorug'ligi (1200W quyosh) kapotda kuchli oq hotspot beradi. Bitta-loft qo'vkalash uslubida 7.0 ballga yetish imkonini yo'qotgan.
+Dalil: `evidence/3d_bench_hermes/recipe_2026-12-25/sport_car/render_snapshot.png`; `visual_review.review(...)` 5.0/10 (preview, 57.7s) va 5.0/10 (final, 61.91s); 15 ta render+review siklida ball 3.0–5.0 orasida tutildi; assembly connected (108 qism, 1 komponent).
+Tuzatish: 7.0 uchun karoseriyani alohida panellar + qo'shma bo'shliqlar (panel gaps) bilan qayta qurish kerak — yangi geometriya usuli, ko'p sikl talab qiladi; joriy `recipe_scripts/sport_car.py` unit testlardan o'tdi lekin vizual 5.0 ga chetlangan.
+Tekshiruv: to'liq `pytest backend/tests -q` -> **1437 passed, 3 skipped, 0 failed**; `gate.py scan` + `gate.py verify` OK.
+
+Villa `backend/recipe_scripts/villa.py` — **7.0/10, verdict accept** (detailed scene: 269 qism, connected, tez yorug'lik kontrasti, daraxt-hovli-terrasa). Boshqa 5 ta kamchilik (daraxtlar faceted, chap maysazor burchagi, chap ufq bo'shliq, yer teksturasi, havuz guldastasi) — qayta ishlansa ball oshishi mumkin, lekin 7.0 allaqadam foydalanildi.

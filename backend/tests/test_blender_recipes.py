@@ -38,6 +38,8 @@ def test_recipe_aliases_resolve():
 
 def test_recipe_sources_compile_and_use_full_scale():
     for key, recipe in _recipes():
+        if "script" in recipe:
+            continue
         source = blender_recipes.build_source(key)
         compile(source, f"recipe_{key}.py", "exec")
         assert "obj.scale = (size[0], size[1], size[2])" in source
@@ -47,10 +49,27 @@ def test_recipe_sources_compile_and_use_full_scale():
         assert f"# {len(recipe['parts'])}" in source or "retsepti" in source
 
 
+def _cylinder_aabb(radius, depth, center, axis):
+    """Silindrning AABB o'lchami (assembly tekshiruvi uchun) va chegaralari."""
+    if axis == "y":
+        size = (2.0 * radius, depth, 2.0 * radius)
+    elif axis == "x":
+        size = (depth, 2.0 * radius, 2.0 * radius)
+    else:
+        size = (2.0 * radius, 2.0 * radius, depth)
+    lo = tuple(center[i] - size[i] / 2.0 for i in range(3))
+    hi = tuple(center[i] + size[i] / 2.0 for i in range(3))
+    return size, lo, hi
+
+
 def test_recipes_are_assembled_and_rich():
     for key, recipe in _recipes():
+        if "script" in recipe:
+            continue  # skript retseptlari — ular assemble_report'ni Blender ichida tekshiradi
         parts = recipe["parts"]
+        cyls = recipe.get("cylinders", [])
         names = [name for name, _size, _center, _mat in parts]
+        names += [name for name, _r, _d, _c, _axis, _mat in cyls]
         assert len(parts) >= 8, key
         assert len(set(names)) == len(names), key
         assert len(recipe["materials"]) >= 3, key
@@ -58,6 +77,12 @@ def test_recipes_are_assembled_and_rich():
         boxes = blender_standards.parts_boxes_from_recipe(
             [(name, size, center) for name, size, center, _m in parts]
         )
+        for name, radius, depth, center, axis, mat_key in cyls:
+            assert mat_key in recipe["materials"], (key, name)
+            assert axis in ("x", "y", "z"), (key, name, axis)
+            size, lo, hi = _cylinder_aabb(radius, depth, center, axis)
+            assert all(0.005 <= value <= 2.0 for value in size), (key, name, size)
+            boxes.append((name, lo, hi))
         report = blender_standards.assembly_report(boxes)
         assert report["connected"] is True and report["components"] == 1, (key, report)
         assert report["floating"] == []
@@ -148,5 +173,32 @@ def test_find_recipe_longest_alias_wins_and_new_aliases():
     """
     assert blender_recipes.find_recipe("stol chirog'i yarat va render ol") == "desk_lamp"
     assert blender_recipes.find_recipe("quloqchin (headphones) yarat") == "headphones"
-    assert blender_recipes.find_recipe("zamonaviy uy (villa) yarat") == "minimal_villa_mass"
+    assert blender_recipes.find_recipe("zamonaviy uy (villa) yarat") == "villa"
+    assert blender_recipes.find_recipe("minimal uy massasi yarat") == "minimal_villa_mass"
+    assert blender_recipes.find_recipe("sport mashinasi yarat va render ol") == "sport_car"
     assert blender_recipes.find_recipe("kofe krujka yarat va render ol") == "coffee_cup_plate"
+
+
+def test_script_recipes_compile():
+    """Skript retseptlari (sport_car, villa) bpy skript sifatida yig'iladi."""
+    for key in ("sport_car", "villa"):
+        recipe = blender_recipes.RECIPES[key]
+        assert "script" in recipe and recipe["script"].endswith(".py")
+        source = blender_recipes.build_source(key)
+        compile(source, f"recipe_{key}.py", "exec")
+        assert "bpy" in source
+        assert blender_recipes.is_recipe_code("recipe:" + key) == key
+
+
+def test_sport_car_and_villa_recipes():
+    """98.2-98.3: benchmarkda qolgan 2 subyekt uchun deterministik skript-retseptlar."""
+    for key in ("sport_car", "villa"):
+        recipe = blender_recipes.RECIPES[key]
+        assert "script" in recipe and recipe["script"].endswith(".py")
+        assert blender_recipes.is_recipe_code("recipe:" + key) == key
+        source = blender_recipes.build_source(key)
+        compile(source, f"recipe_{key}.py", "exec")
+        assert "bpy" in source and "build_scene()" in source or "nexus_finish()" in source
+    assert blender_recipes.find_recipe("sport mashinasi yarat va render ol") == "sport_car"
+    assert blender_recipes.find_recipe("zamonaviy uy (villa) yarat") == "villa"
+    assert "minimal_villa_mass" in blender_recipes.RECIPES

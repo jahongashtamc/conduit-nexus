@@ -18,6 +18,7 @@ tekshiriladi — barcha qismlar AABB bo'yicha bitta bo'lak bo'lishi shart.
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 LOGGER = logging.getLogger("nexus.blender_recipes")
@@ -211,6 +212,18 @@ RECIPES: Dict[str, Dict[str, Any]] = {
             ("PortPanel", (0.012, 0.08, 0.05), (-0.091, 0.0, 0.12), "rubber"),
         ],
     },
+    "villa": {
+        "aliases": ("zamonaviy uy (villa)", "zamonaviy villa", "zamonaviy uy", "modern house",
+                    "villa", "hovli uy"),
+        # Deterministik skript retsepti (villa.py + villa_spec.py birlashtirildi).
+        "script": "recipe_scripts/villa.py",
+    },
+    "sport_car": {
+        "aliases": ("sport mashinasi", "sport mashina", "sport car", "supercar",
+                    "sport avtomobil", "poyga mashinasi", "sportscar"),
+        # Deterministik skript retsepti (sport_car.py).
+        "script": "recipe_scripts/sport_car.py",
+    },
     "minimal_villa_mass": {
         "aliases": ("zamonaviy uy", "villa", "uy massasi", "minimal house", "architectural massing"),
         "materials": {
@@ -347,6 +360,8 @@ RECIPES: Dict[str, Dict[str, Any]] = {
 }
 
 _HELPERS = '''# Nexus retsepti — deterministik, yig'ilgan geometriya (bpy)
+import math
+
 import bpy
 
 
@@ -397,13 +412,38 @@ def _box(name, size, center, mat):
     return obj
 
 
+def _cyl(name, radius, depth, center, axis, mat):
+    """Silindr: radius/depth metrda, axis 'x'|'y'|'z' (g'ildirak o'qi 'y')."""
+    rot = (0.0, 0.0, 0.0)
+    if axis == "y":
+        rot = (math.pi / 2.0, 0.0, 0.0)
+    elif axis == "x":
+        rot = (0.0, math.pi / 2.0, 0.0)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=48, radius=radius, depth=depth, location=center, rotation=rot
+    )
+    obj = bpy.context.active_object
+    obj.name = name
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    obj.data.materials.append(mat)
+    return obj
+
+
 def build():
 '''
 
 
 def build_source(key: str) -> str:
-    """Retsept kalitidan to'liq bpy skriptini yasaydi."""
+    """Retsept kalitidan to'liq bpy skriptini yasaydi.
+
+    `script` kaliti bo'lgan retseptlar (masalan `sport_car`, `villa`) allaqachon
+    yozilgan, tekshirilgan bpy skript faylidan ishlatiladi — LLM skripti yozilmaydi.
+    """
     recipe = RECIPES[key]
+    if "script" in recipe:
+        script_path = os.path.join(os.path.dirname(__file__), recipe["script"])
+        with open(script_path, encoding="utf-8") as fh:
+            return fh.read()
     lines: List[str] = [_HELPERS.rstrip("\n")]
     for var, spec in recipe["materials"].items():
         lines.append(
@@ -414,6 +454,11 @@ def build_source(key: str) -> str:
     lines.append("")
     for name, size, center, mat_key in recipe["parts"]:
         lines.append("    _box(%r, %r, %r, %s)" % (name, tuple(size), tuple(center), mat_key))
+    for name, radius, depth, center, axis, mat_key in recipe.get("cylinders", []):
+        lines.append(
+            "    _cyl(%r, %r, %r, %r, %r, %s)"
+            % (name, radius, depth, tuple(center), axis, mat_key)
+        )
     lines.append("")
     lines.append("")
     lines.append("build()")
