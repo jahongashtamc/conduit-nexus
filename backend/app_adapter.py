@@ -227,6 +227,11 @@ def parse_visual_spec(goal: str) -> Dict[str, Any]:
     elif any(k in low for k in ("yog'och", "yogoch", "wood")):
         material = "wood"
 
+    # 100.1: "kvadrat"/"square" — `rect` shakli 1:1 chiziladi (ilgari 4:3
+    # to'rtburchak chiqardi). Shakl nomi `rect` ligicha qoladi — Blender skripti
+    # va eski testlar o'zgarmaydi.
+    square = "kvadrat" in low or re.search(r"\bsquare\b", low) is not None
+
     return {
         "colors": colors or ["#2563EB"],
         "shapes": shapes or ["cube"],
@@ -234,6 +239,7 @@ def parse_visual_spec(goal: str) -> Dict[str, Any]:
         "text": text,
         "material": material,
         "background": background,
+        "square": square,
     }
 
 

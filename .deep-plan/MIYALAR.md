@@ -417,3 +417,30 @@ Tavsiya: `ui_onboarding_probe.js` — localStorage clear -> karta visible -> cli
 Kiritildi: 98.1 o'lchov birinchi qadam (nuqson manbai: retseptmi yoki wrapper yorug'lik/fon); `sport_car` + `villa` retseptlari mahsulot yo'li sifatida, `minimal_villa_mass` regress uchun saqlanadi; `build_retry_note` test bilan qulflanadi; 99: `/api/onboarding` token qiymatini chiqarmaydi, auth ostida, yagona manba `get_engine_status()`; karta bo'sh holatda; `ui_onboarding_probe.js` 120s mezon bilan; 99.6 da APP_COMPLETENESS 3/4/5 bandlari dalil bilan yangilanadi.
 Rad etildi: benchmark uchun maxsus "benchmark-mode" yo'l; retseptlarni faqat benchmarkda ishlatish; `/api/onboarding` da token uzunligi kabi maydonlar.
 Ochiq savol: yo'q.
+
+## Multi-miya: 100-bo'lim (studio natijasi sifatsizligi — 3 ildiz sabab) tanqidi (2026-12-25)
+
+### 1. Arxitektor
+Muammo: 100.1 da shakl chizish mantiqi `tool_gen_image` ichida monolit — kompozitsiya qo'shilsa, mavjud `count > 1` yo'li (3 ta ko'k doira) buzilib ketishi mumkin; `square` bayrog'i spec sxemasiga qo'shilsa, uni o'qiydigan boshqa joylar (Blender skripti, testlar) e'tiborsiz qoldirishi mumkin.
+Tavsiya: chizishni `draw_shape(...)` yordamchisiga ajratish, `count > 1` yo'lini o'zgartirmaslik; `square` faqat `tool_gen_image` da ishlatiladi, eski spec kalitlari o'zgarmaydi; regress: uchburchak/shar/3 ta doira.
+
+### 2. Skeptik
+Muammo: `_keyword_hit` ni bo'shashtirish noto'g'ri yo'naltirishga olib kelishi mumkin ("kurs" -> "kursi" = stul; "bank" -> "banket"); arxetip tanlovi `ARCHETYPES` dict tartibiga bog'liq — yangi kalit so'z ("do'kon") oldingi arxetipni ("hardware_pc": "texnika do'koni") o'zgartirmasligi kerak.
+Tavsiya: uzunlik chegarasi >= 4; negativ testlar ("stul kursi" -> "", "banket tashkil qilish"), mavjud 7 case `test_flagship_studio` bilan qulflash; yangi kalit so'zlar faqat o'z arxetipiga, tartib o'zgarmaydi.
+
+### 3. Xavfsizlik
+Muammo: `command_template` dan `shlex.split` promptni alohida argv element qilib beradi — yaxshi; lekin shablon ichida kutilmagan `{}` bo'lsa `str.format` xato beradi; Windows `.cmd` o'rami bo'lsa prompt yana cmd.exe qochirishiga tushadi.
+Tavsiya: faqat `{prompt}`/`{model}` ni almashtirish (qolgan qavslar tegilmaydi); template bo'lmasa eski xatti-harakat; prompt har doim bitta element; test: prompt ichida `"` va `&` bo'lsa ham argv elementi aynan teng.
+
+### 4. Foydalanuvchi va UX
+Muammo: foydalanuvchining "qabul sinovi" prompti ("ko'k kvadrat ichida oq doira") to'g'ri rasm berishi shart; arxetip topilmasa sayt "legacy" (umumiy) ko'rinish oladi, brend esa tavsif bo'lib qoladi ("Toshkent markazida stomatologiya klinika").
+Tavsiya: 100.1/100.2 dan keyin aynan shu ikki stsenariy tirik yozib olinadi (rasm, sayt site.json), raqam bilan PROGRESS ga; brend muammosi bu sikl doirasidan tashqarida (TAKLIF).
+
+### 5. Tester
+Muammo: bbox/piksel testlari seed jitteriga bog'liq bo'lishi mumkin; `_engine_command` testi `config/engine.json` ga bog'liq bo'lsa CI muhitida yiqilishi mumkin.
+Tavsiya: pikselni bbox markazidan olish (jitterga chidamli), label zonasini (pastki ~18%) chetlab o'tish; engine testida `load_engine_config` monkeypatch (faylga bog'lanmaslik); fallback testi `test_site_generate_fallback.py` naqshida.
+
+### 6. Qaror
+Kiritildi: 100.1 draw_shape + square (count>1 yo'li tegilmaydi); 100.2 uzunlik >= 4 bo'shashtirish + 6 kalit so'z + negativ testlar; 100.3 command_template shlex buyrug'i + build_spec zaxira runner; 100.4 tirik o'lchov va hujjatlar. Brend tavsif bo'lib qolishi — bu siklga kiritilmadi (TAKLIF).
+Rad etildi: to'liq o'zbek stemmeri; arxetip tartibini o'zgartirish; `-z` ni kodda qo'lda yozish (config yagona manba).
+Ochiq savol: yo'q.

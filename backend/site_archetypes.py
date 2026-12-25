@@ -24,6 +24,7 @@ ARCHETYPES: Dict[str, Dict[str, Any]] = {
         "keywords": (
             "sayohat", "tur", "turlar", "travel", "tour", "voyage", "safari", "sayohat agentligi",
             "marshrut", "itinerary", "dengiz bo'yi", "kurort", "resort", "ekskursiya", "aviachipta",
+            "mehmonxona", "hotel", "hostel", "dam olish",
         ),
         "own_copy": True,
         "scene3d": "globe_routes",
@@ -315,6 +316,7 @@ ARCHETYPES: Dict[str, Dict[str, Any]] = {
         "keywords": (
             "moda", "fashion", "kiyim", "kiyim-kechak", "libos", "butik", "boutique", "zargarlik",
             "jewelry", "aksessuar", "couture", "streetwear", "pojda", "poyabzal",
+            "do'kon", "dokon", "magazin", "onlayn do'kon",
         ),
         "own_copy": True,
         "scene3d": "turntable_material_swap",
@@ -582,7 +584,7 @@ ARCHETYPES: Dict[str, Dict[str, Any]] = {
         "label": "Konferensiya",
         "niche": "event",
         "mood": "Stage-lit dramatic dark + spotlight gradients",
-        "keywords": ("event", "tadbir", "konferens", "conference", "summit", "festival", "konsert", "forum", "lineup", "chiefs"),
+        "keywords": ("event", "tadbir", "konferens", "conference", "summit", "festival", "konsert", "forum", "lineup", "chiefs", "banket", "to'y"),
         "own_copy": False,
         "scene3d": "stage_spotlights_particles",
         "modules": ["countdown_timer", "lineup_filter", "schedule_tabs", "ticket_tier_checkout"],
@@ -756,9 +758,25 @@ ARCHETYPE_PHOTOS["fitness_sports"] = ["gym training", "personal trainer", "fitne
 ARCHETYPE_PHOTOS["event_conference"] = ["event celebration", "wedding decoration", "party table", "concert stage lights"]
 
 
+_EXACT_ONLY = frozenset({
+    # 100.2: "kurs" + qo'shimcha boshqa so'zga aylanadi — "kursi" (stul kursi,
+    # valyuta kursi). Shu kalit uchun faqat aniq so'z mosligi ishlatiladi.
+    "kurs",
+})
+
+
 def _keyword_hit(keyword: str, low: str) -> bool:
     key = keyword.lower()
     if re.fullmatch(r"[a-z0-9]+", key):
+        if len(key) >= 4 and key not in _EXACT_ONLY:
+            # 100.2: o'zbekcha qo'shimchalar so'z chegarasini buzadi
+            # ("klinika" -> "klinikasi", "stomatolog" -> "stomatologiya",
+            # "kafe" -> "kafesi", "avtosalon" -> "avtosalonim"). Uzun kalitlarga
+            # 1..6 harfli qo'shimchaga yo'l qo'yamiz; qisqalari ("ai", "pc",
+            # "spa", "gym") va `_EXACT_ONLY` avvalgidek aniq so'z bo'yicha.
+            return re.search(
+                r"(?<![a-z0-9])" + re.escape(key) + r"[a-z]{0,6}(?![a-z0-9])", low
+            ) is not None
         return re.search(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", low) is not None
     return key in low
 

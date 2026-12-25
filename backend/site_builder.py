@@ -3919,7 +3919,7 @@ def write_site(
             import site_spec  # noqa: PLC0415
 
             brief["design_spec"] = site_spec.build_spec(
-                goal, brief, runner=site_copy._run_engine
+                goal, brief, runner=site_copy._run_engine_with_fallback
             )
             print(f"[site] Tuzilma: {brief['design_spec'].get('blocks')}")
         except Exception as exc:  # noqa: BLE001 - tuzilma qatlami saytni to'xtatmaydi

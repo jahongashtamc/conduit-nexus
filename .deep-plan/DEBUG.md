@@ -2410,3 +2410,35 @@ Dalil: node ui_onboarding_probe.js -> status PASS, seconds 3, EXIT=0. To'liq to'
 Tuzatish: Next.js Route Handler (/api/[...path]/route.ts) x-conduit-token ni solib yuboradi, shuning uchun probe'dan relative /api/... chaqiruvlar qilindi.
 Tekshiruv: probe EXIT=0; tsc 0, lint 0, build OK.
 
+## 113. 2026-12-25 — 100.1: "ko'k kvadrat ichida oq doira" rasmida oq doira yo'q edi (PASS bilan)
+
+Alomat: `qabul sinovi: ko'k kvadrat ichida oq doira, 512x512` (task_d579d4cc, task_2afd6ac2, task_54e37ce3; 14:35–14:41) — 3 marta bir xil 6549 B rasm (`sha256 de050a28...`); rasmda faqat ko'k to'rtburchak, oq doira yo'q; status PASS.
+Ildiz sabab: `tools.py::tool_gen_image` da `count == 1` bo'lganda `for index in range(count)` faqat `shapes[0]` ni chizadi (`shapes == ["rect","circle"]` — ikkinchisi tashlanadi); `rect` esa 4:3 (`cy ± r*0.75`). `parse_visual_spec` "kvadrat" ni `rect` deb belgilaydi, 1:1 bayrog'i yo'q. Cheker (`evidence_gate`) faqat fayl/o'lcham/hash ni tekshiradi — semantika yo'q.
+Dalil: `parse_visual_spec("qabul sinovi: ko'k kvadrat ichida oq doira, 512x512")` -> `shapes ["rect","circle"], count 1`; rasm bbox 280x205 (w/h 1.37), markaziy piksel (37,99,235) — ko'k.
+Tuzatish: `draw_shape(shape, cx, cy, r, color)` yordamchisi; `count == 1 and len(shapes) > 1` -> tashqi `shapes[0]` (r), keyingilari markazda (r*0.45, keyin *0.55; ranglar colors[j]); `parse_visual_spec` `square` bayrog'i ("kvadrat"/"square"); `count > 1` yo'li o'zgarmadi.
+Tekshiruv: `backend/tests/test_gen_image_compose.py` 7 passed; tirik rasm 512x512, bbox 279x279 (w/h 1.00), markaziy piksel (248,250,252) #F8FAFC, chekka (37,99,235) #2563EB; `test_visual_shapes.py` yashil.
+
+## 114. 2026-12-25 — 100.2: "stomatologiya klinikasi" arxetipni topmaydi -> legacy oqim
+
+Alomat: tirik `generate_site("Toshkent markazida stomatologiya klinikasi uchun sayt yarat")` -> `archetype: ""`, `niche: "default"`, layout `immersive`, scene `city`, brend "Toshkent markazida stomatologiya klinika".
+Ildiz sabab: `site_archetypes._keyword_hit` ASCII kalit so'zni `(?<![a-z0-9])KEY(?![a-z0-9])` bilan qidiradi. O'zbek tili agglyutinativ: "klinika"+"si", "stomatolog"+"iya", "kafe"+"si", "restoran"+"imiz", "avtosalon"+"im" — yopuvchi chegara mos kelmaydi. 16 real so'rovdan 9 tasi `""` qaytardi; "mehmonxona", "do'kon", "magazin" kalit so'zlari umuman yo'q edi.
+Dalil: `detect_archetype` 16 talik ro'yxatda 7/16; "klinikasi" -> '', "kafesi" -> '', "avtosalonim" -> ''.
+Tuzatish: `_keyword_hit`: `len(key) >= 4 and key not in _EXACT_ONLY` -> `(?<![a-z0-9])KEY[a-z]{0,6}(?![a-z0-9])`; `_EXACT_ONLY = {"kurs"}` ("stul kursi"/"valyuta kursi" edtech bo'lib ketmasin); kalit so'zlarga `mehmonxona`, `hotel`, `hostel`, `dam olish`, `do'kon`, `dokon`, `magazin`, `onlayn do'kon`, `banket`, `to'y`. "shop" qo'shilmadi: birinchi urinishda "Barber Shop" -> ecommerce_fashion bo'ldi, `test_site_builder_quality.py::test_barber_brief_is_not_a_grocery_shop` ushladi.
+Tekshiruv: `test_archetype_uz_suffix.py` 23 passed; 16 so'rovdan 14 tasi kutilgan arxetip (oldingi 7), 2 tasi noaniq ("it kompaniyasi", "startap landing"); tirik `generate_site` -> `archetype: medical_beauty`, `scene3d organic_wave_soft`, `modules [service_selector, doctor_cards, appointment_scheduler, faq_accordion]`.
+
+## 115. 2026-12-25 — 100.3: hermes engine sayt matni/tuzilmasida `-p` bilan yiqilardi (exit 2)
+
+Alomat: tirik `generate_site` jurnali: `Sayt matni: engine 'hermes' yiqildi: Engine xato kodi 2: hermes: 'Sen professional kopirayter...' is not a hermes command`; keyin `[spec] LLM tuzilma olmadi (RuntimeError): standart tartib`; matn agy zaxirasidan olingan.
+Ildiz sabab: `site_copy._engine_command` faqat opencode/agy/claude_code tarmoqlariga ega; hermes oxirgi `else` ga tushib `[binary, "-p", prompt]` oladi — hermes CLI `-p` ni bilmaydi (config `command_template`: `hermes -z "{prompt}" -t terminal,file --ignore-rules`). `site_builder.write_site` esa `site_spec.build_spec(..., runner=site_copy._run_engine)` (zaxirasiz) chaqirardi.
+Dalil: `site_copy._run_engine("Faqat JSON qaytar...", engine_key="hermes")` -> exit 2; `config/engine.json` active_engine `hermes`, command_template `-z`.
+Tuzatish: `_command_from_template(template, prefix, prompt, model)` — faqat `{prompt}`/`{model}` almashtiriladi, prompt bitta yalang'ach argv element, boshqa qavslar `format` qilinmaydi; `_engine_command` aniq tarmoq topilmasa `command_template` dan yig'adi; `write_site` `runner=site_copy._run_engine_with_fallback`.
+Tekshiruv: `test_site_copy_engine.py` 5 passed; tirik `generate_site` -> `[site] Tuzilma: ['hero','features','showcase','stats','pricing','faq','quote','contact','cta']` (LLM), `copy_source: llm`, 195.8s (oldin 79s — hermes yiqilib agy zaxirasiga tushardi).
+
+## 116. 2026-12-25 — 100.2b: medical_beauty sahifasida kontrast 2.91 (3 ta span)
+
+Alomat: tirik QA (`site_qa.evaluate_site`) medical_beauty sahifasida 3 ta kontrast xatosi: "Stomatolog", "Ortodont", "Kosmetolog" ratio 2.91 < 4.5 (desktop/tablet/mobile), `probe.ok: false`.
+Ildiz sabab: `site_modules.py` CSS `.mod-doctor span` va `.mod-confirm` da `color: var(--accent-2)`; medical_beauty accent2 `#7C9A8F` bg `#F7FAF9` da 2.91 (edtech 2.11, restaurant_cafe 4.33 ham <4.5). `contrast_issues()` bu juftlikni tekshirmaydi, shuning uchun unit testlar ko'rmagan; xato faqat arxetip endi ishlatilganda yuzaga chiqdi.
+Dalil: `contrast_ratio('#F7FAF9','#7C9A8F') == 2.91`; `--muted` min 5.37 (14 arxetip).
+Tuzatish: ikkala qoida `color: var(--muted)`.
+Tekshiruv: `CONDUIT_SITE_COPY=0 CONDUIT_SITE_IMAGES=code` bilan qayta generatsiya + `evaluate_site` -> ok True, static_ok True, probe_ok True; 3 viewport: console_errors [], overflow 0, contrast_fails [], issues [].
+

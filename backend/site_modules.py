@@ -580,7 +580,7 @@ MODULES_CSS = r"""
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .mod-error { color: #FF6B6B; font-size: 0.86rem; margin: 8px 0 0; }
-.mod-confirm { color: var(--accent-2); font-weight: 600; margin: 12px 0 0; }
+.mod-confirm { color: var(--muted); font-weight: 600; margin: 12px 0 0; }
 .mod-modal, .mod-drawer, .mod-lightbox {
   position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px;
   background: rgba(4, 6, 10, 0.66); backdrop-filter: blur(6px);
@@ -654,7 +654,7 @@ MODULES_CSS = r"""
 .mod-map li { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 0.9rem; }
 .mod-map svg { width: 100%; height: auto; color: var(--accent); }
 .mod-doctor { border: 1px solid var(--line); border-radius: calc(var(--radius) - 4px); padding: 14px; background: var(--bg); }
-.mod-doctor h4 { margin: 0 0 2px; } .mod-doctor span { color: var(--accent-2); font-size: 0.82rem; }
+.mod-doctor h4 { margin: 0 0 2px; } .mod-doctor span { color: var(--muted); font-size: 0.82rem; }
 .mod-doctor p { color: var(--muted); font-size: 0.86rem; margin: 6px 0 0; }
 .mod-hours { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .mod-hours li { display: flex; justify-content: space-between; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 0.9rem; }

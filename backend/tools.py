@@ -1504,18 +1504,16 @@ def tool_gen_image(prompt: str, width: int = 512, height: int = 512, style: str 
             points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
         return points
 
-    count = max(1, min(12, int(spec["count"])))
-    shape_names = spec["shapes"]
-    for index in range(count):
-        shape = shape_names[index % len(shape_names)]
-        color = colors[index % len(colors)]
-        margin = max(20, width // 10)
-        cell_w = (width - 2 * margin) / max(count, 1)
-        cx = int(margin + cell_w * (index + 0.5))
-        cy = height // 2 + rng.randint(-height // 12, height // 12)
-        r = int(min(cell_w, height) * 0.34)
+    # 100.1: shakl chizish yordamchi funksiyaga ajratildi. Ilgari `count == 1`
+    # bo'lganda `shapes` ro'yxatining faqat BIRINCHISI chizilardi: "ko'k kvadrat
+    # ichida oq doira" so'rovidan faqat ko'k to'rtburchak chiqardi (oq doira
+    # umuman yo'q), agent esa baribir PASS olardi. Endi bir nechta shakl
+    # ichma-ich (tashqi + markazda ichki) chiziladi; "kvadrat" 1:1 bo'ladi.
+    square = bool(spec.get("square"))
+    line_w = max(2, width // 180)
+
+    def draw_shape(shape, cx, cy, r, color):
         outline = tuple(min(255, c + 40) for c in color)
-        line_w = max(2, width // 180)
         if shape in ("sphere", "shar"):
             # Soddalashtirilgan soya: markazga qarab yorug'roq halqalar.
             for step in range(6, 0, -1):
@@ -1540,7 +1538,8 @@ def tool_gen_image(prompt: str, width: int = 512, height: int = 512, style: str 
         elif shape == "star":
             draw.polygon(star_points(cx, cy, r, r * 0.42), fill=color, outline=outline)
         elif shape == "rect":
-            draw.rectangle([cx - r, cy - int(r * 0.75), cx + r, cy + int(r * 0.75)],
+            half_h = r if square else int(r * 0.75)
+            draw.rectangle([cx - r, cy - half_h, cx + r, cy + half_h],
                            fill=color, outline=outline, width=line_w)
         elif shape == "cylinder":
             half_h = int(r * 0.75)
@@ -1581,6 +1580,30 @@ def tool_gen_image(prompt: str, width: int = 512, height: int = 512, style: str 
                 fill=shade(color, 0.68),
                 outline=outline,
             )
+
+    count = max(1, min(12, int(spec["count"])))
+    shape_names = spec["shapes"]
+    if count == 1 and len(shape_names) > 1:
+        # Kompozitsiya: "A ichida B" — tashqi shakl katta, ichidagilar markazda.
+        margin = max(20, width // 10)
+        cx = width // 2
+        cy = height // 2
+        outer_r = int(min(width - 2 * margin, height) * 0.34)
+        draw_shape(shape_names[0], cx, cy, outer_r, colors[0])
+        inner_r = int(outer_r * 0.45)
+        for j, inner_shape in enumerate(shape_names[1:], start=1):
+            draw_shape(inner_shape, cx, cy, inner_r, colors[j % len(colors)])
+            inner_r = int(inner_r * 0.55)
+    else:
+        for index in range(count):
+            shape = shape_names[index % len(shape_names)]
+            color = colors[index % len(colors)]
+            margin = max(20, width // 10)
+            cell_w = (width - 2 * margin) / max(count, 1)
+            cx = int(margin + cell_w * (index + 0.5))
+            cy = height // 2 + rng.randint(-height // 12, height // 12)
+            r = int(min(cell_w, height) * 0.34)
+            draw_shape(shape, cx, cy, r, color)
 
     if spec["material"] in ("metal", "glass"):
         draw.line([(width // 8, height // 4), (width - width // 8, height // 4)], fill=(255, 255, 255), width=max(2, width // 200))

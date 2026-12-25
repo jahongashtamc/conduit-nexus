@@ -80,6 +80,30 @@ def build_prompt(goal: str, brief: Dict[str, Any]) -> str:
     )
 
 
+def _command_from_template(template: str, prefix: List[str], prompt: str, model: str = "") -> List[str]:
+    """`command_template` dan argv yig'adi; prompt — bitta yalang'ach element.
+
+    100.3: `config/engine.json` dagi `command_template` yagona manba. Faqat
+    `{model}` va `{prompt}` almashtiriladi (boshqa qavslar tegilmaydi) — shu
+    sababli `str.format` ishlatilmaydi. Prompt alohida argv element bo'lib
+    qoladi (qo'shtirnoq/yangi qator bo'lsa ham buzilmaydi).
+    """
+    import shlex  # noqa: PLC0415
+
+    sentinel = "__CONDUIT_PROMPT__"
+    prepared = template.replace("{prompt}", sentinel).replace("{model}", model)
+    parts = shlex.split(prepared)
+    args: List[str] = []
+    for part in parts[1:]:
+        if part == sentinel:
+            args.append(prompt)
+        elif sentinel in part:
+            args.append(part.replace(sentinel, prompt))
+        else:
+            args.append(part)
+    return list(prefix) + args
+
+
 def _engine_command(prompt: str, engine_key: Optional[str] = None) -> Optional[List[str]]:
     """Tanlangan (yoki faol) engine uchun bir martalik buyruq."""
     from engine import cli_runner  # og'ir modul: faqat chaqirilganda
@@ -114,6 +138,13 @@ def _engine_command(prompt: str, engine_key: Optional[str] = None) -> Optional[L
         return cmd + ["--dangerously-skip-permissions", "-p", prompt, "--output-format", "text"]
     if key == "claude_code":
         return prefix + ["--dangerously-skip-permissions", "-p", prompt]
+    # 100.3: hermes (va shu kabi `-p` ni bilmaydigan CLI) uchun buyruq
+    # `command_template` dan yig'iladi. Ilgari bu yerga tushib, `-p <prompt>`
+    # olardi -> hermes CLI "is not a hermes command" (exit 2) -> matn doim
+    # agy zaxirasiga tushardi, `site_spec.build_spec` esa zaxirasiz qolardi.
+    template = str(meta.get("command_template") or "").strip()
+    if template and "{prompt}" in template:
+        return _command_from_template(template, prefix, prompt, model)
     # Noma'lum engine: umumiy "-p" interfeysi.
     return prefix + ["-p", prompt]
 

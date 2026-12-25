@@ -135,6 +135,8 @@ Mutation tekshiruvi (buzilsa test yiqiladi):
 | Blender render (ko'z bilan) | hajmli sariq yulduz вЂ” talabga mos |
 | Rasm (ko'z bilan) | qizil doira, tungi fon вЂ” talabga mos |
 
+Natija: 2026-12-25 (100-sikl) — UI kodi o'zgarmadi; 100.1 rasmi ko'z bilan tekshirildi: ko'k kvadrat ichida oq doira (mos). Sayt QA probi (Playwright, 1440/768/390): overflow 0, konsol xatolari 0.
+
 ## 9. Tekshirilmaganlar
 
 - `Sentinel` stress-testi faqat o'zining ichki vektorlarini yuradi (real pentest emas).
@@ -143,6 +145,8 @@ Mutation tekshiruvi (buzilsa test yiqiladi):
 - `clones/rea` вЂ” tashqi klon, tekshirilmadi (loyihaning kodi emas).
 - Mikrofon: tizimda qurilma yo'q вЂ” `voice_clone` mikrofon yo'li tekshirilmadi.
 - `npm audit` zaifliklari (avvalgi hisobotda 2 ta, major upgrade talab qiladi).
+
+Natija: 100-sikl bo'yicha tekshirilmaganlar — sayt generatsiyasi HTTP endpoint orqali emas, `site_store.generate_site` to'g'ridan-to'g'ri chaqirilib o'lchandi; CI yugurilmadi (push qilinmadi); hermes `-z` javobi bitta yugurishda olindi (195.8s).
 
 ## 10. 2026-12-01 вЂ” toza o'rnatish (E:\Conduit_new) to'liq tekshiruvi
 
@@ -1377,3 +1381,16 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | Frontend tsc/lint/build | exit 0 / 0 xatolik / build OK |
 | `gate.py scan` + `gate.py verify` | OK |
 - 99 (onboarding): backend/tests/test_onboarding.py — 3 passed (GET /api/onboarding shakli, token chiqarmasligi, xato hintlari). GET /api/onboarding — token ok, engine holati, ok=true, hints bo'sh.
+
+## 2026-12-25 — 100: rasm kompozitsiyasi, o'zbekcha qo'shimchali arxetip, hermes buyrug'i
+
+| Tekshiruv (buyruq) | Natija (haqiqiy chiqish) |
+|---|---|
+| `pytest backend/tests/test_gen_image_compose.py -q` | **7 passed** (1.84s) — 512x512 "ko'k kvadrat ichida oq doira": bbox 279x279 (w/h 1.00), markaziy piksel (248,250,252) #F8FAFC, chekka (37,99,235) #2563EB; `square` bayrog'i; 3 ta doira regressi |
+| `pytest backend/tests/test_archetype_uz_suffix.py -q` | **23 passed** (2.44s) — 16 real so'rovdan 14 tasi kutilgan arxetip (oldingi 7), 6 negativ bo'sh, "valyuta kursi" -> fintech_banking |
+| `pytest backend/tests/test_site_copy_engine.py -q` | **5 passed** (5.91s) — hermes argv `-z ... -t terminal,file --ignore-rules` ( `-p` yo'q), prompt bitta element, build_spec fallback runneri, hermes yiqilsa agy |
+| Targeted to'plam (10 fayl: yangi 3 + visual_shapes, visual_spec_quality, site_generate_fallback, site_copy, site_copy_quality, site_builder, flagship_studio) | **135 passed** (54.22s) |
+| To'liq `pytest backend/tests -q` | **1475 passed, 3 skipped, 0 failed, exit=0** (547.81s) — "shop" olib tashlangandan keyin toza yugurish |
+| Tirik `site_store.generate_site("Toshkent markazida stomatologiya klinikasi uchun sayt yarat")` | **195.8s**; `[site] Tuzilma: ['hero','features','showcase','stats','pricing','faq','quote','contact','cta']` (LLM), `archetype: medical_beauty`, `scene3d organic_wave_soft`, `modules [service_selector, doctor_cards, appointment_scheduler, faq_accordion]`, `copy_source: llm` |
+| Tirik `site_qa.evaluate_site` (medical_beauty sayti, 1440/768/390) | `ok False` (kontrast 2.91 x3: "Stomatolog", "Ortodont", "Kosmetolog") -> `site_modules.py` `.mod-doctor span` / `.mod-confirm` `var(--accent-2)` -> `var(--muted)` -> qayta: **ok True, static_ok True, probe_ok True**, 3 viewport: console_errors [], overflow 0, contrast_fails [] |
+| `pytest backend/tests/test_site_builder_quality.py test_archetype_uz_suffix.py test_flagship_studio.py -q` | **65 passed** (27.04s) |

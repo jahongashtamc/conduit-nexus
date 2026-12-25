@@ -1595,3 +1595,33 @@ Eng sodda variant: mavjud `ui_chat_upload_probe.js` tuzilishini nusxalash.
 Nima qilinadi va qaysi fayllar: `docs/APP_COMPLETENESS.md` — 5-band `[x]` (dalil bilan), 3-band va 4-band qatorlarini haqiqiy holatga keltirish (87.1-87.3 bajarilgan, 87.4 ochiq; 58.7/86.2 bajarilgan); PROGRESS/TEST/DEBUG; to'liq pytest; gate verify; commit; CI.
 Tugash sharti: pytest 0 failed; verify OK; CI 6/6; APP_COMPLETENESS da 5-band [x], qolgan bandlar dalil bilan.
 Eng sodda variant: 97-bo'lim yakun tartibi.
+
+## 100. Studio natijasi nega "yaxshi" chiqmayapti: rasm kompozitsiyasi, o'zbekcha qo'shimchali arxetip, hermes buyrug'i (2026-12-25)
+
+Maqsad: 2026-12-25 o'lchangan 3 ildiz sababni tuzatish — (1) `tool_gen_image` bir nechta shaklni chizmaydi ("ko'k kvadrat ichida oq doira" -> faqat ko'k to'rtburchak) va "kvadrat" 4:3 chiqadi; (2) `site_archetypes._keyword_hit` o'zbekcha qo'shimchali so'zni tan olmaydi ("klinikasi" != "klinika") -> 16 real so'rovdan 9 tasi arxetipsiz (legacy) qoladi; (3) `site_copy._run_engine` hermes engine uchun `-p` buyrug'ini quradi -> CLI exit 2 ("is not a hermes command"), matn agy zaxirasiga tushadi, `site_spec.build_spec` esa zaxirasiz qoladi (LLM tuzilmasi hech qachon olinmaydi).
+
+### 100.1 gen_image: ichma-ich shakl kompozitsiyasi + kvadrat 1:1
+
+Nima qilinadi va qaysi fayllar: `backend/tools.py` — `tool_gen_image` ichidagi shakl chizish `draw_shape(shape, cx, cy, r, color, line_w)` yordamchisiga ajratiladi; `count == 1` va `len(shapes) > 1` bo'lsa birinchi shakl tashqi (r), keyingilari markazda kichik (r*0.45, keyin *0.55) chiziladi, ranglar `colors[0]`, `colors[1]`; `spec["square"]` true bo'lsa `rect` bbox 1:1 (cy-r..cy+r). `backend/app_adapter.py` — `parse_visual_spec` "kvadrat"/"square" so'zidan `square: True` qo'yadi (shakl nomi `rect` ligicha qoladi — Blender skripti buzilmaydi). Yangi `backend/tests/test_gen_image_compose.py` (bbox nisbati 0.95..1.05, markaziy piksel oq, tashqi piksel ko'k, mavjud uchburchak/shar regressi).
+Tugash sharti: "qabul sinovi: ko'k kvadrat ichida oq doira, 512x512" -> 512x512 PNG; markazda #F8FAFC doira (kanallar >= 235), tashqi shakl #2563EB kvadrat (w/h 0.95..1.05); yangi testlar yashil.
+Eng sodda variant: mavjud `for index in range(count)` tsiklini shakl ro'yxati bo'yicha ichma-ich chizishga aylantirish.
+
+### 100.2 site_archetypes: o'zbekcha qo'shimchali kalit so'zlar
+
+Nima qilinadi va qaysi fayllar: `backend/site_archetypes.py` — `_keyword_hit`: ASCII kalit so'z uzunligi >= 4 va `_EXACT_ONLY` da bo'lmasa `(?<![a-z0-9])KEY[a-z]{0,6}(?![a-z0-9])` (qisqalari va "kurs" — avvalgidek aniq so'z); kalit so'zlarga `mehmonxona`, `hotel`, `hostel`, `dam olish`, `do'kon`, `dokon`, `magazin`, `onlayn do'kon`, `banket`, `to'y` qo'shiladi ("shop" qo'shilmadi — "Barber Shop" ni ecommerce qilib yubordi, test bilan ushlandi). Yangi `backend/tests/test_archetype_uz_suffix.py` (14 talik kutilgan ro'yxat + 5 negativ holat). `backend/site_modules.py` — `.mod-doctor span` va `.mod-confirm` `var(--accent-2)` (kontrast 2.91) -> `var(--muted)` (min 5.37, barcha 14 arxetipda AA).
+Tugash sharti: 16 real so'rovdan 14 tasida kutilgan arxetip (hozir 7 tasi), 2 tasi noaniq so'rov bo'lib bo'sh qoladi (it kompaniyasi, startap landing); negativ 5/5 bo'sh ("stul kursi" -> ""); `test_flagship_studio.py::test_detect_archetype_from_brief` yashil.
+Eng sodda variant: `_keyword_hit` dagi yopuvchi chegarani uzun kalitlarga bo'shashtirish + 6 ta kalit so'z.
+
+### 100.3 site_copy / site_spec: hermes buyrug'i va zaxira runner
+
+Nima qilinadi va qaysi fayllar: `backend/site_copy.py` — `_engine_command`: aniq tarmoq topilmagan engine uchun buyruq `engine_meta["command_template"]` dan `shlex.split` bilan yig'iladi (`{prompt}` va `{model}` almashtiriladi, prompt yalang'ach argv element); hermes shu bilan `-z ... -t terminal,file --ignore-rules` oladi. `backend/site_builder.py` — `write_site` da `site_spec.build_spec(..., runner=site_copy._run_engine_with_fallback)`. Yangi `backend/tests/test_site_copy_engine.py` (hermes argv `-z` va prompt element, `-p` yo'q; hermes yiqilsa fallback agy; build_spec zaxira runner bilan JSON oladi).
+Tugash sharti: `_engine_command("salom", "hermes")` da `-z` va `salom` bor, `-p` yo'q; tirik `generate_site` da `spec` LLM dan olinadi, `archetype == "medical_beauty"`; testlar yashil.
+Eng sodda variant: hermes uchun alohida `if key == "hermes": return prefix + ["-z", prompt, "-t", "terminal,file", "--ignore-rules"]` + build_spec runnerini almashtirish.
+
+### 100.4 Yakun: tirik o'lchov, hujjat, gate
+
+Nima qilinadi va qaysi fayllar: tirik tekshiruv scratch sites root bilan ("Toshkent markazida stomatologiya klinikasi uchun sayt yarat" -> archetype medical_beauty, spec LLM: `['hero','features','showcase','stats','pricing','faq','quote','contact','cta']`, 195.8s — ilgari 79s edi, chunki hermes yiqilib agy zaxirasiga tushardi); "qabul sinovi" prompti bilan `tool_gen_image` (512x512, oq doira ko'k kvadrat ichida); `.deep-plan/{PROGRESS,TEST,DEBUG,TEKSHIRUV,SABOQLAR}.md`, `.agents/PROJECT.md`; `gate.py verify`.
+Tugash sharti: targeted pytest 0 failed; tirik natijalar raqam bilan yozilgan; `gate.py verify` OK.
+Eng sodda variant: 98/99 yakun tartibi.
+
+Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_gen_image_compose.py backend/tests/test_archetype_uz_suffix.py backend/tests/test_site_copy_engine.py backend/tests/test_visual_shapes.py backend/tests/test_visual_spec_quality.py backend/tests/test_site_generate_fallback.py backend/tests/test_site_copy.py backend/tests/test_site_copy_quality.py backend/tests/test_site_builder.py backend/tests/test_flagship_studio.py -q
