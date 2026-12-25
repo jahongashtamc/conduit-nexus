@@ -1515,3 +1515,83 @@ Eng sodda variant: test_agent_universality naqshlarini ko'chirish.
 Nima qilinadi va qaysi fayllar: `.deep-plan/PROGRESS.md` (97.1–97.6 `[x]` + o'lchangan dalil), `.deep-plan/TEST.md` (o'lchov jadvali), `.deep-plan/DEBUG.md` (topilgan xato bo'lsa raqamli bo'lim, `Ildiz sabab:` prefiksi bilan), `.agents/PROJECT.md` va `.agents/time-log.md`; to'liq pytest (4 Blender deselect), frontend `tsc`/`lint`/`build`; `gate.py scan`, `gate.py verify`; selective `git add` → commit (`feat(subagents): 5 yangi rol-agent ...`) → push → CI 6/6.
 Tugash sharti: pytest 0 failed; tsc/lint/build 0; `gate.py verify` OK; commit pushed; CI 6/6 success.
 Eng sodda variant: 96-bo'lim yakun tartibi.
+
+## 98. 3D benchmark: qolgan murakkab subyektlar — villa va sport mashina -> PASS (2026-12-24)
+
+Maqsad: 17 subyektli 3D benchmark'da ochiq qolgan 2 murakkab topshiriqni PASS ga chiqarish. O'lchangan holat (`evidence/3d_bench_hermes/`): hermes engine bilan velosiped PASS 7.0 (472.45s, `task_45539d98`), stul PASS 7.0 (427.54s, `task_20c56482`); villa NEEDS_INSPECTION 6.0 (6008.26s, `task_30fb3cea`, `review_model: agy`, 6 nuqson); sport mashina BLOCKED (`task_a66472d9` 1883.03s — "Umumiy vaqt limiti tugadi: 1200s"; `task_b27c7fed` 9390.25s — yana BLOCKED; oldingi 5 urinish ballari 3-5). Ildiz sababi: `blender_recipes.py` da (11 retsept) mashina retsepti yo'q, villa esa faqat `minimal_villa_mass` (yalang'och massa) — LLM erkin skripti barqaror emas; villa nuqsonlari: daraxtlar primitiv sfera sharlar, maysa to'rtburchak yamoq, gorizont tekis sarg'ish tasma, yorug'lik kontrastsiz (quyosh soyalari yo'q), fon past poligonli. Maqsad: retseptlar + prompt/retry tuzatishlari bilan ikkala subyekt PASS (ball >= 7.0) -> benchmark 17/17.
+
+### 98.1 Ildiz tahlili: villa va mashina natijalarini o'lchash
+
+Nima qilinadi va qaysi fayllar: `evidence/3d_bench_hermes/results_remaining.json`, `results_car.json`, `results_smoke.json`; workspace loglari `workspaces/sculptor/evidence/task_30fb3cea/` (villa), `task_a66472d9/`, `task_b27c7fed/` (mashina) — har urinish skripti, renderlar (3 ko'rinish), review JSON (ball, defects), vaqt taqsimoti (attempt seconds, review_seconds); `backend/blender_recipes.py` retseptlar ro'yxati va `subagents/sculptor/role.md` retsept qoidasi bilan solishtirish. Xulosa `.deep-plan/DEBUG.md` ga raqamli bo'lim (`Ildiz sabab:` prefiksi bilan).
+Tugash sharti: DEBUG da har subyekt uchun o'lchangan sabab: qaysi urinishlarda qaysi nuqson qaytarilgan, vaqt qayerda ketgan (masalan urinish 1883s, review 153.6s), retsept bormi/yo'qmi; tahrirlanadigan fayllar ro'yxati.
+Eng sodda variant: JSON larni o'qib nuqson chastotasini sanash va `grep -c` bilan retsept yo'qligini tasdiqlash.
+
+### 98.2 `sport_car` retsepti
+
+Nima qilinadi va qaysi fayllar: `backend/blender_recipes.py` — yangi `sport_car` retsepti (kuzov, kabina/tom, old oyna, 4 g'ildirak + disklar, chiroqlar, spoiler — 8+ nomlangan qism, 3+ material, real o'lcham ~4.5x1.9x1.2 m, hamma qism tekkizilgan/yig'ilgan); `backend/tests/test_blender_recipes.py` — retsept testi (mavjud naqsh: kalit bor, `build()` chizadi, qismlar >= 8, materiallar >= 3, assembly connected); `subagents/sculptor/role.md` — retsept qatoriga `sport mashina` -> `recipe:sport_car`; qo'shiladi.
+Tugash sharti: `.venv/Scripts/python.exe -m pytest backend/tests/test_blender_recipes.py -q` yashil (yangi test bilan); `blender_headless_exec "recipe:sport_car" ...` render valid (stddev > 10, assembly.connected true) — dalil JSON PROGRESS ga yoziladi.
+Eng sodda variant: `pc_case`/`sleek_speaker` retsepti tuzilishini nusxalab, qismlarni mashina qiyofasiga moslash.
+
+### 98.3 `villa` retsepti (`minimal_villa_mass` o'rniga to'la uy)
+
+Nima qilinadi va qaysi fayllar: `backend/blender_recipes.py` — `villa` retsepti: uy massasi (2 qavat/terrasa), tom, eshik/derazalar, ayvon; hovli: maysa tekis yuzasi, yo'l, 2-3 daraxt (barglar bir necha qatlam/subdiv — yalang'och sferalar emas) va butalar; 12+ qism, 4+ material; eski `minimal_villa_mass` saqlanib qoladi (regress test). `subagents/sculptor/role.md` — `villa` -> `recipe:villa` (eski qator yangilanadi). Test: `backend/tests/test_blender_recipes.py`.
+Tugash sharti: retsept testi yashil; render valid; villa review nuqsonlaridan (daraxt sfera, maysa yamoq, gorizont, yorug'lik kontrasti, fon) kamida 3 tasiga retsept/prompt darajasida javob berilgani DEBUG da yozilgan.
+Eng sodda variant: `minimal_villa_mass` ni kengaytirib yangi retsept qilish (massa saqlanadi, tom/deraza/hovli qo'shiladi).
+
+### 98.4 Retry/vaqt: nuqson feedback va byudjetni qulflash
+
+Nima qilinadi va qaysi fayllar: `backend/visual_review.py::build_retry_note` (nuqsonlar retry promptiga qo'shilishi) — mavjud xatti-harakatni test bilan qulflash (`backend/tests/test_visual_review*.py`); `backend/engine/cli_runner.py` — `attempt_budget`, `hermes` timeout (`config/engine.json` da hozir 4800s; mashina 1200s byudjetda BLOCKED bo'lgan) va retry loop: retsept ishlaganda urinish qisqarishini tekshirish. Kod o'zgartirish faqat o'lchov ko'rsatsa.
+Tugash sharti: retry note testi yashil (promptda defect satri bor); byudjet bo'yicha DEBUG da o'lchangan xulosa; eski testlar yashil.
+Eng sodda variant: kod tahrirlamasdan, retry note mavjudligini test bilan tasdiqlash va E2E da kuzatish.
+
+### 98.5 Jonli E2E: villa va sport mashina (hermes engine)
+
+Nima qilinadi va qaysi fayllar: ikkala vazifa hermes engine bilan `scripts/accept_app.py --prompt "..." --agent sculptor --timeout ...` orqali yuguriladi (vazifa matni avvalgidek: "zamonaviy uy (villa) yarat va render ol", "sport mashinasi yarat va render ol"); natijalar `evidence/3d_bench_hermes/results_remaining.json` va `results_car.json` ga yangilanadi (yoki `results_2026-12-25_*.json`).
+Tugash sharti: ikkala natija `status: PASS`, `review_score >= 7.0`; vaqt yozilgan (har biri <= 3600s); task_id lar PROGRESS da.
+Eng sodda variant: avval bitta subyekt (mashina — retsept bilan), PASS bo'lsa ikkinchisiga o'tish.
+
+### 98.6 Yakun: hujjatlar, gate, commit, CI
+
+Nima qilinadi va qaysi fayllar: `.deep-plan/PROGRESS.md` (98.1-98.6 `[x]` + o'lchangan dalil), `.deep-plan/TEST.md` (jadval), `.deep-plan/DEBUG.md`, `.agents/PROJECT.md`, `.agents/time-log.md`; to'liq pytest; `gate.py scan`, `gate.py verify`; selective commit; push; CI 6/6.
+Tugash sharti: pytest 0 failed; `gate.py verify` OK; commit pushed; CI 6/6 success.
+Eng sodda variant: 97-bo'lim yakun tartibi.
+
+## 99. Birinchi ishga tushirish (onboarding): token holati, "Birinchi vazifa", aniq xato sabablari — APP 5-band (2026-12-24)
+
+Maqsad: `docs/APP_COMPLETENESS.md` 5-bandini yopish. Hozir bor: `AgentChoiceModal` (agent/engine tanlash), `ChatSidebar` engine holati nuqtalari (ok/auth/quota/missing), `/api/engine/status`, `/api/health`, proksi tokeni (`frontend/src/app/api/[...path]/route.ts`), `scripts/accept_first_run.py` (1-band poligoni). Yo'q (grep 0 natija): "Birinchi vazifa" tugmasi, token holati ko'rsatkichi, xatolarning yig'ma aniq sababi (engine yo'q / token yo'q / port band). Mezon: yangi foydalanuvchi 2 daqiqada birinchi PASS vazifani oladi (inst_image 3.5s PASS dalili bor — PROGRESS 95.4).
+
+### 99.1 Skan va dizayn: first-run oqimi
+
+Nima qilinadi va qaysi fayllar: `frontend/src/app/page.tsx`, `frontend/src/components/{AgentChoiceModal,ChatSidebar,ChatPanel,TaskComposer}.tsx`, `backend/main.py` (`/api/health`, `/api/engine/status`), `frontend/src/app/api/[...path]/route.ts` — hozirgi first-run oqimini o'qib chiqish; "Birinchi vazifa" uchun eng ishonchli tezkor yo'l (inst_image, tayyor prompt) va token/engine/port holatlarining qayerdan olinishini yozib chiqish (DEBUG/PROGRESS).
+Tugash sharti: qaysi fayl qo'shiladi/tahrirlanadi ro'yxati PROGRESS da; "Birinchi vazifa" prompti va agenti tanlangan (inst_image), 120s mezoniga asos.
+Eng sodda variant: mavjud endpoint'larni curl bilan chaqirib javob maydonlarini yozish.
+
+### 99.2 Backend: `/api/onboarding` holat endpointi
+
+Nima qilinadi va qaysi fayllar: `backend/main.py` — `GET /api/onboarding` -> `{token: {ok: bool}, engine: {active, state, name}, ok: bool, hints: [...]}` — token fayli bor/yo'q (qiymat qaytarilmaydi!), engine holati `cli_runner.get_engine_status()` dan; `backend/tests/test_onboarding.py` — token bor/yo'q, engine ok/missing holatlari.
+Tugash sharti: yangi testlar yashil; endpoint javobi haqiqiy serverda curl bilan o'lchangan (token qiymati chiqmasligi tekshirilgan).
+Eng sodda variant: `/api/health` javobiga `onboarding` blokini qo'shish.
+
+### 99.3 Frontend: "Birinchi vazifa" + token holati
+
+Nima qilinadi va qaysi fayllar: `frontend/src/components/` — first-run kartasi (masalan `FirstRunCard.tsx`): token holati (ok/yo'q), engine holati, "Birinchi vazifa" tugmasi — bosilganda tayyor prompt bilan (`inst_image` agenti) vazifa yuboriladi va natija ChatPanel da ko'rinadi; `ChatPanel.tsx` bo'sh holatda karta ko'rsatiladi (vazifalar yo'q bo'lsa).
+Tugash sharti: `npx tsc --noEmit` 0, lint 0, build OK; karta faqat birinchi holatda ko'rinadi (UI probe).
+Eng sodda variant: ChatPanel bo'sh holatiga bitta karta + tugma; alohida sahifa yo'q.
+
+### 99.4 Aniq xato sabablari
+
+Nima qilinadi va qaysi fayllar: UI banner/karta matnlari bitta map da (`ONBOARDING_ERRORS`): engine yo'q ("Engine topilmadi: <nom> — sozlamalar"), token yo'q ("API token topilmadi (config/api_token) — ilovani qayta ishga tushiring"), port band ("8000 band: boshqa nusxa ishlayapti"); manbalar: `/api/onboarding.hints`, proksi xatolari, `--check` xabarlari.
+Tugash sharti: 3 holat uchun matn unit testda tekshirilgan + UI probe'da xato holati ko'rsatilgan (onboarding endpoint xato javobi bilan).
+Eng sodda variant: matnlarni bitta map da saqlash.
+
+### 99.5 E2E probe: toza profil -> 2 daqiqada birinchi PASS
+
+Nima qilinadi va qaysi fayllar: `backend/ui_onboarding_probe.js` (Playwright) — localStorage tozalanadi -> karta ko'rinadi -> "Birinchi vazifa" bosiladi -> vazifa PASS 120s ichida -> natija ekranda; `.github/workflows/ci.yml` ui jobiga qo'shiladi.
+Tugash sharti: probe chiqishi JSON (`firstTask: PASS, seconds <= 120, cardVisible: true`); CI ui job yashil.
+Eng sodda variant: mavjud `ui_chat_upload_probe.js` tuzilishini nusxalash.
+
+### 99.6 Yakun: APP_COMPLETENESS yangilash, hujjatlar, CI
+
+Nima qilinadi va qaysi fayllar: `docs/APP_COMPLETENESS.md` — 5-band `[x]` (dalil bilan), 3-band va 4-band qatorlarini haqiqiy holatga keltirish (87.1-87.3 bajarilgan, 87.4 ochiq; 58.7/86.2 bajarilgan); PROGRESS/TEST/DEBUG; to'liq pytest; gate verify; commit; CI.
+Tugash sharti: pytest 0 failed; verify OK; CI 6/6; APP_COMPLETENESS da 5-band [x], qolgan bandlar dalil bilan.
+Eng sodda variant: 97-bo'lim yakun tartibi.

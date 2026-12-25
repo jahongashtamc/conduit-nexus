@@ -380,3 +380,40 @@ Tavsiya: 97.5 — unit testlar (papka, app.json, role tool, inner 3 bo'lim, rubr
 Kiritildi: hammasi `report` kind + `rubric.json` `min_chars 200`; tor ibora keyword'lari; `devops_engineer` deploy qilmaydi (hisobot/plan); `needs_screenshot` istisnosi 5 nom bilan; 5 ta ikonka; yangi test fayli; E2E ochiq qoladi.
 Rad etildi: `data_analyst` ga alohida `image` kind (gate image o'lcham talabi qo'shimcha yiqilish manbai); `Window5Workspace` legacy select'ni tahrirlash (asosiy yo'l — `TaskComposer`, ro'yxatni API'dan oladi).
 Ochiq savol: yo'q.
+
+## Multi-miya: 98-99-bo'lim (3D benchmark qolgan subyektlar + onboarding) tanqidi (2026-12-24)
+
+### 1. Arxitektor
+Muammo: 98 da benchmark subyektlariga retsept yozish "testga o'rgatish" ga aylanishi mumkin — retsept faqat shu ikki topshiriq uchun bo'lsa, benchmark haqiqiy sifatni o'lchamaydi.
+Tavsiya: retsept — mavjud mahsulot mexanizmi (11 retsept bor, `role.md` qoidasi bilan); `sport_car` va `villa` umumiy subyektlar (butun transport/bino turkumi emas); `role.md` da "boshqa subyektlarda o'z skriptingni yoz" qoidasi saqlanadi; 98.1 o'lchovi retseptdan oldin turadi.
+Muammo: 99 da `/api/onboarding` holati `/api/health` va `get_engine_status()` bilan takrorlanishi mumkin — holat manbai ikkita bo'lsa ajralib ketadi.
+Tavsiya: manba bitta — `get_engine_status()` + token fayli mavjudligi; `/api/onboarding` yig'ma javob, o'z holatini saqlamaydi; UI faqat shu endpointdan o'qiydi.
+
+### 2. Skeptik
+Muammo: 98.5 E2E uzoq (villa 6008s, mashina 9390s yugurishlari) va model kvotasiga bog'liq — kvota tugasa PASS bo'lmasligi mumkin; bundan tashqari villa nuqsonlarining bir qismi (gorizont, yorug'lik) retsept emas, wrapper (lighting/fon) sozlamasidan bo'lishi mumkin.
+Tavsiya: 98.1 da nuqson manbasini ajratish (retseptmi yoki wrapper yorug'lik/fon); E2E ni bitta subyektdan boshlash; kvota/limit yiqilsa "tekshirilmadi" deb ochiq yozish, soxta PASS qilmaslik; hermes timeout (config 4800s) yetishini tekshirish.
+Muammo: 99 ning "yangi foydalanuvchi 2 daqiqada PASS" mezoni toza profil simulyatsiyasini talab qiladi (token, DB, localStorage) — UI probe buni to'liq qamlamaydi.
+Tavsiya: probe brauzer localStorage ni tozalaydi va mavjud holatda ham ishlaydi; toza profil tekshiruvi `accept_first_run.py` (1-band poligoni) bilan birga yoziladi; VM bandi 1.4 Operator'da qoladi.
+
+### 3. Xavfsizlik
+Muammo: 98 da `recipe:<kalit>` dispatch — yangi retseptlar faqat ro'yxatdagi kalitlar orqali chaqirilishi kerak; retsept kodi Blender ichida bpy ishlatadi.
+Tavsiya: mavjud `RECIPES` dict dispatch pattern; kalitlar ASCII snake_case; retseptlarda tashqi fayl/network yo'q; E2E promptlari qat'iy matn; ish papka workspace ichida qoladi.
+Muammo: 99 da `/api/onboarding` token fayli haqida ma'lumot beradi — token qiymati yoki uzunligi chiqib ketmasligi va endpoint boshqa API lar kabi token middleware ostida bo'lishi shart.
+Tavsiya: javobda faqat `{ok: bool}` (qiymat yo'q); test: javob matnida token sub-string yo'qligi; endpoint auth talab qiladi.
+
+### 4. Foydalanuvchi va UX
+Muammo: 98 retseptlari chiroyli render bersa ham foydalanuvchi kutgan ko'rinishga mos bo'lishi kerak ("zamonaviy uy" — 2 qavat/terrasa/bog'; "sport mashina" — sport silueti).
+Tavsiya: retseptda stil belgilari (kuzov egri chizig'i, spoiler, g'ildirak arklari; uyda terrasa, katta derazalar, bog'); `role.md` retsept ro'yxati yangilanadi; 98.5 renderlari PROGRESS da path bilan ko'rsatiladi.
+Muammo: "Birinchi vazifa" kartasi keyingi ishlarda xalaqit berishi va xato matnlari texnik bo'lib qolishi mumkin.
+Tavsiya: karta faqat vazifalar yo'q bo'lganda (bo'sh holat) ko'rinadi; matnlar qisqa, harakat ko'rsatilgan; uz/en mavjud til tizimi ishlatiladi.
+
+### 5. Tester
+Muammo: retsept unit testi review balli >= 7.0 ni kafolatlamaydi; review modeli (agy) beqaror — bitta E2E yugurish yetarli emas.
+Tavsiya: 98.5 mezoni: `PASS` + `review_score >= 7` bitta yugurishda; yiqilsa nuqsonlar DEBUG ga va 1 marta retry; 98.4 `build_retry_note` testi; retsept testlari `test_blender_recipes.py` da; PROGRESS da task_id va score.
+Muammo: onboarding probe CI da backend + frontend server bilan ishlaydi; xato holatlarini real uchida qayta yaratish qiyin.
+Tavsiya: `ui_onboarding_probe.js` — localStorage clear -> karta visible -> click -> status PASS <= 120s; xato matnlari unit test bilan (`test_onboarding.py`), endpoint holatlari test bilan; probe CI ui jobiga qo'shiladi.
+
+### 6. Qaror
+Kiritildi: 98.1 o'lchov birinchi qadam (nuqson manbai: retseptmi yoki wrapper yorug'lik/fon); `sport_car` + `villa` retseptlari mahsulot yo'li sifatida, `minimal_villa_mass` regress uchun saqlanadi; `build_retry_note` test bilan qulflanadi; 99: `/api/onboarding` token qiymatini chiqarmaydi, auth ostida, yagona manba `get_engine_status()`; karta bo'sh holatda; `ui_onboarding_probe.js` 120s mezon bilan; 99.6 da APP_COMPLETENESS 3/4/5 bandlari dalil bilan yangilanadi.
+Rad etildi: benchmark uchun maxsus "benchmark-mode" yo'l; retseptlarni faqat benchmarkda ishlatish; `/api/onboarding` da token uzunligi kabi maydonlar.
+Ochiq savol: yo'q.
