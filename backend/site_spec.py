@@ -128,18 +128,32 @@ def default_spec(brief: Dict[str, Any]) -> Dict[str, Any]:
         "scene_3d": str(brief.get("scene3d") or "")[:40],
         "interactive_modules": [str(name)[:40] for name in (brief.get("interactive_modules") or [])][:16],
         # Har blok turiga deterministik vizual variant (blok sifati).
-        "block_variants": _default_block_variants(key, order),
+        "block_variants": _default_block_variants(key, order, brief),
     }
 
 
-def _default_block_variants(key: str, order: List[str]) -> Dict[str, str]:
-    """Blok turi -> variant (deterministik, kalitga bog'langan)."""
+def _default_block_variants(key: str, order: List[str], brief: Dict[str, Any]) -> Dict[str, str]:
+    """Blok turi -> variant.
+
+    67-bo'lim shartnomasi: features/showcase variantlari hero variantiga
+    ergashadi (split→cards, center→feature-rows, editorial→feature-list,
+    band→feature-band; showcase--stack/--strip mos ravishda). Pricing esa
+    hash bo'yicha deterministik tanlanadi.
+    """
+    hero = str(brief.get("hero_variant") or "")
+    if hero not in BLOCK_VARIANTS["features"]:
+        hero = "split"
     variants: Dict[str, str] = {}
     for block in order:
         allowed = BLOCK_VARIANTS.get(block)
         if not allowed:
             continue
-        variants[block] = allowed[_hash(key + block) % len(allowed)]
+        if block == "features":
+            variants[block] = hero
+        elif block == "showcase":
+            variants[block] = hero if hero in allowed else "split"
+        else:
+            variants[block] = allowed[_hash(key + block) % len(allowed)]
     return variants
 
 

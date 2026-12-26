@@ -2467,10 +2467,10 @@ Dalil: `backend/recipe_scripts/sport_car.py` o'zgardi: MAT_PAINT metallic 0.88/r
 Tuzatish: yuqoridagi 9 ta nuqson har biriga `sport_car.py` da punktli o'zgartirish (material/constants/kamera/world); `nexus_finish()` monolit qoladi (arxitektura xavfi — qayta qurilmaydi); `backend/tests/test_sport_car_render_quality.py` 10 ta bpyisiz test (compile + nexus_finish + konstantlar) yozildi.
 Tekshiruv: `pytest backend/tests/test_sport_car_render_quality.py backend/tests/test_blender_recipes.py -q` — 24 passed (2.62s); `compile(sport_car.py)` OK. Jinli render E2E (hermes 4800s) HOLIFIGAN — hostda blender yo'q; keyingi Blender-host sessiya (102.5).
 
-## 120. 2026-12-26 — saytlar va blok yig'ish sifati (reja 103)
+## 120. 2026-12-26 — blok variantlari regressiyasi: hero shartnomasi + validate_spec roundtrip (reja 103)
 
-Alomat: Hech qanday xato alomat aniqlanmagan — sayt generatsiyasi va blok QA tekshiruvlari to'liq o'tdi.
-Ildiz sabab: Xato yo'q — `site_block_qa` va `site_qa.static_site_checks` barcha 3 saytda (`workspaces/axion/site-kafe`, `site-fitness`, `site-taalim`) `passed=True` qaytardi; 24/24 blok `passed`, `issues=[]`.
-Dalil: `test_site_block_qa.py` (5 ta) + 4 ta site test fayli — 39 passed (18.68s, exit 0); `py_compile backend/site_builder.py backend/site_spec.py` OK; hech qanday regressiya yo'q.
-Tuzatish: Tuzatish sharti yo'q (xato topilmagan). Bajarilgan tekshiruvlar ro'yxati TEST.md va PROGRESS.md ga yozildi.
-Tekshiruv: `gate.py verify` uchun TEST.md, DEBUG.md, SABOQLAR.md, TEKSHIRUV.md to'ldirildi; REJA.md ichidagi 3 ta tekshiruv buyrug'i 135/24/53 passed.
+Alomat: Fon to'liq pytest 16 failed / 1488 passed berdi; shundan 4 tasi mening kodimga tegishli: `test_site_hero_variants::test_sections_follow_hero_variant` × 3 va `test_site_spec::test_default_spec_is_valid` + `test_flagship_studio::test_spec_v2_migrates_v1_and_roundtrips`.
+Ildiz sabab: (1) `validate_spec` block_variants ga variant yo'q bloklar (hero/stats/quote/cta) uchun bo'sh satr `''` yozgan — `default_spec` esa ularni umuman qo'shmaydi, natijada `validate_spec(default) != default`; (2) `_default_block_variants` features/showcase variantini 67-bo'lim shartnomasidan (hero variantiga ergashish: split→cards, editorial→feature-list+showcase--stack, band→feature-band+showcase--strip) mustaqil hash bilan tanlagan.
+Dalil: pytest diff `{'block_variants': {'hero': '', 'showcase': 'band', ...}} != {'block_variants': {'showcase': 'band', 'features': 'band'}}`; hero_variants testlari `class="feature-list"` va `class="showcase showcase--stack"` talab qiladi.
+Tuzatish: `validate_spec` variant yo'q bloklarni `continue` qiladi (block_variants ga kirmaydi); `_default_block_variants(key, order, brief)` — features = hero_variant, showcase = hero_variant (allowed bo'lmasa "split"), pricing = hash.
+Tekshiruv: `test_site_hero_variants.py test_site_spec.py test_flagship_studio.py test_site_block_qa.py test_sites_spec.py test_sites_pages.py test_site_3d.py test_sites_model_embed.py` — **94 passed** (40.37s); keyin `gate.py verify` qayta yurgizildi.

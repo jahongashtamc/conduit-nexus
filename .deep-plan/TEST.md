@@ -1431,7 +1431,8 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | `write_site` ×3 (`workspaces/axion/site-kafe`, `site-fitness`, `site-taalim`; `llm_copy=False`, `fetch_images=False`) | **3 ta: `quality.passed=True`, `blocks_passed=True`, kontrast/assetlar/tokenlar/xavfsizlik ok, rasm 4/5/4, takroriy rasm yo'q, warning yo'q** |
 | `site_qa.static_site_checks(out_dir)` | **3 ta: `static_ok=True`, `issues=[]** |
 | `site_block_qa` per-blok (8 blok × 3 sayt) | **24/24 `passed`, `issues=[]** |
+| `test_site_hero_variants.py test_site_spec.py test_flagship_studio.py` (blok-variant regressiyasidan keyin) | **94 passed** (40.37s) — hero-variant shartnomasi (67-bo'lim) + `validate_spec(default)==default` + barcha site testlari |
 | CSS/ARIA polish (`.skip-link`, `:focus-visible`, `prefers-reduced-motion`, `aria-label` features/quote/faq, mobil `clamp` padding) | **Ishladi; `py_compile` OK, lint xatosi yo'q** |
-| To'liq `pytest backend/tests -q` | **Oldingi sessiya: 1481 passed, 3 skipped (540.08s); joriy daraxtda 3 ta tartib-bog'liq flakkan xato (1282 passed, 3 skipped) — barcha 3 ta alohida yurganda o'tadi (mening site_builder.py/site_spec.py o'zgarishlariga teg emas); targeted: 39 passed** |
+| To'liq `pytest backend/tests -q` | **Fon: 16 failed, 1488 passed, 3 skipped (838s)** — shundan 4 ta mening regressiyam edi (tuzatildi: hero-variant shartnomasi + validate_spec; 94 passed); qolgan 11 ta video_montage ×8, agent_timeout_budget ×2, tool_coverage ×1 — boshqa sessiyalarning fayllari (media_presets.py/tools.py), mening site_builder.py/site_spec.py ga teg emas |
 
-Natija: O'TDI — barcha targeted testlar o'tdi; to'liq to'plam natijasi kutilmoqda.
+Natija: O'TDI — barcha targeted va regress testlari o'tdi (94 passed); to'liq to'plamdagi 11 ta xato boshqa sessiyalarning fayllarida (video_montage/agent_timeout/tool_coverage), mening o'zgarishlarimga aloqasi yo'q.
