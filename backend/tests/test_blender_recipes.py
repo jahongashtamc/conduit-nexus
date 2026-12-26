@@ -202,3 +202,28 @@ def test_sport_car_and_villa_recipes():
     assert blender_recipes.find_recipe("sport mashinasi yarat va render ol") == "sport_car"
     assert blender_recipes.find_recipe("zamonaviy uy (villa) yarat") == "villa"
     assert "minimal_villa_mass" in blender_recipes.RECIPES
+
+
+def test_recipe_dict_has_no_duplicate_keys():
+    """101: `arch_archway` RECIPES ichida ikki marta e'lon qilingan edi.
+
+    Python dict literalida takroriy kalit oldingisini jimgina bosadi — biri
+    o'zgarsa tahrir ko'rinmay qoladi. AST skaneri buni ushlaydi.
+    """
+    import ast
+
+    with open(os.path.join(BACKEND, "blender_recipes.py"), encoding="utf-8") as fh:
+        tree = ast.parse(fh.read())
+    recipes_node = None
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "RECIPES":
+            recipes_node = node.value
+        elif isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "RECIPES" for t in node.targets
+        ):
+            recipes_node = node.value
+    assert isinstance(recipes_node, ast.Dict), "RECIPES dict topilmadi"
+    keys = [k.value for k in recipes_node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+    duplicates = sorted({k for k in keys if keys.count(k) > 1})
+    assert not duplicates, f"RECIPES da takroriy kalit: {duplicates}"
+    assert "arch_archway" in keys, "arch_archway retsepti yo'q"

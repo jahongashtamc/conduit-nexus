@@ -6,3 +6,8 @@
 - Engine buyrug'ini `config/engine.json` dagi `command_template` dan yig' — har CLI o'z flagiga ega (hermes `-z`, claude/agy `-p`). Taxmin qilingan `-p` hermesda exit 2 beradi.
 - LLM zaxira yo'lini faqat matnga emas, tuzilmaga ham ber (`site_spec.build_spec` runneri): aks holda birlamchi engine yiqilsa tuzilma doim standart qoladi.
 - Yangi arxetip ishlay boshlaganda uning CSS modullari ham ko'rinadi: `site_qa.evaluate_site` ni tirik yurgiz — kontrast xatolari (2.91) faqat shunda chiqadi; `contrast_issues()` accent2 ni tekshirmaydi.
+- CI'da hermes CLI bo'lmasligi mumkin: probe dvigatel tugma yorlig'iga (TAYYOR/YO'Q) bog'lanmasin — modalni "Keyinroq sozlash"/Escape bilan yopsin; "Bu agent bilan ishlash" `POST /api/engine/select` qilib keyingi probelar holatini o'zgartiradi.
+- React komponentda yuklanayotgan prop null bo'lishi mumkin: `onboarding?.ok ?? false`, `(onboarding?.hints ?? [])` — aks holda client-side exception butun sahifani "Application error" ga almashtiradi va keyingi render tiklanishi kafolatlanmaydi.
+- Playwright tekshiruvini `domcontentloaded` dan keyin bir marta `count()` bilan emas, `waitUntil: 'load'` + deadline poll (8s/400ms) bilan qil; karta/Xabar hali chizilmagan bo'lishi mumkin.
+- Probe o'zi yaratgan chatni oxirida `DELETE` qilsin: qolib ketgan task'li xabar keyingi yugurishda "Birinchi vazifa" kartasini yashiradi.
+- Python dict literalida takroriy kalit jimgina oldingisini bosadi — AST skaneri bilan qulfla (`test_recipe_dict_has_no_duplicate_keys`).

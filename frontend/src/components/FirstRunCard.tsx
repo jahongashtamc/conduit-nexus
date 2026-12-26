@@ -36,15 +36,13 @@ const T = (uz: string, en: string, lang: Lang) => (lang === 'en' ? en : uz);
 
 export function FirstRunCard(props: FirstRunCardProps) {
   const { lang, onboarding, onStart, busy, status } = props;
-  const ok = onboarding.ok;
+  const ok = onboarding?.ok ?? false;
 
   const handleStart = useCallback(async () => {
     await onStart();
   }, [onStart]);
 
-  const hintList = ok
-    ? []
-    : onboarding.hints.map((h) => T(h.uz, h.en, lang));
+  const hintList = ok ? [] : (onboarding?.hints ?? []).map((h) => T(h.uz, h.en, lang));
 
   return (
     <section

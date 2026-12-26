@@ -1,17 +1,20 @@
 /**
  * 99.5: Birinchi-ishga-tushirish (onboarding) — birinchi vazifa qo‘llanilishi.
+ * 101: modal holatga bog'liq yorliqsiz yopiladi (hermes bor/yo'q muhitda bir xil).
  *
  * Ishlatish: cd backend && node ui_onboarding_probe.js
  *   STRICT=1 -> xatolikda exit 1.
  *
  * Qabul-qriyomi (MIYALAR 99.5):
- *  - sahifa ochilganda agent tanlash modali boshqariladi;
+ *  - sahifa ochilganda agent tanlash modali boshqariladi ("Keyinroq sozlash" yoki Escape);
  *  - API orqali: chat yaratiladi, foydalanuvchi xabari saqlanadi, inst_image
  *    orqali qabul-sinovi vazifasi yuboriladi va 120s gacha PASS holatini ko'rsatadi;
  *  - agar chatda task-bearing xabar yo'q bo'lsa, UI'da "Birinchi vazifa" kartasi
- *    ko'rinishi tekshiriladi.
+ *    ko'rinishi tekshiriladi;
+ *  - oxirida probe yaratgan chat o'chiriladi (takroriy yugurishda karta yana ko'rinadi).
  */
 const { chromium } = require('playwright');
+const fs = require('fs');
 
 const BASE = process.env.CONDUIT_UI || 'http://127.0.0.1:3000/';
 const API = 'http://127.0.0.1:8000';
@@ -30,16 +33,38 @@ function check(name, ok, detail) {
   page.on('console', (m) => { if (m.type() === 'error') console.log('PAGE-ERR:', m.text().slice(0, 160)); });
 
   try {
-    // 1. Sahifa ochiladi, modal boshqariladi (realistik foydalanuvchi akisi).
-    await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    if ((await page.locator('text=Qaysi AI agentdan foydalanasiz?').count()) > 0) {
-      await page.getByRole('button', { name: 'Hermes Agent CLI hermes TAYYOR' }).click();
-      await page.getByRole('button', { name: /Bu agent bilan ishlash/ }).click();
-      await page.waitForTimeout(1500);
+    // 1. Sahifa ochiladi; birinchi tashrifda agent tanlash modali chiqadi.
+    //    101: ilgari bu yerda mahalliy muhitda bo'lgan tugma yorlig'i (dvigatel nomi
+    //    + holat so'zi) qotirilgan edi — hermes CLI yo'q CI'da tugma boshqacha
+    //    bo'lib, klik 30s timeout berardi. Endi holatga bog'lanmaymiz: boshqa
+    //    probelar kabi "Keyinroq sozlash" (topilmasa Escape) bilan yopamiz.
+    await page.goto(BASE, { waitUntil: 'load', timeout: 60000 });
+    const skip = page.getByRole('button', { name: /Keyinroq|Later|Configure later|Sozlash/i }).first();
+    const skipVisible = await skip.waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false);
+    if (skipVisible) {
+      await skip.click({ timeout: 3000 }).catch(() => {});
+    } else if ((await page.locator('[role="dialog"]').count()) > 0) {
+      await page.keyboard.press('Escape').catch(() => {});
     }
+    // 101: Chat tabini ochamiz (standart 'terminal'; ChatPanel — faqat shunda
+    //    renderlanadi). Button bosilganda `setRightTab('chat')` bajariladi.
+    await page.getByRole('tab', { name: 'Chat' }).first().click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(600);
 
     // 2. Karta tekshiruvi: chatda task-bearing xabarlar yo'q bo'lsa kartani ko'rsatadi.
-    const cardVisible = (await page.locator('text=Birinchi vazifa').count()) > 0;
+    //    Karta React mount bo'lishini kutamiz (onboarding holati yuklanishida kechikishi
+    //    mumkin; cold startda /api/onboarding 1s gacha oladi). Bir marta tekshirib
+    //    "yo'q" deb yozmaslik — poll orqali tekshiramiz.
+    const card = page.getByText('Birinchi vazifa').first();
+    let cardVisible = false;
+    const cardDeadline = Date.now() + 8000;
+    while (Date.now() < cardDeadline) {
+      if ((await card.count()) > 0) {
+        cardVisible = true;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
     check('cardVisibleWhenNoTasks', cardVisible, { cardVisible });
 
     // 3. API orqali birinchi-vazifa qo‘llanilishi (Next proksi x-conduit-token
@@ -94,13 +119,28 @@ function check(name, ok, detail) {
           break;
         }
       }
-      return { status, seconds: Math.round((Date.now() - t0) / 1000), taskId };
+      return { status, seconds: Math.round((Date.now() - t0) / 1000), taskId, chatId };
     });
 
     console.log('API RESULT:', JSON.stringify(result));
     if (result.error) { check('apiFlow', false, { error: result.error }); process.exit(STRICT ? 1 : 0); return; }
     check('firstTask', result.status === 'PASS', { status: result.status, seconds: result.seconds, taskId: result.taskId });
 
+    // 4. Tozalash: probe o'zi yaratgan chatni o'chiramiz — keyingi yugurishda
+    //    "Birinchi vazifa" kartasi yana ko'rinadi (task'li xabar qolib ketmasin).
+    if (result.chatId) {
+      const removed = await page.evaluate(async (id) => {
+        try {
+          const r = await fetch(`/api/chats/${id}`, { method: 'DELETE' });
+          return r.ok;
+        } catch (_) {
+          return false;
+        }
+      }, result.chatId).catch(() => false);
+      check('cleanupChat', removed, { chatId: result.chatId });
+    }
+
+    fs.mkdirSync('workspaces/ui_onboarding_probe', { recursive: true });
     await page.screenshot({ path: 'workspaces/ui_onboarding_probe/onboarding_probe.png', fullPage: true });
     const ok = result.status === 'PASS';
     process.exit(ok || !STRICT ? 0 : 1);

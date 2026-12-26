@@ -1625,3 +1625,35 @@ Tugash sharti: targeted pytest 0 failed; tirik natijalar raqam bilan yozilgan; `
 Eng sodda variant: 98/99 yakun tartibi.
 
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_gen_image_compose.py backend/tests/test_archetype_uz_suffix.py backend/tests/test_site_copy_engine.py backend/tests/test_visual_shapes.py backend/tests/test_visual_spec_quality.py backend/tests/test_site_generate_fallback.py backend/tests/test_site_copy.py backend/tests/test_site_copy_quality.py backend/tests/test_site_builder.py backend/tests/test_flagship_studio.py -q
+
+## 101. CI ui job yiqildi: ui_onboarding_probe hermes TAYYOR tugmasini qotirib yozgan (2026-12-26)
+
+Kontekst: 100-sikl push (8c00087..78603e5 -> main) -> CI **51903873654**: backend, backend-windows, frontend, voice, setup 5/6 success, **ui yiqildi** (5m29s).
+Dalil (`gh run view 51903873654 --log-failed`): `PROBE-ERR: locator.click: Timeout 30000ms exceeded. - waiting for getByRole('button', { name: 'Hermes Agent CLI hermes TAYYOR' })`; MENU_PROBE_RESULTS da `"label":"hermes topilmadi"` -> CI runnerda hermes CLI yo'q: modalda tugma `Hermes Agent CLI hermes YO'Q`, "Bu agent bilan ishlash" o'chirilgan.
+Ilgari (99-run 51765344276) bu branch tasodifan o'tgan: modal React render bo'lishidan oldin `count()==0` -> klik yo'q; `cardVisibleWhenNoTasks` esa FAIL bo'lgan (race: `domcontentloaded` dan keyin darhol count).
+
+### 101.1 ui_onboarding_probe.js: modalni holatga bog'lamasdan yopish + render kutish
+
+Nima qilinadi va qaysi fayllar: `backend/ui_onboarding_probe.js` — (1) `page.goto(BASE, { waitUntil: 'load' })` + 1200ms; modal ochiq bo'lsa boshqa probelar kabi `getByRole('button', { name: /Keyinroq|Later|Configure later|Sozlash/i })` bilan yopiladi (topilmasa Escape) — dvigatel nomi/`TAYYOR`/`YO'Q` yorlig'i qotirilmaydi, `POST /api/engine/select` chaqirilmaydi (CI dvigatel holati o'zgarmaydi); (2) `const card = page.getByText('Birinchi vazifa').first(); await card.waitFor({ state: 'visible', timeout: 10000 })` dan keyin `cardVisibleWhenNoTasks` sanaladi; (3) API oqimi qaytargan `chatId` bo'yicha oxirida `DELETE /api/chats/{id}` (qayta yugurishda karta yana ko'rinadi); (4) skrinshot oldidan `fs.mkdirSync('workspaces/ui_onboarding_probe', { recursive: true })`.
+Tugash sharti: `STRICT=1 node ui_onboarding_probe.js` — (a) hermes bor mahalliy backendda PASS, (b) hermes PATH'dan olib tashlangan backendda ham PASS (modalda hamma agent YO'Q -> skip yo'li), ikkalasi `OK cardVisibleWhenNoTasks`, `OK firstTask`, exit 0, chat tozalangan.
+Eng sodda variant: 1-qadamdagi `text=Qaysi AI agentdan foydalanasiz?` + `Hermes Agent CLI hermes TAYYOR` blokini skip-tugma naqshiga almashtirish, karta oldidan `waitFor` qo'shish.
+
+### 101.2 Qo'riqchi test: probe dvigatel yorlig'iga qayta bog'lanmasin
+
+Nima qilinadi va qaysi fayllar: yangi `backend/tests/test_ui_onboarding_probe_guard.py` — manba matnidan: `TAYYOR`, `Hermes Agent CLI`, `Qaysi AI agentdan` literal yo'qligi; `waitUntil: 'load'`; skip regex (`Keyinroq`) va Escape zaxirasi; `card.waitFor(` karta `count()` idan oldin; `/api/engine/select` chaqirilmasligi; `.github/workflows/ci.yml` da `node ui_onboarding_probe.js` borligi.
+Tugash sharti: yangi fayl 4-5 test yashil; eski (HEAD) probe matnida bu testlar yiqilishi (`git show HEAD:backend/ui_onboarding_probe.js` bilan tekshiriladi).
+Eng sodda variant: `test_ui_navigation_guard.py` uslubidagi statik matn testlari.
+
+### 101.3 Ish daraxti gigienasi: takroriy `arch_archway` kaliti + 99-debug qoldiqlari
+
+Nima qilinadi va qaysi fayllar: `backend/blender_recipes.py` — HEAD'da `"arch_archway"` ikki marta (bir xil mazmun, 255 va 332-qatorlar) e'lon qilingan, worktree'da ikkinchisi o'chirilgan -> commit qilinadi; `backend/tests/test_blender_recipes.py` ga takroriy kalit yo'qligi testi (AST: `RECIPES` dict kalitlari unikal); `backend/debug*.js` (13 fayl) va `backend/conduit-node-m0cfc5yf/` o'chiriladi (99-sikl onboarding diagnozi qoldiqlari, git'ga kirmagan).
+Tugash sharti: `test_blender_recipes.py` yashil; `RECIPES['arch_archway']` 4 material/12 qism; `git status --short` da kutilmagan fayl yo'q.
+Eng sodda variant: `git status` qoldiqlarini o'chirish + AST test.
+
+### 101.4 Yakun: hujjat, to'liq pytest, gate, push, CI
+
+Nima qilinadi va qaysi fayllar: `.deep-plan/{PROGRESS,TEST,DEBUG 117,TEKSHIRUV,SABOQLAR}.md`, `.agents/PROJECT.md`; targeted testlar; to'liq pytest; `gate.py scan` + `gate.py verify`; commit; `git push origin feat/3d-model-studio-v2:main`; CI kuzatuvi.
+Tugash sharti: CI run **6/6 success** (ui job ichida `ui_onboarding_probe.js` PASS), `gate.py verify` OK, to'liq pytest 0 failed.
+Eng sodda variant: 100.4 tartibi.
+
+Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q

@@ -1394,3 +1394,20 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | Tirik `site_store.generate_site("Toshkent markazida stomatologiya klinikasi uchun sayt yarat")` | **195.8s**; `[site] Tuzilma: ['hero','features','showcase','stats','pricing','faq','quote','contact','cta']` (LLM), `archetype: medical_beauty`, `scene3d organic_wave_soft`, `modules [service_selector, doctor_cards, appointment_scheduler, faq_accordion]`, `copy_source: llm` |
 | Tirik `site_qa.evaluate_site` (medical_beauty sayti, 1440/768/390) | `ok False` (kontrast 2.91 x3: "Stomatolog", "Ortodont", "Kosmetolog") -> `site_modules.py` `.mod-doctor span` / `.mod-confirm` `var(--accent-2)` -> `var(--muted)` -> qayta: **ok True, static_ok True, probe_ok True**, 3 viewport: console_errors [], overflow 0, contrast_fails [] |
 | `pytest backend/tests/test_site_builder_quality.py test_archetype_uz_suffix.py test_flagship_studio.py -q` | **65 passed** (27.04s) |
+
+
+## 2026-12-26 — 101: CI ui — ui_onboarding_probe modal/TAYYOR, FirstRunCard null crash
+
+| Tekshiruv | Natija |
+|---|---|
+| `pytest backend/tests/test_ui_onboarding_probe_guard.py -q` | **5 passed** (1.57s) |
+| `pytest backend/tests/test_blender_recipes.py -q` | **15 passed** (2.01s; yangi: `test_recipe_dict_has_no_duplicate_keys`) |
+| Eski (HEAD) probe matni bilan qo'riqchi tekshiruvlari | 5/5 FAIL — TAYYOR literali, Keyinroq skip yo'q, waitUntil load yo'q, poll yo'q, DELETE cleanup yo'q (regressiya ushlandi) |
+| HEAD `blender_recipes.py` AST | `duplicates: ['arch_archway']`, 14 kalit (worktree/write: 13 unikal) |
+| Tirik probe A — hermes bor backend (fresh DB, `available: True`) | `OK cardVisibleWhenNoTasks :: true`, `API RESULT PASS 3s task_e97ad348`, `OK firstTask`, `OK cleanupChat`, **EXIT=0**; `/api/chats` = `[]` |
+| Tirik probe B — hermes PATH'dan olib tashlangan backend (`hermes available: False, state: missing`) | `OK cardVisibleWhenNoTasks :: true`, `API RESULT PASS 3s task_14bc06d2`, `OK firstTask`, `OK cleanupChat`, **EXIT=0** |
+| `node --check backend/ui_onboarding_probe.js` | SYNTAX OK |
+| `npx tsc --noEmit` (frontend) | exit 0 |
+| `npm run build` (frontend, FirstRunCard tuzatishi bilan) | OK |
+| To'liq `pytest backend/tests -q` | **1481 passed, 3 skipped, 0 failed** (540.08s) |
+| `git status` | `backend/debug*.js` (13) + `backend/conduit-node-m0cfc5yf/` o'chirilgan; kutilmagan fayl yo'q |

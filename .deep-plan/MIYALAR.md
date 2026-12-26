@@ -444,3 +444,30 @@ Tavsiya: pikselni bbox markazidan olish (jitterga chidamli), label zonasini (pas
 Kiritildi: 100.1 draw_shape + square (count>1 yo'li tegilmaydi); 100.2 uzunlik >= 4 bo'shashtirish + 6 kalit so'z + negativ testlar; 100.3 command_template shlex buyrug'i + build_spec zaxira runner; 100.4 tirik o'lchov va hujjatlar. Brend tavsif bo'lib qolishi — bu siklga kiritilmadi (TAKLIF).
 Rad etildi: to'liq o'zbek stemmeri; arxetip tartibini o'zgartirish; `-z` ni kodda qo'lda yozish (config yagona manba).
 Ochiq savol: yo'q.
+
+## Multi-miya: 101-bo'lim (CI ui — ui_onboarding_probe hermes tugmasi) tanqidi (2026-12-26)
+
+### 1. Arxitektor
+Muammo: modalni "skip" bilan yopish tanlov oqimini qoplamaydi; probe har yugurishda chat yaratib qoldiradi — takroriy yugurishda `cardVisibleWhenNoTasks` yolg'on FAIL beradi; karta `domcontentloaded` dan keyin darhol sanaladi (99-rundagi FAIL aynan shu race).
+Tavsiya: skip — boshqa 6 probel bilan bir xil naqsh (`ui_sites_probe.js` 37-39-qatorlar); API oqimi qaytargan `chatId` ni oxirida DELETE qilish; `waitUntil:'load'` + `card.waitFor` bilan kutish; screenshot papkasini `mkdirSync` qilish.
+
+### 2. Skeptik
+Muammo: skip tugmasi faqat modal ochiq bo'lsa bor; modal "Agentlar yuklanmoqda..." holatida ham footer (Keyinroq) chiziladi, lekin 1200ms kutish CI sekinligida yetmasligi mumkin. Yana: "Bu agent bilan ishlash" ni bosish CI'da `POST /api/engine/select` qilib active_engine ni opencode'ga o'zgartiradi — keyingi probelar (terminal, engine_launch) holatini buzishi mumkin.
+Tavsiya: "Bu agent bilan ishlash" ni bosmaslik — faqat skip; skip ko'rinmasa Escape (AgentChoiceModal Escape ni ushlaydi); regex ikki tilda; 1200ms o'rniga `skip.waitFor({ state: 'visible', timeout: 3000 }).catch()` bilan kutish.
+
+### 3. Xavfsizlik
+Muammo: o'zgarish faqat test-probe; yangi API/tarmoq yo'q. Lekin `DELETE /api/chats/{id}` faqat probe o'zi yaratgan chatga bo'lishi shart (foydalanuvchi chatini o'chirmaslik uchun id evaluate ichidan qaytadi); `backend/debug*.js` o'chirishdan oldin ularda token/parol qolmaganiga ishonch kerak.
+Tavsiya: chatId faqat o'zi yaratgan chat; o'chirishdan oldin grep bilan token/parol yo'qligini tekshirish.
+
+### 4. Foydalanuvchi va UX
+Muammo: CI'da hermes yo'q — foydalanuvchi modalda "Hermes ... YO'Q" ko'radi; bu holatda ilova javob beradimi? AgentChoiceModal "Bu agent CLI topilmadi" ogohlantirishi + topbar "hermes topilmadi" bor (mavjud), ya'ni foydalanuvchi jim qolmaydi.
+Tavsiya: bu siklda UI o'zgarmaydi; modal orqali agent tanlash oqimini qoplash kerak bo'lsa alohida TAKLIF (keyingi sikl).
+
+### 5. Tester
+Muammo: statik qo'riqchi test faqat matnni tekshiradi — probe haqiqiy hermes-siz muhitda yugurmasa xato qaytishi mumkin; qo'lda ikki rejimda yugurish shart: hermes bor va hermes PATH'dan olib tashlangan backend (PATH dan `.hermes/bin` chiqariladi).
+Tavsiya: 101.1 tugash shartida ikkala rejim; CI'ning o'zi uchinchi tasdiq; eski probe matnida qo'riqchi testlar yiqilishini isbotlash.
+
+### 6. Qaror
+Kiritildi: (1) modalni doim skip (`Keyinroq sozlash`, zaxira Escape) bilan yopish — `skip.waitFor` bilan kutish, dvigatel tanlash API'si chaqirilmaydi; `waitUntil:'load'`, `card.waitFor`, chat cleanup, mkdirSync; (2) statik qo'riqchi test 4-5 ta; (3) `arch_archway` takrorini commit qilish + AST unikal kalit testi + debug qoldiqlarini o'chirish; (4) yakun: hujjat, to'liq pytest, verify, push, CI.
+Rad etildi: birinchi TAYYOR agentni tanlab "Bu agent bilan ishlash" ni bosish (CI'da active_engine o'zgaradi — keyingi probelarga yon ta'sir); modaldagi matnni (`Qaysi AI agentdan...`) tekshirishni qoldirish (holatga bog'liq).
+Ochiq savol: yo'q.

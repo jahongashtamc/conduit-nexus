@@ -329,34 +329,6 @@ RECIPES: Dict[str, Dict[str, Any]] = {
             ("BottomCap", (0.055, 0.055, 0.012), (0.0, 0.0, 0.006), "glass"),
         ],
     },
-    "arch_archway": {
-        "aliases": ("arch", "peshtoq", "darvoza", "archway"),
-        "materials": {
-            "stone": {"name": "Peshtoq_Tosh", "color": (0.74, 0.70, 0.63), "rough": 0.82,
-                      "metallic": 0.0, "noise": 15.0, "bump": 0.28},
-            "gold": {"name": "Peshtoq_Oltin", "color": (0.78, 0.60, 0.26), "rough": 0.24,
-                     "metallic": 1.0, "noise": 1.0, "bump": 0.0},
-            "light": {"name": "Peshtoq_Chiroq", "color": (1.0, 0.86, 0.55), "rough": 0.25,
-                      "metallic": 0.0, "noise": 0.0, "bump": 0.0},
-            "plant": {"name": "Peshtoq_Barg", "color": (0.16, 0.34, 0.16), "rough": 0.9,
-                      "metallic": 0.0, "noise": 22.0, "bump": 0.3},
-        },
-        # Klassik peshtoq ~0.90 x 0.32 x 0.92 m.
-        "parts": [
-            ("UstunL", (0.22, 0.24, 0.70), (-0.34, 0.0, 0.35), "stone"),
-            ("UstunR", (0.22, 0.24, 0.70), (0.34, 0.0, 0.35), "stone"),
-            ("BazaL", (0.30, 0.32, 0.06), (-0.34, 0.0, 0.03), "stone"),
-            ("BazaR", (0.30, 0.32, 0.06), (0.34, 0.0, 0.03), "stone"),
-            ("KapitelL", (0.28, 0.30, 0.06), (-0.34, 0.0, 0.73), "stone"),
-            ("KapitelR", (0.28, 0.30, 0.06), (0.34, 0.0, 0.73), "stone"),
-            ("Balka", (0.90, 0.28, 0.10), (0.0, 0.0, 0.81), "stone"),
-            ("Toj", (0.96, 0.32, 0.04), (0.0, 0.0, 0.88), "stone"),
-            ("Yozuv", (0.40, 0.012, 0.05), (0.0, -0.145, 0.845), "gold"),
-            ("ChiroqL", (0.08, 0.08, 0.10), (-0.26, 0.0, 0.70), "light"),
-            ("ChiroqR", (0.08, 0.08, 0.10), (0.26, 0.0, 0.70), "light"),
-            ("Gultuvak", (0.18, 0.18, 0.14), (0.52, 0.0, 0.10), "plant"),
-        ],
-    },
 }
 
 _HELPERS = '''# Nexus retsepti — deterministik, yig'ilgan geometriya (bpy)

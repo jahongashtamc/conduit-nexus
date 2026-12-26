@@ -2442,3 +2442,19 @@ Dalil: `contrast_ratio('#F7FAF9','#7C9A8F') == 2.91`; `--muted` min 5.37 (14 arx
 Tuzatish: ikkala qoida `color: var(--muted)`.
 Tekshiruv: `CONDUIT_SITE_COPY=0 CONDUIT_SITE_IMAGES=code` bilan qayta generatsiya + `evaluate_site` -> ok True, static_ok True, probe_ok True; 3 viewport: console_errors [], overflow 0, contrast_fails [], issues [].
 
+
+## 117. 2026-12-26 — CI ui: ui_onboarding_probe `TAYYOR` tugmasini qotirib yozgan (hermes yo'q runner)
+
+Alomat: CI 51903873654 ui job yiqildi: `PROBE-ERR: locator.click: Timeout 30000ms exceeded. - waiting for getByRole('button', { name: 'Hermes Agent CLI hermes TAYYOR' })`; 5/6 job success, ui 5m29s.
+Ildiz sabab: probe (99.5) modalni faqat mahalliy muhitda mavjud tugma yorlig'i bilan yopardi; CI runnerda hermes CLI yo'q (MENU_PROBE_RESULTS: "hermes topilmadi") — modalda tugma "YO'Q", "Bu agent bilan ishlash" disabled -> click bosilmaydi. 99-run da bu branch tasodifan o'tgan (modal render bo'lmagani uchun count()==0). Qo'shimcha: karta `domcontentloaded` dan keyin darhol sanalgan (99-run cardVisibleWhenNoTasks FAIL) va probe chat yaratib qoldirardi.
+Dalil: `gh run view 51903873654 --log-failed` (yuqoridagi satr); run 51765344276 logida `FAIL cardVisibleWhenNoTasks`; `AgentChoiceModal.tsx:181` (TAYYOR/YO'Q), `:219` (disabled={!chosen || !selectedReady}).
+Tuzatish: `backend/ui_onboarding_probe.js` — `waitUntil: 'load'`; modal doim `Keyinroq|Later|Configure later|Sozlash` (zaxira Escape) bilan yopiladi; Chat tabi bosiladi (standart 'terminal'); karta 8s deadline poll (400ms); API oqimi `chatId` qaytaradi va oxirida `DELETE /api/chats/{id}`; screenshot papkasiga mkdirSync.
+Tekshiruv: ikkala rejimda ham EXIT=0 — hermes bor (`OK cardVisibleWhenNoTasks`, `firstTask PASS 3s task_e97ad348`), hermes PATH'dan olib tashlangan (`available: False, state: missing`) — `firstTask PASS 3s task_14bc06d2`; `test_ui_onboarding_probe_guard.py` 5 passed; eski probe matnida 5/5 FAIL.
+
+## 118. 2026-12-26 — FirstRunCard `onboarding=null` da yiqiladi -> Next "Application error" (karta hech qachon ko'rinmaydi)
+
+Alomat: mahalliy probe cardVisibleWhenNoTasks FAIL (cardVisible false); debug: `pageerror: Cannot read properties of null (reading 'ok')`, keyin `reading 'hints'`; sahifa oxiri "Application error: a client-side exception has occurred".
+Ildiz sabab: `ChatPanel` `FirstRunCard` ni `onboarding` hali null bo'lgan birinchi renderda mount qiladi (page.tsx `/api/onboarding` ni client effect'da oladi, cold startda ~0.7-1s); `FirstRunCard` da `const ok = onboarding.ok;` va `onboarding.hints.map(...)` — null da TypeError; xato root error boundary'gacha chiqib butun sahifani "Application error" bilan almashtiradi, fetchData effect qayta ishlamaydi -> karta abadiy yo'q (99-run CI dagi cardVisible FAIL ham shu).
+Dalil: debug chiqishi: `PAGEERR::Cannot read properties of null (reading 'hints')`; tuzatishdan keyin `ERRORS::[]`, `card count: 2`, probe `OK cardVisibleWhenNoTasks`; `tsc --noEmit` exit 0.
+Tuzatish: `frontend/src/components/FirstRunCard.tsx` — `const ok = onboarding?.ok ?? false;` va `const hintList = ok ? [] : (onboarding?.hints ?? []).map(...)`.
+Tekshiruv: `npm run build` OK; probe ikki rejimda `OK cardVisibleWhenNoTasks`; to'liq pytest 1481 passed, 3 skipped (540.08s).

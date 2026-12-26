@@ -1186,3 +1186,15 @@ Reja `.deep-plan/REJA.md` ## 100, `gate.py approve` bilan muhrlangan (MIYALAR: 5
 - [x] 100.2b `backend/site_modules.py` `.mod-doctor span` va `.mod-confirm` `var(--accent-2)` -> `var(--muted)` (kontrast 2.91 -> min 5.37). Dalil: `site_qa.evaluate_site` qayta -> **ok True**, 3 viewport console_errors [], overflow 0, contrast_fails [].
 - [x] 100.4 Hujjatlar: `.deep-plan/{PROGRESS,TEST,DEBUG 113-116,TEKSHIRUV,SABOQLAR}.md`, `.agents/PROJECT.md`; targeted 10 fayl **135 passed** (54.22s); to'liq pytest 1-aylanish **1474 passed, 3 skipped, 1 failed** (`test_barber_brief_is_not_a_grocery_shop`, "shop" sababli) -> tuzatildi -> toza to'liq yugurish **1475 passed, 3 skipped, 0 failed, exit=0** (547.81s); `gate.py verify` **OK** (Tekshiruv buyrug'i 135 passed).
 
+
+
+## 101. CI ui job yiqildi: ui_onboarding_probe hermes TAYYOR tugmasini qotirib yozgan (2026-12-26)
+
+CI 51903873654: backend, backend-windows, frontend, voice, setup o'tdi; **ui yiqildi** — `PROBE-ERR: locator.click: Timeout 30000ms exceeded` (CI runnerda hermes CLI yo'q; modalda tugma "YO'Q", klik kutildi).
+
+- [x] 101.1 `backend/ui_onboarding_probe.js`: modalni doim "Keyinroq sozlash"/Escape bilan yopiladi (dvigatel holatiga bog'lanmaslik); `waitUntil: 'load'`; Chat tabini ochadi (standart 'terminal'); karta poll bilan 8s tekshiriladi; `chatId` oxirida `DELETE /api/chats/{id}`; screenshot papkasi `mkdirSync`. `frontend/src/components/FirstRunCard.tsx`: `onboarding?.ok ?? false` va `(onboarding?.hints ?? [])` — null bo'lsa frontend jim qolmaydi. **Tekshirildi:** hermes bor backendda card OK + firstTask PASS 3s + cleanup OK, exit 0; hermes PATH'dan olib tashlangan backendda ham hammasi OK, exit 0.
+- [x] 101.2 `backend/tests/test_ui_onboarding_probe_guard.py`: 5 statik tekshiruvi (TAYYOR/"Hermes Agent CLI"/"Qaysi AI agentdan" literali yo'qligi, waitUntil load, skip+Escape, /api/engine-select yo'qligi, poll tsikli, chat o'chirishi, ci.yml'da probi borligi). Eski probe matnida 5/5 yiqiladi (isbotlangan).
+- [x] 101.3 `backend/blender_recipes.py`: takroriy `arch_archway` kaliri o'chirildi (HEAD'da 2 ta edi; endi 13 ta unikal kalit); `test_blender_recipes.py`:`test_recipe_dict_has_no_duplicate_keys` qo'shildi (AST skaneri); `backend/debug*.js` (13 ta) + `backend/conduit-node-m0cfc5yf/` o'chirildi. **15 passed**.
+- [ ] 101.4 Yakun: to'liq pytest (yurgmoqda), `gate.py scan` + `gate.py verify`, commit, push, CI 6/6 kuzatuvi.
+
+Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q
