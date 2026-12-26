@@ -10,14 +10,14 @@
 <meta property="og:image" content="assets/art/hero.svg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#FAF5EC">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/playfair-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body class="has-3d-world" data-hero="editorial">
-<canvas class="scene3d scene3d--world" data-scene="world" data-variant="model" aria-hidden="true"></canvas>
+<canvas class="scene3d scene3d--world" data-scene="world" data-variant="model" data-scene3d="ambient_steam_particles" aria-hidden="true"></canvas>
 <div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>
+<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" aria-label="3D va fon harakatini to'xtatish yoki davom ettirish">Pauza</button>
 <header class="site-header" id="top">
   <div class="container nav">
     <a class="brand" href="#top" aria-label="Zafar Osh Markazi — bosh sahifa">
@@ -25,8 +25,8 @@
       <span class="brand-text">Zafar Osh Markazi</span>
     </a>
     <nav class="nav-links" id="navLinks" aria-label="Asosiy menyu">
-      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#savollar">Savollar</a><a href="#aloqa">Aloqa</a><a href="about.html">Biz haqimizda</a><a href="contact.html">Aloqa sahifasi</a>
-      <a class="nav-cta" href="#aloqa">Bog&#x27;lanish</a>
+      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#savollar">Savollar</a><a href="about.html">Biz haqimizda</a><a href="contact.html">Aloqa</a>
+      <a class="nav-cta" href="contact.html">Bog&#x27;lanish</a>
     </nav>
     <div class="nav-actions">
       <a class="btn btn-primary btn-sm" href="#aloqa">Stol band qilish</a>
@@ -43,16 +43,17 @@
     <div class="container hero-editorial">
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span>Restoran · Zafar Osh Markazi</p>
+        <p class="hero-badge">Bugun kechki stollar mavjud</p>
         <h1>Har bir taom — <span class="grad">an'ana va yangilik</span> uyg'unligi</h1>
         <p class="lede">Ochiq o&#x27;tinda pishirilgan taomlar, mavsumiy mahsulotlar va mehmondo&#x27;stlik. Oilaviy kechalar va tantanalar uchun ham joy bor.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#aloqa">Stol band qilish <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
           <a class="btn btn-ghost" href="#imkoniyatlar">Menyuni ko&#x27;rish</a>
         </div>
-        <p class="hero-note">Birinchi qadam bepul — 24 soat ichida javob beramiz.</p>
+        <p class="hero-note">Dam olish kuni stolni 2 kun oldin band qilishni tavsiya qilamiz.</p>
       </div>
       <div class="hero-aside">
-        <img class="hero-art" src="assets/art/hero.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <img class="hero-art hero-photo" src="assets/art/hero.svg" alt="" aria-hidden="true" loading="eager" decoding="sync">
         <div class="aside-stats">
           <div class="aside-stat"><strong>24</strong><span>Yillik tajriba</span></div>
           <div class="aside-stat"><strong>3</strong><span>Filial</span></div>
@@ -61,23 +62,23 @@
     </div>
   </section>
 
-<section class="section" id="ishlar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Tarkib</p><h2>Nimalar bor</h2><p class="section-lede">Asosiy yo'nalishlar va tarkib haqida qisqacha ma'lumot.</p></div><div class="showcase showcase--stack"><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-1.svg" alt="Tandir oshi" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Tandir oshi</h3><p>An'anaviy usulda, 4 soat davomida pishiriladi.</p></div></article><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-2.svg" alt="Qo&#x27;zi qovurma" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Qo'zi qovurma</h3><p>Ochiq o'tinda, mavsumiy ko'katlar bilan.</p></div></article><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-3.svg" alt="Uy shirinliklari" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Uy shirinliklari</h3><p>Har kuni yangi tayyorlanadi, konservantsiz.</p></div></article></div></div></section>
+<section class="band-alt section" id="ishlar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Tarkib</p><h2>Nimalar bor</h2><p class="section-lede">Asosiy yo'nalishlar va tarkib haqida qisqacha ma'lumot.</p></div><div class="showcase showcase--stack"><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-1.svg" alt="Tandir oshi" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Tandir oshi</h3><p>An'anaviy usulda, 4 soat davomida pishiriladi.</p></div></article><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-2.svg" alt="Qo&#x27;zi qovurma" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Qo'zi qovurma</h3><p>Ochiq o'tinda, mavsumiy ko'katlar bilan.</p></div></article><article class="work" data-reveal><div class="work-thumb"><img class="work-img" src="assets/art/work-3.svg" alt="Uy shirinliklari" width="900" height="620" loading="lazy" decoding="async"></div><div class="work-body"><h3>Uy shirinliklari</h3><p>Har kuni yangi tayyorlanadi, konservantsiz.</p></div></article></div></div></section>
   <section class="stats-band" aria-label="Asosiy raqamlar">
     <div class="container stats"><div class="stat"><strong>24</strong><span>Yillik tajriba</span></div><div class="stat"><strong>80+</strong><span>Taomlar</span></div><div class="stat"><strong>4.9</strong><span>Mehmon bahosi</span></div><div class="stat"><strong>3</strong><span>Filial</span></div></div>
   </section>
 
-  <section class="section" id="imkoniyatlar">
+  <section class="band-alt section" id="imkoniyatlar" aria-label="Imkoniyatlar">
     <div class="container">
       <div class="section-head" data-reveal>
         <p class="eyebrow"><span class="dot"></span>Nima uchun biz</p>
-        <h2>Ishonch bilan tanlash uchun uchta sabab</h2>
-        <p class="section-lede">Har bir detal sizga vaqt va natija tejash uchun qurilgan.</p>
+        <h2>Nega mehmonlar qaytib keladi</h2>
+        <p class="section-lede">Mahsulot, jarayon va joy — mehmon uchun muhim bo&#x27;lgan uchta narsa.</p>
       </div>
       <div class="feature-list"><article class="feature-list-item" data-reveal><span class="feature-num">01</span><div><h3>Mavsumiy mahsulot</h3><p>Har kuni bozordan keltiriladigan yangi sabzavot va go'sht. Muzlatilgan yarim tayyor mahsulot yo'q.</p></div></article><article class="feature-list-item" data-reveal><span class="feature-num">02</span><div><h3>Ochiq oshxona</h3><p>Taom tayyorlanishini ko'z bilan ko'rish mumkin — jarayon yashirin emas.</p></div></article><article class="feature-list-item" data-reveal><span class="feature-num">03</span><div><h3>Tantanalar</h3><p>To'y, tug'ilgan kun va korporativ kechalar uchun 120 kishilik alohida zal.</p></div></article></div>
     </div>
   </section>
 
-  <section class="section quote-section">
+  <section class="section quote-section" aria-label="Mijoz fikri">
     <div class="container">
       <figure class="quote" data-reveal>
         <div class="quote-mark" aria-hidden="true">“</div>
@@ -87,24 +88,25 @@
     </div>
   </section>
 
-<section class="section" id="savollar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Savollar</p><h2>Ko'p so'raladigan savollar</h2></div><div class="faq"><details data-reveal><summary>Stolni oldindan band qilsa bo'ladimi?</summary><p>Ha, telefon yoki sayt orqali. Dam olish kunlari 2 kun oldin band qilishni tavsiya qilamiz.</p></details><details data-reveal><summary>Yetkazib berish bormi?</summary><p>Ha, shahar markazi bo'ylab 45 daqiqa ichida.</p></details><details data-reveal><summary>To'y uchun zal bormi?</summary><p>Ha, 120 kishigacha. Menyu va bezatishni birgalikda tanlaymiz.</p></details></div></div></section>
+<section class="band-alt section" id="savollar" aria-label="Savollar va javoblar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Savollar</p><h2>Ko'p so'raladigan savollar</h2></div><div class="faq"><details data-reveal><summary>Stolni oldindan band qilsa bo'ladimi?</summary><p>Ha, telefon yoki sayt orqali. Dam olish kunlari 2 kun oldin band qilishni tavsiya qilamiz.</p></details><details data-reveal><summary>Yetkazib berish bormi?</summary><p>Ha, shahar markazi bo'ylab 45 daqiqa ichida.</p></details><details data-reveal><summary>To'y uchun zal bormi?</summary><p>Ha, 120 kishigacha. Menyu va bezatishni birgalikda tanlaymiz.</p></details></div></div></section>
   <section class="section cta-section" id="aloqa">
     <div class="container">
       <div class="cta" data-reveal>
         <img class="cta-art" src="assets/art/backdrop.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow"><span class="dot"></span>Aloqa</p>
-          <h2>Boshlashga tayyormisiz?</h2>
-          <p class="section-lede">Bir xabar yuboring — 24 soat ichida reja va aniq taklif bilan javob beramiz.</p>
+          <h2>Stol band qilish</h2>
+          <p class="section-lede">Telefon yoki Telegram orqali yozing — bo&#x27;sh joyni darhol tasdiqlaymiz.</p>
         </div>
         <div class="cta-actions">
           <a class="btn btn-primary" href="#aloqa">Bog&#x27;lanish <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
-          <p class="contact-row"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>24 soat ichida javob beramiz</span></p>
+          <p class="contact-row"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Har kuni 10:00–23:00 ochiq</span></p>
         </div>
       </div>
     </div>
   </section>
 
+<section class="section modules-section" id="modullar" aria-label="Interaktiv modullar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Interaktiv</p><h2>Sinab ko'ring</h2><p class="section-lede">Barcha modullar saytning o'zida, tashqi kutubxonasiz ishlaydi.</p></div><div class="mod-grid"><article class="mod-card reveal" data-mod-card="menu_category_filter" data-reveal><p class="eyebrow"><span class="dot"></span>Menyu bo&#x27;limlari</p><h3 class="mod-title">Menyu</h3><div class="mod-chips" role="group" aria-label="Menyu"><button class="mod-chip is-active" type="button" data-filter="all" aria-pressed="true">Barchasi</button><button class="mod-chip" type="button" data-filter="asosiy" aria-pressed="false">Asosiy</button><button class="mod-chip" type="button" data-filter="grill" aria-pressed="false">Grill</button><button class="mod-chip" type="button" data-filter="salat" aria-pressed="false">Salat</button><button class="mod-chip" type="button" data-filter="desert" aria-pressed="false">Desert</button><button class="mod-chip" type="button" data-filter="ichimlik" aria-pressed="false">Ichimlik</button></div><div class="mod-items"><article class="mod-item" data-filter-item="asosiy"><strong>Tandir oshi</strong><span>45 000 so&#x27;m</span><button class="mod-mini" type="button" data-pick="Tandir oshi">Tanlash</button></article><article class="mod-item" data-filter-item="grill"><strong>Qo&#x27;zi qovurma</strong><span>89 000 so&#x27;m</span><button class="mod-mini" type="button" data-pick="Qo&#x27;zi qovurma">Tanlash</button></article><article class="mod-item" data-filter-item="salat"><strong>Achichuk</strong><span>18 000 so&#x27;m</span><button class="mod-mini" type="button" data-pick="Achichuk">Tanlash</button></article><article class="mod-item" data-filter-item="desert"><strong>Medovik</strong><span>32 000 so&#x27;m</span><button class="mod-mini" type="button" data-pick="Medovik">Tanlash</button></article><article class="mod-item" data-filter-item="ichimlik"><strong>Filtr kofe</strong><span>24 000 so&#x27;m</span><button class="mod-mini" type="button" data-pick="Filtr kofe">Tanlash</button></article></div><p class="mod-result" data-filter-result>5 ta natija</p></article><article class="mod-card reveal" data-mod-card="dish_lightbox" data-reveal><p class="eyebrow"><span class="dot"></span>Taom galereyasi</p><h3 class="mod-title">Galereya</h3><div class="mod-gallery"><button class="mod-tile" type="button" data-lightbox-open="Tandir oshi" data-caption="An&#x27;anaviy usulda"><strong>Tandir oshi</strong><span>An&#x27;anaviy usulda</span></button><button class="mod-tile" type="button" data-lightbox-open="Qo&#x27;zi qovurma" data-caption="Ochiq o&#x27;tinda"><strong>Qo&#x27;zi qovurma</strong><span>Ochiq o&#x27;tinda</span></button><button class="mod-tile" type="button" data-lightbox-open="Medovik" data-caption="Uy shirinligi"><strong>Medovik</strong><span>Uy shirinligi</span></button></div><div class="mod-lightbox" role="dialog" aria-modal="true" aria-label="Kattalashtirilgan rasm" hidden data-lightbox><div class="mod-lightbox-card"><h4 data-lightbox-title></h4><p data-lightbox-caption></p><button class="btn btn-ghost" type="button" data-lightbox-close>Yopish</button></div></div></article><article class="mod-card reveal" data-mod-card="cart_drawer" data-reveal><p class="eyebrow"><span class="dot"></span>Savat</p><h3 class="mod-title">Buyurtma</h3><div class="mod-items"><article class="mod-item" data-product="Tandir oshi" data-price="45000"><strong>Tandir oshi</strong><span>45 000 so'm</span><button class="mod-mini" type="button" data-add-cart="Tandir oshi">Savatga</button></article><article class="mod-item" data-product="Qo&#x27;zi qovurma" data-price="89000"><strong>Qo&#x27;zi qovurma</strong><span>89 000 so'm</span><button class="mod-mini" type="button" data-add-cart="Qo&#x27;zi qovurma">Savatga</button></article><article class="mod-item" data-product="Medovik" data-price="32000"><strong>Medovik</strong><span>32 000 so'm</span><button class="mod-mini" type="button" data-add-cart="Medovik">Savatga</button></article></div><button class="btn btn-primary" type="button" data-open-cart>Savatni ochish</button><div class="mod-drawer" role="dialog" aria-modal="true" aria-label="Savat" hidden data-cart-drawer><div class="mod-drawer-card"><h4>Savatingiz</h4><ul class="mod-cart-list" data-cart-list></ul><p class="mod-result" data-cart-empty>Hozircha bo'sh.</p><form class="mod-promo" data-promo-form><label class="mod-field"><span>Promo kod</span><input type="text" name="promo" maxlength="20" autocapitalize="characters"></label><button class="btn btn-ghost" type="submit">Qo'llash</button></form><p class="mod-error" role="alert" data-promo-error hidden></p><dl class="mod-totals"><dt>Jami</dt><dd data-cart-subtotal>0 so'm</dd><dt>Chegirma</dt><dd data-cart-discount>0 so'm</dd><dt><strong>To'lov</strong></dt><dd><strong data-cart-total>0 so'm</strong></dd></dl><button class="btn btn-primary" type="button" data-checkout>Buyurtmani tasdiqlash</button><button class="btn btn-ghost" type="button" data-close-cart>Yopish</button><p class="mod-confirm" data-cart-confirm hidden></p></div></div></article><article class="mod-card reveal" data-mod-card="table_reservation" data-reveal><p class="eyebrow"><span class="dot"></span>Stol band qilish</p><h3 class="mod-title">Stol band qilish</h3><button class="btn btn-primary" type="button" data-open-modal="table_reservation">Stol band qilish</button><div class="mod-modal" role="dialog" aria-modal="true" aria-label="Stol band qilish" hidden data-modal="table_reservation"><div class="mod-modal-card"><h4>Stol band qilish</h4><form class="mod-form" data-modal-form data-prefix="RS" data-ok="Stolingiz band qilindi." novalidate><label class="mod-field"><span>Sana</span><input type="date" name="sana" required min="1"></label><label class="mod-field"><span>Mehmonlar soni</span><input type="number" name="mehmon" required min="1"></label><label class="mod-field"><span>Ism</span><input type="text" name="ism" required maxlength="60"></label><p class="mod-error" role="alert" hidden></p><div class="mod-modal-actions"><button class="btn btn-primary" type="submit">Stol band qilish</button><button class="btn btn-ghost" type="button" data-close-modal>Yopish</button></div></form><p class="mod-confirm" data-confirm hidden></p></div></div></article><article class="mod-card reveal" data-mod-card="hours_card" data-reveal><p class="eyebrow"><span class="dot"></span>Ish vaqti</p><h3 class="mod-title">Ish vaqti</h3><ul class="mod-hours" data-hours><li><span>Dushanba–Juma</span><strong>08:00–22:00</strong></li><li><span>Shanba</span><strong>09:00–23:00</strong></li><li><span>Yakshanba</span><strong>10:00–21:00</strong></li></ul></article></div></div></section>
 </main>
 
 <footer class="site-footer">

@@ -10,14 +10,14 @@
 <meta property="og:image" content="assets/art/hero.svg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#FAF5EC">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/playfair-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body class="has-3d-world" data-hero="editorial">
-<canvas class="scene3d scene3d--world" data-scene="world" data-variant="model" aria-hidden="true"></canvas>
+<canvas class="scene3d scene3d--world" data-scene="world" data-variant="model" data-scene3d="ambient_steam_particles" aria-hidden="true"></canvas>
 <div class="scene-fallback scene-fallback--world" aria-hidden="true"></div>
+<button class="motion-toggle" type="button" data-motion-toggle aria-pressed="false" aria-label="3D va fon harakatini to'xtatish yoki davom ettirish">Pauza</button>
 <header class="site-header" id="top">
   <div class="container nav">
     <a class="brand" href="#top" aria-label="Zafar Osh Markazi — bosh sahifa">
@@ -25,8 +25,8 @@
       <span class="brand-text">Zafar Osh Markazi</span>
     </a>
     <nav class="nav-links" id="navLinks" aria-label="Asosiy menyu">
-      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#savollar">Savollar</a><a href="#aloqa">Aloqa</a><a href="about.html">Biz haqimizda</a><a href="contact.html" aria-current="page">Aloqa sahifasi</a>
-      <a class="nav-cta" href="#aloqa">Bog&#x27;lanish</a>
+      <a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ishlar">Tarkib</a><a href="#savollar">Savollar</a><a href="about.html">Biz haqimizda</a><a href="contact.html" aria-current="page">Aloqa</a>
+      <a class="nav-cta" href="contact.html">Bog&#x27;lanish</a>
     </nav>
     <div class="nav-actions">
       <a class="btn btn-primary btn-sm" href="#aloqa">Stol band qilish</a>
@@ -51,17 +51,17 @@
         <img class="cta-art" src="assets/art/backdrop.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <div>
           <p class="eyebrow"><span class="dot"></span>Aloqa</p>
-          <h2>Boshlashga tayyormisiz?</h2>
-          <p class="section-lede">Bir xabar yuboring — 24 soat ichida reja va aniq taklif bilan javob beramiz.</p>
+          <h2>Stol band qilish</h2>
+          <p class="section-lede">Telefon yoki Telegram orqali yozing — bo&#x27;sh joyni darhol tasdiqlaymiz.</p>
         </div>
         <div class="cta-actions">
           <a class="btn btn-primary" href="#aloqa">Bog&#x27;lanish <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
-          <p class="contact-row"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>24 soat ichida javob beramiz</span></p>
+          <p class="contact-row"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Har kuni 10:00–23:00 ochiq</span></p>
         </div>
       </div>
     </div>
   </section>
-<section class="section" id="savollar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Savollar</p><h2>Ko'p so'raladigan savollar</h2></div><div class="faq"><details data-reveal><summary>Stolni oldindan band qilsa bo'ladimi?</summary><p>Ha, telefon yoki sayt orqali. Dam olish kunlari 2 kun oldin band qilishni tavsiya qilamiz.</p></details><details data-reveal><summary>Yetkazib berish bormi?</summary><p>Ha, shahar markazi bo'ylab 45 daqiqa ichida.</p></details><details data-reveal><summary>To'y uchun zal bormi?</summary><p>Ha, 120 kishigacha. Menyu va bezatishni birgalikda tanlaymiz.</p></details></div></div></section>
+<section class="section" id="savollar" aria-label="Savollar va javoblar"><div class="container"><div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Savollar</p><h2>Ko'p so'raladigan savollar</h2></div><div class="faq"><details data-reveal><summary>Stolni oldindan band qilsa bo'ladimi?</summary><p>Ha, telefon yoki sayt orqali. Dam olish kunlari 2 kun oldin band qilishni tavsiya qilamiz.</p></details><details data-reveal><summary>Yetkazib berish bormi?</summary><p>Ha, shahar markazi bo'ylab 45 daqiqa ichida.</p></details><details data-reveal><summary>To'y uchun zal bormi?</summary><p>Ha, 120 kishigacha. Menyu va bezatishni birgalikda tanlaymiz.</p></details></div></div></section>
 </main>
 
 <footer class="site-footer">

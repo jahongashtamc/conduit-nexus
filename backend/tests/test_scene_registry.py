@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -75,3 +77,27 @@ def test_built_site_bundles_the_chosen_scene():
     assert "__CONDUIT_SCENES." in js, "saytga sahna registri umuman ulanmagan"
     assert f"__CONDUIT_SCENES.{chosen} =" in js, f"{chosen} registri saytga tushmadi"
     assert f'data-scene3d="{chosen}"' in files["index.html"], "canvas data-scene3d yo'q"
+
+
+def test_built_scene3d_js_has_no_css_leak():
+    """Regressiya: CSS `SCENE3D_JS` raw stringiga tushib qolmasin (pageerror:
+    SyntaxError: Unexpected token '.' -> butun skript ishlamaydi, 3D o'chadi)."""
+    brief = site_builder.parse_site_brief("Kapitan Coffee uchun sayt: kofe va nonushta, narxlar")
+    files = site_builder.build_site_files(brief)
+    js = files["assets/scene3d.js"]
+    assert ".skip-link" not in js, "CSS scene3d.js ga sizib kirgan"
+    assert "@media" not in js, "CSS @media scene3d.js ichida"
+    assert js.rstrip().endswith("})();"), "scene3d.js IIFE bilan tugashi kerak"
+
+
+def test_built_scene3d_js_is_valid_javascript(tmp_path):
+    """node mavjud bo'lsa: tuzilgan scene3d.js haqiqiy sintaksis tekshiruvidan o'tadi."""
+    node = shutil.which("node")
+    if not node:
+        return  # node yo'q muhitda statik tekshiruv yetarli
+    brief = site_builder.parse_site_brief("Kapitan Coffee uchun sayt: kofe va nonushta, narxlar")
+    files = site_builder.build_site_files(brief)
+    target = tmp_path / "scene3d.js"
+    target.write_text(files["assets/scene3d.js"], encoding="utf-8")
+    proc = subprocess.run([node, "--check", str(target)], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr[:500]

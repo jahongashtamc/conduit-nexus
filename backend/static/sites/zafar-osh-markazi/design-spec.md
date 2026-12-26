@@ -15,7 +15,7 @@
 | `bg` | `#FAF5EC` | `var(--bg)` |
 | `surface` | `#FFFDF8` | `var(--surface)` |
 | `ink` | `#1F2A20` | `var(--ink)` |
-| `muted` | `#6E7568` | `var(--muted)` |
+| `muted` | `#5A6153` | `var(--muted)` |
 | `line` | `rgba(31,42,32,0.12)` | `var(--line)` |
 | `accent` | `#1F5138` | `var(--accent)` |
 | `accent_ink` | `#F7F3E8` | `var(--accent_ink)` |

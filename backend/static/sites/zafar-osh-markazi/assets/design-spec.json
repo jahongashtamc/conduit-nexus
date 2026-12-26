@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "blocks": [
     "hero",
     "showcase",
@@ -13,5 +13,24 @@
     "accent": "#1F5138",
     "density": "regular"
   },
-  "rhythm": 56
+  "rhythm": 56,
+  "archetype": "restaurant_cafe",
+  "palette_mood": "Warm culinary editorial (cream/espresso/olive/saffron)",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Playfair Display",
+    "Inter"
+  ],
+  "scene_3d": "ambient_steam_particles",
+  "interactive_modules": [
+    "menu_category_filter",
+    "dish_lightbox",
+    "cart_drawer",
+    "table_reservation",
+    "hours_card"
+  ],
+  "block_variants": {
+    "showcase": "editorial",
+    "features": "editorial"
+  }
 }
