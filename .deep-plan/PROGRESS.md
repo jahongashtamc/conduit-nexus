@@ -1211,7 +1211,7 @@ Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_spor
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q
 
 
-## 98. Uch yangi sayt + blok yig'ish jarayonining sifati (2026-12-26)
+## 103. Uch yangi sayt + blok yig'ish jarayonining sifati (2026-12-26)
 
 Nima qilinadi va qaysi fayllar:
 - `backend/site_builder.py`: `site_block_qa()` — har spec bo'limi render qilinganmi, birinchi bo'lim `hero`, `cta` borligi va `band_rhythm: "single"` da `band-alt` yo'qligi tekshiriladi; `build_site_files` noto'g'ri `design_spec` ni `validate_spec` orqali aniqlab standart tartibga qaytaradi (oldin `section_order` noto'g'ri specdan olinadi edi — tuzatildi); `band_rhythm: "single"` da band-alt qo'llanilmaydi; `write_site` da haqiqiy `quality["passed"]` verkti (kontrast, assetlar, tokenlar, tuzilma, rasm takrorlanmasi, blok qa, xavfsizlik auditi).
