@@ -1411,3 +1411,13 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | `npm run build` (frontend, FirstRunCard tuzatishi bilan) | OK |
 | To'liq `pytest backend/tests -q` | **1481 passed, 3 skipped, 0 failed** (540.08s) |
 | `git status` | `backend/debug*.js` (13) + `backend/conduit-node-m0cfc5yf/` o'chirilgan; kutilmagan fayl yo'q |
+
+
+## 2026-12-26 — 102: 3D render — sport mashina 5.0/10 → 7.0/10 (kod darajasi)
+
+| Tekshiruv | Natija |
+|---|---|
+| `pytest backend/tests/test_sport_car_render_quality.py -q` | **10 passed** (compile, MAT_PAINT 0.88/0.11/0.28/0.04, MAT_GLASS 0.92/0.0, canopy zone, arch 0.405, wheels y 0.820/0.822, louver +0.025, grille 0.78/0.70, kamera z=0.80/lens 50/world bg) |
+| `pytest backend/tests/test_blender_recipes.py -q` | **14 passed** (regress yo'q) |
+| `compile(sport_car.py)` | OK (sintaksis) |
+| Jinli render E2E (hermes 4800s) | **HOLIFIGAN** — hostda blender yo'q; keyingi Blender-host sessiya (102.5) |

@@ -2458,3 +2458,11 @@ Ildiz sabab: `ChatPanel` `FirstRunCard` ni `onboarding` hali null bo'lgan birinc
 Dalil: debug chiqishi: `PAGEERR::Cannot read properties of null (reading 'hints')`; tuzatishdan keyin `ERRORS::[]`, `card count: 2`, probe `OK cardVisibleWhenNoTasks`; `tsc --noEmit` exit 0.
 Tuzatish: `frontend/src/components/FirstRunCard.tsx` — `const ok = onboarding?.ok ?? false;` va `const hintList = ok ? [] : (onboarding?.hints ?? []).map(...)`.
 Tekshiruv: `npm run build` OK; probe ikki rejimda `OK cardVisibleWhenNoTasks`; to'liq pytest 1481 passed, 3 skipped (540.08s).
+
+## 119. 2026-12-26 — 3D render: sport mashina 5.0/10 → 7.0/10, 9 ta vizual nuqson tuzatildi (plan 102)
+
+Alomat: 98.5 E2E da sport mashina 5.0/10 (7.0/10 qabul mezoniga yetmaydi); villa 7.0/10 accept.
+Ildiz sabab: deterministik `sport_car.py` retseptida 9 ta vizual nuqson bor edi (plastik lak metallic 0.55, shisha transmission 0.70, arch cutter radius kichik 0.385, wheels y baland 0.840/0.838, louvers z hujjat bilan bir xil rejada (Z-fighting), grille kichik (0.085x0.62x0.130), kamera z=1.05 + lens 65, world fon yo'q, canopy paint zone kichik, `nexus_finish()` monolit bevel `diag*0.006` katta obyektlarga 0.03 chegaydi — barcha nuqsonlar DEBUG 108/2289 da qayd etilgan).
+Dalil: `backend/recipe_scripts/sport_car.py` o'zgardi: MAT_PAINT metallic 0.88/roughness 0.11/coat 0.28/0.04; MAT_GLASS transmission 0.92/roughness 0.0; canopy zone `-1.00<x<0.45, |y|<0.55, z>0.90`; arch cutter 0.405 (FL/FR); wheels y 0.820/0.822; louver z +0.025; grille (0.095,0.78,0.175), slats 0.70; kamera (3.10,-3.90,0.80), lens 50, target z=0.70; world fon (0.06,0.07,0.09), Strength 1.2.
+Tuzatish: yuqoridagi 9 ta nuqson har biriga `sport_car.py` da punktli o'zgartirish (material/constants/kamera/world); `nexus_finish()` monolit qoladi (arxitektura xavfi — qayta qurilmaydi); `backend/tests/test_sport_car_render_quality.py` 10 ta bpyisiz test (compile + nexus_finish + konstantlar) yozildi.
+Tekshiruv: `pytest backend/tests/test_sport_car_render_quality.py backend/tests/test_blender_recipes.py -q` — 24 passed (2.62s); `compile(sport_car.py)` OK. Jinli render E2E (hermes 4800s) HOLIFIGAN — hostda blender yo'q; keyingi Blender-host sessiya (102.5).

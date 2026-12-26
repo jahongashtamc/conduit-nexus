@@ -445,6 +445,33 @@ Kiritildi: 100.1 draw_shape + square (count>1 yo'li tegilmaydi); 100.2 uzunlik >
 Rad etildi: to'liq o'zbek stemmeri; arxetip tartibini o'zgartirish; `-z` ni kodda qo'lda yozish (config yagona manba).
 Ochiq savol: yo'q.
 
+
+## Multi-miya: 102-bo'lim (3D render sifat: sport mashina 5.0/10 → 7.0/10) tanqidi (2026-12-26)
+
+### 1. Arxitektor
+Muammo: `sport_car.py` monolit ~920 qator; `nexus_finish()` (Bevel+Subsurf+smooth) finishingni qabirishi bilan bir xil oqimda — bevel width `diag*0.006` katta obyektlarga 0.03 ga chegaydi, shuning uchun "kapot tuynuklari" silliqlashtirilishi kafolatlanmagan. `boolean` arch cut + loft + ray-cast conforming zinciri saqlanishi shart.
+Tavsiya: o'zgartirishlarni punktli (material/constants) qilmoq, arxitekturani qayta qurmoq; `nexus_finish()` chaqirishi sourcida qoladi (testda tekshiriladi).
+
+### 2. Skeptik
+Muammo: Blender bu hostda yo'q — render-based qabul (7.0/10 vizual baho) uni tekshirib bo'lmaydi; unit testlar faqat source-level konstantlarni tekshiradi, vizualni kafolatlamaydi. `"Transmission Roughness"` input nomi Blender 4.x-ga bog'li, eski versiyada input yo'q bo'lsa `_set` xato bermaydi lekin effekt ham yo'q bo'ladi. `world` node o'rnatishi wrapper render settingsiga qarab yuroq/fonni o'zgartirishi mumkin.
+Tavsiya: E2E render tekshiruvini "Blender-hostda keyingi sessiya" deb ochiq belgilash (102.5); shu sababli "tayyor" demaslik. Blender kelsa `blender --python sport_car.py` smoke tekshiruvini qo'shish.
+
+### 3. Xavfsizlik
+Muammo: `bpy.ops.mesh.primitive_*` wrapper contextida ishlaydi — xavfsizlik muammo yo'q; yangi fayl/io yo'q.
+
+### 4. Foydalanuvchi va UX
+Muammo: foydalanuvchiga ko'rinadigan natija (render) 7.0/10 mezoniga yetmay qoldi; E2E tekshiruv kechikishi (Blender yo'q) ochiq aytishi shart, aks holda "ishladi" deb yolg'on bildiriladi.
+Tavsiya: 102.5 da E2E ni ochiq saqlash; foydalanuvchiga "blender kerak" xabari berilishi.
+
+### 5. Tester
+Muammo: testlar bpyisiz — compass source-level, vazansiz vizual darajada; `grep`/`ast` tekshiruvi material haqida ishonch bermaydi (runtime `node.inputs` mavjudligini tekshirmaydi).
+Tavsiya: `test_sport_car_render_quality.py` da compile + konstantlar; blender kelsa `blender --python` smoke test qo'shish (TAXMIN).
+
+### 6. Qaror
+Kiritildi: 102.1 (MAT_PAINT metallic 0.88, transmission 0.92, roof zone kengaytirildi); 102.2 (arch 0.405, wheel y 0.820, louver z +0.025, grille 0.78); 102.3 (kamera z 0.80, lens 50, world bg); 102.4 (bpyisiz unit testlar). 102.5 E2E — "Blender-hostda" deb ochiq, bu siklga kirilmadi.
+Rad etildi: to'liq hermes E2E 4800s bu siklga (hostda blender yo'q, byudjet); arxitekturani qayta yozish.
+Ochiq savol: yo'q.
+
 ## Multi-miya: 101-bo'lim (CI ui — ui_onboarding_probe hermes tugmasi) tanqidi (2026-12-26)
 
 ### 1. Arxitektor

@@ -11,3 +11,5 @@
 - Playwright tekshiruvini `domcontentloaded` dan keyin bir marta `count()` bilan emas, `waitUntil: 'load'` + deadline poll (8s/400ms) bilan qil; karta/Xabar hali chizilmagan bo'lishi mumkin.
 - Probe o'zi yaratgan chatni oxirida `DELETE` qilsin: qolib ketgan task'li xabar keyingi yugurishda "Birinchi vazifa" kartasini yashiradi.
 - Python dict literalida takroriy kalit jimgina oldingisini bosadi — AST skaneri bilan qulfla (`test_recipe_dict_has_no_duplicate_keys`).
+
+- Blender-hostsiz muhitda "render 7.0/10" qabuli kafolatlanmaydi: unit testlar faqat kod darajasini tekshiradi (material/constants/kamera), vizual baho E2E hermes 4800s + blender bilan tekshiriladi; "tayyor" deishmaslik shart — 102.5 ochiq saqlangan.

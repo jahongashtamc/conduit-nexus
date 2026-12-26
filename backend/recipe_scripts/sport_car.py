@@ -71,15 +71,17 @@ def wave_bump(nt, b, scale=50.0, distortion=2.0, detail=2.0,
     nt.links.new(bump.outputs[0], b.inputs["Normal"])
 
 
-MAT_PAINT, _nt, _b = new_mat("CarPaint_CandyRed", (0.42, 0.009, 0.013), 0.55, 0.16)
+MAT_PAINT, _nt, _b = new_mat("CarPaint_CandyRed", (0.42, 0.009, 0.013), 0.88, 0.11)
 _set(_b, "Specular IOR Level", 0.45)
-_set(_b, "Coat Weight", 0.18)
-_set(_b, "Coat Roughness", 0.06)
+_set(_b, "Coat Weight", 0.28)
+_set(_b, "Coat Roughness", 0.04)
 noise_bump(_nt, _b, scale=16.0, detail=2.0, strength=0.020, distance=0.002)
 
 MAT_GLASS, _nt, _b = new_mat("Glass_Tinted", (0.05, 0.07, 0.09), 0.14, 0.05)
 if "Transmission Weight" in _b.inputs:
-    _set(_b, "Transmission Weight", 0.70)
+    _set(_b, "Transmission Weight", 0.92)
+if "Transmission Roughness" in _b.inputs:
+    _set(_b, "Transmission Roughness", 0.0)
 if "IOR" in _b.inputs:
     _set(_b, "IOR", 1.45)
 _set(_b, "Coat Weight", 0.0)
@@ -293,10 +295,10 @@ hull = loft("Body_Hull", [body_ring(*st) for st in HULL_STATIONS], MAT_PAINT)
 # Wheel arch cut-outs (boolean wheel wells), then delete the cutters
 # ---------------------------------------------------------------------------
 ARCHES = [
-    ("FL", 1.38, 0.840, 0.335, 0.385, 1.0),
-    ("FR", 1.38, -0.840, 0.335, 0.385, -1.0),
-    ("RL", -1.34, 0.838, 0.350, 0.400, 1.0),
-    ("RR", -1.34, -0.838, 0.350, 0.400, -1.0),
+    ("FL", 1.38, 0.820, 0.335, 0.405, 1.0),
+    ("FR", 1.38, -0.820, 0.335, 0.405, -1.0),
+    ("RL", -1.34, 0.822, 0.350, 0.400, 1.0),
+    ("RR", -1.34, -0.822, 0.350, 0.400, -1.0),
 ]
 for _tag, _ax, _ay, _az, _ar, _side in ARCHES:
     bpy.ops.mesh.primitive_cylinder_add(
@@ -372,7 +374,7 @@ canopy = loft("Cabin_Canopy", [canopy_ring(*st) for st in CANOPY_STATIONS], MAT_
 canopy.data.materials.append(MAT_PAINT)
 for _p in canopy.data.polygons:
     _c = _p.center
-    if -0.72 < _c.x < 0.30 and abs(_c.y) < 0.36 and _c.z > 0.95:
+    if -1.00 < _c.x < 0.45 and abs(_c.y) < 0.55 and _c.z > 0.90:
         _p.material_index = 1
 
 # low shark fin antenna on the roof
@@ -469,9 +471,9 @@ for _s in (1.0, -1.0):
 # ---------------------------------------------------------------------------
 # Front grille (panel + horizontal slats) and bumper side intakes
 # ---------------------------------------------------------------------------
-add_box("Grille_Panel", (2.31, 0.0, 0.435), (0.085, 0.62, 0.130), MAT_PLASTIC)
+add_box("Grille_Panel", (2.31, 0.0, 0.435), (0.095, 0.78, 0.175), MAT_PLASTIC)
 for _i, _z in enumerate((0.355, 0.405, 0.455)):
-    add_box("Grille_Slat_%d" % (_i + 1), (2.340, 0.0, _z), (0.030, 0.56, 0.020),
+    add_box("Grille_Slat_%d" % (_i + 1), (2.340, 0.0, _z), (0.030, 0.70, 0.020),
             MAT_RIM_DARK)
 
 
@@ -666,7 +668,7 @@ for _i, _fy in enumerate((-0.56, -0.34, -0.12, 0.12, 0.34, 0.56)):
 add_box("Engine_Vent_Panel", (-1.70, 0.0, 0.805), (0.46, 0.82, 0.030),
         MAT_PLASTIC, rot=(0.0, radians(-4.0), 0.0))
 for _i, _lx in enumerate((-1.52, -1.64, -1.76, -1.88)):
-    _lz = 0.768 + (_lx + 1.70) * 0.040
+    _lz = 0.768 + (_lx + 1.70) * 0.040 + 0.025
     add_box("Engine_Louver_%d" % (_i + 1), (_lx, 0.0, _lz), (0.070, 0.72, 0.028),
             MAT_CARBON, rot=(0.0, radians(16.0), 0.0))
 
@@ -854,10 +856,10 @@ def build_wheel(tag, wx, wy, R, W, bead, side):
 
 WHEELS = [
     # tag, x, y, R, W, bead, side
-    ("FL", 1.38, 0.840, 0.335, 0.250, 0.248, 1.0),
-    ("FR", 1.38, -0.840, 0.335, 0.250, 0.248, -1.0),
-    ("RL", -1.34, 0.838, 0.350, 0.315, 0.256, 1.0),
-    ("RR", -1.34, -0.838, 0.350, 0.315, 0.256, -1.0),
+    ("FL", 1.38, 0.820, 0.335, 0.250, 0.248, 1.0),
+    ("FR", 1.38, -0.820, 0.335, 0.250, 0.248, -1.0),
+    ("RL", -1.34, 0.822, 0.350, 0.315, 0.256, 1.0),
+    ("RR", -1.34, -0.822, 0.350, 0.315, 0.256, -1.0),
 ]
 for _tag, _wx, _wy, _R, _W, _bead, _side in WHEELS:
     build_wheel(_tag, _wx, _wy, _R, _W, _bead, _side)
@@ -865,16 +867,29 @@ for _tag, _wx, _wy, _R, _W, _bead, _side in WHEELS:
 
 # Kamera: past, sport uslubi 3/4 rakrsidan (wrapper 0.5 to'ldirish tekshiruvidan o'tadi).
 cd = bpy.data.cameras.new("Car Camera")
-cd.lens = 65.0
+cd.lens = 50.0
 cd.sensor_width = 36.0
 cd.clip_start = 0.05
 cd.clip_end = 1000.0
 co = bpy.data.objects.new("Car Camera", cd)
-co.location = (3.00, -3.30, 1.05)
-tgt = Vector((0.0, 0.0, 1.02))
+co.location = (3.10, -3.90, 0.80)
+tgt = Vector((0.0, 0.0, 0.70))
 co.rotation_euler = (tgt - Vector(co.location)).to_track_quat("-Z", "Y").to_euler()
 bpy.context.scene.collection.objects.link(co)
 bpy.context.scene.camera = co
+
+# 102: "bo'sh fon" nuqsoni — world fonga qora-ko'k gradient rang beramiz.
+_world = bpy.context.scene.world
+if _world is None:
+    _world = bpy.data.worlds.new("CarWorld")
+    bpy.context.scene.world = _world
+_world.use_nodes = True
+_bg = _world.node_tree.nodes.get("Background")
+if _bg is None:
+    _bg = next((n for n in _world.node_tree.nodes if n.type == "BACKGROUND"), None)
+if _bg is not None:
+    _bg.inputs[0].default_value = (0.06, 0.07, 0.09, 1.0)
+    _bg.inputs[1].default_value = 1.2
 
 # Wrapper default yorug'ligini o'chirib, sport kupe uchun kontrastli kontakt soyalari o'rnatamiz.
 for _o in list(bpy.context.scene.objects):

@@ -1626,6 +1626,57 @@ Eng sodda variant: 98/99 yakun tartibi.
 
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_gen_image_compose.py backend/tests/test_archetype_uz_suffix.py backend/tests/test_site_copy_engine.py backend/tests/test_visual_shapes.py backend/tests/test_visual_spec_quality.py backend/tests/test_site_generate_fallback.py backend/tests/test_site_copy.py backend/tests/test_site_copy_quality.py backend/tests/test_site_builder.py backend/tests/test_flagship_studio.py -q
 
+
+## 102. 3D render sifat: sport mashina 5.0/10 → 7.0/10 (vizual qabul mezoni) (2026-12-26)
+
+Kontekst: 98.2 da `sport_car` retsept-skripti (revision 2) yozildi, ammo 98.5 E2E da sport mashina **5.0/10** (7.0 qabul mezoniga yetmaydi), villa 7.0/10 qabul qilingan. DEBUG 108/2289: faralar clipping (tire→fender), louvers Z-fighting (Engine_Louver ↔ Engine_Vent_Panel), shisha/oyna (Transmission 0.70 kam, canopy roof panel zone kichik), kubik ko'zgular, kapot tuynuklari yassi (bevel yo'q), grille kichik, plastik lak (MAT_PAINT metallic 0.55), shisha shaffof emas, kamera juda baland (z=1.05) + bo'sh fon (world fon yo'q). Blender bu hostda yo'q — jinli render E2E (hermes byudjeti 4800s) keyingi Blender-host sessiyasiga quvlanadi; endi deterministic retseptni to'g'irlaymiz va bpyisiz unit testlar yozamiz.
+
+### 102.1 Materiallar: candy lak + shaffof shisha (plastik lak, shisha shaffof emas)
+
+Nima qilinadi va qaysi fayllar: `backend/recipe_scripts/sport_car.py`
+- MAT_PAINT (`CarPaint_CandyRed`): metallic 0.55→0.88, roughness 0.16→0.11, Coat Weight 0.18→0.28, Coat Roughness 0.06→0.04 (kok renkli metalflake lak, kam "plastic" ko'rinishi).
+- MAT_GLASS (`Glass_Tinted`): Transmission Weight 0.70→0.92, Transmission Roughness 0.0 qo'shadi (input bor bo'lsa).
+- Canopy roof paint zone: `if -0.72 < _c.x < 0.30 and abs(_c.y) < 0.36 and _c.z > 0.95:` → `-1.00 < _c.x < 0.45 and abs(_c.y) < 0.55 and _c.z > 0.90:` (quyidagi panel aniq, oyna bo'lib qolmaydi).
+Tugash sharti: MAT_PAINT metallic==0.88; MAT_GLASS transmission==0.92; maydon kengaytirildi (grep).
+Eng sodda variant: faqat `default_value` qiymatlarini va `if` shartini o'zgartirish.
+Tekshiruv: `python -c "compile(open('backend/recipe_scripts/sport_car.py').read(),'sport_car.py','exec')"` (sintaksis); material/constants — `backend/tests/test_sport_car_render_quality.py`.
+
+### 102.2 Geometriya: faralar clipping, louvers Z-fighting, grille kichik
+
+Nima qilinadi va qaysi fayllar: `backend/recipe_scripts/sport_car.py`
+- Arch cutter radius 0.385→0.405 (tire→fender bo'shliqi, faral clipping yo'q).
+- Wheel y: FL/FR 0.840→0.820, RL/RR 0.838→0.822 (tirelar arch ichiga to'liq satadi).
+- Engine_Louver z: `0.768 + (_lx + 1.70) * 0.040` → `+ 0.025` (vent-panelidan oldinga, Z-fighting yo'q).
+- Grille panel (0.085, 0.62, 0.130) → (0.095, 0.78, 0.175); slats kengligi 0.56→0.70.
+Tugash sharti: arch radius 0.405; wheel y 0.820/0.822; louver z +0.025; grille 0.78/0.175.
+Eng sodda variant: sonli konstant o'zgartirishlari.
+Tekshiruv: compile + konstant tekshiruv testlari (`test_sport_car_render_quality.py`) — 10 passed.
+
+### 102.3 Kamera va fon (kamera baland, bo'sh fon)
+
+Nima qilinadi va qaysi fayllar: `backend/recipe_scripts/sport_car.py`
+- Camera: location (3.00, -3.30, 1.05) → (3.10, -3.90, 0.80), lens 65→50, target z 1.02→0.70 (past 3/4 sport rakrsi).
+- World Background: rang (0.05,0.05,0.05) → (0.06,0.07,0.09), Strength 1.2 (qora-ko'k fon; "bo'sh gris fon" yo'q).
+Tugash sharti: camera z==0.80; world bg != (0.05,0.05,0.05); compile etadi.
+Eng sodda variant: faqat kamera o'zgarishi; world — qo'shimcha (qualify).
+
+### 102.4 Unit testlar (bpyisiz)
+
+Nima qilinadi va qaysi fayllar: `backend/tests/test_sport_car_render_quality.py`
+- `sport_car.py` `compile()` etiladi (sintaksis).
+- MAT_PAINT metallic 0.88, roughness 0.11, coat 0.28 (source qat'iyama tekshiriladi).
+- MAT_GLASS transmission 0.92; camera z <= 0.95; grille kengligi 0.78; arch cutter radius 0.405; louvers z +0.025; `nexus_finish()` sourcida bor.
+Tugash sharti: `pytest backend/tests/test_sport_car_render_quality.py -q` — barcha testlar yashil.
+Eng sodda variant: regex + `ast.literal_eval` bilan source qat'iyama tekshiruvi.
+
+### 102.5 Yakun
+
+Nima qilinadi va qaysi fayllar: `.deep-plan/{DEBUG,TEST,PROGRESS,SABOQLAR}.md` yangilanishi; DEBUG 119 (9 ta dokumentlangan nuqson → har birining to'g'rilanganligi); `gate.py scan` + `gate.py verify`; commit; push. Jinli render E2E hermes-budget bilan Blender-hostda keyingi sessiya (BU SÍKLDA IJRO BERILMAYDI — hostda blender yo'q, xulosanicha aytiladi).
+Tugash sharti: unit testlar yashil; `sport_car.py` compile etadi; `gate.py verify` OK; commit/push qilindi; E2E render tekshiruv "Blender-hostda" deb ochiq belgilangan.
+Eng sodda variant: faqat kod + testlar commit qilinadi.
+
+Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_sport_car_render_quality.py backend/tests/test_blender_recipes.py -q
+
 ## 101. CI ui job yiqildi: ui_onboarding_probe hermes TAYYOR tugmasini qotirib yozgan (2026-12-26)
 
 Kontekst: 100-sikl push (8c00087..78603e5 -> main) -> CI **51903873654**: backend, backend-windows, frontend, voice, setup 5/6 success, **ui yiqildi** (5m29s).

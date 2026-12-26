@@ -1197,6 +1197,17 @@ CI 51903873654: backend, backend-windows, frontend, voice, setup o'tdi; **ui yiq
 - [x] 101.3 `backend/blender_recipes.py`: takroriy `arch_archway` kaliri o'chirildi (HEAD'da 2 ta edi; endi 13 ta unikal kalit); `test_blender_recipes.py`:`test_recipe_dict_has_no_duplicate_keys` qo'shildi (AST skaneri); `backend/debug*.js` (13 ta) + `backend/conduit-node-m0cfc5yf/` o'chirildi. **15 passed**.
 - [x] 101.4 Yakun: to'liq pytest 1481 passed / 3 skipped / 0 failed (540.08s); gate.py scan yangilandi; gate.py verify OK; commit 5d5e414; push origin main; CI 51918064505 **6/6** (ui 5m41s, green).
 
+
+## 102. 3D render: sport mashina 5.0/10 → 7.0/10 (vizual qabul mezoni) (2026-12-26)
+
+- [x] 102.1 `backend/recipe_scripts/sport_car.py`: MAT_PAINT metallic 0.55→0.88, roughness 0.16→0.11, coat 0.18→0.28/0.06→0.04 (plastik lak yo'qoladi); MAT_GLASS Transmission 0.70→0.92 + Roughness 0.0 (shaffof shisha); canopy roof zone kengaytirildi (`-1.00<x<0.45, |y|<0.55, z>0.90`).
+- [x] 102.2 `backend/recipe_scripts/sport_car.py`: arch cutter radius 0.385→0.405 (FL/FR), wheel y 0.840→0.820 / 0.838→0.822 (faral clipping), louver z +0.025 (Z-fighting), grille (0.085,0.62,0.130)→(0.095,0.78,0.175), slats 0.56→0.70.
+- [x] 102.3 `backend/recipe_scripts/sport_car.py`: kamera (3.00,-3.30,1.05)/lens 65/target z=1.02 → (3.10,-3.90,0.80)/lens 50/target z=0.70; world fon qora-ko'k (0.06,0.07,0.09), Strength 1.2 (bo'sh fon yo'qoladi).
+- [x] 102.4 `backend/tests/test_sport_car_render_quality.py`: 10 ta bpyisiz test (compile, nexus_finish, konstantlar) — 10 passed; `test_blender_recipes.py` 14 passed (JAMI 24 passed).
+- [ ] 102.5 Jinli render E2E hermes 4800s — HOLIFIGAN (hostda blender yo'q; keyingi Blender-host sessiya), vizual qabul 7.0/10.
+
+Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_sport_car_render_quality.py backend/tests/test_blender_recipes.py -q
+
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q
 
 
