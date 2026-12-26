@@ -7,14 +7,14 @@ Barchasi haqiqiy reproduksiya bilan tasdiqlangan (2026-11-27).
 
 ## XATO 1: Terminalda Ctrl+C umuman ishlamaydi
 
-**Alomat:** `Start-Sleep -Seconds 60` yoki `ping` yozib Ctrl+C bosilsa
+Alomat: `Start-Sleep -Seconds 60` yoki `ping` yozib Ctrl+C bosilsa
 terminal osilib qoladi; keyingi buyruq ham bajarilmaydi.
 
 **Qidiruv:** WS qatlami to'g'ri (`\x03` yuboriladi — `framesent` bilan
 tasdiqlandi). Filtr ham to'g'ri (`_TERMINAL_RESPONSE_RE` `\x03` ni moslamaydi).
 Xom PTY'ni to'g'ridan-to'g'ri sinash (WS'siz) ham ishlamadi.
 
-**Ildiz sabab:** pywinpty 3.1.2 `spawn()` da backend berilmasa avtomatik
+Ildiz sabab: pywinpty 3.1.2 `spawn()` da backend berilmasa avtomatik
 tanlaydi va bu mashinada **WinPTY** backend'ga tushadi. O'lchov:
 ```
 PYWINPTY_BACKEND=1 (ConPTY) -> 4/4 Ctrl+C muvaffaqiyatli
@@ -23,7 +23,7 @@ env yo'q (avto)            -> 0/4
 ```
 `sendintr()` ham, xom `\x03` ham WinPTY'da ishlamaydi.
 
-**Tuzatish:** `terminal_session._spawn_pty()` da
+Tuzatish: `terminal_session._spawn_pty()` da
 `os.environ.setdefault("PYWINPTY_BACKEND", "1")`; Ctrl+C uchun
 `pt.sendintr()` ishlatiladi (rasmiy API).
 
@@ -34,19 +34,19 @@ env yo'q (avto)            -> 0/4
 
 ## XATO 2: `voice_speak` `language="uz"` da ONNX xatosi
 
-**Alomat:** `InvalidArgument: indices element out of data bounds, idx=45
+Alomat: `InvalidArgument: indices element out of data bounds, idx=45
 must be within the inclusive range [-45,44]`.
 
 **Qidiruv:** Lug'at 45 token (0..44), `<unk>` yo'q. `language="auto"` ishlaydi,
 `"uz"` yiqiladi.
 
-**Ildiz sabab:** IKKI qatlam:
+Ildiz sabab: IKKI qatlam:
 1. `normalize_text()` da `mode == "uz"` hech bir shoxga tushmaydi — lotin
    harflar normalizatsiyasiz qoladi, lug'atda yo'q.
 2. `tokenize()` da `vocab.get("<unk>", 45)` — zaxira id **lug'atdan tashqarida**
    (max id = 44).
 
-**Tuzatish:** `"uz"/"uzbek"` `auto` kabi ishlanadi (script aniqlanadi +
+Tuzatish: `"uz"/"uzbek"` `auto` kabi ishlanadi (script aniqlanadi +
 transliteratsiya + filtr). Zaxira id endi `vocab.get("|", 0)` — har doim
 lug'at ichida. Aniq yozuv rejimi noto'g'ri berilsa (masalan `cyrillic` +
 lotin matn), script qayta aniqlanadi (jim bo'sh natija o'rniga).
@@ -58,16 +58,16 @@ lotin matn), script qayta aniqlanadi (jim bo'sh natija o'rniga).
 
 ## XATO 3: `voice_doctor` model hash "MOS EMAS" — sintez esa ishlaydi
 
-**Alomat:** `voice_doctor` 6 ta model fayl uchun `sha256 MOS EMAS`; ammo
+Alomat: `voice_doctor` 6 ta model fayl uchun `sha256 MOS EMAS`; ammo
 `voice_speak` muvaffaqiyatli WAV yaratadi.
 
 **Ildiruv:** ONNX (114 MB) hash **mos**; kichik JSON'lar mos emas.
 `git show HEAD:...` blob hash esa **kutilgan** hash bilan bir xil.
 
-**Ildiz sabab:** `core.autocrlf=true` (Windows git) checkout'da LF -> CRLF
+Ildiz sabab: `core.autocrlf=true` (Windows git) checkout'da LF -> CRLF
 o'giradi. `voice/models.json` dagi hash'lar LF uchun hisoblangan.
 
-**Tuzatish:** `.gitattributes` (`*.json text eol=lf`, binarlar `binary`) +
+Tuzatish: `.gitattributes` (`*.json text eol=lf`, binarlar `binary`) +
 `voice/doctor.py` `_sha256_text_normalized()` — eski checkout'larni ham
 to'g'ri baholaydi.
 
@@ -75,64 +75,64 @@ to'g'ri baholaydi.
 
 ## XATO 4: `voice_speak` boshqa mashinada umuman ishlamaydi
 
-**Alomat:** `VoiceDependencyError: onnxruntime o'rnatilmagan`.
+Alomat: `VoiceDependencyError: onnxruntime o'rnatilmagan`.
 
-**Ildiz sabab:** `onnxruntime` `backend/requirements.txt` da yo'q edi; faqat
+Ildiz sabab: `onnxruntime` `backend/requirements.txt` da yo'q edi; faqat
 bu mashinaning user site-packages'ida bor edi.
 
-**Tuzatish:** `requirements.txt` ga `onnxruntime==1.32.0` qo'shildi
+Tuzatish: `requirements.txt` ga `onnxruntime==1.32.0` qo'shildi
 (`docs/VOICE_PLUGIN.md` da allaqachon shu versiya yozilgan).
 
 ---
 
 ## XATO 5: `/api/clones/{name}` 500 qaytaradi
 
-**Alomat:** Mavjud bo'lmagan klon nomi -> `Internal Server Error`.
+Alomat: Mavjud bo'lmagan klon nomi -> `Internal Server Error`.
 
-**Ildiz sabab:** `clone_manager.get_clone()` topilmasa `CloneError`
+Ildiz sabab: `clone_manager.get_clone()` topilmasa `CloneError`
 **tashlaydi**, endpoint esa `info is None` deb tekshirardi — ya'ni istisno
 ushlanmasdan 500 bo'lardi. Qo'shni endpointlar (`refresh`/`delete`) to'g'ri
 ushlaydi.
 
-**Tuzatish:** `try/except clone_manager.CloneError -> HTTPException(404)`.
+Tuzatish: `try/except clone_manager.CloneError -> HTTPException(404)`.
 
 ---
 
 ## XATO 6: `/api/sentinel/audit` HAR DOIM 500
 
-**Alomat:** `NameError: name 'ConduitKernel' is not defined`.
+Alomat: `NameError: name 'ConduitKernel' is not defined`.
 
-**Ildiz sabab:** `ConduitKernel` modul boshida import qilinmagan; boshqa
+Ildiz sabab: `ConduitKernel` modul boshida import qilinmagan; boshqa
 ikkinchi joylarda (`main.py:1081`) lokal import ishlatiladi, bu endpointda esa
 yo'q edi.
 
-**Tuzatish:** lokal `from engine.kernel import ConduitKernel`.
+Tuzatish: lokal `from engine.kernel import ConduitKernel`.
 
-**Tekshiruv:** `POST /api/sentinel/audit?task_id=...` -> 200, score 100.
+Tekshiruv: `POST /api/sentinel/audit?task_id=...` -> 200, score 100.
 
 ---
 
 ## XATO 7: `/api/engine/select` noma'lum dvigatelga JIM 200
 
-**Alomat:** `{"engine": "nope_engine"}` -> 200; foydalanuvchi tanlov saqlangan
+Alomat: `{"engine": "nope_engine"}` -> 200; foydalanuvchi tanlov saqlangan
 deb o'ylaydi, aslida hech narsa o'zgarmagan.
 
-**Ildiz sabab:** `if req.engine in cfg["engines"]` — boshqa holat uchun `else`
+Ildiz sabab: `if req.engine in cfg["engines"]` — boshqa holat uchun `else`
 yo'q.
 
-**Tuzatish:** 404 + mavjud dvigatellar ro'yxati.
+Tuzatish: 404 + mavjud dvigatellar ro'yxati.
 
 ---
 
 ## XATO 8: `browser/navigate` "not-a-url" ni qabul qiladi
 
-**Alomat:** `{"url": "not-a-url"}` -> 200 va `https://not-a-url` ga
+Alomat: `{"url": "not-a-url"}` -> 200 va `https://not-a-url` ga
 navigatsiya urinishi.
 
-**Ildiz sabab:** `normalize_navigation_url` host label'ini tekshiradi, lekin
+Ildiz sabab: `normalize_navigation_url` host label'ini tekshiradi, lekin
 **TLD** talab qilmaydi — bitta nuqtasiz matn ham "to'g'ri host".
 
-**Tuzatish:** tashqi domenlar uchun kamida 2 ta label va `[A-Za-z]{2,63}`
+Tuzatish: tashqi domenlar uchun kamida 2 ta label va `[A-Za-z]{2,63}`
 TLD talab qilinadi (localhost/IP bundan mustasno).
 
 **Regressiya:** `test_browser_navigation_api.py::test_invalid_hosts_rejected`.
@@ -141,14 +141,14 @@ TLD talab qilinadi (localhost/IP bundan mustasno).
 
 ## XATO 9: `inst_*` tez instrument agentlar router orqali tanlanmaydi
 
-**Alomat:** "qizil doira 640x480 rasm yarat" so'rovi `painter` rol-agentiga
+Alomat: "qizil doira 640x480 rasm yarat" so'rovi `painter` rol-agentiga
 ketadi (2-6 daqiqa), holbuki `inst_image` buni 0.6s da bajaradi. Blender
 so'rovi `sculptor`ga ketadi (LLM sikli).
 
-**Ildiz sabab:** `manager_router.route_task()` da `inst_*` uchun hech qanday
+Ildiz sabab: `manager_router.route_task()` da `inst_*` uchun hech qanday
 shox yo'q — ular faqat aniq nom bilan chaqirilardi.
 
-**Tuzatish:** aniq, LLM plannersiz bajariladigan so'rovlar uchun tez yo'l
+Tuzatish: aniq, LLM plannersiz bajariladigan so'rovlar uchun tez yo'l
 (`rasm yarat` -> inst_image, `blender/3d` -> inst_blender, `mp4/montaj` ->
 inst_video). Muhim: murakkab so'rovlar (qidiruv+audit, AE animatsiya, Figma
 dizayn) eski yo'lda qoladi.
@@ -160,13 +160,13 @@ dizayn) eski yo'lda qoladi.
 
 ## XATO 10: `_agent_busy` marker bermaydigan CLI'larda abadiy qoladi
 
-**Alomat:** claude/codex/opencode agentidan keyin foydalanuvchi xabar
+Alomat: claude/codex/opencode agentidan keyin foydalanuvchi xabar
 yubora olmaydi — "Agent hali javob yozayapti" ogohlantirishi qaytadi.
 
-**Ildiz sabab:** `_agent_busy` faqat agy'ning `"Generating"` /
+Ildiz sabab: `_agent_busy` faqat agy'ning `"Generating"` /
 `"ready for input"` matnlarida yangilanadi.
 
-**Tuzatish:** (a) PowerShell prompti qaytsa bandlik tozalanadi; (b)
+Tuzatish: (a) PowerShell prompti qaytsa bandlik tozalanadi; (b)
 `AGENT_BUSY_MAX_SECONDS=180` sukunatdan keyin holat eskirgan hisoblanadi;
 (c) `_agent_last_output_at` sessiya boshida/`shutdown`da yangilanadi.
 
@@ -2491,42 +2491,50 @@ Dalil: test chiqishi `assert 600 == 0` / `assert 600 == 900`; `git checkout -- s
 Tuzatish: 11 app.json dan `timeout_seconds` qaytarildi (git checkout); `test_subagents_all.py` invariansi "ixtiyoriy: bor bo'lsa > 0" ga yumshatildi (yo'q bo'lsa global byudjet amal qiladi).
 Tekshiruv: `pytest test_agent_timeout_budget.py test_subagents_all.py test_extended_subagents.py test_scene_registry.py -q` — **68 passed** (6.99s).
 
-## 122. 2026-12-26 — `setup_scene(quality)` chaqrida `quality` o'zgarishi topilmadi (`NameError`)
+## 123. 2026-12-26 — CSS `SCENE3D_JS` raw stringiga sizib kirgan: yangi saytlarda `SyntaxError: Unexpected token '.'`
 
-**Alomat:** `blender --background --python render_turntable.py` script xatosi: `NameError: name 'quality' is not defined` (qatori 319).
-**Ildiz sabab:** `main()` ichida `setup_scene()` chaqirilgan edi, lekin funksiya `setup_scene(profile_key: str)` imkoniyatini talab edirdi (allaqachon qo'shilgan `render_scene(quality)` uslubiga mos kelmagan).
-**Dalil:** `render_turntable.py` qatori 319 — `render_meta = setup_scene(quality)`; `quality` muhiti `try/except` blokida aniqlanadi, lekin `clear_scene()` dan oldin chaqirilmoqda bo'lgan edi.
-**Tuzatish:** `clear_scene()` dan oldin `quality` muhiti aniqlanadi (`os.environ.get("CONDUIT_TURNTABLE_QUALITY", DEFAULT_QUALITY)`), keyin `setup_scene(quality)` chaqiriladi.
-**Tekshiruv:** `CONDUIT_TURNTABLE_QUALITY=preview` va `=final` settlar bilan render — xatosiz yakunlanadi, `NEXUS_RENDER_META` JSON chiqariladi.
+Alomat: qayta qurilgan sayt `site_qa.evaluate_site` → 3 viewportda `page xatolari: 1` — `SyntaxError: Unexpected token '.'`; `node --check assets/scene3d.js` → 612-qatorda `.skip-link {`.
+Ildiz sabab: 99-bo'lim "CSS/ARIA polish" bloki (`.skip-link` … `.band-alt .container`) `SCENE3D_JS` raw stringi ichiga (yopilish `"""` dan oldin, 2765–2824-qatorlar) qo'shilgan — `CSS_TEMPLATE` (2149 da tugaydi) emas. Natijada har bir yangi saytning legacy `assets/scene3d.js` i yaroqsiz JS bo'lgan: pageerror, 3D va motion ishlamagan.
+Dalil: CSS_TEMPLATE 2149 da `""")` bilan tugardi, blok esa 2765–2824 da `SCENE3D_JS` ichida edi; `node --check` xatosi aynan shu 612-qatorni ko'rsatdi; tuzatishdan keyin `qa.ok: True issues: 0`.
+Tuzatish: `backend/site_builder.py` — blok `SCENE3D_JS` dan olib tashlanib `CSS_TEMPLATE` oxiriga ko'chirildi. Regressiya testlari: `backend/tests/test_scene_registry.py::test_built_scene3d_js_has_no_css_leak` va `::test_built_scene3d_js_is_valid_javascript`.
+Tekshiruv: `pytest backend/tests/test_scene_registry.py -q` — **5 passed**; sayt battery (block_qa/three/3d/motion/builder/builder_quality/hero_variants/spec/flagship) — **109 passed**; `kofe-menyu` va `zafar-osh-markazi` joriy pipeline bilan qayta qurildi → 5/5 static sayt `site_qa.evaluate_site` ok=True, issues=0, console 0, contrast 0.
 
-## 123. 2026-12-26 — HDRI yuklanmagan (`hdri: null`)
+## 124. 2026-12-26 — `setup_scene(quality)` chaqrida `quality` o'zgarishi topilmadi (`NameError`)
 
-**Alomat:** Render JSON'da `"hdri": null` chiqadi, kadrlar bo'sh/siya rangda (stddev 0.5).
-**Ildiz sabab:** `HDRI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ...)` — Blender embedded Python'da `blender --background --python` rejimida `__file__` aniq emas/bo'sh bo'lib, HDRI fayl topilmaydi.
-**Dalil:** `setup_scene()` ichida `os.path.isfile(HDRI_PATH)` `False` qaytaradi, shuning uchun fallback rang (`SOLID_BG`) qo'llaniladi.
-**Tuzatish:** `hdri_candidates` ro'yxati qo'shildi: `HDRI_PATH`, `os.getcwd()/backend/assets/hdri/...`, `backend/assets/hdri/...`, va to'liq Windows yo'l `C:/Users/Kapitan/Documents/.../studio_small_03_1k.hdr` — birinchi mavjud fayl tanlanadi.
-**Tekshiruv:** `hdri: "studio_small_03_1k.hdr"` chiqariladi, kadrlar rangli (stddev 4.8–18.7).
+Alomat: `blender --background --python render_turntable.py` script xatosi: `NameError: name 'quality' is not defined` (qatori 319).
+Ildiz sabab: `main()` ichida `setup_scene()` chaqirilgan edi, lekin funksiya `setup_scene(profile_key: str)` imkoniyatini talab edirdi (allaqachon qo'shilgan `render_scene(quality)` uslubiga mos kelmagan).
+Dalil: `render_turntable.py` qatori 319 — `render_meta = setup_scene(quality)`; `quality` muhiti `try/except` blokida aniqlanadi, lekin `clear_scene()` dan oldin chaqirilmoqda bo'lgan edi.
+Tuzatish: `clear_scene()` dan oldin `quality` muhiti aniqlanadi (`os.environ.get("CONDUIT_TURNTABLE_QUALITY", DEFAULT_QUALITY)`), keyin `setup_scene(quality)` chaqiriladi.
+Tekshiruv: `CONDUIT_TURNTABLE_QUALITY=preview` va `=final` settlar bilan render — xatosiz yakunlanadi, `NEXUS_RENDER_META` JSON chiqariladi.
 
-## 124. 2026-12-26 — `BevelModifier.profile_factor` atributi yo'q (Blender 5.2)
+## 125. 2026-12-26 — HDRI yuklanmagan (`hdri: null`)
 
-**Alomat:** `mod.profile_factor = 0.5` — `AttributeError: 'BevelModifier' object has no attribute 'profile_factor'`.
-**Ildiz sabab:** Blender 5.2-da `BevelModifier` da `profile_factor` yo'q; faqat `width`, `segments`, `limit_method`, `angle_limit` mavjud.
-**Dalil:** `apply_finishing()` ichida `mod.profile_factor = 0.5` satiri xatoga yetadi.
-**Tuzatish:** `mod.profile_factor` qatori olib tashlandi; `width`, `segments`, `angle_limit` qoldirildi.
-**Tekshiruv:** `finishing {objects 1, smooth 1, bevel 1}` — bevel qo'llanildi, xato yo'q.
+Alomat: Render JSON'da `"hdri": null` chiqadi, kadrlar bo'sh/siya rangda (stddev 0.5).
+Ildiz sabab: `HDRI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ...)` — Blender embedded Python'da `blender --background --python` rejimida `__file__` aniq emas/bo'sh bo'lib, HDRI fayl topilmaydi.
+Dalil: `setup_scene()` ichida `os.path.isfile(HDRI_PATH)` `False` qaytaradi, shuning uchun fallback rang (`SOLID_BG`) qo'llaniladi.
+Tuzatish: `hdri_candidates` ro'yxati qo'shildi: `HDRI_PATH`, `os.getcwd()/backend/assets/hdri/...`, `backend/assets/hdri/...`, va to'liq Windows yo'l `C:/Users/Kapitan/Documents/.../studio_small_03_1k.hdr` — birinchi mavjud fayl tanlanadi.
+Tekshiruv: `hdri: "studio_small_03_1k.hdr"` chiqariladi, kadrlar rangli (stddev 4.8–18.7).
 
-## 125. 2026-12-26 — Bo'sh/kora kadrlar (stddev 0.5)
+## 126. 2026-12-26 — `BevelModifier.profile_factor` atributi yo'q (Blender 5.2)
 
-**Alomat:** Turntable kadrlar siya rang bo'ladi (PIL `ImageStat` stddev 0.5, ranglar soni 19 — bir xil rang).
-**Ildiz sabab:** Kamera `look_at` hisoblash xatosi — kamera obyekt markaziga qarмайdi, sahna bo'sh ko'rinadi.
-**Dalil:** `cam.rotation_euler` hisoblashda `flat`/`dz` aralashtirilgan edi.
-**Tuzatish:** `look_at()` funksiyasi qayta yozildi (`dx`, `dy`, `dz` to'g'ri `atan2` bilan), kamera markazga qaratildi.
-**Tekshiruv:** kadrlar rangli (stddev 4.8–18.7, ranglar soni 4000–18000).
+Alomat: `mod.profile_factor = 0.5` — `AttributeError: 'BevelModifier' object has no attribute 'profile_factor'`.
+Ildiz sabab: Blender 5.2-da `BevelModifier` da `profile_factor` yo'q; faqat `width`, `segments`, `limit_method`, `angle_limit` mavjud.
+Dalil: `apply_finishing()` ichida `mod.profile_factor = 0.5` satiri xatoga yetadi.
+Tuzatish: `mod.profile_factor` qatori olib tashlandi; `width`, `segments`, `angle_limit` qoldirildi.
+Tekshiruv: `finishing {objects 1, smooth 1, bevel 1}` — bevel qo'llanildi, xato yo'q.
 
-## 126. 2026-12-26 — `output_dir` yo'qligida `FileNotFoundError`
+## 127. 2026-12-26 — Bo'sh/kora kadrlar (stddev 0.5)
 
-**Alomat:** `shutil.copy2(...)` — `FileNotFoundError: [WinError 3] Sistemeni topa olmayapdi` (chikish papkasi mavjud emas).
-**Ildiz sabab:** `main()` ichida `os.makedirs(output_dir)` chaqirilmasdan `shutil.copy2` qilinmoqda.
-**Dalil:** `render_turntable.py` — `clear_scene()`/`setup_scene()`dan keyin `os.makedirs(output_dir, exist_ok=True)` qo'shilmagan.
-**Tuzatish:** `os.makedirs(output_dir, exist_ok=True)` qo'shildi.
-**Tekshiruv:** chiqish papkasi avtomatik yaratiladi, MP4/WebM/frame_sheet fayllar chiqariladi.
+Alomat: Turntable kadrlar siya rang bo'ladi (PIL `ImageStat` stddev 0.5, ranglar soni 19 — bir xil rang).
+Ildiz sabab: Kamera `look_at` hisoblash xatosi — kamera obyekt markaziga qarмайdi, sahna bo'sh ko'rinadi.
+Dalil: `cam.rotation_euler` hisoblashda `flat`/`dz` aralashtirilgan edi.
+Tuzatish: `look_at()` funksiyasi qayta yozildi (`dx`, `dy`, `dz` to'g'ri `atan2` bilan), kamera markazga qaratildi.
+Tekshiruv: kadrlar rangli (stddev 4.8–18.7, ranglar soni 4000–18000).
+
+## 128. 2026-12-26 — `output_dir` yo'qligida `FileNotFoundError`
+
+Alomat: `shutil.copy2(...)` — `FileNotFoundError: [WinError 3] Sistemeni topa olmayapdi` (chikish papkasi mavjud emas).
+Ildiz sabab: `main()` ichida `os.makedirs(output_dir)` chaqirilmasdan `shutil.copy2` qilinmoqda.
+Dalil: `render_turntable.py` — `clear_scene()`/`setup_scene()`dan keyin `os.makedirs(output_dir, exist_ok=True)` qo'shilmagan.
+Tuzatish: `os.makedirs(output_dir, exist_ok=True)` qo'shildi.
+Tekshiruv: chiqish papkasi avtomatik yaratiladi, MP4/WebM/frame_sheet fayllar chiqariladi.
