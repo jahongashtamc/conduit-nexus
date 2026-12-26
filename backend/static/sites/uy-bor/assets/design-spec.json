@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "blocks": [
+    "hero",
+    "showcase",
+    "stats",
+    "features",
+    "quote",
+    "pricing",
+    "faq",
+    "cta"
+  ],
+  "theme": {
+    "accent": "#A47E52",
+    "density": "regular"
+  },
+  "rhythm": 56,
+  "archetype": "real_estate",
+  "palette_mood": "Architectural warm limestone & bronze",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Playfair Display",
+    "Plus Jakarta Sans"
+  ],
+  "scene_3d": "arch_massing",
+  "interactive_modules": [
+    "floorplan_filter",
+    "mortgage_calc",
+    "amenities_map",
+    "viewing_booking",
+    "lightbox"
+  ]
+}

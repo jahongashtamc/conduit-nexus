@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "blocks": [
+    "hero",
+    "pricing",
+    "showcase",
+    "features",
+    "stats",
+    "quote",
+    "faq",
+    "cta"
+  ],
+  "theme": {
+    "accent": "#FF5500",
+    "density": "regular"
+  },
+  "rhythm": 56,
+  "archetype": "hardware_pc",
+  "palette_mood": "Industrial dark graphite ↔ brushed titanium",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Space Grotesk",
+    "Inter"
+  ],
+  "scene_3d": "product_rig_rgb",
+  "interactive_modules": [
+    "configurator",
+    "benchmark_bars",
+    "cart_drawer",
+    "currency_switch"
+  ]
+}

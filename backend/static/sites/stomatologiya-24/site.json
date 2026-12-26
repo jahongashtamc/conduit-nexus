@@ -1,0 +1,192 @@
+{
+  "goal": "\"Stomatologiya 24\" klinikasi uchun sayt: implantlar, pomba yanarliqlash, narxlar va aloqa, telefon +998 90 123 45 67",
+  "niche": "default",
+  "three_d": true,
+  "premium": true,
+  "three_d_source": "default",
+  "layout": "immersive",
+  "label": "Klinika",
+  "brand": "Stomatologiya 24",
+  "initial": "S",
+  "headline": "Sog'lig'ingiz uchun <span class=\"grad\">xotirjam</span> g'amxo'rlik",
+  "subhead": "Implantlar, pomba yanarliqlash — tajribali shifokorlar, steril asboblar va zamonaviy diagnostika. Har bir davolash rejasi yozma va tushunarli.",
+  "offer": "implantlar, pomba yanarliqlash",
+  "overrides": {
+    "brand": true,
+    "accent": null,
+    "offer": true
+  },
+  "primary": "Qabulga yozilish",
+  "secondary": "Xizmatlar",
+  "stats": [
+    [
+      "18",
+      "Yil tajriba"
+    ],
+    [
+      "12",
+      "Shifokor"
+    ],
+    [
+      "26 000+",
+      "Bemor"
+    ],
+    [
+      "4.9",
+      "Bemor bahosi"
+    ]
+  ],
+  "features": [
+    [
+      "shield-check",
+      "Steril protokol",
+      "Har bir asbob alohida qadoqlanadi va nazoratdan o'tadi."
+    ],
+    [
+      "users",
+      "Tajribali jamoa",
+      "Shifokorlar har yili xalqaro malaka oshirishdan o'tadi."
+    ],
+    [
+      "clock",
+      "Aniq vaqt",
+      "Qabul oldindan rejalashtiriladi — kutish 10 daqiqadan oshmaydi."
+    ]
+  ],
+  "showcase": [
+    [
+      "Tish klinikasi",
+      "Diagnostika, estetik plombalar va implantatsiya."
+    ],
+    [
+      "Kosmetologiya",
+      "Teri parvarishi va apparatli muolajalar."
+    ],
+    [
+      "Profilaktika",
+      "Yillik tekshiruv va individual parvarish rejasi."
+    ]
+  ],
+  "quote": [
+    "Shifokor hamma narsani tushuntirib, yozma reja berdi. Davolash paytida og'riq deyarli sezilmadi.",
+    "Gulnora M.",
+    "Bemor"
+  ],
+  "faq": [
+    [
+      "Qabul qancha davom etadi?",
+      "Birinchi maslahat 20 daqiqa, davolash rejasi yozma beriladi."
+    ],
+    [
+      "To'lov qanday?",
+      "Naqd, karta yoki bo'lib to'lash. Sug'urta bilan ishlaymiz."
+    ],
+    [
+      "Bolalarni qabul qilasizmi?",
+      "Ha, bolalar stomatologi alohida qabul qiladi."
+    ]
+  ],
+  "hero_badge": "Yangi bemorlar uchun ertalabki vaqtlar bor",
+  "note": "Birinchi maslahat 20 daqiqa — davolash rejasi yozma beriladi.",
+  "features_title": "Tinch, aniq va ishonchli yondashuv",
+  "features_lede": "Zamonaviy uskunalar, steril protokol va tushunarli narx.",
+  "cta_title": "Qabulga yoziling",
+  "cta_text": "Xizmat va qulay vaqtni tanlang — administrator 15 daqiqada tasdiqlaydi.",
+  "contact_hint": "Dushanba–shanba 8:00–20:00",
+  "sections": {
+    "pricing": true,
+    "faq": true,
+    "showcase": true
+  },
+  "contact": {
+    "email": "",
+    "phone": "+998 90 123 45 67",
+    "telegram": ""
+  },
+  "created_at": "2026-12-26 14:16:48",
+  "archetype": "medical_beauty",
+  "palette_mood": "Calm clinical high-trust (porcelain white, sage/teal, deep navy)",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Plus Jakarta Sans",
+    "Inter"
+  ],
+  "scene3d": "organic_wave_soft",
+  "interactive_modules": [
+    "service_selector",
+    "doctor_cards",
+    "appointment_scheduler",
+    "faq_accordion"
+  ],
+  "band_tokens": {
+    "bg": "#10343E",
+    "surface": "#174654",
+    "ink": "#F2F8F7",
+    "muted": "#BCD3D1",
+    "line": "rgba(242,248,247,0.16)"
+  },
+  "hero_variant": "band",
+  "copy_source": "template",
+  "three_variant": "particles",
+  "design_spec": {
+    "version": 2,
+    "blocks": [
+      "hero",
+      "showcase",
+      "features",
+      "stats",
+      "quote",
+      "pricing",
+      "faq",
+      "cta"
+    ],
+    "theme": {
+      "accent": "#0F766E",
+      "density": "airy"
+    },
+    "rhythm": 72,
+    "archetype": "medical_beauty",
+    "palette_mood": "Calm clinical high-trust (porcelain white, sage/teal, deep navy)",
+    "band_rhythm": "alternate",
+    "font_pair": [
+      "Plus Jakarta Sans",
+      "Inter"
+    ],
+    "scene_3d": "organic_wave_soft",
+    "interactive_modules": [
+      "service_selector",
+      "doctor_cards",
+      "appointment_scheduler",
+      "faq_accordion"
+    ]
+  },
+  "_module_names": [
+    "service_selector",
+    "doctor_cards",
+    "appointment_scheduler",
+    "faq_accordion"
+  ],
+  "pages": [
+    "about",
+    "contact"
+  ],
+  "tokens": {
+    "bg": "#F7FAF9",
+    "surface": "#FFFFFF",
+    "ink": "#102A33",
+    "muted": "#4C6470",
+    "line": "rgba(16,42,51,0.12)",
+    "accent": "#0F766E",
+    "accent_ink": "#FFFFFF",
+    "accent2": "#7C9A8F",
+    "glow1": "rgba(15,118,110,0.18)",
+    "glow2": "rgba(124,154,143,0.16)"
+  },
+  "fonts": [
+    "Plus Jakarta Sans",
+    "Inter"
+  ],
+  "radius": "20px",
+  "editable": true,
+  "fallback_art": true
+}

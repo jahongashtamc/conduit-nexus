@@ -1198,3 +1198,15 @@ CI 51903873654: backend, backend-windows, frontend, voice, setup o'tdi; **ui yiq
 - [x] 101.4 Yakun: to'liq pytest 1481 passed / 3 skipped / 0 failed (540.08s); gate.py scan yangilandi; gate.py verify OK; commit 5d5e414; push origin main; CI 51918064505 **6/6** (ui 5m41s, green).
 
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q
+
+
+## 98. Uch yangi sayt + blok yig'ish jarayonining sifati (2026-12-26)
+
+Nima qilinadi va qaysi fayllar:
+- `backend/site_builder.py`: `site_block_qa()` — har spec bo'limi render qilinganmi, birinchi bo'lim `hero`, `cta` borligi va `band_rhythm: "single"` da `band-alt` yo'qligi tekshiriladi; `build_site_files` noto'g'ri `design_spec` ni `validate_spec` orqali aniqlab standart tartibga qaytaradi (oldin `section_order` noto'g'ri specdan olinadi edi — tuzatildi); `band_rhythm: "single"` da band-alt qo'llanilmaydi; `write_site` da haqiqiy `quality["passed"]` verkti (kontrast, assetlar, tokenlar, tuzilma, rasm takrorlanmasi, blok qa, xavfsizlik auditi).
+- `backend/tests/test_site_block_qa.py`: 5 ta test (standart sayt qabul qilinadi, single ritm band-alt yo'q, alternate ritm band-alt bor, noto'g'ri spec -> standart tartib, `write_site` quality passed verkti).
+- 3 ta sayt `backend/static/sites/` ga: `stomatologiya-24` (medical_beauty, immersive, 3D), `byte-do-kon` (hardware_pc, oddiy/katalog, 3Dsiz), `uy-bor` (real_estate, immersive, 3D). Har birida `quality_passed: true`, `blocks_qa` toza, skrinshotlar `backend/static/screenshots/site_<slug>.png`.
+
+Tugash sharti: to'liq pytest **1486 passed, 3 skipped, 0 failed** (556,2s); targeted site testlari **32 passed**; `py_compile` OK. Navbat maydoni `98-uch-3-sayt` bo'shatilmoqda.
+
+Eng sodda variant: faqat `write_site` chaqirishi, screenshotsiz.

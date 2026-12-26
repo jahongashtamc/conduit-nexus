@@ -1,0 +1,195 @@
+{
+  "goal": "\"Uy Bor\" agentligi uchun sayt: Toshkentda kvartira sotish va ijara etish, barcha mahallalar, narxlar, FAQ",
+  "niche": "default",
+  "three_d": true,
+  "premium": true,
+  "three_d_source": "default",
+  "layout": "immersive",
+  "label": "Ko'chmas mulk studiyasi",
+  "brand": "Uy Bor",
+  "initial": "U",
+  "headline": "Yorug' va <span class=\"grad\">shinam makonlar</span> — uzoq yillar uchun",
+  "subhead": "Toshkentda kvartira sotish va ijara etish, barcha mahallalar — toshkent markazida tabiiy tosh va bronza detallar bilan qurilgan turar-joy majmuasi. Keng xonalar, hovli va yer osti parking.",
+  "offer": "Toshkentda kvartira sotish va ijara etish, barcha mahallalar",
+  "overrides": {
+    "brand": true,
+    "accent": null,
+    "offer": true
+  },
+  "primary": "Loyihalarni ko'rish",
+  "secondary": "Ko'rikka yozilish",
+  "stats": [
+    [
+      "4",
+      "Loyiha"
+    ],
+    [
+      "420",
+      "Xonadon"
+    ],
+    [
+      "38%",
+      "Yashil hudud"
+    ],
+    [
+      "2027",
+      "Topshirish"
+    ]
+  ],
+  "features": [
+    [
+      "layers",
+      "O'ylangan reja",
+      "Har bir xonadon quyosh tomoni va mebel joylashuvi bilan loyihalangan."
+    ],
+    [
+      "pin",
+      "Qulay joylashuv",
+      "Metro, maktab va park 10 daqiqalik piyoda yo'lda."
+    ],
+    [
+      "shield-check",
+      "Shaffof hujjat",
+      "Kadastr, ruxsatnoma va shartnoma onlayn ko'rinadi."
+    ]
+  ],
+  "showcase": [
+    [
+      "Olmazor yashil hovli",
+      "2–3 xonali xonadonlar, hovlida bolalar maydoni."
+    ],
+    [
+      "Bronza villa",
+      "220 m² alohida uy, ikki mashina joyi va terrasa."
+    ],
+    [
+      "Shahar uylari",
+      "Markazda 6 qavatli, liftli va konserj xizmatli uy."
+    ]
+  ],
+  "quote": [
+    "Hujjatlar ochiq edi, ipoteka kalkulyatori oylik to'lovni darhol ko'rsatdi. Ko'rikdan keyin qaror qildik.",
+    "Shahzod va Nilufar",
+    "Xaridorlar"
+  ],
+  "faq": [
+    [
+      "Ipoteka bormi?",
+      "Ha, hamkor banklar bilan 20% avans va 15 yilgacha muddat."
+    ],
+    [
+      "Qachon topshiriladi?",
+      "Birinchi navbat 2027-yil bahorida, ikkinchisi kuzda."
+    ],
+    [
+      "Xonadonni o'zgartira olamanmi?",
+      "Ha, topshirishdan oldin ichki rejani kelishamiz."
+    ]
+  ],
+  "hero_badge": "Yangi loyiha — 2027-yil bahorida topshiriladi",
+  "note": "Ipoteka kalkulyatori bilan oylik to'lovni darhol hisoblang.",
+  "features_title": "Arxitektura, joylashuv va ishonch",
+  "features_lede": "Har bir loyiha quyosh yo'li, shamol va hayot ssenariysi bo'yicha loyihalanadi.",
+  "cta_title": "Ko'rikka yoziling",
+  "cta_text": "Qulay kunni tanlang — namunalar xonadonini ko'rsatamiz va hujjatlarni tushuntiramiz.",
+  "contact_hint": "Dushanba–shanba 9:00–18:00",
+  "sections": {
+    "pricing": true,
+    "faq": true,
+    "showcase": true
+  },
+  "contact": {
+    "email": "",
+    "phone": "",
+    "telegram": ""
+  },
+  "created_at": "2026-12-26 14:17:14",
+  "archetype": "real_estate",
+  "palette_mood": "Architectural warm limestone & bronze",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Playfair Display",
+    "Plus Jakarta Sans"
+  ],
+  "scene3d": "arch_massing",
+  "interactive_modules": [
+    "floorplan_filter",
+    "mortgage_calc",
+    "amenities_map",
+    "viewing_booking",
+    "lightbox"
+  ],
+  "band_tokens": {
+    "bg": "#1D2428",
+    "surface": "#2A3338",
+    "ink": "#F5F1EB",
+    "muted": "#C5C0B6",
+    "line": "rgba(245,241,235,0.16)"
+  },
+  "hero_variant": "editorial",
+  "copy_source": "template",
+  "three_variant": "model",
+  "design_spec": {
+    "version": 2,
+    "blocks": [
+      "hero",
+      "showcase",
+      "stats",
+      "features",
+      "quote",
+      "pricing",
+      "faq",
+      "cta"
+    ],
+    "theme": {
+      "accent": "#A47E52",
+      "density": "regular"
+    },
+    "rhythm": 56,
+    "archetype": "real_estate",
+    "palette_mood": "Architectural warm limestone & bronze",
+    "band_rhythm": "alternate",
+    "font_pair": [
+      "Playfair Display",
+      "Plus Jakarta Sans"
+    ],
+    "scene_3d": "arch_massing",
+    "interactive_modules": [
+      "floorplan_filter",
+      "mortgage_calc",
+      "amenities_map",
+      "viewing_booking",
+      "lightbox"
+    ]
+  },
+  "_module_names": [
+    "floorplan_filter",
+    "mortgage_calc",
+    "amenities_map",
+    "viewing_booking",
+    "lightbox"
+  ],
+  "pages": [
+    "about",
+    "contact"
+  ],
+  "tokens": {
+    "bg": "#F5F1EB",
+    "surface": "#FFFFFF",
+    "ink": "#1D2428",
+    "muted": "#5C6468",
+    "line": "rgba(29,36,40,0.12)",
+    "accent": "#A47E52",
+    "accent_ink": "#1B1208",
+    "accent2": "#1F6F78",
+    "glow1": "rgba(164,126,82,0.24)",
+    "glow2": "rgba(31,111,120,0.14)"
+  },
+  "fonts": [
+    "Playfair Display",
+    "Plus Jakarta Sans"
+  ],
+  "radius": "14px",
+  "editable": true,
+  "fallback_art": true
+}

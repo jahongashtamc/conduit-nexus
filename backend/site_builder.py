@@ -3286,14 +3286,20 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
     # 69-bo'lim: bo'limlar tartibi endi qattiq LAYOUTS emas — brif uchun
     # yozilgan `design-spec.json` (yoki deterministik standart) bo'yicha.
     spec = brief.get("design_spec") or site_spec.default_spec(brief)
-    brief["design_spec"] = spec
-    section_order = [name for name in spec["blocks"] if name in parts]
+    chosen = site_spec.validate_spec(spec, brief)
+    if not chosen:
+        print("[site] Design spec tuzilma noto'g'ri: standart blok tartibi qaytariladi")
+        chosen = site_spec.default_spec(brief)
+    brief["design_spec"] = chosen
+    section_order = [name for name in chosen["blocks"] if name in parts]
     parts_html: List[str] = []
     band_index = 0
+    alternate = str(brief.get("band_rhythm") or "alternate") == "alternate"
     for name in section_order:
         chunk = parts[name]
         # Flagship v2: muqobil yorug'↔to'q band ritmi (hero'dan keyin).
-        if band_index % 2 == 1 and "<section" in chunk:
+        # `band_rhythm: "single"` bo'lsa barcha bo'limlar bir xil fonlarga ega.
+        if alternate and band_index % 2 == 1 and "<section" in chunk:
             chunk = re.sub(r'<section\s+class="', '<section class="band-alt ', chunk, count=1)
         parts_html.append(chunk)
         band_index += 1
@@ -3513,6 +3519,85 @@ def _contrast_ratio(first: str, second: str) -> float:
     lum_a, lum_b = _luminance(first), _luminance(second)
     lighter, darker = max(lum_a, lum_b), min(lum_a, lum_b)
     return round((lighter + 0.05) / (darker + 0.05), 2)
+
+
+_BLOCK_SIGNATURES: Dict[str, tuple] = {
+    # blok: (kerakli CSS klasslar, kerakli id yoki None)
+    "hero": ({"hero"}, None),
+    "stats": ({"stats-band"}, None),
+    "features": ({"section"}, "imkoniyatlar"),
+    "showcase": ({"section"}, "ishlar"),
+    "pricing": ({"section"}, "narxlar"),
+    "quote": ({"section", "quote-section"}, None),
+    "faq": ({"section"}, "savollar"),
+    "cta": ({"section", "cta-section"}, "aloqa"),
+}
+
+
+def _section_tags(html_text: str) -> List[Dict[str, Any]]:
+    """Har `<section>` tegi uchun klasslar va id ni ajratib oladi."""
+    tags: List[Dict[str, Any]] = []
+    for match in re.finditer(r"<section\b[^>]*>", html_text):
+        tag = match.group(0)
+        class_match = re.search(r'class="([^"]*)"', tag)
+        classes = set(class_match.group(1).split()) if class_match else set()
+        id_match = re.search(r'id="([^"]*)"', tag)
+        tags.append({"classes": classes, "id": id_match.group(1) if id_match else None})
+    return tags
+
+
+def site_block_qa(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any]:
+    """Bloklarga bo'lib yig'ilgan sahifa tuzilmasini tekshiradi.
+
+    Har spec bo'limi render qilingan bo'lishi, birinchi bo'lim `hero`,
+    `cta` bo'limining borligi va `band_rhythm: "single"` uchun
+    `band-alt` qatlami yo'qligi tekshiriladi.
+    """
+    html_text = files.get("index.html", "")
+    spec = brief.get("design_spec") or {}
+    blocks = [str(b).strip().lower() for b in (spec.get("blocks") or [])]
+    rhythm = str(spec.get("band_rhythm") or brief.get("band_rhythm") or "alternate")
+    sections = _section_tags(html_text)
+    issues: List[str] = []
+
+    if not blocks:
+        issues.append("Specda bloklar ro'yxati yo'q")
+    else:
+        for name in blocks:
+            signature = _BLOCK_SIGNATURES.get(name)
+            if signature is None:
+                issues.append(f"Bo'lim render qilinmadi: {name}")
+                continue
+            need_classes, need_id = signature
+            matched = any(
+                need_classes <= tag["classes"]
+                and (need_id is None or tag["id"] == need_id)
+                for tag in sections
+            )
+            if not matched:
+                issues.append(f"Bo'lim render qilinmadi: {name}")
+
+    if sections:
+        if "hero" not in sections[0]["classes"]:
+            issues.append("Birinchi bo'lim hero emas")
+    elif blocks:
+        issues.append("HTML'da <section> bo'limlari yo'q")
+
+    if blocks and "cta" not in blocks:
+        issues.append("CTA bo'limi specda yo'q")
+
+    if rhythm == "single" and "band-alt" in html_text:
+        issues.append("Single ritmda band-alt qatlami bo'lmasligi kerak")
+    if rhythm == "alternate" and len(blocks) > 2 and "band-alt" not in html_text:
+        issues.append("Alternate ritmda band-alt qatlami yo'q")
+
+    return {
+        "passed": not issues,
+        "issues": issues,
+        "blocks": len(blocks),
+        "rhythm": rhythm,
+        "hero_first": bool(sections and "hero" in sections[0]["classes"]),
+    }
 
 
 def site_quality(
@@ -3980,7 +4065,7 @@ def write_site(
             written.append(dst)
     # 58.7: 3D modelni sayt ichiga ko'chiramiz — statik saytda /api/models 401 bo'ladi.
     model_info = _embed_site_model(out_dir, brief, model_path)
-    return {
+    result = {
         "success": True,
         "tool": "site_build",
         "agent": agent_id,
@@ -4011,6 +4096,7 @@ def write_site(
                 files,
                 extra_files=(photos.get("files") or []) + font_paths,
             ),
+            "blocks": site_block_qa(brief, files),
             # 58.7: model sayt ichiga ko'chirilgan bo'lsa — o'lchanadigan dalil.
             "models": {
                 "count": 1 if model_info else 0,
@@ -4025,6 +4111,18 @@ def write_site(
         "bytes": sum(os.path.getsize(p) for p in written),
         "brief": {k: v for k, v in brief.items() if k != "theme"},
     }
+    q = result["quality"]
+    q["passed"] = bool(
+        q.get("contrast_ok")
+        and q.get("assets_ok")
+        and q.get("tokens_ok")
+        and all(q.get("structure", {}).values())
+        and not q.get("images", {}).get("duplicates")
+        and q.get("images", {}).get("count", 0) >= 3
+        and q.get("blocks", {}).get("passed")
+        and q.get("security", {}).get("ok", True)
+    )
+    return result
 
 
 #: 92.14: slug uchun mazmunsiz so'zlar — talabdan papka nomi yasashda tashlanadi.

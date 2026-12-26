@@ -1,0 +1,192 @@
+{
+  "goal": "\"Byte Doʻkon\" uchun oddiy sayt: gaming kompyuter va aksesuarlar do‘koni, katalog, narxlar",
+  "niche": "default",
+  "three_d": false,
+  "premium": false,
+  "three_d_source": "plain",
+  "layout": "catalog",
+  "label": "PC va gaming texnika",
+  "brand": "Byte Doʻkon",
+  "initial": "B",
+  "headline": "O'yin va ish uchun <span class=\"grad\">kuchli tizimlar</span>",
+  "subhead": "Gaming kompyuter va aksesuarlar do‘koni, katalog — rTX videokartalar, DDR5 xotira va jim sovutish. Har bir sistem blok yig'ilgandan keyin stress-testdan o'tadi.",
+  "offer": "gaming kompyuter va aksesuarlar do‘koni, katalog",
+  "overrides": {
+    "brand": true,
+    "accent": null,
+    "offer": true
+  },
+  "primary": "Konfigurator",
+  "secondary": "Tayyor tizimlar",
+  "stats": [
+    [
+      "3 200+",
+      "Yig'ilgan tizim"
+    ],
+    [
+      "24 oy",
+      "Kafolat"
+    ],
+    [
+      "4.9",
+      "Xaridor bahosi"
+    ],
+    [
+      "48 soat",
+      "Yetkazib berish"
+    ]
+  ],
+  "features": [
+    [
+      "zap",
+      "Stress-test",
+      "Har bir tizim 3 soat yuklama ostida GPU, CPU va harorat bo'yicha tekshiriladi."
+    ],
+    [
+      "shield-check",
+      "24 oy kafolat",
+      "Komponentlar rasmiy kafolat bilan, servis shu yerda."
+    ],
+    [
+      "chart",
+      "Haqiqiy FPS",
+      "Sotib olishdan oldin o'yinlarda o'lchangan FPS jadvali."
+    ]
+  ],
+  "showcase": [
+    [
+      "Gaming rig",
+      "RTX 4070 Super va Ryzen 7 — 1440p da 144 FPS."
+    ],
+    [
+      "Ish stansiyasi",
+      "Render va montaj uchun 64 GB xotira va tez NVMe."
+    ],
+    [
+      "Noutbuklar",
+      "Oflayn ish uchun yengil, batareyasi uzoq modellar."
+    ]
+  ],
+  "quote": [
+    "Konfigurator narxni darhol ko'rsatdi, tizim esa va'da qilingan kuni keldi. Harorat 62 darajadan oshmadi.",
+    "Aziz K.",
+    "Xaridor"
+  ],
+  "faq": [
+    [
+      "Kafolat qanday ishlaydi?",
+      "Har bir komponentga 24 oy, servis shu yerning o'zida."
+    ],
+    [
+      "Mastobr (upgrade) qilasizmi?",
+      "Ha, eski qismlarni hisobga olib yangilaymiz."
+    ],
+    [
+      "To'lov bo'lib bo'ladimi?",
+      "Ha, 6 oygacha foizsiz bo'lib to'lash."
+    ]
+  ],
+  "hero_badge": "Yig'ilgan tizimlar — ertaga yetkazib berish",
+  "note": "Har bir tizim 3 soatlik stress-testdan o'tadi.",
+  "features_title": "Yig'ilgan, sinovdan o'tgan, kafolatlangan",
+  "features_lede": "Komponentlar, sovutish va kabel boshqaruvi — hammasi bir standard bo'yicha.",
+  "cta_title": "Konfiguratorni oching",
+  "cta_text": "Byudjet va vazifani tanlang — tizimni yig'ib, FPS natijalarini ko'rsatamiz.",
+  "contact_hint": "Dushanba–shanba 10:00–20:00",
+  "sections": {
+    "pricing": true,
+    "faq": true,
+    "showcase": true
+  },
+  "contact": {
+    "email": "",
+    "phone": "",
+    "telegram": ""
+  },
+  "created_at": "2026-12-26 14:17:02",
+  "archetype": "hardware_pc",
+  "palette_mood": "Industrial dark graphite ↔ brushed titanium",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Space Grotesk",
+    "Inter"
+  ],
+  "scene3d": "product_rig_rgb",
+  "interactive_modules": [
+    "configurator",
+    "benchmark_bars",
+    "cart_drawer",
+    "currency_switch"
+  ],
+  "band_tokens": {
+    "bg": "#EEF0F3",
+    "surface": "#FFFFFF",
+    "ink": "#0C0E12",
+    "muted": "#4A5260",
+    "line": "rgba(12,14,18,0.12)"
+  },
+  "hero_variant": "band",
+  "copy_source": "template",
+  "three_variant": "knot",
+  "design_spec": {
+    "version": 2,
+    "blocks": [
+      "hero",
+      "pricing",
+      "showcase",
+      "features",
+      "stats",
+      "quote",
+      "faq",
+      "cta"
+    ],
+    "theme": {
+      "accent": "#FF5500",
+      "density": "regular"
+    },
+    "rhythm": 56,
+    "archetype": "hardware_pc",
+    "palette_mood": "Industrial dark graphite ↔ brushed titanium",
+    "band_rhythm": "alternate",
+    "font_pair": [
+      "Space Grotesk",
+      "Inter"
+    ],
+    "scene_3d": "product_rig_rgb",
+    "interactive_modules": [
+      "configurator",
+      "benchmark_bars",
+      "cart_drawer",
+      "currency_switch"
+    ]
+  },
+  "_module_names": [
+    "configurator",
+    "benchmark_bars",
+    "cart_drawer",
+    "currency_switch"
+  ],
+  "pages": [
+    "about",
+    "contact"
+  ],
+  "tokens": {
+    "bg": "#0A0B0E",
+    "surface": "#13151A",
+    "ink": "#F4F5F7",
+    "muted": "#A7AEBB",
+    "line": "rgba(244,245,247,0.12)",
+    "accent": "#FF5500",
+    "accent_ink": "#0A0B0E",
+    "accent2": "#9FB4CC",
+    "glow1": "rgba(255,85,0,0.28)",
+    "glow2": "rgba(159,180,204,0.18)"
+  },
+  "fonts": [
+    "Space Grotesk",
+    "Inter"
+  ],
+  "radius": "16px",
+  "editable": true,
+  "fallback_art": true
+}

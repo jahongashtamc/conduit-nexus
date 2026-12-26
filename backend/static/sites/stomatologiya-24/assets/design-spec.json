@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "blocks": [
+    "hero",
+    "showcase",
+    "features",
+    "stats",
+    "quote",
+    "pricing",
+    "faq",
+    "cta"
+  ],
+  "theme": {
+    "accent": "#0F766E",
+    "density": "airy"
+  },
+  "rhythm": 72,
+  "archetype": "medical_beauty",
+  "palette_mood": "Calm clinical high-trust (porcelain white, sage/teal, deep navy)",
+  "band_rhythm": "alternate",
+  "font_pair": [
+    "Plus Jakarta Sans",
+    "Inter"
+  ],
+  "scene_3d": "organic_wave_soft",
+  "interactive_modules": [
+    "service_selector",
+    "doctor_cards",
+    "appointment_scheduler",
+    "faq_accordion"
+  ]
+}
