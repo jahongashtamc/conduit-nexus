@@ -14,3 +14,8 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 - `anim_render`
 - `check_goal`
 - `get_logs`
+
+## Sifat talablari
+- Animation (gif/mp4) kamida 320x180, 8 kadr va 1,0 soniya bo'lsin.
+- Harakat butun kadr bo'ylab ko'rinadi; bitta nuqta yoki faqat rang o'tishi yetarli emas.
+- `anim_render` bo'sh keyframe bilan xato qaytaradi — to'ldirib qayta urining.

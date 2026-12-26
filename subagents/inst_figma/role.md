@@ -22,3 +22,8 @@ bajaradi.
 - `figma_sync`
 - `check_goal`
 - `get_logs`
+
+## Sifat talablari
+- Render kamida 640x360 va 8192 baytdan katta bo'lsin; UI elementlarining a'zo va rangli nusxasi chiqadi.
+- Figma tarzda tarkib: grid, filters, variant picker yoki cart drawer (baho bo'yicha) bo'lishi shart.
+- Shablon "Coming Soon" emas, foydalanuvchi so'ragan sahifa/xususiyatning to'liq nusxasi bo'lsin.

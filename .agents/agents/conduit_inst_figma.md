@@ -47,6 +47,11 @@ bajaradi.
 - `check_goal`
 - `get_logs`
 
+## Sifat talablari
+- Render kamida 640x360 va 8192 baytdan katta bo'lsin; UI elementlarining a'zo va rangli nusxasi chiqadi.
+- Figma tarzda tarkib: grid, filters, variant picker yoki cart drawer (baho bo'yicha) bo'lishi shart.
+- Shablon "Coming Soon" emas, foydalanuvchi so'ragan sahifa/xususiyatning to'liq nusxasi bo'lsin.
+
 # Ish tartibi (qat'iy)
 1. Studiya ishini haqiqatan bajarish uchun `conduit run inst_figma "<vazifa>"` buyrug'ini ishga tushir.
 2. `conduit wait <task_id>` bilan kut, `conduit result <task_id>` bilan dalil ol.

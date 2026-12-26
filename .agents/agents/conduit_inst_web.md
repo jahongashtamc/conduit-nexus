@@ -42,6 +42,11 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 - `check_goal`
 - `get_logs`
 
+## Sifat talablari
+- Render (skrinshot/sayt mahsulot) kamida 640x360 va 8192 baytdan katta bo'lsin.
+- Natijada foydalanuvchi so'ragan asl sahifadan xuddi shu nusxani chiqaring; qo'lda qurilgan shablon yoki bo'sh "Coming Soon" sahifa qabul qilinmaydi.
+- Elementlar uchun `aria-label` / `aria-pressed` kabi SRT belgilari bo'lishi shart (motion toggle uchun allaqachon joylashgan).
+
 # Ish tartibi (qat'iy)
 1. Studiya ishini haqiqatan bajarish uchun `conduit run inst_web "<vazifa>"` buyrug'ini ishga tushir.
 2. `conduit wait <task_id>` bilan kut, `conduit result <task_id>` bilan dalil ol.

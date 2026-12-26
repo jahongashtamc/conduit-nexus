@@ -2474,3 +2474,11 @@ Ildiz sabab: (1) `validate_spec` block_variants ga variant yo'q bloklar (hero/st
 Dalil: pytest diff `{'block_variants': {'hero': '', 'showcase': 'band', ...}} != {'block_variants': {'showcase': 'band', 'features': 'band'}}`; hero_variants testlari `class="feature-list"` va `class="showcase showcase--stack"` talab qiladi.
 Tuzatish: `validate_spec` variant yo'q bloklarni `continue` qiladi (block_variants ga kirmaydi); `_default_block_variants(key, order, brief)` — features = hero_variant, showcase = hero_variant (allowed bo'lmasa "split"), pricing = hash.
 Tekshiruv: `test_site_hero_variants.py test_site_spec.py test_flagship_studio.py test_site_block_qa.py test_sites_spec.py test_sites_pages.py test_site_3d.py test_sites_model_embed.py` — **94 passed** (40.37s); keyin `gate.py verify` qayta yurgizildi.
+
+## 121. 2026-12-26 — app.json `timeout_seconds` qo'shish agent byudjeti fallback'ini buzdi (reja 104)
+
+Alomat: to'liq pytest `-x` — `test_agent_timeout_budget.py::test_unknown_agent_falls_back_to_global_budget` FAIL (`agent_timeout_override("scout")` 0 o'rniga 600), `test_attempt_budget_without_agent_uses_engine_value` FAIL (900 o'rniga 600).
+Ildiz sabab: `cli_runner.agent_timeout_override()` `subagents/<id>/app.json` dagi `timeout_seconds` ni o'qiydi; 0 = global engine byudjeti. 11 ta agent app.json ga `"timeout_seconds": 600` qo'shilganda ular "o'z byudjeti bor" agentga aylandi — engine 900s sozlangan bo'lsa ham 600s da qirqilardi. `scout` testda aynan "override yo'q" namunasi edi.
+Dalil: test chiqishi `assert 600 == 0` / `assert 600 == 900`; `git checkout -- subagents/*/app.json` (11 fayl) dan keyin `test_agent_timeout_budget.py` 7/7 passed.
+Tuzatish: 11 app.json dan `timeout_seconds` qaytarildi (git checkout); `test_subagents_all.py` invariansi "ixtiyoriy: bor bo'lsa > 0" ga yumshatildi (yo'q bo'lsa global byudjet amal qiladi).
+Tekshiruv: `pytest test_agent_timeout_budget.py test_subagents_all.py test_extended_subagents.py test_scene_registry.py -q` — **68 passed** (6.99s).

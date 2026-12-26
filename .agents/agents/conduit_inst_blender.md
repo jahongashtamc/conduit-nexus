@@ -39,6 +39,11 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 - `check_goal`
 - `get_logs`
 
+## Sifat talablari
+- Render (3D sahna skrinshoti) kamida 512x384 va 8192 baytdan katta bo'lsin; model kamida 64 uchburchak bo'lishi shart.
+- Material (rang, mato `cfg.paint`/`cfg.color`) uchun config qabul qilinadi; noto'g'ri rang xato beradi.
+- Shablon model (bitta kub) qabul qilinmaydi; foydalanuvchi so'ragan mato/uslubni qoplamaydi.
+
 # Ish tartibi (qat'iy)
 1. Studiya ishini haqiqatan bajarish uchun `conduit run inst_blender "<vazifa>"` buyrug'ini ishga tushir.
 2. `conduit wait <task_id>` bilan kut, `conduit result <task_id>` bilan dalil ol.

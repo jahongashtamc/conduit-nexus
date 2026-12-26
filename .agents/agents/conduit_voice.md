@@ -44,6 +44,11 @@ yo'qligi sababli `clone_mode: stylized` e'lon qilinadi — buni yashirma.
 - `get_logs`
 - `check_goal`
 
+## Sifat talablari
+- Audio WAV/MP3 kamida 1,0 soniya va 16 000 bayt hajmdan katta bo'lsin; sample rate 48000 Hz (audio_ok tekshiradi).
+- O'zbek matni Lohiya Kirill/Lotinda, xato tashqi kalit, bulut API yoki tarmoq chaqiruvi qo'llanilmaydi.
+- `voice_doctor` oldingi tekshiruv natijasi va natija fayl yo'li va o'lchovlari qaytariladi.
+
 ## Ish tartibi
 1. Avval `voice_doctor` bilan model sha256 va dvigatel holatini tekshir.
 2. O'zbek matni uchun `voice_speak` (Lotin yozuv avtomatik Kirillga o'tkaziladi).

@@ -29,3 +29,7 @@ Murakkab ko'p bosqichli topshiriqlarni bir nechta subagentga parallel taqsimlash
 - `anim_render`
 - `notion_api`
 - `slack_api`
+
+## Sifat talablari
+- Delegatsiya har bir natijasida `task_id` va `status` parchasi bo'lishi shart (evidence gate).
+- Yakuniy sintez hisoboti kamida 200 belgi bo'lsin; bo'sh yoki umumiy matn qabul qilinmaydi.

@@ -1216,8 +1216,7 @@ Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onb
 - [x] `backend/tests/test_subagents_all.py` — 22/22 agent invariantlari: app.json (id, status active, timeout_seconds), role.md toollar ⊆ TOOL_SPECS+alias, role.md bo'limlari (Holat/Vazifasi/Toollar/Sifat talablari), inner.md 3 bo'limi, rubric.load fail-closed, scan_subagents 22 ta active.
 - [x] `backend/tests/test_scene_registry.py` — barcha `site_archetypes.py` ichidagi `scene3d` nomlari `window.__CONDUIT_SCENES` registrida borligi.
 - [x] 8 role.md ga "## Holat / Faol." qo'shildi (code_reviewer, data_analyst, devops_engineer, inspector, qa_engineer, scout, sentinel, web_researcher).
-- [x] 11 app.json ga `"timeout_seconds": 600` qo'shildi (inspector, inst_blender, inst_figma, inst_image, inst_video, inst_web, notion, scout, sculptor, slack, superagent); superagent version 2.0.0 saqlandi.
-- [x] `subagents/*/rubric.json` 22/22 `agent_rubric.load` o'tdi; `## Sifat talablari` standarti 22/22 agentda.
+- [x] 11 app.json ga `timeout_seconds` qo'shish BEKOR qilindi (byudjet fallback regressiyasi: `test_agent_timeout_budget` 2 FAIL → ildiz sabab DEBUG 121; `git checkout --` 11 fayl; test invariant "bor bo'lsa > 0"). `subagents/*/rubric.json` 22/22 `agent_rubric.load` o'tdi; `## Sifat talablari` standarti 22/22 agentda.
 
 Tugash sharti: `pytest backend/tests/test_subagents_all.py backend/tests/test_scene_registry.py` → passed; vizual effektlar battery (site_three/3d/motion/visual_review/agent_rubric) → passed. `gate.py check` OK.
 

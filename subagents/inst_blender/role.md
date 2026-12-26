@@ -14,3 +14,8 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 - `blender_turntable`
 - `check_goal`
 - `get_logs`
+
+## Sifat talablari
+- Render (3D sahna skrinshoti) kamida 512x384 va 8192 baytdan katta bo'lsin; model kamida 64 uchburchak bo'lishi shart.
+- Material (rang, mato `cfg.paint`/`cfg.color`) uchun config qabul qilinadi; noto'g'ri rang xato beradi.
+- Shablon model (bitta kub) qabul qilinmaydi; foydalanuvchi so'ragan mato/uslubni qoplamaydi.

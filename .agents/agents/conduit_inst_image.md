@@ -38,6 +38,11 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 - `check_goal`
 - `get_logs`
 
+## Sifat talablari
+- Rasm kamida 480x360, 4096 baytdan katta va kamida 8 xil rangli bo'lsin.
+- "Tekstura", "pattern", "naqsh" uchun butun kadrni qoplaydigan naqsh chiqarilsin; bitta kub + matn qabul qilinmaydi.
+- Foydalanuvchi so'ragan rang, o'lcham va uslub saqlanadi; standart shablon foydalanilmaydi.
+
 # Ish tartibi (qat'iy)
 1. Studiya ishini haqiqatan bajarish uchun `conduit run inst_image "<vazifa>"` buyrug'ini ishga tushir.
 2. `conduit wait <task_id>` bilan kut, `conduit result <task_id>` bilan dalil ol.

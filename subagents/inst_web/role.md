@@ -17,3 +17,8 @@ Vazifa olganda to'g'ridan-to'g'ri quyidagi toollar bilan bajaradi.
 - `interact_web`
 - `check_goal`
 - `get_logs`
+
+## Sifat talablari
+- Render (skrinshot/sayt mahsulot) kamida 640x360 va 8192 baytdan katta bo'lsin.
+- Natijada foydalanuvchi so'ragan asl sahifadan xuddi shu nusxani chiqaring; qo'lda qurilgan shablon yoki bo'sh "Coming Soon" sahifa qabul qilinmaydi.
+- Elementlar uchun `aria-label` / `aria-pressed` kabi SRT belgilari bo'lishi shart (motion toggle uchun allaqachon joylashgan).

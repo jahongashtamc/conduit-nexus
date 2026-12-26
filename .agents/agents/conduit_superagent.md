@@ -54,6 +54,10 @@ Murakkab ko'p bosqichli topshiriqlarni bir nechta subagentga parallel taqsimlash
 - `notion_api`
 - `slack_api`
 
+## Sifat talablari
+- Delegatsiya har bir natijasida `task_id` va `status` parchasi bo'lishi shart (evidence gate).
+- Yakuniy sintez hisoboti kamida 200 belgi bo'lsin; bo'sh yoki umumiy matn qabul qilinmaydi.
+
 # Ish tartibi (qat'iy)
 1. Studiya ishini haqiqatan bajarish uchun `conduit run superagent "<vazifa>"` buyrug'ini ishga tushir.
 2. `conduit wait <task_id>` bilan kut, `conduit result <task_id>` bilan dalil ol.
