@@ -155,6 +155,16 @@
     window.addEventListener('scroll', sweepReveal, { passive: true });
     setTimeout(sweepReveal, 700);
     setTimeout(sweepReveal, 1500);
+    // 105-bo'lim: xavfsiz tarmoq — 2.6s dan keyin HECH BIR reveal opacity:0 da
+    // qolmaydi (skrinshot/probe va tez scroll uchun; pastda qolgan kontent ham
+    // ko'rinadigan bo'ladi).
+    setTimeout(function () {
+      revealNodes.forEach(function (node) {
+        node.classList.add('is-visible');
+        node.style.opacity = '1';
+        node.style.transform = 'none';
+      });
+    }, 2600);
   }
 
   // 4. Scroll-triggered progress barlar va counterlar.

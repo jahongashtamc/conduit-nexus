@@ -57,14 +57,29 @@ def _mix(a: str, b: str, t: float) -> str:
 
 
 def _motif(niche: str, accent: str, accent2: str, ink: str) -> str:
-    """Sohaga mos sodda geometrik motiv (markazda, 240x240 maydon)."""
+    """Sohaga mos geometrik motiv (markazda, ~240x240 maydon).
+
+    105-bo'lim: motivlar boyitildi — bir nechta qatlam (asosiy shakl +
+    atribut + detallar), shunda katta hero rasmda "abstrakt dog'" emas,
+    aniq nishaga mos kompozitsiya ko'rinadi.
+    """
     a, b, i = accent, accent2, ink
     if niche == "restaurant":
         return (
-            f'<g transform="translate(0,6)">'
-            f'<path d="M-70 -20 h100 a30 30 0 0 1 0 60 h-100 a30 30 0 0 1 0 -60 z" fill="{a}" opacity="0.9"/>'
-            f'<path d="M40 0 h20 a22 22 0 0 1 0 34 h-20" fill="none" stroke="{b}" stroke-width="10"/>'
-            f'<path d="M-40 -70 c14 -18 -14 -28 0 -46 M-6 -70 c14 -18 -14 -28 0 -46" '
+            f'<g transform="translate(0,10)">'
+            # Tarmoq (plate) — ikki qatlamli.
+            f'<ellipse cx="0" cy="10" rx="88" ry="58" fill="{a}" opacity="0.92"/>'
+            f'<ellipse cx="0" cy="10" rx="62" ry="40" fill="{b}" opacity="0.55"/>'
+            # Vilka (3 tish).
+            f'<g stroke="{i}" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.72">'
+            f'<path d="M-120 -34 v74 M-129 -34 v36 M-111 -34 v36"/>'
+            f'</g>'
+            # Qoshiq.
+            f'<g stroke="{i}" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.72">'
+            f'<path d="M120 -34 v74"/><ellipse cx="120" cy="-42" rx="11" ry="17"/>'
+            f'</g>'
+            # Buhar (3 chiziq).
+            f'<path d="M-30 -86 c14 -18 -14 -28 0 -46 M2 -86 c14 -18 -14 -28 0 -46 M34 -86 c14 -18 -14 -28 0 -46" '
             f'fill="none" stroke="{i}" stroke-width="7" opacity="0.5" stroke-linecap="round"/>'
             f"</g>"
         )
@@ -96,20 +111,30 @@ def _motif(niche: str, accent: str, accent2: str, ink: str) -> str:
         )
     if niche == "fitness":
         return (
-            f'<g transform="translate(0,4) rotate(-18)">'
-            f'<rect x="-24" y="-8" width="48" height="16" rx="8" fill="{a}"/>'
-            f'<rect x="-72" y="-30" width="26" height="60" rx="10" fill="{a}" opacity="0.9"/>'
-            f'<rect x="46" y="-30" width="26" height="60" rx="10" fill="{a}" opacity="0.9"/>'
-            f'<rect x="-86" y="-18" width="14" height="36" rx="7" fill="{b}"/>'
-            f'<rect x="72" y="-18" width="14" height="36" rx="7" fill="{b}"/>'
+            f'<g transform="translate(0,10) rotate(-14)">'
+            # Shtanga — markaziy bar + og'irliklar.
+            f'<rect x="-26" y="-8" width="52" height="16" rx="8" fill="{a}"/>'
+            f'<rect x="-78" y="-34" width="28" height="68" rx="10" fill="{a}" opacity="0.9"/>'
+            f'<rect x="50" y="-34" width="28" height="68" rx="10" fill="{a}" opacity="0.9"/>'
+            f'<rect x="-96" y="-20" width="16" height="40" rx="8" fill="{b}"/>'
+            f'<rect x="80" y="-20" width="16" height="40" rx="8" fill="{b}"/>'
+            # Disklar (ikki tomonda halqa).
+            f'<circle cx="-132" cy="0" r="26" fill="none" stroke="{b}" stroke-width="8" opacity="0.7"/>'
+            f'<circle cx="132" cy="0" r="26" fill="none" stroke="{b}" stroke-width="8" opacity="0.7"/>'
             f"</g>"
         )
     if niche == "education":
         return (
-            f'<g transform="translate(0,4)">'
-            f'<path d="M-84 -50 h40 a26 26 0 0 1 26 26 v70 a20 20 0 0 0 -20 -20 h-46 z" fill="{a}" opacity="0.9"/>'
-            f'<path d="M84 -50 h-40 a26 26 0 0 0 -26 26 v70 a20 20 0 0 1 20 -20 h46 z" fill="{b}" opacity="0.9"/>'
-            f'<path d="M0 -50 v70" stroke="{i}" stroke-width="4" opacity="0.35"/>'
+            f'<g transform="translate(0,12)">'
+            # Ochiq kitob — ikki varaq.
+            f'<path d="M-96 -40 h48 a26 26 0 0 1 26 26 v72 a20 20 0 0 0 -20 -20 h-54 z" fill="{a}" opacity="0.92"/>'
+            f'<path d="M96 -40 h-48 a26 26 0 0 0 -26 26 v72 a20 20 0 0 1 20 -20 h54 z" fill="{b}" opacity="0.92"/>'
+            f'<path d="M0 -40 v72" stroke="{i}" stroke-width="4" opacity="0.35"/>'
+            # Qalam.
+            f'<path d="M70 -78 l22 22 -52 52 -28 6 6 -28 z" fill="{a}" opacity="0.9"/>'
+            f'<path d="M70 -78 l22 22" stroke="{i}" stroke-width="3" opacity="0.4"/>'
+            # Akademik shapka.
+            f'<path d="M-86 -96 l44 -22 44 22 -44 22 z" fill="{b}" opacity="0.9"/>'
             f"</g>"
         )
     if niche == "event":
@@ -150,6 +175,8 @@ def _svg(title: str, w: int, h: int, body: str, label: str) -> str:
 def _layers(
     colors: Dict[str, str], seed: int, niche: str, w: int, h: int,
     tilt: float = 0.0, flip: int = 1,
+    blob_count: int = 3, ring_count: int = 2,
+    motif_divisor: float = 420.0, halo: bool = False,
 ) -> str:
     rng = _Rng(seed)
     accent = colors.get("accent", "#2563eb")
@@ -161,7 +188,7 @@ def _layers(
     soft = _mix(surface, accent, 0.18)
 
     blobs: List[str] = []
-    for index in range(3):
+    for index in range(blob_count):
         cx = rng.between(0.08, 0.92) * w
         cy = rng.between(0.05, 0.95) * h
         rx = rng.between(0.16, 0.34) * w
@@ -172,7 +199,7 @@ def _layers(
         )
 
     rings: List[str] = []
-    for index in range(2):
+    for index in range(ring_count):
         cx = rng.between(0.2, 0.85) * w
         cy = rng.between(0.15, 0.85) * h
         r = rng.between(0.12, 0.3) * min(w, h)
@@ -180,6 +207,20 @@ def _layers(
             f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="{r:.0f}" fill="none" stroke="{accent}" '
             f'stroke-width="{rng.between(1.6, 3.2):.1f}" opacity="{rng.between(0.18, 0.34):.2f}"/>'
         )
+
+    # 105-bo'lim: motiv atrofidagi "halo" halqalari va yumshoq soya — chuqurlik.
+    halo_layers: List[str] = []
+    if halo:
+        hx, hy = w * 0.5, h * 0.5
+        halo_layers.append(
+            f'<ellipse cx="{hx:.0f}" cy="{hy + min(w, h) * 0.30:.0f}" rx="{min(w, h) * 0.34:.0f}" '
+            f'ry="{min(w, h) * 0.09:.0f}" fill="{ink}" opacity="0.10" filter="url(#soft)"/>'
+        )
+        for radius, op in ((0.36, 0.30), (0.30, 0.42), (0.24, 0.24)):
+            halo_layers.append(
+                f'<circle cx="{hx:.0f}" cy="{hy:.0f}" r="{min(w, h) * radius:.0f}" fill="none" '
+                f'stroke="{accent2}" stroke-width="2.2" opacity="{op}"/>'
+            )
 
     streaks: List[str] = []
     for index in range(3):
@@ -189,7 +230,7 @@ def _layers(
             f'stroke-width="{rng.between(0.8, 1.6):.1f}" opacity="0.12"/>'
         )
 
-    motif_scale = min(w, h) / 420.0
+    motif_scale = min(w, h) / motif_divisor
     # 92.7: kartalar bir xil ko'rinmasin — motiv har rasmda boshqa burchak/oynada.
     motif_svg = (
         f'<g transform="translate({w * 0.5:.0f},{h * 0.5:.0f}) scale({motif_scale:.2f}) '
@@ -217,17 +258,25 @@ def _layers(
         + '<rect width="{0}" height="{1}" fill="url(#dots)" opacity="0.5"/>'.format(w, h)
         + "".join(streaks)
         + "".join(rings)
+        + "".join(halo_layers)
         + motif_svg
         + f'<rect width="{w}" height="{h}" filter="url(#grain)" opacity="0.07"/>'
     )
 
 
 def hero_art(brief: Dict[str, Any]) -> str:
-    """Hero/CTA uchun katta abstrakt kompozitsiya (vektor)."""
+    """Hero/CTA uchun katta abstrakt kompozitsiya (vektor).
+
+    105-bo'lim: motiv kattaroq (divisor 300), ko'proq dog'/halqa va halo
+    halqalari — rasm markazda aniq, chuqur ko'rinadi.
+    """
     colors = brief["theme"]["colors"]
     brand = str(brief.get("brand") or "")
     niche = str(brief.get("niche") or "default")
-    body = _layers(colors, _seed("hero:" + brand + niche), niche, 1600, 1000)
+    body = _layers(
+        colors, _seed("hero:" + brand + niche), niche, 1600, 1000,
+        blob_count=5, ring_count=3, motif_divisor=300.0, halo=True,
+    )
     return _svg(
         f"{brand} — vizual",
         1600,

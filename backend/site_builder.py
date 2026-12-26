@@ -2334,6 +2334,14 @@ html:not(.has-3d-world) .hero-center .center-art {
   html:not(.has-3d-world) .hero-center { grid-template-columns: 1fr; }
   html:not(.has-3d-world) .center-art { max-height: 300px; width: auto; }
 }
+
+/* 105: tipografik muvozanat, tugma bosish reaksiyasi, hover yorug'ligi. */
+h1, h2 { text-wrap: balance; }
+.lede { text-wrap: pretty; }
+.btn { transition: transform 160ms ease, box-shadow 220ms ease, background 220ms ease, color 220ms ease, border-color 220ms ease; }
+.btn:active { transform: scale(0.97); }
+.btn-primary:hover { box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+.btn-ghost:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 """)
 
 # ---------------------------------------------------------------------------
