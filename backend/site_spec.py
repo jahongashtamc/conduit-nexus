@@ -11,7 +11,7 @@ renderi `site_builder` da (mavjud blok builderlari qayta ishlatiladi).
 from __future__ import annotations
 
 import json
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 SPEC_VERSION = 2
 
@@ -26,6 +26,14 @@ BLOCK_TITLES = {
     "faq": "Savol-javob",
     "cta": "Chaqiruv",
     "contact": "Aloqa",
+}
+
+# Har blok turiga ruxsat etilgan vizual variantlar (default_spec orqali
+# deterministik tanlanadi; dizayn spec orqali qoidab break qilinadi).
+BLOCK_VARIANTS: Dict[str, Tuple[str, ...]] = {
+    "features": ("split", "center", "editorial", "band"),
+    "showcase": ("split", "editorial", "band"),
+    "pricing": ("cards", "table", "list"),
 }
 
 # Har layout uchun standart tartib (LLM ishlamasa ham sayt quriladi).
@@ -119,7 +127,20 @@ def default_spec(brief: Dict[str, Any]) -> Dict[str, Any]:
         "font_pair": [str(name)[:60] for name in (brief.get("font_pair") or [])][:4],
         "scene_3d": str(brief.get("scene3d") or "")[:40],
         "interactive_modules": [str(name)[:40] for name in (brief.get("interactive_modules") or [])][:16],
+        # Har blok turiga deterministik vizual variant (blok sifati).
+        "block_variants": _default_block_variants(key, order),
     }
+
+
+def _default_block_variants(key: str, order: List[str]) -> Dict[str, str]:
+    """Blok turi -> variant (deterministik, kalitga bog'langan)."""
+    variants: Dict[str, str] = {}
+    for block in order:
+        allowed = BLOCK_VARIANTS.get(block)
+        if not allowed:
+            continue
+        variants[block] = allowed[_hash(key + block) % len(allowed)]
+    return variants
 
 
 def migrate_spec(spec: Any) -> Any:
@@ -172,6 +193,17 @@ def validate_spec(spec: Any, brief: Optional[Dict[str, Any]] = None) -> Optional
         band_rhythm = "alternate"
     font_pair = [str(name)[:60] for name in (spec.get("font_pair") or []) if isinstance(name, str)][:4]
     modules = [str(name)[:40] for name in (spec.get("interactive_modules") or []) if isinstance(name, str)][:16]
+    block_variants: Dict[str, str] = {}
+    raw_variants = spec.get("block_variants")
+    if isinstance(raw_variants, dict):
+        for block in seen:
+            allowed = BLOCK_VARIANTS.get(block)
+            if not allowed:
+                continue  # variant yo'q bloklar kiritilmaydi (default_spec bilan bir xil)
+            value = str(raw_variants.get(block) or "").strip()
+            if value not in allowed:
+                value = allowed[0]
+            block_variants[block] = value
     return {
         "version": SPEC_VERSION,
         "blocks": seen,
@@ -183,6 +215,7 @@ def validate_spec(spec: Any, brief: Optional[Dict[str, Any]] = None) -> Optional
         "font_pair": font_pair,
         "scene_3d": str(spec.get("scene_3d") or "")[:40],
         "interactive_modules": modules,
+        "block_variants": block_variants,
     }
 
 

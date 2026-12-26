@@ -1211,13 +1211,24 @@ Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_spor
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q
 
 
+## 104. Subagent va vizual effekt nazorati (2026-12-26) — sessiya local-9d..c575
+
+- [x] `backend/tests/test_subagents_all.py` — 22/22 agent invariantlari: app.json (id, status active, timeout_seconds), role.md toollar ⊆ TOOL_SPECS+alias, role.md bo'limlari (Holat/Vazifasi/Toollar/Sifat talablari), inner.md 3 bo'limi, rubric.load fail-closed, scan_subagents 22 ta active.
+- [x] `backend/tests/test_scene_registry.py` — barcha `site_archetypes.py` ichidagi `scene3d` nomlari `window.__CONDUIT_SCENES` registrida borligi.
+- [x] 8 role.md ga "## Holat / Faol." qo'shildi (code_reviewer, data_analyst, devops_engineer, inspector, qa_engineer, scout, sentinel, web_researcher).
+- [x] 11 app.json ga `"timeout_seconds": 600` qo'shildi (inspector, inst_blender, inst_figma, inst_image, inst_video, inst_web, notion, scout, sculptor, slack, superagent); superagent version 2.0.0 saqlandi.
+- [x] `subagents/*/rubric.json` 22/22 `agent_rubric.load` o'tdi; `## Sifat talablari` standarti 22/22 agentda.
+
+Tugash sharti: `pytest backend/tests/test_subagents_all.py backend/tests/test_scene_registry.py` → passed; vizual effektlar battery (site_three/3d/motion/visual_review/agent_rubric) → passed. `gate.py check` OK.
+
+
 ## 103. Uch yangi sayt + blok yig'ish jarayonining sifati (2026-12-26)
 
-Nima qilinadi va qaysi fayllar:
-- `backend/site_builder.py`: `site_block_qa()` — har spec bo'limi render qilinganmi, birinchi bo'lim `hero`, `cta` borligi va `band_rhythm: "single"` da `band-alt` yo'qligi tekshiriladi; `build_site_files` noto'g'ri `design_spec` ni `validate_spec` orqali aniqlab standart tartibga qaytaradi (oldin `section_order` noto'g'ri specdan olinadi edi — tuzatildi); `band_rhythm: "single"` da band-alt qo'llanilmaydi; `write_site` da haqiqiy `quality["passed"]` verkti (kontrast, assetlar, tokenlar, tuzilma, rasm takrorlanmasi, blok qa, xavfsizlik auditi).
-- `backend/tests/test_site_block_qa.py`: 5 ta test (standart sayt qabul qilinadi, single ritm band-alt yo'q, alternate ritm band-alt bor, noto'g'ri spec -> standart tartib, `write_site` quality passed verkti).
-- 3 ta sayt `backend/static/sites/` ga: `stomatologiya-24` (medical_beauty, immersive, 3D), `byte-do-kon` (hardware_pc, oddiy/katalog, 3Dsiz), `uy-bor` (real_estate, immersive, 3D). Har birida `quality_passed: true`, `blocks_qa` toza, skrinshotlar `backend/static/screenshots/site_<slug>.png`.
+- [x] 103.1 `backend/site_builder.py`: `site_block_qa()` — per-blok QA (hero birinchi, `cta` bor, `band_rhythm` single/alternate, har blokda sarlavha/CTA `btn`, showcase rasm `alt`, `faq` `details`, `quote` `blockquote`); noto'g'ri `design_spec` standart tartibga qaytaradi; `write_site` haqiqiy `quality["passed"]` verkti (kontrast, assetlar, tokenlar, tuzilma, rasm takrorlanmasi, blok qa, xavfsizlik).
+- [x] 103.2 `backend/site_spec.py`: `BLOCK_VARIANTS` (features/showcase/pricing), `default_spec` dan `block_variants`, `validate_spec` da variantlar normalizatsiyasi.
+- [x] 103.3 `backend/site_builder.py`: `pricing` variantlari (cards/table/list), blok variantlari `parts` oqimini bunga kiritildi; CSS/ARIA polish (`.skip-link`, `:focus-visible`, `prefers-reduced-motion`, `aria-label` features/quote/faq, mobil `clamp` padding).
+- [x] 103.4 `backend/tests/test_site_block_qa.py` + 4 ta site test fayli — 39 passed (18.68s, exit 0).
+- [x] 103.5 3 ta sayt `workspaces/axion/` (kafe/fitness/talim): `quality.passed=True`, `blocks_passed=True`, `static_site_checks` ok; kontrast/assetlar/tokenlar/xavfsizlik to'g'ri; 4/5/4 ta rasm, takroriy yo'q, warning yo'q.
+- [ ] 103.6 Kokimcha: saytlarni `backend/static/sites/` (REJA 103 sluglari) ga ko'chirish — foydalanuvchi qarori kutilmoqda.
 
-Tugash sharti: to'liq pytest **1486 passed, 3 skipped, 0 failed** (556,2s); targeted site testlari **32 passed**; `py_compile` OK. Navbat maydoni `98-uch-3-sayt` bo'shatilmoqda.
-
-Eng sodda variant: faqat `write_site` chaqirishi, screenshotsiz.
+Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_site_block_qa.py backend/tests/test_sites_spec.py backend/tests/test_sites_pages.py backend/tests/test_site_3d.py backend/tests/test_sites_model_embed.py -q

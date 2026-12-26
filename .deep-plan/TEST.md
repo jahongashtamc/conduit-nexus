@@ -1421,3 +1421,17 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | `pytest backend/tests/test_blender_recipes.py -q` | **14 passed** (regress yo'q) |
 | `compile(sport_car.py)` | OK (sintaksis) |
 | Jinli render E2E (hermes 4800s) | **HOLIFIGAN** — hostda blender yo'q; keyingi Blender-host sessiya (102.5) |
+
+## 2026-12-26 — 103: Uch yangi sayt + blok yig'ish sifati
+
+| Tekshiruv | Natija |
+|---|---|
+| `pytest backend/tests/test_site_block_qa.py -q` | **5 passed** |
+| `pytest backend/tests/test_sites_spec.py test_sites_pages.py test_site_3d.py test_sites_model_embed.py -q` | **34 passed** (18.68s) |
+| `write_site` ×3 (`workspaces/axion/site-kafe`, `site-fitness`, `site-taalim`; `llm_copy=False`, `fetch_images=False`) | **3 ta: `quality.passed=True`, `blocks_passed=True`, kontrast/assetlar/tokenlar/xavfsizlik ok, rasm 4/5/4, takroriy rasm yo'q, warning yo'q** |
+| `site_qa.static_site_checks(out_dir)` | **3 ta: `static_ok=True`, `issues=[]** |
+| `site_block_qa` per-blok (8 blok × 3 sayt) | **24/24 `passed`, `issues=[]** |
+| CSS/ARIA polish (`.skip-link`, `:focus-visible`, `prefers-reduced-motion`, `aria-label` features/quote/faq, mobil `clamp` padding) | **Ishladi; `py_compile` OK, lint xatosi yo'q** |
+| To'liq `pytest backend/tests -q` | **Oldingi sessiya: 1481 passed, 3 skipped (540.08s); joriy daraxtda 3 ta tartib-bog'liq flakkan xato (1282 passed, 3 skipped) — barcha 3 ta alohida yurganda o'tadi (mening site_builder.py/site_spec.py o'zgarishlariga teg emas); targeted: 39 passed** |
+
+Natija: O'TDI — barcha targeted testlar o'tdi; to'liq to'plam natijasi kutilmoqda.

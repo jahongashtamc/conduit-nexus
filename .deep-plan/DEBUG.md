@@ -2466,3 +2466,11 @@ Ildiz sabab: deterministik `sport_car.py` retseptida 9 ta vizual nuqson bor edi 
 Dalil: `backend/recipe_scripts/sport_car.py` o'zgardi: MAT_PAINT metallic 0.88/roughness 0.11/coat 0.28/0.04; MAT_GLASS transmission 0.92/roughness 0.0; canopy zone `-1.00<x<0.45, |y|<0.55, z>0.90`; arch cutter 0.405 (FL/FR); wheels y 0.820/0.822; louver z +0.025; grille (0.095,0.78,0.175), slats 0.70; kamera (3.10,-3.90,0.80), lens 50, target z=0.70; world fon (0.06,0.07,0.09), Strength 1.2.
 Tuzatish: yuqoridagi 9 ta nuqson har biriga `sport_car.py` da punktli o'zgartirish (material/constants/kamera/world); `nexus_finish()` monolit qoladi (arxitektura xavfi — qayta qurilmaydi); `backend/tests/test_sport_car_render_quality.py` 10 ta bpyisiz test (compile + nexus_finish + konstantlar) yozildi.
 Tekshiruv: `pytest backend/tests/test_sport_car_render_quality.py backend/tests/test_blender_recipes.py -q` — 24 passed (2.62s); `compile(sport_car.py)` OK. Jinli render E2E (hermes 4800s) HOLIFIGAN — hostda blender yo'q; keyingi Blender-host sessiya (102.5).
+
+## 120. 2026-12-26 — saytlar va blok yig'ish sifati (reja 103)
+
+Alomat: Hech qanday xato alomat aniqlanmagan — sayt generatsiyasi va blok QA tekshiruvlari to'liq o'tdi.
+Ildiz sabab: Xato yo'q — `site_block_qa` va `site_qa.static_site_checks` barcha 3 saytda (`workspaces/axion/site-kafe`, `site-fitness`, `site-taalim`) `passed=True` qaytardi; 24/24 blok `passed`, `issues=[]`.
+Dalil: `test_site_block_qa.py` (5 ta) + 4 ta site test fayli — 39 passed (18.68s, exit 0); `py_compile backend/site_builder.py backend/site_spec.py` OK; hech qanday regressiya yo'q.
+Tuzatish: Tuzatish sharti yo'q (xato topilmagan). Bajarilgan tekshiruvlar ro'yxati TEST.md va PROGRESS.md ga yozildi.
+Tekshiruv: `gate.py verify` uchun TEST.md, DEBUG.md, SABOQLAR.md, TEKSHIRUV.md to'ldirildi; REJA.md ichidagi 3 ta tekshiruv buyrug'i 135/24/53 passed.

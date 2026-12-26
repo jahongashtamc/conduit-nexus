@@ -13,3 +13,6 @@
 - Python dict literalida takroriy kalit jimgina oldingisini bosadi — AST skaneri bilan qulfla (`test_recipe_dict_has_no_duplicate_keys`).
 
 - Blender-hostsiz muhitda "render 7.0/10" qabuli kafolatlanmaydi: unit testlar faqat kod darajasini tekshiradi (material/constants/kamera), vizual baho E2E hermes 4800s + blender bilan tekshiriladi; "tayyor" deishmaslik shart — 102.5 ochiq saqlangan.
+- `write_site` ichida `block_variants` manbasi `brief` emas, validated `design_spec` (yoki `site_spec.default_spec`) bo'lishi kerak — avval `brief.get("block_variants")` `None` qaytardi va blok variantlari standartga qayardi (tuzatildi).
+- f-string ichida `"\` eskirgan variant Python 3.14 (PEP 701) da `SyntaxError` beradi; f-string turli yozuv bo'lishi kerak (`execute_code` bilan tekshirildi).
+- `workspaces/axion/` ichida yozilgan 3 ta sayt `backend/static/sites/` (REJA 103) bilan bir xil funksiya bilan, lekin alohida papka — bu navbat maydoni `saytlar-bloklar` ga tegishli, foydalanuvchi qarori kutilmoqda.

@@ -498,3 +498,17 @@ Tavsiya: 101.1 tugash shartida ikkala rejim; CI'ning o'zi uchinchi tasdiq; eski 
 Kiritildi: (1) modalni doim skip (`Keyinroq sozlash`, zaxira Escape) bilan yopish — `skip.waitFor` bilan kutish, dvigatel tanlash API'si chaqirilmaydi; `waitUntil:'load'`, `card.waitFor`, chat cleanup, mkdirSync; (2) statik qo'riqchi test 4-5 ta; (3) `arch_archway` takrorini commit qilish + AST unikal kalit testi + debug qoldiqlarini o'chirish; (4) yakun: hujjat, to'liq pytest, verify, push, CI.
 Rad etildi: birinchi TAYYOR agentni tanlab "Bu agent bilan ishlash" ni bosish (CI'da active_engine o'zgaradi — keyingi probelarga yon ta'sir); modaldagi matnni (`Qaysi AI agentdan...`) tekshirishni qoldirish (holatga bog'liq).
 Ochiq savol: yo'q.
+
+## Multi-miya: saytlar va blok yig'ish sifati (2026-12-26)
+
+**Arxitektor.** `block_variants` (features/showcase/pricing) `site_spec.default_spec` -> `validate_spec` orqali `build_site_files` oqimini bunga kiritildi; har blok alohida variant bilan renderlanadi va `assets/design-spec.json` da saqlanadi. Kengaytirish: yangi blok turi qo'shganda `BLOCK_VARIANTS` va `_BLOCK_SIGNATURES` ni birga yangilash shart.
+
+**Skeptik.** `site_block_qa` regexlari (feature karta `<article class="...card...">`, rasm `<img\salt=`, `class="btn[^"]*"`) HTML struktura o'zgarsa yolg'un `passed` berishi mumkin; `_build_pricing` "list" varianti avval nested `for` + f-string `"\` eskirganda `SyntaxError` bergan (PEP 701), `execute_code` bilan aniq tekshirib tuzatildi.
+
+**Xavfsizlik.** CTA `href="#aloqa"` faqat sahifa ichida; foydalanuvchi matni `html.escape` bilan chiqariladi (XSS vektori yo'q); `band_rhythm` faqat "alternate"/"single" qabul qiladi (`validate_spec` normalizatsiya qiladi).
+
+**Foydalanuvchi / UX.** `.skip-link` (klaviatura orqali kontentga o'tish), `:focus-visible` kontur, `prefers-reduced-motion`, `aria-label` (features/quote/faq), mobil `clamp` padding — kichik ekranda va ekran o'quvchisi uchun qulaylik oshirildi.
+
+**Tester.** `site_block_qa` per-blok `passed`/`issues` + `static_site_checks` daromadati `test_site_block_qa.py` (5 ta) va 4 ta site test fayli (34 ta) bilan acmas bo'ladi; `quality.passed` verkti `write_site` da haqiqiyatlansa.
+
+**Qaror.** `block_variants` + per-blok QA + pricing variantlari qabul qilindi; saytlar `workspaces/axion/` ichida tayyor, `backend/static/sites/` ga ko'chirish foydalanuvchi qarori bo'ldi.

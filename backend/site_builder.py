@@ -1344,7 +1344,7 @@ STATS_SECTION = Template("""  <section class="stats-band" aria-label="Asosiy raq
   </section>
 """)
 
-FEATURES_SECTION = Template("""  <section class="section" id="imkoniyatlar">
+FEATURES_SECTION = Template("""  <section class="section" id="imkoniyatlar" aria-label="Imkoniyatlar">
     <div class="container">
       <div class="section-head" data-reveal>
         <p class="eyebrow"><span class="dot"></span>Nima uchun biz</p>
@@ -1356,7 +1356,7 @@ FEATURES_SECTION = Template("""  <section class="section" id="imkoniyatlar">
   </section>
 """)
 
-QUOTE_SECTION = Template("""  <section class="section quote-section">
+QUOTE_SECTION = Template("""  <section class="section quote-section" aria-label="Mijoz fikri">
     <div class="container">
       <figure class="quote" data-reveal>
         <div class="quote-mark" aria-hidden="true">“</div>
@@ -2761,8 +2761,69 @@ SCENE3D_JS = r"""/* Conduit 3D dunyo - raw WebGL, tashqi kutubxona yo'q.
     init();
   }
 })();
-"""
 
+/* ---------- Blok sifati: responsiv bo'shliq, karta-hover, fokus, isxfoq ---------- */
+.skip-link {
+  position: fixed;
+  top: -44px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.18s ease;
+}
+.skip-link:focus {
+  top: 16px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Har bo'lim uchun responsiv ichki bo'shliq va sarlavha ierarxiyasi. */
+section {
+  scroll-margin-top: 92px;
+}
+.section {
+  padding: clamp(56px, 8vw, 96px) 0;
+}
+.section .section-head h2 {
+  font-size: clamp(1.75rem, 3vw, 2.6rem);
+  letter-spacing: -0.02em;
+}
+@media (max-width: 640px) {
+  .section { padding: clamp(40px, 6vw, 72px) 0; }
+  .container { width: min(var(--container), calc(100% - 24px)); }
+}
+
+/* Karta va plan interaktivligi: hover ko'tarilish, fokus chizig'i. */
+.card, .plan, .work, .feature-row, .feature-list-item, .feature-cell {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:focus-within, .plan:focus-within, .work:focus-within,
+.card:focus-visible, .plan:focus-visible, .work:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: calc(var(--radius) + 4px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Harakat murojaatini hurmat qilish (prefers-reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { animation: none !important; transition: none !important; }
+  .is-visible { opacity: 1; transform: none; }
+}
+
+/* Band-alt bo'limlar uchun tekis kontrast. */
+.band-alt .container { position: relative; }
+
+"""
 
 JS_TEMPLATE = Template("""// $brand — sahifa xatti-harakati (qo'shimcha kutubxonasiz).
 (function () {
@@ -2982,7 +3043,7 @@ NICHE_PRICING: Dict[str, Any] = {
 }
 
 
-def _build_pricing(brief: Dict[str, Any]) -> str:
+def _build_pricing(brief: Dict[str, Any], variant: str = "cards") -> str:
     if not brief["sections"]["pricing"]:
         return ""
     niche = str(brief.get("niche") or "default")
@@ -2998,24 +3059,52 @@ def _build_pricing(brief: Dict[str, Any]) -> str:
             ("Standart", "990 000", "so'm / oy", ["Barcha imkoniyatlar", "5 foydalanuvchi", "Tezkor yordam", "Hisobotlar"], True),
             ("Biznes", "Kelishiladi", "", ["Cheksiz foydalanuvchi", "Shaxsiy menejer", "Integratsiyalar", "SLA kafolati"], False),
         ]
-    cards = []
-    for name, price, unit, features, featured in plans:
-        rows = "".join(f"<li>{_icon('check', 16)}<span>{feat}</span></li>" for feat in features)
-        badge = '<span class="plan-badge">Tanlangan</span>' if featured else ""
-        unit_html = f"<span>{unit}</span>" if unit else ""
-        cards.append(
-            f'<div class="plan{" featured" if featured else ""}" data-reveal>{badge}'
-            f"<h3>{name}</h3>"
-            f'<p class="plan-price">{price} {unit_html}</p>'
-            f"<ul>{rows}</ul>"
-            f'<a class="btn {"btn-primary" if featured else "btn-ghost"}" href="#aloqa">Tanlash</a></div>'
+    if variant == "table":
+        rows = "".join(
+            f"<tr><td><strong>{name}</strong></td><td>{price} {unit}</td>"
+            f"<td>{'Tanlangan' if featured else '—'}</td>"
+            f"<td>{' · '.join(features) if features else '—'}</td></tr>"
+            for name, price, unit, features, featured in plans
         )
+        cards_html = (
+            '<table class="pricing-table"><thead><tr><th>Tarif</th><th>Narx</th>'
+            '<th>Holat</th><th>Imkoniyatlar</th></tr></thead>'
+            f"<tbody>{rows}</tbody></table>"
+        )
+    elif variant == "list":
+        items = []
+        for name, price, unit, features, featured in plans:
+            badge = '<span class="plan-badge">Tanlangan</span>' if featured else ""
+            unit_html = f"<span>{unit}</span>" if unit else ""
+            rows = "".join(f"<li>{_icon('check', 16)}<span>{feat}</span></li>" for feat in features)
+            items.append(
+                '<div class="plan-list-item" data-reveal>'
+                f"{badge}"
+                f"<h3>{name}</h3>"
+                f'<p class="plan-price">{price} {unit_html}</p>'
+                f"<ul>{rows}</ul></div>"
+            )
+        cards_html = "".join(items)
+    else:
+        cards = []
+        for name, price, unit, features, featured in plans:
+            rows = "".join(f"<li>{_icon('check', 16)}<span>{feat}</span></li>" for feat in features)
+            badge = '<span class="plan-badge">Tanlangan</span>' if featured else ""
+            unit_html = f"<span>{unit}</span>" if unit else ""
+            cards.append(
+                f'<div class="plan{" featured" if featured else ""}" data-reveal>{badge}'
+                f"<h3>{name}</h3>"
+                f'<p class="plan-price">{price} {unit_html}</p>'
+                f"<ul>{rows}</ul>"
+                f'<a class="btn {"btn-primary" if featured else "btn-ghost"}" href="#aloqa">Tanlash</a></div>'
+            )
+        cards_html = "".join(cards)
     return (
         '<section class="section" id="narxlar"><div class="container">'
         f'<div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Narxlar</p>'
         f"<h2>{title}</h2>"
         f'<p class="section-lede">{lede}</p></div>'
-        f'<div class="pricing">{"".join(cards)}</div></div></section>'
+        f'<div class="pricing pricing--{variant}">{cards_html}</div></div></section>'
     )
 
 
@@ -3027,7 +3116,7 @@ def _build_faq(brief: Dict[str, Any]) -> str:
         for question, answer in brief["faq"]
     )
     return (
-        '<section class="section" id="savollar"><div class="container">'
+        '<section class="section" id="savollar" aria-label="Savollar va javoblar"><div class="container">'
         '<div class="section-head" data-reveal><p class="eyebrow"><span class="dot"></span>Savollar</p>'
         "<h2>Ko'p so'raladigan savollar</h2></div>"
         f'<div class="faq">{items}</div></div></section>'
@@ -3201,6 +3290,13 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         # birinchi ish fotosini oladi va takroriy src uchun showcase'dan oladi.
         hero_photo = work_photos[0]
         work_photos = work_photos[1:]
+    # Blok variantlari: foydalanuvchi bergan design_spec > deterministik standart.
+    # `validate_spec` keyin ushbu variantlarni noto'g'ri qiymatlarga to'g'irlaydi.
+    _block_variant_source = brief.get("design_spec") or site_spec.default_spec(brief)
+    block_variants = (_block_variant_source or {}).get("block_variants") or {}
+    features_variant = block_variants.get("features", "split")
+    showcase_variant = block_variants.get("showcase", "split")
+    pricing_variant = block_variants.get("pricing", "cards")
     shared = {
         "scene": scene_markup,
         "hero_modifier": hero_modifier,
@@ -3219,8 +3315,8 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "hero_badge": _copy("hero_badge"),
         "features_title": _copy("features_title"),
         "features_lede": _copy("features_lede"),
-        "feature_class": FEATURE_CLASSES.get(variant, "cards"),
-        "feature_cards": _build_features(brief, variant),
+        "feature_class": FEATURE_CLASSES.get(features_variant, "cards"),
+        "feature_cards": _build_features(brief, features_variant),
         "quote_text": html.escape(brief["quote"][0]),
         "quote_author": html.escape(brief["quote"][1]),
         "quote_role": html.escape(brief["quote"][2]),
@@ -3265,10 +3361,10 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         "stats": STATS_SECTION.safe_substitute(shared),
         "features": FEATURES_SECTION.safe_substitute(shared),
         "showcase": _build_showcase(
-            brief, showcase_art, showcase_photos, variant,
+            brief, showcase_art, showcase_photos, showcase_variant,
             strict_real=bool(photos.get("strict_real")),
         ),
-        "pricing": _build_pricing(brief),
+        "pricing": _build_pricing(brief, pricing_variant),
         "quote": QUOTE_SECTION.safe_substitute(shared),
         "faq": _build_faq(brief),
         "cta": CTA_SECTION.safe_substitute({
@@ -3291,6 +3387,12 @@ def build_site_files(brief: Dict[str, Any], photos: Optional[Dict[str, Any]] = N
         print("[site] Design spec tuzilma noto'g'ri: standart blok tartibi qaytariladi")
         chosen = site_spec.default_spec(brief)
     brief["design_spec"] = chosen
+    # validate_spec noto'g'ri variant qiymatini default'ga o'tkazishi mumkin —
+    # resmgi variantlar chosen'dan olinadi.
+    _chosen_variants = (chosen or {}).get("block_variants") or {}
+    features_variant = _chosen_variants.get("features", features_variant)
+    showcase_variant = _chosen_variants.get("showcase", showcase_variant)
+    pricing_variant = _chosen_variants.get("pricing", pricing_variant)
     section_order = [name for name in chosen["blocks"] if name in parts]
     parts_html: List[str] = []
     band_index = 0
@@ -3591,12 +3693,57 @@ def site_block_qa(brief: Dict[str, Any], files: Dict[str, str]) -> Dict[str, Any
     if rhythm == "alternate" and len(blocks) > 2 and "band-alt" not in html_text:
         issues.append("Alternate ritmda band-alt qatlami yo'q")
 
+    # Har bo'limda kamida bitta sarlavha (h1-h3) borligini tekshiradi.
+    heading_count = len(re.findall(r"<h[1-3]\b", html_text))
+    if sections and heading_count < len(sections):
+        issues.append(f"Sarlavha kam: bo'limlar {len(sections)}, sarlavhalar {heading_count}")
+    # CTA bo'limida boshqaruvchi tugma (btn) borligini tekshiradi.
+    if "cta" in blocks and 'class="btn' not in html_text:
+        issues.append("CTA bo'limida boshqaruvchi tugma (btn) yo'q")
+
+    # ---------- Har blok uchun alohida QA ----------
+    per_block: List[Dict[str, Any]] = []
+    for name in blocks:
+        signature = _BLOCK_SIGNATURES.get(name)
+        rendered = bool(signature) and any(
+            need_classes <= tag["classes"]
+            and (need_id is None or tag["id"] == need_id)
+            for tag in sections
+        )
+        b_issues: List[str] = []
+        if not rendered:
+            b_issues.append("render qilinmadi")
+        else:
+            if name == "features" and not re.search(
+                r"<article[^>]*class=\"[^\"]*card[^\"]*\"", html_text
+            ):
+                b_issues.append("feature karta topilmadi")
+            if name == "showcase" and not re.search(r"<img[^>]+\salt=", html_text):
+                b_issues.append("ish rasmida `alt` matni yo'q")
+            if name == "pricing" and not re.search(r'class="btn[^"]*"', html_text):
+                b_issues.append("tarifda boshqaruvchi tugma (btn) yo'q")
+            if name == "cta" and 'class="btn' not in html_text:
+                b_issues.append("CTA da boshqaruvchi tugma (btn) yo'q")
+            if name == "faq" and "<details" not in html_text:
+                b_issues.append("faq `details` elementi yo'q")
+            if name == "quote" and "<blockquote" not in html_text:
+                b_issues.append("`blockquote` topilmadi")
+        per_block.append(
+            {"name": name, "rendered": rendered, "passed": not b_issues, "issues": b_issues}
+        )
+
+    # Interaktiv modul statik blok bilan bir xil ma'lumotni takrorlamasligi kerak.
+    module_names = set(brief.get("_module_names") or [])
+    if "faq" in blocks and "faq_accordion" in module_names:
+        issues.append("faq bo'limi va faq_accordion moduli bir xil sahifada (takror kontent)")
+
     return {
-        "passed": not issues,
+        "passed": not issues and all(b["passed"] for b in per_block),
         "issues": issues,
         "blocks": len(blocks),
         "rhythm": rhythm,
         "hero_first": bool(sections and "hero" in sections[0]["classes"]),
+        "per_block": per_block,
     }
 
 
