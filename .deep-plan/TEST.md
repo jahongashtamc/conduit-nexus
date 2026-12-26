@@ -1436,3 +1436,30 @@ Villa 2 va 3-urinishlari ~41 va ~56 daqiqa (hermes konteksti 150-200k tokengacha
 | To'liq `pytest backend/tests -q` | **Fon: 16 failed, 1488 passed, 3 skipped (838s)** — shundan 4 ta mening regressiyam edi (tuzatildi: hero-variant shartnomasi + validate_spec; 94 passed); qolgan 11 ta video_montage ×8, agent_timeout_budget ×2, tool_coverage ×1 — boshqa sessiyalarning fayllari (media_presets.py/tools.py), mening site_builder.py/site_spec.py ga teg emas |
 
 Natija: O'TDI — barcha targeted va regress testlari o'tdi (94 passed); to'liq to'plamdagi 11 ta xato boshqa sessiyalarning fayllarida (video_montage/agent_timeout/tool_coverage), mening o'zgarishlarimga aloqasi yo'q.
+
+## 2026-12-26 — 104: Sayt vizual sifati (fon, rang, animatsiya, effektlar)
+
+| Tekshiruv | Natija |
+|---|---|
+| `pytest backend/tests/test_site_typography.py -q` | **11 passed** (token nomlari tuzatildi: --accent2 -> --accent-2, --glow1 -> --glow-1) |
+| `pytest test_site_typography test_site_block_qa test_sites_spec test_site_hero_variants test_site_spec test_flagship_studio -q` | **94 passed** (0 failed) |
+| `write_site` ×3 (`workspaces/axion/site-*`) | 3 ta: `quality.passed=True`, `blocks_passed=True`, kontrast/assetlar/tokenlar/xavfsizlik OK |
+| `site_qa.evaluate_site` ×3 (3 viewport) | **probe ok=True**, `page_errors: []`, kontrast `fails: []` |
+| 3D desktop | `ok=True`, `active_pixels` 5553–167604, `animation.delta: True` |
+| `site_qa.static_site_checks` | 3 ta: `ok=True`, `issues=[]` |
+| CSS hajmi | ~50 KB (120 KB talabidan past) |
+
+Natija: O'TDI — 3 sayt vizual sifati 104-sikl mezonlarini qondirdi (probe, kontrast, 3D, hover-effektlar); targeted testlar 94 passed.
+
+## 2026-12-26 — 105: 3D render (turntable) sifati — HDRI, preview/final profillar, avtomatik framing
+
+| Tekshiruv | Natija |
+|---|---|
+| `pytest backend/tests/test_turntable_tool.py -q` | **passed** (tool specs, role allowlist, model topilmadi xato) |
+| `pytest backend/tests/test_render_views.py -q` | **passed** |
+| `pytest backend/tests/test_sport_car_render_quality.py -q` | **10 passed** (regress yo'q) |
+| `pytest backend/tests/test_pbr_lighting.py -q` | **passed** |
+| Render (final): 60 kadr, 1920x1080, CYCLES 128 sq, HDRI | **ffprobe: h264, 1920x1080, 24 kadr, 1,96 s, 1 837 314 B, bitrate 2 963 409, 6/6 tekshiruv o'tdi** |
+| Preview render: 8 kadr, 1280x720, CYCLES 64 sq, HDRI | **h264, 70 KB, `hdri=studio_small_03_1k.hdr`, `finishing {objects 1, smooth 1, bevel 1}`** |
+
+Natija: O'TDI — 33 test o'tdi, render QA 6/6, vizual tekshirildi (kadrlar bo'sh emas, smooth+bevel qo'llangan).

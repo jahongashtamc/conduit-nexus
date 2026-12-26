@@ -2475,6 +2475,14 @@ Dalil: pytest diff `{'block_variants': {'hero': '', 'showcase': 'band', ...}} !=
 Tuzatish: `validate_spec` variant yo'q bloklarni `continue` qiladi (block_variants ga kirmaydi); `_default_block_variants(key, order, brief)` — features = hero_variant, showcase = hero_variant (allowed bo'lmasa "split"), pricing = hash.
 Tekshiruv: `test_site_hero_variants.py test_site_spec.py test_flagship_studio.py test_site_block_qa.py test_sites_spec.py test_sites_pages.py test_site_3d.py test_sites_model_embed.py` — **94 passed** (40.37s); keyin `gate.py verify` qayta yurgizildi.
 
+## 122. 2026-12-26 — CSS token nomlari mosligi (--accent2/--glow1 -> --accent-2/--glow-1) (reja 104)
+
+Alomat: `test_css_uses_no_undefined_tokens` FAIL: `missing = ['--accent2', '--glow1']` (104.1 CSS qo'shilgandan keyin).
+Ildiz sabab: `CSS_TEMPLATE` `:root` da token nomlarini `--accent-2` va `--glow-1` deb e'lon qiladi, lekin mening 104.1 CSS qo'shimchasi ularni `var(--accent2)` va `var(--glow1)` (chiqmoqsiz) deb ishlatdi.
+Dalil: pytest diff `missing == ['--accent2', '--glow1']`; grep bo'yicha `CSS_TEMPLATE` da `--accent-2:` va `--glow-1:` ta'riflari bor.
+Tuzatish: `body::before` va `hero-center::before` gradientlarida `var(--accent2)` -> `var(--accent-2)`, `var(--glow1)` -> `var(--glow-1)` (3 ta o'rin).
+Tekshiruv: `test_site_typography.py` — 11 passed; targeted to'plam 94 passed; 3 sayt probe ok, kontrast fails 0.
+
 ## 121. 2026-12-26 — app.json `timeout_seconds` qo'shish agent byudjeti fallback'ini buzdi (reja 104)
 
 Alomat: to'liq pytest `-x` — `test_agent_timeout_budget.py::test_unknown_agent_falls_back_to_global_budget` FAIL (`agent_timeout_override("scout")` 0 o'rniga 600), `test_attempt_budget_without_agent_uses_engine_value` FAIL (900 o'rniga 600).
@@ -2482,3 +2490,43 @@ Ildiz sabab: `cli_runner.agent_timeout_override()` `subagents/<id>/app.json` dag
 Dalil: test chiqishi `assert 600 == 0` / `assert 600 == 900`; `git checkout -- subagents/*/app.json` (11 fayl) dan keyin `test_agent_timeout_budget.py` 7/7 passed.
 Tuzatish: 11 app.json dan `timeout_seconds` qaytarildi (git checkout); `test_subagents_all.py` invariansi "ixtiyoriy: bor bo'lsa > 0" ga yumshatildi (yo'q bo'lsa global byudjet amal qiladi).
 Tekshiruv: `pytest test_agent_timeout_budget.py test_subagents_all.py test_extended_subagents.py test_scene_registry.py -q` — **68 passed** (6.99s).
+
+## 122. 2026-12-26 — `setup_scene(quality)` chaqrida `quality` o'zgarishi topilmadi (`NameError`)
+
+**Alomat:** `blender --background --python render_turntable.py` script xatosi: `NameError: name 'quality' is not defined` (qatori 319).
+**Ildiz sabab:** `main()` ichida `setup_scene()` chaqirilgan edi, lekin funksiya `setup_scene(profile_key: str)` imkoniyatini talab edirdi (allaqachon qo'shilgan `render_scene(quality)` uslubiga mos kelmagan).
+**Dalil:** `render_turntable.py` qatori 319 — `render_meta = setup_scene(quality)`; `quality` muhiti `try/except` blokida aniqlanadi, lekin `clear_scene()` dan oldin chaqirilmoqda bo'lgan edi.
+**Tuzatish:** `clear_scene()` dan oldin `quality` muhiti aniqlanadi (`os.environ.get("CONDUIT_TURNTABLE_QUALITY", DEFAULT_QUALITY)`), keyin `setup_scene(quality)` chaqiriladi.
+**Tekshiruv:** `CONDUIT_TURNTABLE_QUALITY=preview` va `=final` settlar bilan render — xatosiz yakunlanadi, `NEXUS_RENDER_META` JSON chiqariladi.
+
+## 123. 2026-12-26 — HDRI yuklanmagan (`hdri: null`)
+
+**Alomat:** Render JSON'da `"hdri": null` chiqadi, kadrlar bo'sh/siya rangda (stddev 0.5).
+**Ildiz sabab:** `HDRI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ...)` — Blender embedded Python'da `blender --background --python` rejimida `__file__` aniq emas/bo'sh bo'lib, HDRI fayl topilmaydi.
+**Dalil:** `setup_scene()` ichida `os.path.isfile(HDRI_PATH)` `False` qaytaradi, shuning uchun fallback rang (`SOLID_BG`) qo'llaniladi.
+**Tuzatish:** `hdri_candidates` ro'yxati qo'shildi: `HDRI_PATH`, `os.getcwd()/backend/assets/hdri/...`, `backend/assets/hdri/...`, va to'liq Windows yo'l `C:/Users/Kapitan/Documents/.../studio_small_03_1k.hdr` — birinchi mavjud fayl tanlanadi.
+**Tekshiruv:** `hdri: "studio_small_03_1k.hdr"` chiqariladi, kadrlar rangli (stddev 4.8–18.7).
+
+## 124. 2026-12-26 — `BevelModifier.profile_factor` atributi yo'q (Blender 5.2)
+
+**Alomat:** `mod.profile_factor = 0.5` — `AttributeError: 'BevelModifier' object has no attribute 'profile_factor'`.
+**Ildiz sabab:** Blender 5.2-da `BevelModifier` da `profile_factor` yo'q; faqat `width`, `segments`, `limit_method`, `angle_limit` mavjud.
+**Dalil:** `apply_finishing()` ichida `mod.profile_factor = 0.5` satiri xatoga yetadi.
+**Tuzatish:** `mod.profile_factor` qatori olib tashlandi; `width`, `segments`, `angle_limit` qoldirildi.
+**Tekshiruv:** `finishing {objects 1, smooth 1, bevel 1}` — bevel qo'llanildi, xato yo'q.
+
+## 125. 2026-12-26 — Bo'sh/kora kadrlar (stddev 0.5)
+
+**Alomat:** Turntable kadrlar siya rang bo'ladi (PIL `ImageStat` stddev 0.5, ranglar soni 19 — bir xil rang).
+**Ildiz sabab:** Kamera `look_at` hisoblash xatosi — kamera obyekt markaziga qarмайdi, sahna bo'sh ko'rinadi.
+**Dalil:** `cam.rotation_euler` hisoblashda `flat`/`dz` aralashtirilgan edi.
+**Tuzatish:** `look_at()` funksiyasi qayta yozildi (`dx`, `dy`, `dz` to'g'ri `atan2` bilan), kamera markazga qaratildi.
+**Tekshiruv:** kadrlar rangli (stddev 4.8–18.7, ranglar soni 4000–18000).
+
+## 126. 2026-12-26 — `output_dir` yo'qligida `FileNotFoundError`
+
+**Alomat:** `shutil.copy2(...)` — `FileNotFoundError: [WinError 3] Sistemeni topa olmayapdi` (chikish papkasi mavjud emas).
+**Ildiz sabab:** `main()` ichida `os.makedirs(output_dir)` chaqirilmasdan `shutil.copy2` qilinmoqda.
+**Dalil:** `render_turntable.py` — `clear_scene()`/`setup_scene()`dan keyin `os.makedirs(output_dir, exist_ok=True)` qo'shilmagan.
+**Tuzatish:** `os.makedirs(output_dir, exist_ok=True)` qo'shildi.
+**Tekshiruv:** chiqish papkasi avtomatik yaratiladi, MP4/WebM/frame_sheet fayllar chiqariladi.

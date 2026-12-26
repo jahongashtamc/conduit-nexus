@@ -1197,12 +1197,14 @@ def tool_blender_headless(script_code: str, model_name: str = "3d_scene", agent_
         return {"success": False, "tool": "blender_headless_exec", "error": str(e)}
 
 def tool_blender_turntable(model_path: str, output_dir: str = None,
-                           agent_id: str = "sculptor", frames: int = 60) -> dict:
+                           agent_id: str = "sculptor", frames: int = 60,
+                           quality: str = "preview") -> dict:
     """GLB modeldan 360° turntable video (MP4/WebM) va frame sheet render qiladi.
 
     `backend/render_turntable.py` ni Blender headless rejimida ishga tushiradi:
     60 kadr (6° qadam) atrofida aylanadigan kamera, FFmpeg orqali MP4 (H.264)
-    va WebM (VP9) eksport, 6 kadrdan frame_sheet.png.
+    va WebM (VP9) eksport, 8 kadrdan 4x2 frame_sheet.png.
+    `quality` — "preview" (1280x720, 64 namunasi) yoki "final" (1920x1080, 128 namunasi).
     """
     model = (model_path or "").strip()
     if not model:
@@ -1240,6 +1242,7 @@ def tool_blender_turntable(model_path: str, output_dir: str = None,
     cmd = [blender_exe, "--background", "--python", script, "--", os.path.abspath(model), out_dir]
     env = dict(os.environ)
     env["CONDUIT_TURNTABLE_FRAMES"] = str(frames_int)
+    env["CONDUIT_TURNTABLE_QUALITY"] = quality
     start_t = time.time()
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
@@ -1296,9 +1299,10 @@ def tool_blender_turntable(model_path: str, output_dir: str = None,
         "webm_bytes": int(payload.get("webm_bytes") or 0),
         "frame_sheet": frame_sheet,
         "frames": payload.get("frames"),
+        "quality": quality,
         "output_dir": out_dir,
         "execution_time_seconds": round(time.time() - start_t, 1),
-        "evidence": f"turntable MP4 {os.path.getsize(mp4_path)} B, {payload.get('frames')} kadr",
+        "evidence": f"turntable MP4 {os.path.getsize(mp4_path)} B, {payload.get('frames')} kadr, sifat {quality}",
     }
 
 

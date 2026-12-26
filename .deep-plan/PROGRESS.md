@@ -1231,3 +1231,22 @@ Tugash sharti: `pytest backend/tests/test_subagents_all.py backend/tests/test_sc
 - [ ] 103.6 Kokimcha: saytlarni `backend/static/sites/` (REJA 103 sluglari) ga ko'chirish — foydalanuvchi qarori kutilmoqda.
 
 Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_site_block_qa.py backend/tests/test_sites_spec.py backend/tests/test_sites_pages.py backend/tests/test_site_3d.py backend/tests/test_sites_model_embed.py -q
+
+## 104. Sayt vizual sifati: fon, rang, animatsiya, effektlar (2026-12-26)
+
+- [x] 104.1 CSS fon gradient mesh (`body::before`), hero karta glassmorphism (`backdrop-filter` + ichki gradient), tugma sheen (`.btn::after`), kartalar/nav efektlar (`backend/site_builder.py` CSS_TEMPLATE); kontrast WCAG AA 4.5:1, CSS ~50 KB.
+- [x] 104.2 Markaziy hero (`HERO_CENTER_SECTION`) uchun CSS grid: matn chapda, `hero-art` SVG o'ngda; `body.has-3d-world .hero-art { display: none; }` qoidasi olib tashlangan (faqat `.hero-visual`/`hero-band-art` yashiriladi).
+- [x] 104.3 CSS-hover effektlari: karta lift+glow+chegara, nav havola underline, tugma sheen, stat/float-card aylanishi; `motion.js` reveal stagger allaqachon mavjud.
+- [x] 104.4 3 ta sayt (`workspaces/axion/`) qayta generatsiya: probe ok, page_errors 0, kontrast fails 0, 3D active_pixels > 5000 va delta true; targeted testlar: `test_site_typography` 11, `test_site_block_qa` 5, `test_sites_*` 34, `test_site_hero_variants` 4, `test_flagship_studio` 40 — JAMI 94 passed; `gate.py verify` OK; commit qilindi.
+
+Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_site_typography.py backend/tests/test_site_block_qa.py backend/tests/test_sites_spec.py backend/tests/test_site_hero_variants.py backend/tests/test_site_spec.py backend/tests/test_flagship_studio.py -q
+
+## 105. 3D render (turntable) sifati — HDRI yorug'lik, preview/final profillar, avtomatik kamera framing (2026-12-26) — sessiya local-85..c2d6
+
+- [x] 105.1 `backend/render_turntable.py` — qayta yozildi: CYCLES engine, AgX view transform, HDRI `studio_small_03_1k.hdr` studio yorug'ligi (key/fill/rim Area sq), `preview` (1280x720, 64 sq) va `final` (1920x1080, 128 sq) profillar, `CONDUIT_TURNTABLE_QUALITY` env, avtomatik kamera framing (`look_at`, radius × 2,5), smooth shading + bevel finishing, `frame_sheet.png` (4x2), ffmpeg H.264 bt709 +faststart MP4/WebM, JSON meta chiqishi.
+- [x] 105.2 `backend/tools.py` — `tool_blender_turntable(..., quality="preview")` parametr, `CONDUIT_TURNTABLE_QUALITY` env o'tkaziladi, `evidence` xabarida sifat va kadrlar soni ko'rsatiladi.
+- [x] 105.3 Model `stul.glb`: 17 qism, 29 376 uchburchak, 3 material, bir komponentga ulangan, valid GLB (workspaces/sculptor/).
+- [x] 105.4 Render (final): 60 kadr, 1920x1080, CYCLES 128 sq, HDRI, MP4 h264 1 837 314 B, 4,96 s, bitrate 2 963 409, WebM 164 218 B, frame_sheet.png 4x2, QA 6/6 o'tdi.
+- [x] 105.5 Preview render: 8 kadr, 1280x720, CYCLES 64 sq, HDRI, 70 KB MP4, kadrlar bo'sh emas (stddev 4.8–18.7).
+
+Tekshiruv buyrug'i: pytest backend/tests/test_turntable_tool.py backend/tests/test_render_views.py backend/tests/test_sport_car_render_quality.py backend/tests/test_pbr_lighting.py -q
