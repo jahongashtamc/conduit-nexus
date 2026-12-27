@@ -103,7 +103,7 @@
     "phone": "",
     "telegram": ""
   },
-  "created_at": "2026-12-26 14:17:14",
+  "created_at": "2026-12-27 04:15:41",
   "archetype": "real_estate",
   "palette_mood": "Architectural warm limestone & bronze",
   "band_rhythm": "alternate",
@@ -160,7 +160,12 @@
       "amenities_map",
       "viewing_booking",
       "lightbox"
-    ]
+    ],
+    "block_variants": {
+      "showcase": "editorial",
+      "features": "editorial",
+      "pricing": "table"
+    }
   },
   "_module_names": [
     "floorplan_filter",

@@ -113,16 +113,19 @@ def make_hero_loop(src_video: str, out_path: str, seconds: float = 6.0,
         return {"ok": False, "reason": "manba video topilmadi", "engine": "ffmpeg"}
     os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)
     vf = (
-        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,"
         f"crop={width}:{height},fps=24"
     )
-    attempts = [30, 34, 38]
+    attempts = [22, 26, 30]
     last_err = ""
     for crf in attempts:
         cmd = [
             ffmpeg, "-y", "-i", src_video, "-t", str(seconds), "-an", "-vf", vf,
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
-            "-pix_fmt", "yuv420p", "-movflags", "+faststart", out_path,
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+            "-pix_fmt", "yuv420p",
+            "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-colorspace", "bt709", "-color_range", "tv",
+            "-movflags", "+faststart", out_path,
         ]
         code, err = _run(cmd)
         last_err = err
@@ -173,7 +176,7 @@ def _frame_image(text: str, subtitle: str, progress: float, width: int, height: 
 
 
 def make_kinetic_intro(out_path: str, title: str, subtitle: str = "", seconds: float = 3.0,
-                       width: int = 1280, height: int = 720, fps: int = 24) -> Dict[str, Any]:
+                       width: int = 1280, height: int = 720, fps: int = 30) -> Dict[str, Any]:
     """Kinetik sarlavha intro (.mp4, faststart)."""
     ffmpeg = ffmpeg_available()
     if not ffmpeg:
@@ -189,7 +192,9 @@ def make_kinetic_intro(out_path: str, title: str, subtitle: str = "", seconds: f
         os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)
         code, err = _run([
             ffmpeg, "-y", "-framerate", str(fps), "-i", os.path.join(tmp_dir, "frame_%04d.png"),
-            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
+            "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+            "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-colorspace", "bt709", "-color_range", "tv",
             "-movflags", "+faststart", out_path,
         ])
     finally:
@@ -213,10 +218,12 @@ def make_vertical_reel(src_video: str, out_path: str, seconds: float = 6.0,
         return _ffmpeg_missing()
     if not os.path.isfile(src_video):
         return {"ok": False, "reason": "manba video topilmadi", "engine": "ffmpeg"}
-    vf = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps=24"
+    vf = f"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height},fps=30"
     code, err = _run([
         ffmpeg, "-y", "-i", src_video, "-t", str(seconds), "-an", "-vf", vf,
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-colorspace", "bt709", "-color_range", "tv",
         "-movflags", "+faststart", out_path,
     ])
     if code != 0 or not os.path.isfile(out_path):

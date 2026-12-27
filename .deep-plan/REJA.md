@@ -1708,3 +1708,35 @@ Tugash sharti: CI run **6/6 success** (ui job ichida `ui_onboarding_probe.js` PA
 Eng sodda variant: 100.4 tartibi.
 
 Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onboarding_probe_guard.py backend/tests/test_blender_recipes.py backend/tests/test_flagship_studio.py -q
+
+## 104. Sayt vizual sifati: fon, rang palitrasi, animatsiya va effektlar (2026-12-26)
+
+Muammo (Operator shikoyati): saytlar plosk — fon bir rangli, rang palitrasi past-saturatsiya, effektlar/animatsiya kam, hero karta plosk, tugmalar flat. Dastlabki tahlil: `SyntaxError: Unexpected token '.'` (scene3d.js ga CSS sizib kirgan edi) tuzatildi; endi vizual qatlam.
+
+### 104.1 Rang tizimi va fon: boy palitra, gradient mesh, glassmorphism
+
+Nima qilinadi va qaysi fayllar: `backend/site_archetypes.py` — har arxetip palitrasi uchun canaytirilgan `accent`/`accent2`/`glow` (kontrastni buzmasdan); `backend/site_builder.py` `CSS_TEMPLATE` — `body::before` ko'p qatlamli radial gradient mesh fon, hero karta uchun glassmorphism (`backdrop-filter`) + ichki gradient, `.btn-primary:hover` sheen/glow.
+Tugash sharti: 3 saytda `site_qa.evaluate_site` kontrast `fails: []` (WCAG AA 4.5:1), CSS da `body::before` mesh qatlami va `.btn-primary:hover` sheen bor.
+Eng sodda variant: faqat accent/accent2 canaytirish va fon gradient qo'shish.
+
+### 104.2 Hero vizual qadur: illustration, glow, steam ko'rinishli
+
+Nima qilinadi va qaysi fayllar: `backend/site_art.py` — hero uchun katta SVG illustration (brend mavzusi), `backend/site_builder.py` — `hero-glow` kuchaytirish, `SCENE3D_JS` steam particle parametrlari (son/o'lcham) ko'rinishli qilish.
+Tugash sharti: desktop skrinshotda hero kartada illustration/gradient mesh ko'rinadi, `active_pixels > 20000`, `three_d.ok: true`.
+Eng sodda variant: hero SVG kattaroq + glow opacity oshirish.
+
+### 104.3 Effektlar va mikro-interaksiyalar: hover, tilt, reveal, parallaks
+
+Nima qilinadi va qaysi fayllar: `backend/site_builder.py` `CSS_TEMPLATE`/`FLAGSHIP_CSS` — `.card:hover` lift+glow, `.work:hover` zoom, `.plan:hover`, nav havola underline animation; `backend/assets/motion.js` — reveal stagger, hero parallaks; tilt qoidalari.
+Tugash sharti: probe `animation.delta: true`, `three_d.ok: true`, `page_errors: []`; CSS da hover effektlari (lift/glow/zoom/underline/sheen) mavjud.
+Eng sodda variant: faqat hover lift+glow qo'shish.
+
+### 104.4 Yakun: 3 sayt qayta generatsiya, testlar, verify, commit
+
+Nima qilinadi va qaysi fayllar: `workspaces/axion/site-*` qayta yaratish; `backend/tests/` targeted testlar; `.deep-plan/{PROGRESS,TEST,DEBUG,SABOQLAR}.md`; `gate.py verify`; commit.
+Tugash sharti: 3 sayt `probe ok=True` (`page_errors: []`, `three_d.ok`, `animation.delta`), targeted pytest 0 failed, `gate.py verify` OK.
+Eng sodda variant: 104.1-104.3 dan keyin `write_site` ×3 + probe.
+
+Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_site_typography.py backend/tests/test_site_block_qa.py backend/tests/test_sites_spec.py backend/tests/test_site_hero_variants.py -q
+
+Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_site_spec.py backend/tests/test_flagship_studio.py -q

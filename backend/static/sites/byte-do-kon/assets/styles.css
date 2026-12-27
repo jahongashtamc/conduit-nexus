@@ -1,5 +1,5 @@
 /* Byte Doʻkon — dizayn tizimi.
-   Conduit sayt generatori tomonidan yaratildi (2026-12-26 14:17:02).
+   Conduit sayt generatori tomonidan yaratildi (2026-12-27 04:15:41).
    Tokenlar: rang, tipografiya, radius va masofa shkalasi. */
 
 @font-face {
@@ -647,8 +647,15 @@ body[data-hero="center"] .stat strong { font-size: 2.6rem; }
 body.has-3d-world { background: var(--bg); }
 .scene3d--world {
   position: fixed; inset: 0; z-index: 0;
-  width: 100vw; height: 100vh; height: 100dvh;
   filter: none; pointer-events: none;
+}
+/* 100vw klassik skrollbar bilan gorizontal toshib ketishga olib kelardi —
+   `inset: 0` allaqachon viewportni (skrollbarsiz) to'liq qoplaydi. */
+/* Chap ustunda matn kartasi bor hero'larda 3D obyekt markazi o'ngga suriladi,
+   aks holda u kartaga uriladi va shaffof fonda "loyla" dog' bo'lib ko'rinadi.
+   `center` hero'da obyekt markazda qoladi. */
+body.has-3d-world:not([data-hero="center"]) .scene3d--world {
+  transform: translateX(13%);
 }
 .scene-fallback--world {
   position: fixed; inset: 0; z-index: 0; border-radius: 0;
@@ -660,7 +667,7 @@ body.has-3d-world .site-footer { position: relative; z-index: 2; }
 /* 3D dunyo fonida dekorativ SVG takrorlanmasin (66-bo'lim). */
 body.has-3d-world .hero-visual,
 body.has-3d-world .hero-band-art,
-body.has-3d-world .hero-art { display: none; }
+
 body.has-3d-world .site-header { background: var(--veil); backdrop-filter: blur(14px); }
 body.has-3d-world main > section { background: var(--veil); }
 body.has-3d-world .site-footer { background: var(--veil); }
@@ -731,6 +738,199 @@ html[data-reveal-ready] .reveal.is-visible {
 }
 [contenteditable="true"] { outline: 1px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
 [contenteditable="true"]:focus { outline: 2px solid var(--accent); background: var(--glow-1); }
+
+/* ---------- Blok sifati: responsiv bo'shliq, karta-hover, fokus, isxfoq ---------- */
+.skip-link {
+  position: fixed;
+  top: -44px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.18s ease;
+}
+.skip-link:focus {
+  top: 16px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Har bo'lim uchun responsiv ichki bo'shliq va sarlavha ierarxiyasi. */
+section {
+  scroll-margin-top: 92px;
+}
+.section {
+  padding: clamp(56px, 8vw, 96px) 0;
+}
+.section .section-head h2 {
+  font-size: clamp(1.75rem, 3vw, 2.6rem);
+  letter-spacing: -0.02em;
+}
+@media (max-width: 640px) {
+  .section { padding: clamp(40px, 6vw, 72px) 0; }
+  .container { width: min(var(--container), calc(100% - 24px)); }
+}
+
+/* Karta va plan interaktivligi: hover ko'tarilish, fokus chizig'i. */
+.card, .plan, .work, .feature-row, .feature-list-item, .feature-cell {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:focus-within, .plan:focus-within, .work:focus-within,
+.card:focus-visible, .plan:focus-visible, .work:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: calc(var(--radius) + 4px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Harakat murojaatini hurmat qilish (prefers-reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { animation: none !important; transition: none !important; }
+  .is-visible { opacity: 1; transform: none; }
+}
+
+/* Band-alt bo'limlar uchun tekis kontrast. */
+.band-alt .container { position: relative; }
+
+/* ---------- 104.1: rang, fon gradient mesh, glass karta, tugma sheen ---------- */
+
+/* Boy fon mesh: yengil, qatlamli, harakatlanmaydigan (prefers-reduced-motion da kichik). */
+body { overflow-x: hidden; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(900px 600px at 10% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+    radial-gradient(700px 500px at 110% 120%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 55%),
+    radial-gradient(500px 400px at 50% 100%, color-mix(in srgb, var(--glow-1) 10%, transparent), transparent 45%);
+  opacity: 0.55;
+  transition: opacity 600ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { opacity: 0.35; }
+}
+html:not(.has-3d-world) body::before { opacity: 0.45; }
+
+/* Hero karta — glassmorphism: shisha sathi, ichki gradient, yengil qiylinish. */
+html:not(.has-3d-world) .hero--center .hero-center,
+html:not(.has-3d-world) .hero--split .hero-center {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  box-shadow: 0 24px 60px -16px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.hero-center::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 28%, transparent) 0%,
+    color-mix(in srgb, var(--accent-2) 20%, transparent) 55%,
+    transparent 100%
+  );
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-center > * { position: relative; z-index: 1; }
+
+/* Tugma sheen: hover da o'tkan yelkan effekti. */
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    45deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent-ink) 18%, #fff) 50%,
+    transparent 70%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.btn:hover::after { opacity: 0.55; }
+
+/* Kartalar: hover ko'tarilish, yorug'lik, chegarade podeg'lanish. */
+.card:hover,
+.plan:hover,
+.work:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 64px -20px color-mix(in srgb, var(--ink) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.card:hover .card-icon,
+.plan:hover .plan-badge { color: var(--accent); }
+
+/* Nav havolasi: pastdan chiqadigan accent chiziq. */
+.nav-links a { position: relative; }
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 0;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.25s ease;
+}
+.nav-links a:hover::after { width: 100%; }
+
+/* Raqamlar va float-kartalar: yengil aylanish. */
+.stat,
+.float-card {
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+.stat:hover,
+.float-card:hover {
+  transform: translateY(-3px) rotate(-1deg);
+  box-shadow: 0 16px 40px -12px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* 104.2: markaziy hero — matn chapda, vektor illustration o'ngda (grid). */
+html:not(.has-3d-world) .hero-center {
+  display: grid;
+  grid-template-columns: 1fr clamp(220px, 36vw, 620px);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: center;
+}
+html:not(.has-3d-world) .hero-center .center-art {
+  max-width: 100%;
+  height: auto;
+  border-radius: calc(var(--radius) + 10px);
+  border: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+  box-shadow: 0 30px 80px -20px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+@media (max-width: 900px) {
+  html:not(.has-3d-world) .hero-center { grid-template-columns: 1fr; }
+  html:not(.has-3d-world) .center-art { max-height: 300px; width: auto; }
+}
+
+/* 105: tipografik muvozanat, tugma bosish reaksiyasi, hover yorug'ligi. */
+h1, h2 { text-wrap: balance; }
+.lede { text-wrap: pretty; }
+.btn { transition: transform 160ms ease, box-shadow 220ms ease, background 220ms ease, color 220ms ease, border-color 220ms ease; }
+.btn:active { transform: scale(0.97); }
+.btn-primary:hover { box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+.btn-ghost:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 
 
 /* ---------- Flagship v2: band ritmi, motion, tilt, reveal ---------- */

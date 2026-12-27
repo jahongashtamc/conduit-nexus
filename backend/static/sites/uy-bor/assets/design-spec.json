@@ -29,5 +29,10 @@
     "amenities_map",
     "viewing_booking",
     "lightbox"
-  ]
+  ],
+  "block_variants": {
+    "showcase": "editorial",
+    "features": "editorial",
+    "pricing": "table"
+  }
 }

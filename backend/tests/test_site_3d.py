@@ -167,7 +167,8 @@ def test_world_canvas_covers_viewport_and_sits_outside_hero():
     assert '.scene3d--world' in css
     world_block = css.split('.scene3d--world', 1)[1].split('}', 1)[0]
     assert 'position: fixed' in world_block
-    assert '100vw' in world_block and '100vh' in world_block
+    # Viewportni to'liq qoplama: `inset: 0` (skrollbarsiz) yoki `100vw/100vh`.
+    assert 'inset: 0' in world_block or ('100vw' in world_block and '100vh' in world_block)
     assert 'body.has-3d-world' in css and '--veil' in css
 
 

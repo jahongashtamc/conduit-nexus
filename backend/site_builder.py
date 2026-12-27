@@ -2065,8 +2065,15 @@ body[data-hero="center"] .stat strong { font-size: 2.6rem; }
 body.has-3d-world { background: var(--bg); }
 .scene3d--world {
   position: fixed; inset: 0; z-index: 0;
-  width: 100vw; height: 100vh; height: 100dvh;
   filter: none; pointer-events: none;
+}
+/* 100vw klassik skrollbar bilan gorizontal toshib ketishga olib kelardi —
+   `inset: 0` allaqachon viewportni (skrollbarsiz) to'liq qoplaydi. */
+/* Chap ustunda matn kartasi bor hero'larda 3D obyekt markazi o'ngga suriladi,
+   aks holda u kartaga uriladi va shaffof fonda "loyla" dog' bo'lib ko'rinadi.
+   `center` hero'da obyekt markazda qoladi. */
+body.has-3d-world:not([data-hero="center"]) .scene3d--world {
+  transform: translateX(13%);
 }
 .scene-fallback--world {
   position: fixed; inset: 0; z-index: 0; border-radius: 0;
@@ -3941,10 +3948,11 @@ def site_quality(
     world_block = ""
     if ".scene3d--world" in css_text:
         world_block = css_text.split(".scene3d--world", 1)[1].split("}", 1)[0]
+    # `inset: 0` (skrollbarsiz viewport) yoki `100vw` — ikkisi ham to'liq qoplama.
     viewport_cover = (
         world_mode
         and "position: fixed" in world_block
-        and "100vw" in world_block
+        and ("inset: 0" in world_block or "100vw" in world_block)
     )
     camera_journey = "worldProgress" in scene_js and "scrollProgress" in scene_js
     if requested_3d:

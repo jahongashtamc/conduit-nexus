@@ -1782,10 +1782,39 @@ def _probe_video_meta(video_path: str) -> Dict[str, Any]:
     meta: Dict[str, Any] = {
         "width": int(video.get("width") or 0),
         "height": int(video.get("height") or 0),
+        "codec_name": video.get("codec_name") or "",
+        "profile": video.get("profile") or "",
+        "pix_fmt": video.get("pix_fmt") or "",
+        "color_space": video.get("color_space") or "",
+        "color_transfer": video.get("color_transfer") or "",
+        "color_primaries": video.get("color_primaries") or "",
+        "bit_rate": int((data.get("format") or {}).get("bit_rate") or 0),
         "has_audio": any(s.get("codec_type") == "audio" for s in streams),
         "duration": 0.0,
         "fps": 0.0,
+        "rotation": 0,
     }
+    # Telefon kliplarida metadata aylanishi (tags.rotate yoki side_data
+    # Display Matrix): 90/180/270 gradusni aniqlaymiz.
+    try:
+        rot_raw = video.get("tags", {}).get("rotate") or video.get("rotate")
+        if rot_raw is not None:
+            rotation = int(float(str(rot_raw)))
+        else:
+            rotation = 0
+            for sd in video.get("side_data_list") or []:
+                if isinstance(sd, dict) and sd.get("side_data_type") == "Display Matrix":
+                    matrix = str(sd.get("displaymatrix") or "")
+                    vals = [int(matrix[i:i + 8], 16) for i in range(0, min(len(matrix), 72), 8)]
+                    if len(vals) >= 4:
+                        import math
+                        a = vals[0] / 65536.0
+                        c = vals[4] / 65536.0
+                        rotation = round(math.degrees(math.atan2(c, a)))
+                        break
+        meta["rotation"] = rotation % 360
+    except (TypeError, ValueError, IndexError):
+        meta["rotation"] = 0
     duration = (data.get("format") or {}).get("duration") or video.get("duration")
     try:
         meta["duration"] = round(float(duration), 3) if duration else 0.0
@@ -1836,7 +1865,8 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
                       fmt: str = "mp4", inputs: list = None, audio_path: str = None,
                       max_dimension: int = 0, transition: str = "",
                       transition_seconds: float = 0.5, music_path: str = None,
-                      music_volume: float = 0.25, duck: bool = True) -> dict:
+                      music_volume: float = 0.25, duck: bool = True,
+                      quality: str = "balanced") -> dict:
     """Haqiqiy kirish videolaridan FFmpeg bilan montaj qiladi (ovoz bilan).
 
     `spec` ichidagi video fayl yo'llari yoki `inputs` ishlatiladi. Kirish
@@ -1931,7 +1961,35 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
             "skipped": skipped[:10],
         }
 
+    # Metadata aylanishi (telefon kliplarda 90/180/270 gradus): pikselni
+    # transpose filtri bilan to'g'rilaymiz va o'lchamlarni almashtiramiz,
+    # shunda vertikal klip kichrayib chiqmaydi va qat'iy qora qatori bo'lmaydi.
+    _TRANSPOSE = {90: "1", 180: "hflip,vflip", 270: "2"}
+    for meta in metas:
+        try:
+            meta["rotation"] = int(meta.get("rotation") or 0) % 360
+        except (TypeError, ValueError):
+            meta["rotation"] = 0
+        if meta["rotation"] in _TRANSPOSE:
+            meta["width"], meta["height"] = (
+                int(meta.get("height") or 0),
+                int(meta.get("width") or 0),
+            )
+    _HAS_ZSCALE = False
+    try:
+        _flt = subprocess.run(
+            [ffmpeg, "-hide_banner", "-filters"],
+            capture_output=True, text=True, timeout=30,
+        ).stdout
+        _HAS_ZSCALE = ("zscale" in _flt) and ("tone" in _flt)
+    except (OSError, subprocess.SubprocessError):
+        _HAS_ZSCALE = False
+
     is_gif = out_name.endswith(".gif")
+    quality = (quality or "balanced").strip().lower()
+    if quality not in {"fast", "balanced", "high"}:
+        quality = "balanced"
+    _enc_preset, _enc_crf = "veryfast", "20"
     try:
         max_dim = int(max_dimension or os.environ.get("NEXUS_MONTAGE_MAX_DIM") or 0)
     except (TypeError, ValueError):
@@ -2021,11 +2079,24 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
         chain += [
             "setpts=PTS-STARTPTS",
             f"fps={fps}",
-            f"scale={width}:{height}:force_original_aspect_ratio=decrease",
-            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black",
-            "setsar=1",
-            "format=yuv420p",
         ]
+        if meta.get("rotation") in (90, 270):
+            chain.append("transpose=" + _TRANSPOSE[int(meta["rotation"])])
+        hdr = str(meta.get("color_transfer") or "") in {
+            "smpte2084", "smpte2086", "smpte428", "arib-std-b67",
+        }
+        chain += [
+            f"scale={width}:{height}:force_original_aspect_ratio=increase",
+            f"crop={width}:{height}",
+            "setsar=1",
+        ]
+        if hdr and _HAS_ZSCALE:
+            chain += [
+                "zscale=transfer=linear",
+                "tone=hable",
+                "zscale=primaries=bt709:matrix=bt709:transfer=bt709",
+            ]
+        chain.append("format=yuv420p")
         filters.append(f"[{idx}:v]" + ",".join(chain) + f"[v{idx}]")
 
     if not is_gif and not audio_source:
@@ -2106,17 +2177,42 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
             filters.append(f"{audio_out}[mus]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[afin]")
         audio_out = "[afin]"
 
-    cmd += ["-filter_complex", ";".join(filters), "-map", "[vout]"]
+    # Quruq (ovozsiz) kliplarda loudnorm "NaN" beradi va aac kodchi ayblaydi:
+    # faqat haqiqiy audio oqimi bor holda normallaishni qo'llaymiz.
+    if not is_gif and not audio_source:
+        real_audio = music_source or any(m.get("has_audio") for m in metas)
+        if real_audio:
+            filters.append(
+                f"{audio_out}loudnorm=I=-14:TP=-1.5:LRA=11:linear=true[aout]"
+            )
+            audio_out = "[aout]"
+    # xfade natijasi yuv444p chiqaradi, lekin `-profile:v high` 4:4:4 ni
+    # qabul qilmaydi — oxirgi format=yuv420p qismini qo'shamiz.
+    filters.append("[vout]format=yuv420p[vout2]")
+    cmd += ["-filter_complex", ";".join(filters), "-map", "[vout2]"]
     if not is_gif:
         if audio_source:
-            cmd += ["-map", f"{audio_index}:a", "-c:a", "aac", "-b:a", "192k", "-shortest"]
+            cmd += ["-map", f"{audio_index}:a", "-c:a", "aac", "-b:a", "192k",
+                    "-ar", "48000", "-ac", "2", "-shortest"]
         else:
-            cmd += ["-map", audio_out, "-c:a", "aac", "-b:a", "192k"]
+            cmd += ["-map", audio_out, "-c:a", "aac",
+                    "-b:a", "256k" if music_source else "192k",
+                    "-ar", "48000", "-ac", "2"]
     if is_gif:
         cmd += ["-loop", "0", out_path]
     else:
-        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-                "-pix_fmt", "yuv420p", "-movflags", "+faststart", out_path]
+        _enc_preset, _enc_crf = {"fast": ("veryfast", "23"),
+                                 "balanced": ("medium", "18"),
+                                 "high": ("slow", "16")}.get(
+            quality, ("medium", "18"))
+        _enc_level = "4.1" if max(width, height) <= 1080 else "5.1"
+        cmd += [
+            "-c:v", "libx264", "-preset", _enc_preset, "-crf", _enc_crf,
+            "-profile:v", "high", "-level", _enc_level,
+            "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-colorspace", "bt709", "-color_range", "tv",
+            "-movflags", "+faststart", out_path,
+        ]
 
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
@@ -2148,6 +2244,45 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
         if not is_gif and wants_audio and not out_meta.get("has_audio"):
             issues.append("ovoz oqimi chiqishda yo'q — ovozli montaj jim chiqdi")
 
+    enc_quality = {}
+    if out_meta and not is_gif:
+        try:
+            _br = int((out_meta.get("format") or {}).get("bit_rate") or 0)
+        except (TypeError, ValueError):
+            _br = 0
+        _score = 50
+        if width >= 1920:
+            _score += 15
+        elif width >= 1280:
+            _score += 8
+        try:
+            _crf_i = int(_enc_crf)
+        except (TypeError, ValueError):
+            _crf_i = 20
+        if _crf_i <= 18:
+            _score += 12
+        elif _crf_i <= 20:
+            _score += 6
+        if _enc_preset in {"medium", "slow", "slower", "placebo"}:
+            _score += 8
+        if out_meta.get("has_audio") or audio_source or music_source:
+            _score += 7
+        _color = (f"{out_meta.get('color_space') or 'bt709'}"
+                  f"/{out_meta.get('color_transfer') or 'bt709'}"
+                  f"/{out_meta.get('color_primaries') or 'bt709'}")
+        if "bt709" in _color:
+            _score += 5
+        enc_quality = {
+            "codec": out_meta.get("codec_name") or "h264",
+            "profile": out_meta.get("profile") or "high",
+            "pix_fmt": out_meta.get("pix_fmt") or "yuv420p",
+            "color": _color,
+            "bitrate_kbps": round(_br / 1000.0, 1),
+            "duration": round(float(out_meta.get("duration") or 0.0), 3),
+            "frames": _probe_video_frames(out_path),
+            "quality_score": min(100, max(0, _score)),
+        }
+
     res = {
         "success": not issues,
         "tool": "video_render",
@@ -2164,6 +2299,7 @@ def tool_video_render(spec: str, duration: float = 3.0, output_path: str = None,
         "transition_seconds": round(fade_seconds, 3) if transition_name else 0.0,
         "music": os.path.abspath(music_source) if music_source else None,
         "music_volume": round(music_gain, 2) if music_index is not None else 0.0,
+        "quality": enc_quality,
         "clips": [
             {"path": os.path.abspath(p), "width": m.get("width"), "height": m.get("height"),
              "seconds": clip_seconds[i], "has_audio": bool(m.get("has_audio"))}

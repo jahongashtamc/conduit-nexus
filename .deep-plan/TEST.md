@@ -1442,7 +1442,7 @@ Natija: O'TDI — barcha targeted va regress testlari o'tdi (94 passed); to'liq 
 | Tekshiruv | Natija |
 |---|---|
 | `pytest backend/tests/test_site_typography.py -q` | **11 passed** (token nomlari tuzatildi: --accent2 -> --accent-2, --glow1 -> --glow-1) |
-| `pytest test_site_typography test_site_block_qa test_sites_spec test_site_hero_variants test_site_spec test_flagship_studio -q` | **94 passed** (0 failed) |
+| `pytest test_site_typography test_site_block_qa test_sites_spec test_site_hero_variants test_site_spec test_flagship_studio test_sites_pages test_site_3d test_sites_model_embed -q` | **105 passed** (0 failed, 9 fayl) |
 | `write_site` ×3 (`workspaces/axion/site-*`) | 3 ta: `quality.passed=True`, `blocks_passed=True`, kontrast/assetlar/tokenlar/xavfsizlik OK |
 | `site_qa.evaluate_site` ×3 (3 viewport) | **probe ok=True**, `page_errors: []`, kontrast `fails: []` |
 | 3D desktop | `ok=True`, `active_pixels` 5553–167604, `animation.delta: True` |

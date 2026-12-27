@@ -28,5 +28,10 @@
     "doctor_cards",
     "appointment_scheduler",
     "faq_accordion"
-  ]
+  ],
+  "block_variants": {
+    "showcase": "band",
+    "features": "band",
+    "pricing": "list"
+  }
 }

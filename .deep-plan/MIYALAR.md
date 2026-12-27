@@ -512,3 +512,15 @@ Ochiq savol: yo'q.
 **Tester.** `site_block_qa` per-blok `passed`/`issues` + `static_site_checks` daromadati `test_site_block_qa.py` (5 ta) va 4 ta site test fayli (34 ta) bilan acmas bo'ladi; `quality.passed` verkti `write_site` da haqiqiyatlansa.
 
 **Qaror.** `block_variants` + per-blok QA + pricing variantlari qabul qilindi; saytlar `workspaces/axion/` ichida tayyor, `backend/static/sites/` ga ko'chirish foydalanuvchi qarori bo'ldi.
+
+## Multi-miya: saytlar vizual sifati (2026-12-26)
+
+**Arxitektor.** CSS qo'shimchalari (`body::before` mesh, glass karta, hover effektlar) faqat `CSS_TEMPLATE`/`FLAGSHIP_CSS` ichida; token arxitekturasi buzilmaydi. `HERO_CENTER_SECTION` gridi `html:not(.has-3d-world)` bilan cheklangan — 3D dunyo sahifalari eski tartibda qoladi.
+
+**Skeptik.** `test_css_uses_no_undefined_tokens` token nomlari mosligini avtomatik ushladi (`--accent2` -> `--accent-2` tuzatildi); hero-art 3D world'da oldin yashirilgan edi — olib tashlandi, lekin `.hero-visual`/`.hero-band-art` hali ham yashiriladi (canvas bilan chovlashmaslik uchun).
+
+**Xavfsizlik.** SVG illustration `hero.svg` brend palitrasidan generatsiya qilinadi (tarmoq yo'q), foydalanuvchi matni o'zgarmaydi; `aria-hidden="true"` decoration sifatida.
+
+**Foydalanuvchi / UX.** `prefers-reduced-motion` saqlanadi (mesh opacity kichrayadi, tilt/reveal o'chadi); kontrast 0 fail; tugma sheen hoverda ko'rinadi.
+
+**Tester.** `site_qa.evaluate_site` 3 viewport: `page_errors: []`, kontrast `fails: []`, 3D `ok=True` (`active_pixels` 5553–167604, `animation.delta: True`); targeted testlar 94 passed.

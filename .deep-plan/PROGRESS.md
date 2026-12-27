@@ -1217,6 +1217,7 @@ Tekshiruv buyrug'i: .venv\Scripts\python.exe -m pytest backend/tests/test_ui_onb
 - [x] `backend/tests/test_scene_registry.py` — barcha `site_archetypes.py` ichidagi `scene3d` nomlari `window.__CONDUIT_SCENES` registrida borligi.
 - [x] 8 role.md ga "## Holat / Faol." qo'shildi (code_reviewer, data_analyst, devops_engineer, inspector, qa_engineer, scout, sentinel, web_researcher).
 - [x] 11 app.json ga `timeout_seconds` qo'shish BEKOR qilindi (byudjet fallback regressiyasi: `test_agent_timeout_budget` 2 FAIL → ildiz sabab DEBUG 121; `git checkout --` 11 fayl; test invariant "bor bo'lsa > 0"). `subagents/*/rubric.json` 22/22 `agent_rubric.load` o'tdi; `## Sifat talablari` standarti 22/22 agentda.
+- [x] `backend/site_builder.py`: 99-bo'lim CSS/ARIA bloki `SCENE3D_JS` raw stringidan `CSS_TEMPLATE` ga ko'chirildi — yangi saytlarda `SyntaxError: Unexpected token '.'` pageerror tuzatildi (DEBUG 123). `test_scene_registry.py` +2 regressiya testi (CSS leak + `node --check`) → **5 passed**; sayt battery **109 passed**; `kofe-menyu` va `zafar-osh-markazi` qayta qurildi → 5/5 static sayt `site_qa.evaluate_site` ok=True, issues=0, console 0, contrast 0.
 
 Tugash sharti: `pytest backend/tests/test_subagents_all.py backend/tests/test_scene_registry.py` → passed; vizual effektlar battery (site_three/3d/motion/visual_review/agent_rubric) → passed. `gate.py check` OK.
 
@@ -1237,7 +1238,7 @@ Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_site
 - [x] 104.1 CSS fon gradient mesh (`body::before`), hero karta glassmorphism (`backdrop-filter` + ichki gradient), tugma sheen (`.btn::after`), kartalar/nav efektlar (`backend/site_builder.py` CSS_TEMPLATE); kontrast WCAG AA 4.5:1, CSS ~50 KB.
 - [x] 104.2 Markaziy hero (`HERO_CENTER_SECTION`) uchun CSS grid: matn chapda, `hero-art` SVG o'ngda; `body.has-3d-world .hero-art { display: none; }` qoidasi olib tashlangan (faqat `.hero-visual`/`hero-band-art` yashiriladi).
 - [x] 104.3 CSS-hover effektlari: karta lift+glow+chegara, nav havola underline, tugma sheen, stat/float-card aylanishi; `motion.js` reveal stagger allaqachon mavjud.
-- [x] 104.4 3 ta sayt (`workspaces/axion/`) qayta generatsiya: probe ok, page_errors 0, kontrast fails 0, 3D active_pixels > 5000 va delta true; targeted testlar: `test_site_typography` 11, `test_site_block_qa` 5, `test_sites_*` 34, `test_site_hero_variants` 4, `test_flagship_studio` 40 — JAMI 94 passed; `gate.py verify` OK; commit qilindi.
+- [x] 104.4 3 ta sayt (`workspaces/axion/`) qayta generatsiya: probe ok, page_errors 0, kontrast fails 0, 3D active_pixels > 5000 va delta true; targeted testlar (9 fayl: typography, block_qa, sites_spec/pages/3d/model_embed, hero_variants, site_spec, flagship_studio) — JAMI 105 passed (0 failed); `gate.py verify` OK; commit qilindi.
 
 Tekshiruv buyrug'i: .venv\\Scripts\\python.exe -m pytest backend/tests/test_site_typography.py backend/tests/test_site_block_qa.py backend/tests/test_sites_spec.py backend/tests/test_site_hero_variants.py backend/tests/test_site_spec.py backend/tests/test_flagship_studio.py -q
 

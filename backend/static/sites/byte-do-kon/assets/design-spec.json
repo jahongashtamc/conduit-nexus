@@ -28,5 +28,10 @@
     "benchmark_bars",
     "cart_drawer",
     "currency_switch"
-  ]
+  ],
+  "block_variants": {
+    "pricing": "table",
+    "showcase": "band",
+    "features": "band"
+  }
 }
